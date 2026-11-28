@@ -7,23 +7,23 @@ export const portfolioSeed: PortfolioDocument = {
     role: 'QA Analyst',
     level: 'Pleno',
     company: 'Sem empresa atual',
-    cep: '93320-500',
-    address: 'Rua Lopes Trovão · Industrial · Novo Hamburgo - RS',
+    cep: '',
+    address: '',
     location: 'Novo Hamburgo · RS · Brasil',
     email: 'lysykana@gmail.com',
     whatsapp: '+55 (51) 99991-7265',
     github: 'https://github.com/AnaPLysyk',
-    linkedin: 'https://www.linkedin.com/in/ana-lysik',
+    linkedin: 'https://www.linkedin.com/in/ana-lysyk/',
   },
   hero: {
-    title: 'Aqui eu mostro como trabalho com qualidade de software.',
+    title: 'Quando encontro uma falha, quero entender de onde ela veio.',
     intro:
-      'Você vai encontrar minhas competências, projetos no GitHub, experiência profissional e formação. Nos projetos e na minha trajetória, mostro o que faço no dia a dia, as ferramentas que uso e o que ainda estou desenvolvendo — principalmente em automação.',
+      'Atuo com testes funcionais, exploratórios, APIs e integrações. Investigo comportamento na interface, nos serviços e nos dados, além de automatizar cenários com Playwright e TypeScript.',
   },
   about: {
     title: 'Eu gosto de entender como as coisas funcionam.',
     body:
-      'Sou uma QA analítica, curiosa e investigativa. Gosto de cruzar informações, entender o contexto e chegar à causa antes de concluir. Já trabalhei com planejamento, documentação, execução e evidências de teste. Hoje sigo construindo minha prática em automação e explorando agentes aplicados ao QA.',
+      'Antes de marcar um cenário como aprovado, procuro entender o requisito, o comportamento observado e os riscos. Tenho experiência com fluxos críticos, APIs, banco, logs e evidências. Nos meus projetos pessoais, estudo automação e avaliação de ferramentas de QA e IA com cenários controlados.',
   },
   competencies: [
     {
@@ -58,31 +58,31 @@ export const portfolioSeed: PortfolioDocument = {
   projects: [
     {
       id: 'quality-control',
-      name: 'Quality Control',
-      description: 'Produto autoral.',
+      name: 'Prumo QA',
+      description: 'Aplicativo desktop de engenharia de qualidade.',
       stack: [],
-      href: 'https://github.com/AnaPLysyk',
-      status: 'GitHub vinculado',
+      href: 'https://github.com/AnaPLysyk/Prumo-QA-Releases',
+      status: 'Em desenvolvimento',
       visibility: 'public',
       linked: true,
     },
     {
       id: 'smart',
-      name: 'SMART',
-      description: 'Automação de produto.',
-      stack: ['Playwright', 'TypeScript'],
-      href: 'https://github.com/AnaPLysyk',
-      status: 'privado',
-      visibility: 'private',
-      linked: false,
+      name: 'Portfólio profissional',
+      description: 'Site autoral com trajetória, competências e projetos.',
+      stack: ['React', 'TypeScript', 'Vite'],
+      href: 'https://github.com/AnaPLysyk/ana-portifolio',
+      status: 'Em desenvolvimento',
+      visibility: 'public',
+      linked: true,
     },
     {
       id: 'qa-orchestrator',
-      name: 'Orquestrador QA',
-      description: 'Engenharia de QA.',
-      stack: ['TypeScript', 'Node.js', 'Playwright'],
-      href: 'https://github.com/AnaPLysyk',
-      status: 'privado',
+      name: 'Prumo QA Lab',
+      description: 'Laboratório independente de testes controlados.',
+      stack: ['Node.js', 'MCP', 'Testes'],
+      href: '',
+      status: 'laboratório privado',
       visibility: 'private',
       linked: false,
     },
@@ -90,7 +90,7 @@ export const portfolioSeed: PortfolioDocument = {
   experience: [
     {
       id: 'testing-company',
-      period: 'jan 2025 — atual',
+      period: 'jan 2025 — out 2026',
       company: 'Testing Company',
       role: 'QA Analyst Pleno',
       summary: 'Testes manuais, automação, API, integrações e investigação de falhas.',
@@ -109,7 +109,7 @@ export const portfolioSeed: PortfolioDocument = {
     {
       id: 'support',
       period: 'ago — dez 2024',
-      company: 'Ahove Tecnologia',
+      company: 'A9 Tecnologia',
       role: 'Suporte técnico',
       summary: 'Atendimento, implantação, testes e reporte de problemas.',
       details:
@@ -119,21 +119,15 @@ export const portfolioSeed: PortfolioDocument = {
   education: [
     {
       id: 'ciencia-computacao',
-      title: 'Ciência da Computação',
-      institution: 'Formação em andamento',
-      status: 'Cursando',
+      title: 'Análise e Desenvolvimento de Sistemas',
+      institution: 'ETEP EAD',
+      status: '1º semestre',
     },
     {
-      id: 'agile-desmistificado',
-      title: 'Agile Desmistificado — Scrum, XP e Kanban',
-      institution: 'Udemy',
-      status: 'Curso',
-    },
-    {
-      id: 'algoritmo-logica',
-      title: 'Algoritmo e Lógica de Programação',
-      institution: 'Udemy',
-      status: 'Curso',
+      id: 'inteligencia-artificial',
+      title: 'Inteligência Artificial — Extensão',
+      institution: 'ETEP EAD',
+      status: 'Em andamento',
     },
   ],
   highlights: [
@@ -201,7 +195,7 @@ export const portfolioSeed: PortfolioDocument = {
         category: 'formação',
         keywords: ['formação', 'curso', 'faculdade', 'udemy'],
         content:
-          'Estou cursando Ciência da Computação e sigo complementando a formação com cursos técnicos e de desenvolvimento.',
+          'Curso Análise e Desenvolvimento de Sistemas (1º semestre) e extensão em Inteligência Artificial pela ETEP.',
         enabled: true,
       },
     ],
