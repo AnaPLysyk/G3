@@ -68,13 +68,13 @@ export const portfolioSeed: PortfolioDocument = {
     },
     {
       id: 'smart',
-      name: 'SMART',
-      description: 'Automação de produto.',
-      stack: ['Playwright', 'TypeScript'],
-      href: 'https://github.com/AnaPLysyk',
-      status: 'privado',
-      visibility: 'private',
-      linked: false,
+      name: 'Portfólio profissional',
+      description: 'Site autoral com trajetória, competências e projetos.',
+      stack: ['React', 'TypeScript', 'Vite'],
+      href: 'https://github.com/AnaPLysyk/ana-portifolio',
+      status: 'Em desenvolvimento',
+      visibility: 'public',
+      linked: true,
     },
     {
       id: 'qa-orchestrator',
@@ -109,7 +109,7 @@ export const portfolioSeed: PortfolioDocument = {
     {
       id: 'support',
       period: 'ago — dez 2024',
-      company: 'Ahove Tecnologia',
+      company: 'A9 Tecnologia',
       role: 'Suporte técnico',
       summary: 'Atendimento, implantação, testes e reporte de problemas.',
       details:
@@ -119,21 +119,15 @@ export const portfolioSeed: PortfolioDocument = {
   education: [
     {
       id: 'ciencia-computacao',
-      title: 'Ciência da Computação',
-      institution: 'Formação em andamento',
-      status: 'Cursando',
+      title: 'Análise e Desenvolvimento de Sistemas',
+      institution: 'ETEP EAD',
+      status: '1º semestre',
     },
     {
-      id: 'agile-desmistificado',
-      title: 'Agile Desmistificado — Scrum, XP e Kanban',
-      institution: 'Udemy',
-      status: 'Curso',
-    },
-    {
-      id: 'algoritmo-logica',
-      title: 'Algoritmo e Lógica de Programação',
-      institution: 'Udemy',
-      status: 'Curso',
+      id: 'inteligencia-artificial',
+      title: 'Inteligência Artificial — Extensão',
+      institution: 'ETEP EAD',
+      status: 'Em andamento',
     },
   ],
   highlights: [
@@ -201,7 +195,7 @@ export const portfolioSeed: PortfolioDocument = {
         category: 'formação',
         keywords: ['formação', 'curso', 'faculdade', 'udemy'],
         content:
-          'Estou cursando Ciência da Computação e sigo complementando a formação com cursos técnicos e de desenvolvimento.',
+          'Curso Análise e Desenvolvimento de Sistemas (1º semestre) e extensão em Inteligência Artificial pela ETEP.',
         enabled: true,
       },
     ],

@@ -14,7 +14,9 @@
     "start:api": "node dist-server/index.js",
     "validate:api": "tsx server/validation/api.smoke.ts",
     "docs:openapi": "tsx server/validation/export-openapi.ts",
-    "docs:openapi:check": "tsx server/validation/export-openapi.ts --check"
+    "docs:openapi:check": "tsx server/validation/export-openapi.ts --check",
+    "validate:editor": "node --test tests/editor-auth.test.mjs",
+    "prebuild:front": "npm run validate:editor"
   },
   "dependencies": {
     "react": "^19.1.1",
