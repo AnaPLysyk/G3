@@ -19,7 +19,7 @@ export const portfolio: PortfolioData = {
       name: 'Prumo QA',
       description: 'Aplicativo desktop em desenvolvimento para organizar requisitos, testes, execuções e evidências. Contratos e limitações estão documentados.',
       stack: ['Electron', 'TypeScript', 'Node.js', 'MCP'],
-      href: 'https://github.com/AnaPLysyk/Prumo-Qa',
+      href: 'https://github.com/AnaPLysyk/Prumo-QA-Releases',
       status: 'em desenvolvimento',
     },
     {
@@ -27,8 +27,8 @@ export const portfolio: PortfolioData = {
       name: 'Prumo QA Lab',
       description: 'Laboratório independente com testes controlados e avaliações repetíveis sobre o alcance e os limites de ferramentas de QA e IA.',
       stack: ['Node.js', 'MCP', 'Testes'],
-      href: 'https://github.com/AnaPLysyk/Prumo-QA-Lab',
-      status: 'laboratório',
+      href: '',
+      status: 'laboratório · código privado',
     },
   ],
   experience: [
@@ -51,7 +51,7 @@ export const portfolio: PortfolioData = {
     {
       id: 'support',
       period: 'ago — dez 2024',
-      company: 'Ahove Tecnologia',
+      company: 'A9 Tecnologia',
       role: 'Suporte técnico',
       summary: 'Atendimento, implantação, testes e reporte de problemas.',
       details: 'Contato direto com usuários e análise de problemas, base importante para a evolução para QA.',

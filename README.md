@@ -2,7 +2,7 @@
 
 Sou Analista de Testes Pleno. Meu trabalho combina testes funcionais e exploratórios, investigação de falhas em APIs e integrações, evidências e automação com Playwright/TypeScript.
 
-**Projetos com código público para avaliação técnica:** [Prumo QA](https://github.com/AnaPLysyk/Prumo-Qa), aplicativo desktop de engenharia de qualidade em desenvolvimento, e [Prumo QA Lab](https://github.com/AnaPLysyk/Prumo-QA-Lab), laboratório de testes controlados. Documentação e limitações estão nos próprios repositórios. Atuação em projetos profissionais privados não implica divulgação de código ou dados de clientes.
+**Projetos autorais:** Prumo QA (código privado, [publicações e versões](https://github.com/AnaPLysyk/Prumo-QA-Releases)), Prumo QA Lab (laboratório de testes controlados, código privado) e este portfólio (código público). Não publico código nem dados de antigos empregadores.
 
 Este repositório é o código do meu portfólio. A página visual pública ainda utiliza um protótipo HTML dentro de um iframe; o React e o backend estão em evolução e não devem ser apresentados como totalmente integrados.
 
@@ -23,7 +23,7 @@ O front já cobre:
 - assistente visual;
 - fluxo de visualizar/editar.
 
-A persistência via `localStorage` e o login local são temporários. Eles serão substituídos pela API.
+O editor ainda persiste alterações apenas no navegador via `localStorage`. O login do editor publicado valida a credencial no servidor pelo endpoint `/api/editor-login`. Não há senha embutida no frontend. Para habilitar o editor, configure `PORTFOLIO_EDITOR_PASSWORD` (senha nova e exclusiva, no mínimo 16 caracteres) e, opcionalmente, `PORTFOLIO_EDITOR_USER` na Vercel, para os ambientes desejados, e refaça o deploy. Sem configuração, o editor permanece bloqueado. Use `npm run validate:editor` para validar a autenticação. A API Fastify e a persistência remota ainda não estão integradas ao editor visual.
 
 ### Backend
 Primeira base em implementação:
