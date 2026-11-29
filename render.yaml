@@ -1,0 +1,28 @@
+# Web Service da API (front + API na mesma origem). O Static Site atual nao faz parte
+# deste blueprint e nao e alterado. Criar pelo dashboard: New + Blueprint.
+# Os campos `sync: false` sao segredos: o Render pede os valores na hora da criacao.
+services:
+  - type: web
+    name: ana-portfolio-api
+    runtime: node
+    plan: free
+    branch: dev
+    autoDeploy: false
+    buildCommand: npm ci && npm run build
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: FRONTEND_ORIGIN
+        value: https://ana-portifolio-0ie8.onrender.com
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
