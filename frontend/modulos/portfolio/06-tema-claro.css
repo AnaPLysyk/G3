@@ -1,0 +1,1376 @@
+/* ===== v100 — tema público + editor visual + formatação estilo Word ===== */
+
+/* controle de tema disponível para qualquer visitante */
+.nav-actions-v100{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:14px;
+}
+.viewer-theme-toggle-v100{
+  position:relative;
+  flex:0 0 auto;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(155,176,219,.13);
+  border-radius:50%;
+  background:rgba(255,255,255,.018);
+  color:#aebdd1;
+  cursor:pointer;
+  transition:.18s ease;
+}
+.viewer-theme-toggle-v100:hover{
+  border-color:color-mix(in srgb,var(--editor-accent) 42%,rgba(155,176,219,.13));
+  color:#eef5ff;
+  transform:translateY(-1px);
+}
+.viewer-theme-toggle-v100 svg{
+  position:absolute;
+  width:16px;
+  height:16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:opacity .18s ease,transform .18s ease;
+}
+.viewer-theme-toggle-v100[data-theme="dark"] .theme-icon-sun-v100{
+  opacity:1;
+  transform:scale(1);
+}
+.viewer-theme-toggle-v100[data-theme="dark"] .theme-icon-moon-v100{
+  opacity:0;
+  transform:scale(.7);
+}
+.viewer-theme-toggle-v100[data-theme="light"] .theme-icon-sun-v100{
+  opacity:0;
+  transform:scale(.7);
+}
+.viewer-theme-toggle-v100[data-theme="light"] .theme-icon-moon-v100{
+  opacity:1;
+  transform:scale(1);
+}
+
+/* ações de edição: cancelar à esquerda e salvar à direita */
+.editor-footer-icons-v100{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  min-height:62px;
+  padding:10px 16px!important;
+}
+.editor-footer-action-v100{
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:50%!important;
+  cursor:pointer;
+  transition:.18s ease;
+}
+.editor-footer-action-v100 svg{
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.editor-footer-cancel-v100{
+  border:1px solid rgba(143,166,205,.14)!important;
+  background:transparent!important;
+  color:#8497b1!important;
+}
+.editor-footer-cancel-v100:hover{
+  color:#c2cfdf!important;
+  border-color:rgba(143,166,205,.28)!important;
+}
+.editor-footer-save-v100{
+  border:1px solid rgba(107,215,189,.34)!important;
+  background:rgba(107,215,189,.11)!important;
+  color:#7fe0bd!important;
+  box-shadow:0 0 0 1px rgba(107,215,189,.03) inset;
+}
+.editor-footer-save-v100:hover{
+  color:#a9f0d6!important;
+  background:rgba(107,215,189,.16)!important;
+  border-color:rgba(107,215,189,.58)!important;
+  transform:translateY(-1px);
+}
+
+/* barra de texto estilo Word: simples e horizontal */
+.editor-word-tools-v100{
+  margin:0 0 4px;
+  padding:12px 0 15px;
+  border-bottom:1px solid rgba(143,166,205,.075);
+}
+.editor-word-tools-v100[hidden]{
+  display:none!important;
+}
+.editor-word-status-v100{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+.editor-word-status-v100>span{
+  color:#627895;
+  font-size:.52rem;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+}
+.editor-word-status-v100>strong{
+  min-width:0;
+  max-width:240px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:#aebed3;
+  font-size:.58rem;
+  font-weight:500;
+}
+.editor-word-row-v100{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.editor-word-row-v100 + .editor-word-row-v100{
+  margin-top:8px;
+}
+.editor-word-group-v100{
+  display:inline-flex;
+  align-items:center;
+  overflow:hidden;
+  border:1px solid rgba(143,166,205,.10);
+  border-radius:9px;
+}
+.editor-word-group-v100 button{
+  width:32px;
+  height:30px;
+  border:0;
+  border-right:1px solid rgba(143,166,205,.08);
+  background:transparent;
+  color:#91a4bf;
+  cursor:pointer;
+}
+.editor-word-group-v100 button:last-child{
+  border-right:0;
+}
+.editor-word-group-v100 button:hover,
+.editor-word-group-v100 button.is-active{
+  background:color-mix(in srgb,var(--editor-accent) 9%,transparent);
+  color:#dce7f6;
+}
+.editor-word-group-v100 button:disabled{
+  opacity:.28;
+  cursor:not-allowed;
+}
+.editor-word-group-v100>span{
+  min-width:42px;
+  padding:0 7px;
+  text-align:center;
+  color:#8295b0;
+  font-size:.57rem;
+}
+.editor-word-color-v100{
+  position:relative;
+  width:34px;
+  height:32px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(143,166,205,.10);
+  border-radius:9px;
+  color:#d6e1ef;
+  font-family:"Space Grotesk",sans-serif;
+  font-weight:600;
+  cursor:pointer;
+}
+.editor-word-color-v100::after{
+  content:"";
+  position:absolute;
+  left:7px;
+  right:7px;
+  bottom:5px;
+  height:2px;
+  border-radius:999px;
+  background:var(--word-color-preview,#f3f6fc);
+}
+.editor-word-color-v100 input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+}
+.editor-word-position-v100>span{
+  margin-right:2px;
+  color:#627895;
+  font-size:.54rem;
+}
+.editor-word-reset-v100{
+  margin-left:auto;
+  border:0;
+  background:transparent;
+  color:#6d819e;
+  font-size:.55rem;
+  cursor:pointer;
+}
+.editor-word-reset-v100:hover{
+  color:#aab9cd;
+}
+
+/* modal/editor: contraste consistente nos dois temas */
+body.portfolio-theme-dark .editor-login,
+body.portfolio-theme-dark .editor-studio-v85,
+body.portfolio-theme-dark #aiContextPanel.ai-context-panel{
+  background:#07101e!important;
+  color:#edf4fe!important;
+}
+body.portfolio-theme-dark .editor-login input,
+body.portfolio-theme-dark .editor-studio-v85 input,
+body.portfolio-theme-dark .editor-studio-v85 select,
+body.portfolio-theme-dark .editor-studio-v85 textarea,
+body.portfolio-theme-dark .ai-context-panel input,
+body.portfolio-theme-dark .ai-context-panel textarea{
+  background:#060c18!important;
+  color:#e6eef9!important;
+  border-color:rgba(143,166,205,.15)!important;
+}
+body.portfolio-theme-dark select option{
+  background:#07101d!important;
+  color:#e6edf8!important;
+}
+
+/* tema claro: página inteira + editor + diálogos */
+body.portfolio-theme-light{
+  --bg:#f4f7fb;
+  --bg2:#edf2f8;
+  --surface:#ffffff;
+  --surface2:#f7f9fd;
+  --text:#15233a;
+  --muted:#52637d;
+  --faint:#71809a;
+  --line:rgba(54,75,109,.14);
+  color:#15233a!important;
+}
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 82% 8%,rgba(69,117,198,.09),transparent 26rem),
+    radial-gradient(circle at 15% 48%,rgba(222,80,105,.035),transparent 30rem),
+    linear-gradient(180deg,#f7f9fc 0%,#eef3f9 50%,#f7f9fc 100%)!important;
+}
+body.portfolio-theme-light::before{
+  opacity:.055!important;
+  filter:invert(1);
+  mask-image:linear-gradient(to bottom,black,transparent 84%)!important;
+}
+body.portfolio-theme-light::after{
+  opacity:.025!important;
+  filter:invert(1);
+}
+body.portfolio-theme-light .topbar{
+  background:rgba(248,250,253,.88)!important;
+  border-bottom-color:rgba(54,75,109,.10)!important;
+}
+body.portfolio-theme-light .viewer-theme-toggle-v100{
+  background:rgba(255,255,255,.72);
+  color:#4f607a;
+  border-color:rgba(54,75,109,.14);
+}
+body.portfolio-theme-light .viewer-theme-toggle-v100:hover{
+  color:#14233d;
+}
+body.portfolio-theme-light .profile-peek,
+body.portfolio-theme-light .education-panel,
+body.portfolio-theme-light .cert,
+body.portfolio-theme-light .about-point,
+body.portfolio-theme-light .repo-card,
+body.portfolio-theme-light .career-item,
+body.portfolio-theme-light .timeline-card{
+  background:rgba(255,255,255,.72)!important;
+  border-color:rgba(54,75,109,.13)!important;
+  box-shadow:none!important;
+}
+body.portfolio-theme-light .brain-idle button{
+  color:#41536f!important;
+}
+body.portfolio-theme-light .brain-idle button:hover{
+  color:#15233a!important;
+  background:rgba(54,75,109,.05)!important;
+}
+body.portfolio-theme-light .chat-panel,
+body.portfolio-theme-light .chat-compose,
+body.portfolio-theme-light .chat-suggestions button{
+  background:rgba(255,255,255,.92)!important;
+  color:#15233a!important;
+  border-color:rgba(54,75,109,.13)!important;
+}
+body.portfolio-theme-light .msg.bot{
+  background:#f2f6fb!important;
+  color:#263650!important;
+  border-color:rgba(54,75,109,.10)!important;
+}
+body.portfolio-theme-light .msg.user{
+  background:#e4ecf8!important;
+  color:#20304a!important;
+  border-color:rgba(54,75,109,.11)!important;
+}
+body.portfolio-theme-light .chat-compose input{
+  background:#fff!important;
+  color:#15233a!important;
+  border-color:rgba(54,75,109,.14)!important;
+}
+
+/* remove a "mancha" quando o editor abre no modo claro */
+body.portfolio-theme-light.editor-studio-open::before,
+body.portfolio-theme-light.editor-context-open::before{
+  background:transparent!important;
+  backdrop-filter:none!important;
+}
+body.portfolio-theme-light .editor-backdrop{
+  background:rgba(232,238,247,.62)!important;
+  backdrop-filter:blur(8px)!important;
+}
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel{
+  background:#fbfcfe!important;
+  color:#15233a!important;
+  border-color:rgba(54,75,109,.14)!important;
+  box-shadow:0 20px 60px rgba(44,63,94,.13)!important;
+}
+body.portfolio-theme-light .editor-studio-footer-v85{
+  background:rgba(248,250,253,.96)!important;
+  border-top-color:rgba(54,75,109,.10)!important;
+}
+body.portfolio-theme-light .editor-login h2,
+body.portfolio-theme-light .editor-intro-v85 h3,
+body.portfolio-theme-light .editor-studio-section h3,
+body.portfolio-theme-light .editor-owner-v85 strong,
+body.portfolio-theme-light .editor-action-card-v85 strong,
+body.portfolio-theme-light .editor-source-list-v85 strong,
+body.portfolio-theme-light .ai-context-head h2,
+body.portfolio-theme-light .ai-context-editor h3,
+body.portfolio-theme-light .ai-context-card-main strong{
+  color:#17253c!important;
+}
+body.portfolio-theme-light .editor-login p,
+body.portfolio-theme-light .editor-login small,
+body.portfolio-theme-light .editor-owner-v85 p,
+body.portfolio-theme-light .editor-intro-v85 p,
+body.portfolio-theme-light .editor-studio-section>p,
+body.portfolio-theme-light .editor-action-card-v85 p,
+body.portfolio-theme-light .editor-source-list-v85 small,
+body.portfolio-theme-light .editor-module-copy small,
+body.portfolio-theme-light .editor-repo-status-v92,
+body.portfolio-theme-light .ai-context-head p,
+body.portfolio-theme-light .ai-context-card-main small,
+body.portfolio-theme-light .ai-context-answer,
+body.portfolio-theme-light .ai-context-footer-note{
+  color:#60718a!important;
+}
+body.portfolio-theme-light .editor-studio-v85 input,
+body.portfolio-theme-light .editor-studio-v85 select,
+body.portfolio-theme-light .editor-studio-v85 textarea,
+body.portfolio-theme-light .editor-login input,
+body.portfolio-theme-light .ai-context-panel input,
+body.portfolio-theme-light .ai-context-panel textarea{
+  background:#fff!important;
+  color:#17253c!important;
+  border-color:rgba(54,75,109,.16)!important;
+}
+body.portfolio-theme-light select option{
+  background:#fff!important;
+  color:#17253c!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85,
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .editor-action-card-v85,
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-context-sync-v89,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .ai-context-card,
+body.portfolio-theme-light .ai-context-answer{
+  background:rgba(32,53,84,.025)!important;
+  border-color:rgba(54,75,109,.09)!important;
+}
+body.portfolio-theme-light .editor-word-group-v100,
+body.portfolio-theme-light .editor-word-color-v100{
+  border-color:rgba(54,75,109,.13)!important;
+}
+body.portfolio-theme-light .editor-word-group-v100 button,
+body.portfolio-theme-light .editor-word-group-v100>span,
+body.portfolio-theme-light .editor-word-color-v100,
+body.portfolio-theme-light .editor-word-status-v100>strong{
+  color:#536782!important;
+}
+body.portfolio-theme-light .editor-word-group-v100 button:hover,
+body.portfolio-theme-light .editor-word-group-v100 button.is-active{
+  background:rgba(54,75,109,.06)!important;
+  color:#17253c!important;
+}
+body.portfolio-theme-light .portfolio-lock{
+  background:rgba(255,255,255,.8)!important;
+  border-color:rgba(54,75,109,.15)!important;
+}
+body.portfolio-theme-light .portfolio-lock svg{
+  fill:#526780!important;
+}
+body.portfolio-theme-light #portfolioFooter.footer-style-pill #portfolioFooterText,
+body.portfolio-theme-light #portfolioFooter.footer-style-card #portfolioFooterText{
+  background:rgba(255,255,255,.74)!important;
+  border-color:rgba(54,75,109,.13)!important;
+}
+
+/* ajustes responsivos do topo e da barra Word */
+@media(max-width:980px){
+  .nav-actions-v100{
+    gap:9px;
+  }
+  .viewer-theme-toggle-v100{
+    width:32px;
+    height:32px;
+  }
+}
+@media(max-width:760px){
+  .nav-actions-v100{
+    margin-left:auto;
+  }
+  .nav-actions-v100 .nav-links{
+    display:none;
+  }
+  .editor-word-row-v100{
+    align-items:stretch;
+  }
+  .editor-word-reset-v100{
+    margin-left:0;
+  }
+}
+
+
+/* ===== v101 — órbita legível também no tema claro ===== */
+body.portfolio-theme-light .quantum-field-v37{
+  opacity:1!important;
+  filter:none!important;
+}
+body.portfolio-theme-light .quantum-core-ring{
+  border-color:rgba(46,96,172,.34)!important;
+  opacity:.92!important;
+}
+body.portfolio-theme-light .quantum-core-ring::before{
+  border-color:rgba(52,111,198,.28)!important;
+}
+body.portfolio-theme-light .quantum-core-ring::after{
+  border-color:rgba(190,48,75,.24)!important;
+}
+body.portfolio-theme-light .agent-stage:hover .quantum-field-v37{
+  filter:contrast(1.04)!important;
+}
+body.portfolio-theme-light .brain-idle button{
+  color:rgba(42,58,83,.78)!important;
+  text-shadow:none!important;
+}
+body.portfolio-theme-light .brain-idle button:hover{
+  color:#16243a!important;
+}
+
+
+/* ===== v102 — GitHub como fonte do status + céu estrelado no tema claro ===== */
+
+/* status do repositório fica visualmente coerente com o link vinculado */
+.repo-visibility[data-repo-visibility="private"]{
+  border-color:rgba(255,118,138,.22);
+}
+.repo-visibility[data-repo-visibility="public"]{
+  border-color:rgba(107,215,189,.24);
+}
+.repo-visibility[data-repo-visibility="linked"]{
+  border-color:rgba(110,168,255,.22);
+}
+.repo-visibility[data-repo-visibility="unlinked"]{
+  opacity:.68;
+}
+
+/* Mais contraste no fundo claro */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 82% 8%,rgba(47,103,184,.16),transparent 25rem),
+    radial-gradient(circle at 12% 46%,rgba(190,48,75,.075),transparent 29rem),
+    radial-gradient(circle at 54% 78%,rgba(68,103,157,.08),transparent 30rem),
+    linear-gradient(180deg,#eef3fa 0%,#e6edf7 45%,#f3f6fb 100%)!important;
+}
+
+/* estrelas azul-marinho, azul e coral — não brancas sobre branco */
+body.portfolio-theme-light::before{
+  opacity:.72!important;
+  filter:none!important;
+  mask-image:linear-gradient(to bottom,black 0%,black 72%,transparent 96%)!important;
+  background-image:
+    radial-gradient(circle at 20% 30%,rgba(37,57,88,.82) 0 1px,transparent 1.75px),
+    radial-gradient(circle at 75% 18%,rgba(47,103,184,.86) 0 1.15px,transparent 2px),
+    radial-gradient(circle at 62% 74%,rgba(190,48,75,.68) 0 1px,transparent 1.8px),
+    radial-gradient(circle at 38% 58%,rgba(53,74,108,.66) 0 .9px,transparent 1.65px),
+    radial-gradient(circle at 84% 60%,rgba(47,103,184,.70) 0 .95px,transparent 1.55px),
+    radial-gradient(circle at 12% 82%,rgba(49,69,101,.72) 0 1.1px,transparent 1.8px)!important;
+  background-size:220px 220px,280px 280px,340px 340px,420px 420px,510px 510px,620px 620px!important;
+  background-position:0 0,20px 30px,0 0,0 0,0 0,0 0!important;
+}
+
+body.portfolio-theme-light::after{
+  opacity:.48!important;
+  filter:none!important;
+  mask-image:linear-gradient(to bottom,black 0%,black 78%,transparent 98%)!important;
+  background-image:
+    radial-gradient(circle at 8% 14%,rgba(46,67,99,.74) 0 .9px,transparent 1.5px),
+    radial-gradient(circle at 32% 86%,rgba(55,77,112,.70) 0 1px,transparent 1.6px),
+    radial-gradient(circle at 58% 24%,rgba(47,103,184,.76) 0 .85px,transparent 1.6px),
+    radial-gradient(circle at 90% 46%,rgba(190,48,75,.58) 0 .9px,transparent 1.7px),
+    radial-gradient(circle at 72% 78%,rgba(49,71,105,.62) 0 .85px,transparent 1.55px)!important;
+  background-size:180px 180px,260px 260px,320px 320px,420px 420px,520px 520px!important;
+}
+
+/* superfícies claras ficam um pouco mais destacadas do céu */
+body.portfolio-theme-light .topbar{
+  background:rgba(246,249,253,.90)!important;
+  border-bottom-color:rgba(42,62,94,.16)!important;
+}
+body.portfolio-theme-light .repo-card,
+body.portfolio-theme-light .career-item,
+body.portfolio-theme-light .timeline-card,
+body.portfolio-theme-light .education-panel{
+  border-color:rgba(42,62,94,.16)!important;
+}
+body.portfolio-theme-light .section-title,
+body.portfolio-theme-light .hero-title{
+  color:#111f35!important;
+}
+body.portfolio-theme-light .section-intro,
+body.portfolio-theme-light .hero-copy p{
+  color:#425571!important;
+}
+
+/* orbita continua forte sobre o novo fundo */
+body.portfolio-theme-light .quantum-field-v37{
+  opacity:1!important;
+  filter:contrast(1.08) saturate(1.04)!important;
+}
+
+
+/* ===== v103 — tema claro sem mancha ao abrir a edição ===== */
+
+/*
+  Em telas menores, uma regra antiga reutilizava body::before para escurecer
+  a página quando o editor abria. Esse mesmo pseudo-elemento hoje é o céu
+  estrelado, então no modo claro ele acabava virando aquela grande mancha.
+  Mantemos o pseudo exclusivamente como camada de estrelas.
+*/
+@media(max-width:1100px){
+  body.editor-studio-open::before,
+  body.editor-context-open::before{
+    content:""!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:auto!important;
+    pointer-events:none!important;
+    backdrop-filter:none!important;
+  }
+
+  body.portfolio-theme-light.editor-studio-open::before,
+  body.portfolio-theme-light.editor-context-open::before{
+    opacity:.72!important;
+    background-color:transparent!important;
+    background-image:
+      radial-gradient(circle at 20% 30%,rgba(37,57,88,.82) 0 1px,transparent 1.75px),
+      radial-gradient(circle at 75% 18%,rgba(47,103,184,.86) 0 1.15px,transparent 2px),
+      radial-gradient(circle at 62% 74%,rgba(190,48,75,.68) 0 1px,transparent 1.8px),
+      radial-gradient(circle at 38% 58%,rgba(53,74,108,.66) 0 .9px,transparent 1.65px),
+      radial-gradient(circle at 84% 60%,rgba(47,103,184,.70) 0 .95px,transparent 1.55px),
+      radial-gradient(circle at 12% 82%,rgba(49,69,101,.72) 0 1.1px,transparent 1.8px)!important;
+    background-size:
+      220px 220px,
+      280px 280px,
+      340px 340px,
+      420px 420px,
+      510px 510px,
+      620px 620px!important;
+    background-position:0 0,20px 30px,0 0,0 0,0 0,0 0!important;
+    mask-image:linear-gradient(to bottom,black 0%,black 72%,transparent 96%)!important;
+  }
+
+  body.portfolio-theme-dark.editor-studio-open::before,
+  body.portfolio-theme-dark.editor-context-open::before{
+    background-color:transparent!important;
+    background-image:
+      radial-gradient(circle at 20% 30%,rgba(255,255,255,.95) 0 1px,transparent 1.7px),
+      radial-gradient(circle at 75% 18%,rgba(136,189,255,.95) 0 1.2px,transparent 2px),
+      radial-gradient(circle at 62% 74%,rgba(255,100,124,.8) 0 1px,transparent 1.8px),
+      radial-gradient(circle at 38% 58%,rgba(255,255,255,.75) 0 .9px,transparent 1.6px),
+      radial-gradient(circle at 84% 60%,rgba(136,189,255,.8) 0 .9px,transparent 1.5px),
+      radial-gradient(circle at 12% 82%,rgba(255,255,255,.86) 0 1.1px,transparent 1.7px)!important;
+    background-size:
+      220px 220px,
+      280px 280px,
+      340px 340px,
+      420px 420px,
+      510px 510px,
+      620px 620px!important;
+    opacity:.55!important;
+  }
+}
+
+/* O painel claro fica destacado sem precisar escurecer a página atrás. */
+body.portfolio-theme-light.editor-studio-open .editor-studio-v85,
+body.portfolio-theme-light.editor-context-open #aiContextPanel.ai-context-panel{
+  box-shadow:
+    -1px 0 0 rgba(54,75,109,.10),
+    0 22px 64px rgba(44,63,94,.16)!important;
+}
+
+/* separação visual limpa entre página e edição */
+body.portfolio-theme-light.editor-studio-open .editor-resize-handle-v93::before,
+body.portfolio-theme-light.editor-context-open .editor-resize-handle-v93::before{
+  background:rgba(49,78,122,.18)!important;
+}
+
+
+
+/* ===== v104 — contraste de texto reforçado no tema claro ===== */
+body.portfolio-theme-light{
+  color:#20324d!important;
+}
+body.portfolio-theme-light .brand-copy strong,
+body.portfolio-theme-light .hero-title,
+body.portfolio-theme-light h1,
+body.portfolio-theme-light h2,
+body.portfolio-theme-light h3,
+body.portfolio-theme-light h4,
+body.portfolio-theme-light strong,
+body.portfolio-theme-light .section-title,
+body.portfolio-theme-light .section-heading,
+body.portfolio-theme-light .repo-main strong,
+body.portfolio-theme-light .timeline-item h3,
+body.portfolio-theme-light .timeline-item h4,
+body.portfolio-theme-light .contact-link,
+body.portfolio-theme-light .project-card h3,
+body.portfolio-theme-light .skill-row strong,
+body.portfolio-theme-light .editor-studio-v85 h3,
+body.portfolio-theme-light .editor-studio-v85 h4,
+body.portfolio-theme-light #portfolioFooterText{
+  color:#1b2e4a!important;
+}
+body.portfolio-theme-light .brand-copy span,
+body.portfolio-theme-light p,
+body.portfolio-theme-light li,
+body.portfolio-theme-light small,
+body.portfolio-theme-light .muted,
+body.portfolio-theme-light .kicker,
+body.portfolio-theme-light .hero-copy p,
+body.portfolio-theme-light .section-intro,
+body.portfolio-theme-light .hero-meta span,
+body.portfolio-theme-light .section-lead,
+body.portfolio-theme-light .about-point p,
+body.portfolio-theme-light .skill-row p,
+body.portfolio-theme-light .repo-body p,
+body.portfolio-theme-light .repo-body .repo-detail,
+body.portfolio-theme-light .repo-main span,
+body.portfolio-theme-light .repo-visibility,
+body.portfolio-theme-light .repo-stack,
+body.portfolio-theme-light .timeline-item p,
+body.portfolio-theme-light .timeline-time,
+body.portfolio-theme-light .contact-copy p,
+body.portfolio-theme-light .contact-link span,
+body.portfolio-theme-light .profile-peek span,
+body.portfolio-theme-light footer,
+body.portfolio-theme-light .editor-studio-v85 p,
+body.portfolio-theme-light .editor-studio-v85 small,
+body.portfolio-theme-light .editor-studio-v85 label,
+body.portfolio-theme-light .editor-studio-v85 .editor-section-title-v85 small,
+body.portfolio-theme-light .editor-studio-v85 .editor-section-title-v85>span{
+  color:#445978!important;
+}
+body.portfolio-theme-light .hero-meta a,
+body.portfolio-theme-light .repo-bottom a,
+body.portfolio-theme-light .github-profile,
+body.portfolio-theme-light .contact-link a,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .editor-public-link-v87{
+  color:#234b87!important;
+}
+body.portfolio-theme-light .hero-meta a:hover,
+body.portfolio-theme-light .repo-bottom a:hover,
+body.portfolio-theme-light .github-profile:hover,
+body.portfolio-theme-light .contact-link:hover,
+body.portfolio-theme-light .nav-links a:hover,
+body.portfolio-theme-light .nav-links a:focus-visible{
+  color:#122846!important;
+}
+body.portfolio-theme-light h1 span,
+body.portfolio-theme-light .hero-highlight,
+body.portfolio-theme-light .hero-emphasis,
+body.portfolio-theme-light .accent-soft{
+  color:#6d84a8!important;
+}
+body.portfolio-theme-light .skill-row>span,
+body.portfolio-theme-light .repo-index,
+body.portfolio-theme-light .editor-mini-label-v94,
+body.portfolio-theme-light .eyebrow,
+body.portfolio-theme-light .section-kicker{
+  color:#6b7f9d!important;
+}
+body.portfolio-theme-light .card,
+body.portfolio-theme-light .timeline-card,
+body.portfolio-theme-light .project-card,
+body.portfolio-theme-light .contact-card,
+body.portfolio-theme-light details,
+body.portfolio-theme-light summary{
+  box-shadow:0 14px 36px rgba(27,48,82,.08)!important;
+}
+body.portfolio-theme-light .repo-visibility,
+body.portfolio-theme-light .hero-meta a,
+body.portfolio-theme-light .repo-bottom a{
+  border-color:rgba(35,75,135,.22)!important;
+}
+
+
+/* ===== v105 — tema claro clean + contraste acessível ===== */
+
+/*
+  Paleta clara revisada com contraste suficiente para leitura:
+  - títulos: #17253c
+  - texto principal: #405777
+  - texto secundário: #506783
+  - labels/metadata: #556d89
+  - links: #234b87
+  A faixa de fundo clara fica entre aproximadamente #e6edf7 e #f3f6fb.
+*/
+body.portfolio-theme-light{
+  --light-title:#17253c;
+  --light-text:#405777;
+  --light-secondary:#506783;
+  --light-meta:#556d89;
+  --light-link:#234b87;
+  --light-line:rgba(39,66,104,.16);
+}
+
+/* Remove os blocos brancos do conteúdo público.
+   O desenho volta a ser editorial: fundo contínuo + divisórias. */
+body.portfolio-theme-light main .repo-card,
+body.portfolio-theme-light main .repo-card summary,
+body.portfolio-theme-light main .timeline-item-v66,
+body.portfolio-theme-light main .timeline-item-v66 summary,
+body.portfolio-theme-light main .career-item,
+body.portfolio-theme-light main .career-company-v64,
+body.portfolio-theme-light main .career-company-v64 summary,
+body.portfolio-theme-light main .timeline-card-v63,
+body.portfolio-theme-light main .support-card-v63,
+body.portfolio-theme-light main .education-panel,
+body.portfolio-theme-light main .experience-education-v62,
+body.portfolio-theme-light main .cert,
+body.portfolio-theme-light main .about-point,
+body.portfolio-theme-light main details,
+body.portfolio-theme-light main summary{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+
+/* Subáreas expandidas continuam separadas, sem virar cartões brancos. */
+body.portfolio-theme-light main .repo-body-v61,
+body.portfolio-theme-light main .repo-explain-v61,
+body.portfolio-theme-light main .timeline-panel-v66{
+  background:transparent!important;
+}
+body.portfolio-theme-light main .timeline-grid-v66>div,
+body.portfolio-theme-light main .timeline-tags-v66 span,
+body.portfolio-theme-light main .career-highlights span,
+body.portfolio-theme-light main .timeline-tags-v63 span{
+  background:rgba(48,82,130,.035)!important;
+  border-color:rgba(39,66,104,.15)!important;
+  box-shadow:none!important;
+}
+
+/* Linhas estruturais um pouco mais presentes no fundo claro. */
+body.portfolio-theme-light main .repo-card,
+body.portfolio-theme-light main .timeline-item-v66,
+body.portfolio-theme-light main .education-v66,
+body.portfolio-theme-light main .repo-explain-v61,
+body.portfolio-theme-light main .repo-bottom{
+  border-color:var(--light-line)!important;
+}
+body.portfolio-theme-light .timeline-v66::before{
+  background:linear-gradient(
+    180deg,
+    rgba(47,103,184,.42),
+    rgba(47,103,184,.10)
+  )!important;
+}
+body.portfolio-theme-light .timeline-dot-v66{
+  background:#eef3fa!important;
+  border-color:#315f9e!important;
+  box-shadow:0 0 0 5px rgba(49,95,158,.08)!important;
+}
+
+/* Títulos e elementos de maior peso. */
+body.portfolio-theme-light main h1,
+body.portfolio-theme-light main h2,
+body.portfolio-theme-light main h3,
+body.portfolio-theme-light main h4,
+body.portfolio-theme-light main strong,
+body.portfolio-theme-light main .section-title,
+body.portfolio-theme-light main .section-heading,
+body.portfolio-theme-light main .repo-main strong,
+body.portfolio-theme-light main .timeline-main-v66 strong,
+body.portfolio-theme-light main .contact-link strong{
+  color:var(--light-title)!important;
+  opacity:1!important;
+}
+
+/* O destaque secundário do hero não fica mais lavado. */
+body.portfolio-theme-light main h1 span,
+body.portfolio-theme-light main .hero-highlight,
+body.portfolio-theme-light main .hero-emphasis,
+body.portfolio-theme-light main .accent-soft{
+  color:#526c91!important;
+  opacity:1!important;
+}
+
+/* Texto normal: forte o bastante sem virar preto pesado. */
+body.portfolio-theme-light main p,
+body.portfolio-theme-light main li,
+body.portfolio-theme-light main .hero-copy>p,
+body.portfolio-theme-light main .section-lead,
+body.portfolio-theme-light main .section-intro,
+body.portfolio-theme-light main .about-point p,
+body.portfolio-theme-light main .skill-row p,
+body.portfolio-theme-light main .repo-body p,
+body.portfolio-theme-light main .repo-explain-v61 p,
+body.portfolio-theme-light main .timeline-text-v66,
+body.portfolio-theme-light main .timeline-grid-v66 p,
+body.portfolio-theme-light main .timeline-item p,
+body.portfolio-theme-light main .experience-intro-v66,
+body.portfolio-theme-light main .contact-copy p{
+  color:var(--light-text)!important;
+  opacity:1!important;
+}
+
+/* Texto secundário/metadata também fica acima do limiar de leitura. */
+body.portfolio-theme-light main small,
+body.portfolio-theme-light main .muted,
+body.portfolio-theme-light main .kicker,
+body.portfolio-theme-light main .eyebrow,
+body.portfolio-theme-light main .section-kicker,
+body.portfolio-theme-light main .repo-main span,
+body.portfolio-theme-light main .repo-detail,
+body.portfolio-theme-light main .repo-stack,
+body.portfolio-theme-light main .repo-visibility,
+body.portfolio-theme-light main .repo-index,
+body.portfolio-theme-light main .timeline-period-v66,
+body.portfolio-theme-light main .timeline-main-v66 small,
+body.portfolio-theme-light main .timeline-main-v66 em,
+body.portfolio-theme-light main .timeline-grid-v66 h4,
+body.portfolio-theme-light main .timeline-tags-v66 span,
+body.portfolio-theme-light main .contact-link span,
+body.portfolio-theme-light main .skill-row>span{
+  color:var(--light-secondary)!important;
+  opacity:1!important;
+}
+
+/* Labels bem pequenos usam um tom um pouco mais forte para WCAG AA. */
+body.portfolio-theme-light main .eyebrow,
+body.portfolio-theme-light main .section-kicker,
+body.portfolio-theme-light main .repo-index,
+body.portfolio-theme-light main .timeline-period-v66,
+body.portfolio-theme-light main .timeline-main-v66 small{
+  color:var(--light-meta)!important;
+}
+
+/* Links em azul mais escuro e distinguíveis sem depender só de hover. */
+body.portfolio-theme-light main a,
+body.portfolio-theme-light main .github-profile,
+body.portfolio-theme-light main .repo-bottom a,
+body.portfolio-theme-light main .hero-meta a{
+  color:var(--light-link)!important;
+}
+body.portfolio-theme-light main .repo-bottom a,
+body.portfolio-theme-light main .hero-meta a,
+body.portfolio-theme-light main .github-profile{
+  text-decoration-color:rgba(35,75,135,.34)!important;
+}
+body.portfolio-theme-light main a:hover,
+body.portfolio-theme-light main .github-profile:hover,
+body.portfolio-theme-light main .repo-bottom a:hover{
+  color:#123769!important;
+}
+
+/* Pills de status continuam discretas, mas legíveis. */
+body.portfolio-theme-light main .repo-visibility{
+  background:transparent!important;
+  border-color:rgba(39,66,104,.20)!important;
+}
+body.portfolio-theme-light main .repo-visibility[data-repo-visibility="private"]{
+  color:#8c3346!important;
+  border-color:rgba(140,51,70,.24)!important;
+}
+body.portfolio-theme-light main .repo-visibility[data-repo-visibility="public"]{
+  color:#216954!important;
+  border-color:rgba(33,105,84,.26)!important;
+}
+body.portfolio-theme-light main .repo-visibility[data-repo-visibility="linked"]{
+  color:#315f9e!important;
+  border-color:rgba(49,95,158,.24)!important;
+}
+
+/* Foco de teclado visível no tema claro. */
+body.portfolio-theme-light a:focus-visible,
+body.portfolio-theme-light button:focus-visible,
+body.portfolio-theme-light summary:focus-visible,
+body.portfolio-theme-light input:focus-visible,
+body.portfolio-theme-light select:focus-visible,
+body.portfolio-theme-light textarea:focus-visible{
+  outline:2px solid #215fa8!important;
+  outline-offset:3px!important;
+}
+
+/* Evita que bordas/quebras fiquem claras demais. */
+body.portfolio-theme-light main hr,
+body.portfolio-theme-light main [class*="line"],
+body.portfolio-theme-light main [class*="divider"]{
+  border-color:rgba(39,66,104,.15);
+}
+
+/* O editor continua sendo uma superfície própria; só o conteúdo público fica sem placas brancas. */
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel{
+  background:#f8fafd!important;
+}
+
+/* Mobile mantém a mesma leitura sem voltar a criar cards. */
+@media(max-width:900px){
+  body.portfolio-theme-light main .repo-card,
+  body.portfolio-theme-light main .timeline-item-v66,
+  body.portfolio-theme-light main .timeline-grid-v66>div{
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+}
+
+
+
+/* ===== v106 — timeline clara com degradê visível + personalidade ===== */
+body.portfolio-theme-light .experience-v66{
+  position:relative;
+  overflow:hidden;
+}
+body.portfolio-theme-light .experience-v66 .container{
+  position:relative;
+  z-index:1;
+}
+
+/* bolhas/degradês decorativos discretos para dar personalidade sem poluir */
+body.portfolio-theme-light .experience-v66 .container::before,
+body.portfolio-theme-light .experience-v66 .container::after{
+  content:"";
+  position:absolute;
+  border-radius:999px;
+  pointer-events:none;
+  z-index:0;
+}
+body.portfolio-theme-light .experience-v66 .container::before{
+  width:300px;
+  height:300px;
+  right:-110px;
+  top:36px;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(122,164,255,.18) 0 12%, rgba(122,164,255,.12) 12% 26%, rgba(154,141,255,.10) 26% 40%, rgba(154,141,255,.05) 40% 52%, transparent 53%),
+    radial-gradient(circle at 52% 52%, rgba(255,113,145,.10) 0 10%, transparent 11%),
+    radial-gradient(circle at 68% 72%, rgba(83,199,179,.10) 0 8%, transparent 9%);
+  filter:blur(2px);
+  opacity:.95;
+}
+body.portfolio-theme-light .experience-v66 .container::after{
+  width:240px;
+  height:240px;
+  left:-86px;
+  bottom:-34px;
+  background:
+    radial-gradient(circle at 52% 52%, rgba(107,156,255,.14) 0 14%, rgba(107,156,255,.08) 14% 28%, transparent 29%),
+    radial-gradient(circle at 26% 32%, rgba(255,124,148,.10) 0 9%, transparent 10%),
+    radial-gradient(circle at 74% 22%, rgba(84,187,171,.10) 0 8%, transparent 9%),
+    radial-gradient(circle at 80% 72%, rgba(159,139,255,.10) 0 7%, transparent 8%);
+  filter:blur(2px);
+}
+body.portfolio-theme-light .experience-v66 > .container > *{
+  position:relative;
+  z-index:1;
+}
+
+/* linha do tempo mais visível no tema claro */
+body.portfolio-theme-light .timeline-v66{
+  position:relative;
+  isolation:isolate;
+}
+body.portfolio-theme-light .timeline-v66::before{
+  left:168px;
+  width:3px!important;
+  border-radius:999px;
+  background:linear-gradient(
+    180deg,
+    rgba(96,146,255,.96) 0%,
+    rgba(114,183,255,.92) 16%,
+    rgba(133,169,255,.88) 34%,
+    rgba(156,139,255,.86) 54%,
+    rgba(223,120,168,.82) 76%,
+    rgba(101,214,196,.60) 100%
+  )!important;
+  box-shadow:
+    0 0 0 1px rgba(116,155,223,.10),
+    0 0 18px rgba(114,164,255,.18),
+    0 0 34px rgba(153,138,255,.10)!important;
+}
+body.portfolio-theme-light .timeline-v66::after{
+  content:"";
+  position:absolute;
+  left:161px;
+  top:4px;
+  bottom:4px;
+  width:17px;
+  border-radius:999px;
+  background:linear-gradient(
+    180deg,
+    rgba(111,154,255,.18),
+    rgba(153,138,255,.10) 55%,
+    rgba(103,209,194,.08)
+  );
+  filter:blur(10px);
+  pointer-events:none;
+  z-index:-1;
+}
+
+/* pontos da timeline com mais brilho/identidade */
+body.portfolio-theme-light .timeline-dot-v66{
+  background:#f7fbff!important;
+  border-color:#4d77c9!important;
+  box-shadow:
+    0 0 0 6px rgba(96,146,255,.10),
+    0 0 18px rgba(116,164,255,.20)!important;
+}
+body.portfolio-theme-light .timeline-dot-v66::before{
+  content:"";
+  position:absolute;
+  inset:2px;
+  border-radius:999px;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,1) 0 26%, rgba(124,167,255,.90) 44%, rgba(146,124,255,.58) 72%, transparent 74%);
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-dot-v66,
+body.portfolio-theme-light .timeline-item-v66:hover .timeline-dot-v66{
+  border-color:#325fa8!important;
+  box-shadow:
+    0 0 0 7px rgba(96,146,255,.12),
+    0 0 22px rgba(89,139,234,.22)!important;
+}
+
+/* leitura e hierarquia da seção de experiência */
+body.portfolio-theme-light .experience-head-v66{
+  align-items:end;
+}
+body.portfolio-theme-light .experience-intro-v66{
+  color:#49627f!important;
+}
+body.portfolio-theme-light .timeline-item-v66 summary{
+  transition:background .24s ease, padding-left .24s ease;
+  border-radius:18px;
+}
+body.portfolio-theme-light .timeline-item-v66 summary:hover,
+body.portfolio-theme-light .timeline-item-v66[open] summary{
+  background:linear-gradient(90deg, rgba(108,149,230,.07) 0%, rgba(108,149,230,.03) 42%, transparent 76%);
+}
+body.portfolio-theme-light .timeline-main-v66 strong{
+  color:#183050!important;
+}
+body.portfolio-theme-light .timeline-main-v66 em{
+  color:#516a88!important;
+}
+body.portfolio-theme-light .timeline-period-v66,
+body.portfolio-theme-light .timeline-main-v66 small{
+  color:#5c7490!important;
+}
+body.portfolio-theme-light .timeline-toggle-v66{
+  color:#5d78a7!important;
+}
+
+/* painel expandido mais clean, sem card branco, com guia visual suave */
+body.portfolio-theme-light .timeline-panel-v66{
+  margin-left:180px;
+  padding:2px 0 28px 18px;
+  position:relative;
+}
+body.portfolio-theme-light .timeline-panel-v66::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:6px;
+  bottom:8px;
+  width:1px;
+  background:linear-gradient(180deg, rgba(96,146,255,.32), rgba(153,138,255,.12), rgba(96,146,255,.03));
+}
+body.portfolio-theme-light .timeline-text-v66,
+body.portfolio-theme-light .timeline-panel-v67 p,
+body.portfolio-theme-light .timeline-growth-v67{
+  color:#425a79!important;
+}
+
+/* pequenos chips continuam discretos, mas com mais cor */
+body.portfolio-theme-light .timeline-tags-v66 span,
+body.portfolio-theme-light .career-highlights span{
+  background:rgba(109,146,223,.06)!important;
+  border-color:rgba(109,146,223,.16)!important;
+  color:#506883!important;
+}
+
+/* mobile */
+@media(max-width:900px){
+  body.portfolio-theme-light .timeline-v66::before{
+    left:15px!important;
+  }
+  body.portfolio-theme-light .timeline-v66::after{
+    left:8px!important;
+  }
+  body.portfolio-theme-light .timeline-panel-v66{
+    margin-left:47px!important;
+    padding-left:16px!important;
+  }
+  body.portfolio-theme-light .experience-v66 .container::before{
+    right:-140px;
+    top:80px;
+    width:220px;
+    height:220px;
+    opacity:.70;
+  }
+  body.portfolio-theme-light .experience-v66 .container::after{
+    left:-110px;
+    bottom:-30px;
+    width:180px;
+    height:180px;
+    opacity:.72;
+  }
+}
+
+
+/* ===== v108 — modo claro com estrelado visível e contraste reforçado ===== */
+/* Mantém o tema escuro intacto. */
+body.portfolio-theme-light{
+  --light-title:#14233d;
+  --light-text:#273b57;
+  --light-secondary:#314966;
+  --light-meta:#425a78;
+  --light-soft:#58708d;
+  --light-link:#1f4f97;
+  --light-line:rgba(35,60,95,.18);
+  color:var(--light-text)!important;
+  background:
+    radial-gradient(circle at 82% 8%, rgba(72,112,178,.08), transparent 27rem),
+    radial-gradient(circle at 15% 48%, rgba(171,90,115,.028), transparent 31rem),
+    linear-gradient(180deg,#f4f7fb 0%,#edf2f9 48%,#f5f8fc 100%)!important;
+}
+
+/* Estrelado realmente visível no modo claro. */
+body.portfolio-theme-light::before{
+  opacity:.62!important;
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(33,53,86,.72) 0 .85px, transparent 1.75px),
+    radial-gradient(circle at 76% 14%, rgba(35,74,128,.72) 0 1px, transparent 1.95px),
+    radial-gradient(circle at 62% 72%, rgba(84,94,120,.48) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 34% 56%, rgba(31,49,79,.58) 0 .8px, transparent 1.55px),
+    radial-gradient(circle at 86% 60%, rgba(46,83,136,.56) 0 .8px, transparent 1.65px),
+    radial-gradient(circle at 12% 84%, rgba(44,58,84,.66) 0 .95px, transparent 1.75px)!important;
+  background-size:160px 160px,220px 220px,300px 300px,380px 380px,500px 500px,620px 620px!important;
+  background-position:0 0,20px 28px,0 0,0 0,0 0,0 0!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  animation:lightStarPulseV108 8s ease-in-out infinite alternate, starDrift 46s linear infinite!important;
+}
+body.portfolio-theme-light::after{
+  opacity:.36!important;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(39,56,83,.58) 0 .75px, transparent 1.45px),
+    radial-gradient(circle at 28% 88%, rgba(39,56,83,.50) 0 .8px, transparent 1.55px),
+    radial-gradient(circle at 58% 24%, rgba(43,95,170,.54) 0 .8px, transparent 1.55px),
+    radial-gradient(circle at 90% 44%, rgba(97,104,130,.36) 0 .75px, transparent 1.5px),
+    radial-gradient(circle at 72% 80%, rgba(44,59,87,.48) 0 .7px, transparent 1.4px)!important;
+  background-size:140px 140px,210px 210px,290px 290px,390px 390px,520px 520px!important;
+  background-position:0 0,14px 18px,0 0,0 0,0 0!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  animation:lightStarPulseV108 5.8s ease-in-out infinite alternate-reverse, starDrift 58s linear infinite reverse!important;
+}
+@keyframes lightStarPulseV108{
+  0%{opacity:.24}
+  50%{opacity:.48}
+  100%{opacity:.68}
+}
+
+/* Remove as bolhas/degradês circulares do modo claro. */
+body.portfolio-theme-light .experience-v66 .container::before,
+body.portfolio-theme-light .experience-v66 .container::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  opacity:0!important;
+}
+
+/* Bordas e divisores um pouco mais presentes no claro. */
+body.portfolio-theme-light .topbar,
+body.portfolio-theme-light .section,
+body.portfolio-theme-light .hero-meta,
+body.portfolio-theme-light .about-points,
+body.portfolio-theme-light .skills,
+body.portfolio-theme-light .skill-row,
+body.portfolio-theme-light .repo-list,
+body.portfolio-theme-light .repo-card,
+body.portfolio-theme-light .contact-links,
+body.portfolio-theme-light .contact-link,
+body.portfolio-theme-light .education-panel,
+body.portfolio-theme-light .education-head,
+body.portfolio-theme-light .education-course,
+body.portfolio-theme-light .timeline-v66::before,
+body.portfolio-theme-light .timeline-grid-v66 > div{
+  border-color:var(--light-line)!important;
+}
+
+/* Títulos e links principais. */
+body.portfolio-theme-light .brand-copy strong,
+body.portfolio-theme-light .hero-title,
+body.portfolio-theme-light h1,
+body.portfolio-theme-light h2,
+body.portfolio-theme-light h3,
+body.portfolio-theme-light strong,
+body.portfolio-theme-light .section-title,
+body.portfolio-theme-light .section-heading,
+body.portfolio-theme-light .timeline-main-v66 strong,
+body.portfolio-theme-light .timeline-card-v63 h3,
+body.portfolio-theme-light .education-head strong,
+body.portfolio-theme-light .qualification strong{
+  color:var(--light-title)!important;
+}
+body.portfolio-theme-light a,
+body.portfolio-theme-light .hero-meta a,
+body.portfolio-theme-light .contact-link,
+body.portfolio-theme-light .repo-bottom a{
+  color:var(--light-link)!important;
+}
+body.portfolio-theme-light .nav-links a{color:#445977!important}
+body.portfolio-theme-light .nav-links a:hover,
+body.portfolio-theme-light .nav-links a:focus-visible{color:var(--light-title)!important}
+
+/* Texto corrido com mais contraste. */
+body.portfolio-theme-light p,
+body.portfolio-theme-light li,
+body.portfolio-theme-light .hero-copy>p,
+body.portfolio-theme-light .section-lead,
+body.portfolio-theme-light .section-intro,
+body.portfolio-theme-light .about-point p,
+body.portfolio-theme-light .skill-row p,
+body.portfolio-theme-light .repo-body p,
+body.portfolio-theme-light .repo-body .repo-detail,
+body.portfolio-theme-light .timeline-item p,
+body.portfolio-theme-light .timeline-card-v63 p,
+body.portfolio-theme-light .timeline-text-v66,
+body.portfolio-theme-light .timeline-panel-v67 p,
+body.portfolio-theme-light .timeline-grid-v66 p,
+body.portfolio-theme-light .experience-intro-v66,
+body.portfolio-theme-light .career-item p,
+body.portfolio-theme-light .qualification p,
+body.portfolio-theme-light .education-head p,
+body.portfolio-theme-light .contact-copy p,
+body.portfolio-theme-light footer,
+body.portfolio-theme-light main p,
+body.portfolio-theme-light main li{
+  color:var(--light-text)!important;
+}
+
+/* Texto secundário / labels ainda escuros o suficiente. */
+body.portfolio-theme-light .brand-copy span,
+body.portfolio-theme-light small,
+body.portfolio-theme-light .muted,
+body.portfolio-theme-light .kicker,
+body.portfolio-theme-light .hero-kicker,
+body.portfolio-theme-light .hero-meta span,
+body.portfolio-theme-light .eyebrow,
+body.portfolio-theme-light .section-kicker,
+body.portfolio-theme-light .repo-main span,
+body.portfolio-theme-light .repo-visibility,
+body.portfolio-theme-light .repo-stack,
+body.portfolio-theme-light .repo-index,
+body.portfolio-theme-light .timeline-time,
+body.portfolio-theme-light .timeline-card-v63 small,
+body.portfolio-theme-light .timeline-period-v66,
+body.portfolio-theme-light .timeline-main-v66 small,
+body.portfolio-theme-light .timeline-main-v66 em,
+body.portfolio-theme-light .timeline-toggle-v66,
+body.portfolio-theme-light .timeline-grid-v66 h4,
+body.portfolio-theme-light .timeline-tags-v66 span,
+body.portfolio-theme-light .career-date,
+body.portfolio-theme-light .career-company,
+body.portfolio-theme-light .career-highlights span,
+body.portfolio-theme-light .qualification small,
+body.portfolio-theme-light .education-head small,
+body.portfolio-theme-light .education-course small,
+body.portfolio-theme-light .contact-link span,
+body.portfolio-theme-light .profile-peek span,
+body.portfolio-theme-light .skill-row>span{
+  color:var(--light-secondary)!important;
+}
+
+/* Tons de destaque que estavam claros demais. */
+body.portfolio-theme-light h1 span,
+body.portfolio-theme-light .hero-highlight,
+body.portfolio-theme-light .hero-emphasis,
+body.portfolio-theme-light .accent-soft,
+body.portfolio-theme-light .timeline-date-v63 strong,
+body.portfolio-theme-light .experience-head-v62 .section-lead,
+body.portfolio-theme-light .experience-copy-v62 p{
+  color:var(--light-soft)!important;
+}
+
+/* Cards claros com contraste melhor. */
+body.portfolio-theme-light .profile-peek,
+body.portfolio-theme-light .card,
+body.portfolio-theme-light .timeline-card,
+body.portfolio-theme-light .project-card,
+body.portfolio-theme-light .contact-card,
+body.portfolio-theme-light details,
+body.portfolio-theme-light summary,
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel,
+body.portfolio-theme-light .about-point,
+body.portfolio-theme-light .qualification,
+body.portfolio-theme-light .education-panel,
+body.portfolio-theme-light .timeline-card-v63,
+body.portfolio-theme-light .timeline-item-v66,
+body.portfolio-theme-light .timeline-panel-v66{
+  background:rgba(255,255,255,.74)!important;
+  color:var(--light-text)!important;
+  border-color:rgba(35,60,95,.12)!important;
+  box-shadow:0 14px 36px rgba(27,48,82,.07)!important;
+}
+
+@media(max-width:900px){
+  body.portfolio-theme-light::before{opacity:.54!important}
+  body.portfolio-theme-light::after{opacity:.32!important}
+}
+
+
+
+

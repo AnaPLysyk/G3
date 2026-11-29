@@ -8,18 +8,18 @@
     "build": "npm run build:front && npm run build:api",
     "preview": "vite preview",
     "dev:front": "vite",
-    "dev:api": "tsx watch server/index.ts",
+    "dev:api": "tsx watch backend/compartilhado/servidor.ts",
     "build:front": "tsc -b && vite build",
     "build:api": "tsc -p tsconfig.server.json",
-    "start:api": "node dist-server/index.js",
-    "start": "node dist-server/index.js",
-    "db:migrate": "tsx server/migrations/migrate.ts",
-    "validate:api": "tsx server/validation/api.smoke.ts",
-    "validate:platform": "node --import tsx --test tests/platform.test.mjs",
-    "docs:openapi": "tsx server/validation/export-openapi.ts",
-    "docs:openapi:check": "tsx server/validation/export-openapi.ts --check",
-    "validate:editor": "node --test tests/editor-auth.test.mjs",
-    "prebuild:front": "npm run validate:editor"
+    "start:api": "node dist-server/compartilhado/servidor.js",
+    "start": "node dist-server/compartilhado/servidor.js",
+    "db:migrate": "tsx backend/compartilhado/banco/migracoes/executar.ts",
+    "validate:api": "tsx backend/compartilhado/validacao/fumaca-api.ts",
+    "docs:openapi": "tsx backend/compartilhado/validacao/exportar-openapi.ts",
+    "docs:openapi:check": "tsx backend/compartilhado/validacao/exportar-openapi.ts --check",
+    "test:unit": "node --import tsx --test tests/unitario/*.test.mjs",
+    "test:e2e": "playwright test",
+    "prebuild:front": "npm run test:unit"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",
@@ -35,6 +35,7 @@
     "react-dom": "^19.1.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.1.16",

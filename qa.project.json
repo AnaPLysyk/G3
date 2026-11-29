@@ -10,7 +10,8 @@
     ],
     "tests": [],
     "code": [
-      "server",
+      "backend",
+      "frontend",
       "src",
       "package.json"
     ]
@@ -52,7 +53,7 @@
     "validacao-api": {
       "executable": "node",
       "args": [
-        "dist-server/validation/api.smoke.js"
+        "dist-server/compartilhado/validacao/fumaca-api.js"
       ],
       "cwd": ".",
       "env": {},

@@ -5,43 +5,58 @@
 ```text
 ana-portifolio/
 ├─ src/                         FRONT-END
-│  ├─ components/
-│  ├─ data/
-│  └─ ...
+│  ├─ App.tsx
+│  ├─ main.tsx
+│  └─ styles.css
 │
-├─ server/                      BACKEND
-│  ├─ index.ts                  sobe o servidor HTTP
-│  ├─ app.ts                    monta Fastify, Swagger, JWT e registra rotas
-│  ├─ config.ts                 variáveis de ambiente
-│  ├─ openapi.schemas.ts        schemas usados pela API/Swagger
+├─ backend/                     BACKEND
+│  ├─ compartilhado/            BASE COMPARTILHADA
+│  │  ├─ servidor.ts            sobe o servidor HTTP
+│  │  ├─ aplicacao.ts           monta Fastify, Swagger, JWT e registra rotas
+│  │  ├─ configuracao.ts        variáveis de ambiente
+│  │  ├─ controlador-saude.ts   rota de saúde
+│  │  ├─ tipos.ts               tipos compartilhados
+│  │  ├─ banco/
+│  │  │  └─ migracoes/          migrações SQL
+│  │  ├─ documentos/            schemas usados pela API/Swagger
+│  │  └─ validacao/
+│  │     └─ fumaca-api.ts       validação técnica sem Playwright
 │  │
-│  ├─ routes/                   API HTTP
-│  │  ├─ health.routes.ts
-│  │  ├─ auth.routes.ts
-│  │  ├─ portfolio.routes.ts
-│  │  ├─ profile.routes.ts
-│  │  ├─ content.routes.ts
-│  │  ├─ projects.routes.ts
-│  │  ├─ experience.routes.ts
-│  │  ├─ appearance.routes.ts
-│  │  ├─ editor.routes.ts
-│  │  └─ assistant.routes.ts
+│  ├─ plataforma/               PLATAFORMA MULTIUSUÁRIO
+│  │  ├─ contratos.ts           modelos/contratos do backend
+│  │  └─ banco/
+│  │     └─ repositorio-plataforma.ts
 │  │
-│  ├─ services/                 REGRAS DE NEGÓCIO
-│  │  ├─ portfolio.service.ts
-│  │  └─ assistant.service.ts
+│  ├─ administracao/            ADMINISTRAÇÃO
+│  │  └─ controlador-usuarios.ts
 │  │
-│  ├─ domain/                   MODELOS/CONTRATOS DO BACKEND
-│  │  └─ types.ts
+│  ├─ autenticacao/             AUTENTICAÇÃO
+│  │  ├─ controlador.ts
+│  │  └─ servico-autenticacao.ts
 │  │
-│  ├─ repositories/             PERSISTÊNCIA
-│  │  └─ portfolio.repository.ts
+│  ├─ portfolio/                PORTFÓLIO
+│  │  ├─ controlador-publico.ts
+│  │  ├─ controlador-usuario.ts
+│  │  ├─ servico-portfolio.ts
+│  │  ├─ servico-usuario.ts
+│  │  └─ banco/
+│  │     ├─ repositorio-portfolio.ts
+│  │     └─ semente-portfolio.ts
 │  │
-│  ├─ data/                     SEED TEMPORÁRIO
-│  │  └─ portfolio.seed.ts
+│  ├─ conteudo/                 CONTEÚDO EDITÁVEL (API HTTP)
+│  │  ├─ controlador-perfil.ts
+│  │  ├─ controlador-conteudo.ts
+│  │  ├─ controlador-projetos.ts
+│  │  ├─ controlador-experiencia.ts
+│  │  ├─ controlador-aparencia.ts
+│  │  └─ controlador-editor.ts
 │  │
-│  └─ validation/               VALIDAÇÃO TÉCNICA SEM PLAYWRIGHT
-│     └─ api.smoke.ts
+│  └─ assistente/               ASSISTENTE (REGRAS DE NEGÓCIO PRÓPRIAS)
+│     ├─ controlador.ts
+│     ├─ contratos.ts
+│     ├─ motor-de-respostas.ts
+│     ├─ migracao-legada.ts
+│     └─ servico-assistente.ts
 │
 └─ docs/
    ├─ openapi.yaml
@@ -57,7 +72,7 @@ API significa a camada HTTP.
 Ela está em:
 
 ```text
-server/routes/
+backend/ (controladores de cada módulo)
 ```
 
 É ali que ficam:
@@ -73,7 +88,7 @@ server/routes/
 Exemplo:
 
 ```text
-server/routes/projects.routes.ts
+backend/conteudo/controlador-projetos.ts
 ```
 
 define:
@@ -94,13 +109,13 @@ A rota NÃO deve concentrar regra de negócio.
 As regras ficam em:
 
 ```text
-server/services/
+backend/ (serviços de cada módulo)
 ```
 
 Exemplo:
 
 ```text
-server/services/portfolio.service.ts
+backend/portfolio/servico-portfolio.ts
 ```
 
 É ali que o sistema decide:
@@ -115,7 +130,7 @@ server/services/portfolio.service.ts
 O assistente tem regra própria em:
 
 ```text
-server/services/assistant.service.ts
+backend/assistente/servico-assistente.ts
 ```
 
 O mesmo serviço normaliza texto, calcula a correspondência determinística, valida referências e ciclos dos fluxos de quatro tipos de bloco, executa condições e ligações, roda os testes do editor e cria a versão publicada. A execução pública usa exclusivamente o snapshot publicado; o conhecimento do portfólio depende de `usePortfolioKnowledge`. As rotas identificam o proprietário exclusivamente pela sessão; o endereço público acessa somente o portfólio publicado.
@@ -125,7 +140,7 @@ O mesmo serviço normaliza texto, calcula a correspondência determinística, va
 Em testes locais sem banco:
 
 ```text
-server/repositories/portfolio.repository.ts
+backend/portfolio/banco/repositorio-portfolio.ts
 ```
 
 mantém o documento em memória.
@@ -135,8 +150,8 @@ usa memória para execução rápida.
 Na plataforma multiusuário:
 
 ```text
-server/repositories/plataforma.repository.ts
-server/migrations/001_plataforma.sql
+backend/plataforma/banco/repositorio-plataforma.ts
+backend/compartilhado/banco/migracoes/
 ```
 
 O repository seleciona PostgreSQL quando `DATABASE_URL` existe. As tabelas são `usuarios`, `portfolios`, `sessoes` e `midias`; conteúdo e estado visual ficam isolados por `usuario_id`.
@@ -220,7 +235,7 @@ Com a API rodando:
 http://localhost:3333/docs
 ```
 
-O Swagger é construído a partir das rotas reais em `server/routes/` e dos schemas em `server/openapi.schemas.ts`.
+O Swagger é construído a partir das rotas reais nos controladores em `backend/` e dos schemas em `backend/compartilhado/documentos/`.
 
 ## Validação antes do Playwright
 

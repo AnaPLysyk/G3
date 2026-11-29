@@ -1,0 +1,1386 @@
+/* ===== v86 — edição realmente lado a lado + módulos + identidade dinâmica ===== */
+body{
+  transition:padding-right .22s ease;
+}
+body.editor-studio-open{
+  padding-right:476px;
+}
+body.editor-context-open{
+  padding-right:596px;
+}
+body.editor-studio-open .editor-studio-v85,
+body.editor-context-open #aiContextPanel{
+  box-shadow:-26px 0 70px rgba(0,0,0,.28);
+}
+body.editor-studio-open .portfolio-lock,
+body.editor-context-open .portfolio-lock{
+  right:auto;
+  left:18px;
+}
+.module-disabled-preview{
+  display:none!important;
+}
+
+.editor-owner-photo-v86{
+  width:40px;
+  height:40px;
+  flex:0 0 auto;
+  border-radius:50%;
+  object-fit:cover;
+  object-position:50% 24%;
+  border:1px solid color-mix(in srgb,var(--editor-accent) 36%,transparent);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--editor-accent) 7%,transparent);
+}
+.editor-identity-v86{
+  display:grid;
+  grid-template-columns:66px minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  margin:0 0 12px;
+  padding:14px;
+  border:1px solid rgba(143,166,205,.11);
+  border-radius:14px;
+  background:rgba(255,255,255,.018);
+}
+.editor-identity-v86>img{
+  width:64px;
+  height:64px;
+  border-radius:14px;
+  object-fit:cover;
+  object-position:50% 24%;
+  border:1px solid rgba(143,166,205,.14);
+}
+.editor-identity-fields-v86{
+  display:grid;
+  gap:10px;
+}
+.editor-identity-fields-v86 label{
+  display:grid;
+  gap:5px;
+}
+.editor-identity-fields-v86 label>span{
+  color:#6f83a1;
+  font-size:.57rem;
+}
+.editor-identity-fields-v86 input[type="text"]{
+  width:100%;
+  min-width:0;
+  border:1px solid rgba(143,166,205,.12);
+  border-radius:8px;
+  background:#060c18;
+  color:#dde6f2;
+  padding:8px 9px;
+  outline:none;
+  font-size:.67rem;
+}
+.editor-identity-fields-v86 input[type="text"]:focus{
+  border-color:color-mix(in srgb,var(--editor-accent) 44%,transparent);
+}
+.editor-photo-input-v86{
+  position:relative;
+}
+.editor-photo-input-v86 input{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+}
+.editor-photo-input-v86 em{
+  display:inline-flex;
+  width:max-content;
+  max-width:100%;
+  align-items:center;
+  min-height:29px;
+  padding:6px 9px;
+  border:1px solid rgba(143,166,205,.11);
+  border-radius:8px;
+  color:#879ab6;
+  font-style:normal;
+  font-size:.58rem;
+  cursor:pointer;
+}
+
+.editor-module-controls{
+  align-items:center;
+}
+.editor-module-visibility{
+  color:#78caa5!important;
+}
+.editor-module-row.is-module-disabled{
+  opacity:.48;
+}
+.editor-module-row.is-module-disabled .editor-module-visibility{
+  color:#71819a!important;
+}
+.editor-module-row.is-module-disabled .editor-module-copy strong{
+  text-decoration:line-through;
+  text-decoration-thickness:1px;
+}
+
+/* O portfólio fica visível ao lado, em vez de ficar escondido atrás do editor */
+.editor-studio-v85{
+  width:460px!important;
+  top:10px!important;
+  right:10px!important;
+  bottom:10px!important;
+}
+body.editor-studio-open .container,
+body.editor-context-open .container{
+  max-width:100%;
+}
+body.editor-studio-open .hero-v70,
+body.editor-context-open .hero-v70{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+body.editor-studio-open .agent-stage,
+body.editor-context-open .agent-stage{
+  display:none!important;
+}
+
+/* Biblioteca de contextos agora é um painel lateral e a página continua aparecendo */
+#aiContextBackdrop{
+  display:none!important;
+}
+#aiContextPanel.ai-context-panel{
+  position:fixed!important;
+  top:10px!important;
+  right:10px!important;
+  bottom:10px!important;
+  left:auto!important;
+  width:580px!important;
+  height:auto!important;
+  transform:none!important;
+  z-index:9999!important;
+  border-radius:22px!important;
+}
+#aiContextPanel .ai-context-head{
+  height:auto!important;
+  min-height:106px;
+}
+#aiContextPanel .ai-context-layout{
+  display:block!important;
+  height:calc(100% - 106px)!important;
+  overflow:auto!important;
+}
+#aiContextPanel .ai-context-library{
+  min-height:auto!important;
+  height:auto!important;
+  border-right:0!important;
+  border-bottom:1px solid rgba(143,166,205,.11);
+}
+#aiContextPanel .ai-context-list{
+  max-height:210px;
+  overflow:auto;
+}
+#aiContextPanel .ai-context-editor{
+  overflow:visible!important;
+}
+#aiContextPanel .ai-context-form-grid{
+  grid-template-columns:1fr 1fr!important;
+}
+#aiContextPanel .ai-context-content-field textarea{
+  min-height:150px!important;
+}
+
+/* Durante edição inline, o painel fica quieto e a área editável aparece no próprio site */
+body.editor-page-text-mode [contenteditable="true"]{
+  outline-offset:3px;
+}
+body.editor-page-text-mode [contenteditable="true"]:hover{
+  background:color-mix(in srgb,var(--editor-accent) 5%,transparent);
+}
+
+/* Header e conteúdo se adaptam à largura restante */
+body.editor-studio-open .nav,
+body.editor-context-open .nav{
+  gap:12px;
+}
+body.editor-studio-open .nav-links,
+body.editor-context-open .nav-links{
+  gap:15px;
+}
+body.editor-studio-open .brand span strong,
+body.editor-context-open .brand span strong{
+  max-width:180px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+@media(max-width:1100px){
+  body.editor-studio-open,
+  body.editor-context-open{
+    padding-right:0;
+  }
+  .editor-studio-v85,
+  #aiContextPanel.ai-context-panel{
+    width:min(480px,calc(100vw - 20px))!important;
+  }
+  body.editor-studio-open::before,
+  body.editor-context-open::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:340;
+    background:rgba(1,4,11,.5);
+    pointer-events:none;
+  }
+  .editor-studio-v85,
+  #aiContextPanel.ai-context-panel{
+    z-index:9999!important;
+  }
+}
+
+
+/* ===== v87 — links editáveis + autosave ao sair ===== */
+.editor-links-v87{
+  margin-top:5px;
+}
+.editor-links-group-v87{
+  display:grid;
+  gap:8px;
+  margin-top:12px;
+}
+.editor-links-group-v87 + .editor-links-group-v87{
+  margin-top:16px;
+  padding-top:14px;
+  border-top:1px solid rgba(143,166,205,.08);
+}
+.editor-links-group-v87>strong{
+  color:#8fa1bb;
+  font-size:.62rem;
+}
+.editor-links-group-v87 label{
+  display:grid;
+  grid-template-columns:112px minmax(0,1fr);
+  gap:9px;
+  align-items:center;
+}
+.editor-links-group-v87 label>span{
+  color:#6f83a0;
+  font-size:.58rem;
+}
+.editor-links-group-v87 input{
+  width:100%;
+  min-width:0;
+  border:1px solid rgba(143,166,205,.12);
+  border-radius:8px;
+  background:#060c18;
+  color:#dce5f2;
+  padding:8px 9px;
+  outline:none;
+  font-size:.61rem;
+}
+.editor-links-group-v87 input:focus{
+  border-color:color-mix(in srgb,var(--editor-accent) 44%,transparent);
+}
+.repo-link-dynamic.is-unlinked{
+  color:#657893!important;
+  border-bottom-style:dashed!important;
+  cursor:default;
+}
+@media(max-width:560px){
+  .editor-links-group-v87 label{
+    grid-template-columns:1fr;
+    gap:4px;
+  }
+}
+
+
+/* ===== v88 — login discreto + edição visual da foto ===== */
+.editor-photo-wrap-v88{
+  position:relative;
+  width:64px;
+  height:64px;
+}
+.editor-photo-wrap-v88 #editorIdentityPhotoV86{
+  width:64px;
+  height:64px;
+  border-radius:14px;
+  object-fit:cover;
+  object-position:50% 24%;
+  border:1px solid rgba(143,166,205,.14);
+}
+.editor-photo-edit-v88{
+  position:absolute;
+  right:-5px;
+  bottom:-5px;
+  width:27px;
+  height:27px;
+  display:grid;
+  place-items:center;
+  border:1px solid color-mix(in srgb,var(--editor-accent) 38%,rgba(143,166,205,.18));
+  border-radius:50%;
+  background:#0a1220;
+  color:#dce7f6;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+  cursor:pointer;
+  padding:0;
+}
+.editor-photo-edit-v88 span{
+  display:block;
+  font-size:.78rem;
+  line-height:1;
+  transform:translateY(-1px);
+}
+.editor-photo-edit-v88:hover{
+  background:color-mix(in srgb,var(--editor-accent) 14%,#0a1220);
+  border-color:color-mix(in srgb,var(--editor-accent) 58%,rgba(143,166,205,.18));
+}
+.editor-photo-edit-v88:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--editor-accent) 70%,white);
+  outline-offset:2px;
+}
+.editor-photo-file-v88{
+  display:none!important;
+}
+
+
+/* ===== v89 — perfis e repositórios também alimentam o contexto local ===== */
+.editor-context-sync-v89{
+  display:grid;
+  grid-template-columns:28px minmax(0,1fr);
+  gap:9px;
+  align-items:center;
+  margin:10px 0 14px;
+  padding:9px 10px;
+  border:1px solid rgba(107,215,189,.13);
+  border-radius:10px;
+  background:rgba(107,215,189,.025);
+}
+.editor-context-sync-v89>span{
+  display:grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  border-radius:50%;
+  border:1px solid rgba(107,215,189,.18);
+  color:#78caa5;
+  font-size:.67rem;
+}
+.editor-context-sync-v89 strong{
+  display:block;
+  color:#a9cdbf;
+  font-size:.6rem;
+}
+.editor-context-sync-v89 small{
+  display:block;
+  margin-top:2px;
+  color:#657f79;
+  font-size:.53rem;
+  line-height:1.4;
+}
+
+
+/* ===== v90 — todos os campos editáveis + editor responsivo ===== */
+.editor-identity-fields-v86 input[type="email"]{
+  width:100%;
+  min-width:0;
+  border:1px solid rgba(143,166,205,.12);
+  border-radius:8px;
+  background:#060c18;
+  color:#dde6f2;
+  padding:8px 9px;
+  outline:none;
+  font-size:.67rem;
+}
+.editor-identity-fields-v86 input[type="email"]:focus{
+  border-color:color-mix(in srgb,var(--editor-accent) 44%,transparent);
+}
+
+/* desktop largo: portfólio + editor lado a lado */
+@media(min-width:1280px){
+  body.editor-studio-open{
+    padding-right:min(460px,36vw);
+  }
+  body.editor-context-open{
+    padding-right:min(580px,44vw);
+  }
+  .editor-studio-v85{
+    width:min(450px,35vw)!important;
+  }
+  #aiContextPanel.ai-context-panel{
+    width:min(570px,43vw)!important;
+  }
+}
+
+/* notebook: mantém a edição lado a lado, mas compacta o painel */
+@media(min-width:960px) and (max-width:1279px){
+  body.editor-studio-open{
+    padding-right:390px!important;
+  }
+  body.editor-context-open{
+    padding-right:500px!important;
+  }
+  .editor-studio-v85{
+    width:380px!important;
+  }
+  #aiContextPanel.ai-context-panel{
+    width:490px!important;
+  }
+  .editor-studio-body-v85{
+    padding:15px!important;
+  }
+  .editor-intro-v85 h3{
+    font-size:1rem;
+  }
+  .editor-action-card-v85{
+    grid-template-columns:1fr;
+  }
+  .editor-action-card-v85 .editor-studio-primary{
+    width:100%!important;
+  }
+}
+
+/* telas menores: painel ocupa a largura disponível sem quebrar o portfólio */
+@media(max-width:959px){
+  body.editor-studio-open,
+  body.editor-context-open{
+    padding-right:0!important;
+  }
+  .editor-studio-v85,
+  #aiContextPanel.ai-context-panel{
+    top:8px!important;
+    right:8px!important;
+    bottom:8px!important;
+    width:calc(100vw - 16px)!important;
+    max-width:520px!important;
+  }
+  .editor-studio-body-v85{
+    padding:16px!important;
+  }
+  .editor-studio-tabs-v85 button{
+    min-height:46px;
+  }
+}
+
+/* celular: reorganiza formulários e botões sem aperto */
+@media(max-width:560px){
+  .editor-identity-v86{
+    grid-template-columns:54px minmax(0,1fr)!important;
+    gap:10px!important;
+    padding:11px!important;
+  }
+  .editor-photo-wrap-v88,
+  .editor-photo-wrap-v88 #editorIdentityPhotoV86{
+    width:52px!important;
+    height:52px!important;
+  }
+  .editor-module-row{
+    grid-template-columns:26px minmax(0,1fr)!important;
+  }
+  .editor-module-controls{
+    grid-column:2;
+    justify-content:flex-end;
+  }
+  .editor-studio-footer-v85{
+    gap:8px!important;
+  }
+  .editor-save-main-v85{
+    min-width:76px!important;
+  }
+}
+
+/* links e campos editáveis nunca navegam enquanto o modo texto estiver ativo */
+body.editor-page-text-mode a[contenteditable="true"]{
+  cursor:text!important;
+  pointer-events:auto;
+}
+
+
+/* ===== v91 — profissão por seleção + CEP automático + texto protegido ===== */
+.editor-role-grid-v91{
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(100px,.65fr);
+  gap:8px;
+}
+.editor-role-grid-v91 label,
+.editor-cep-box-v91 label{
+  display:grid;
+  gap:5px;
+}
+.editor-role-grid-v91 label>span,
+.editor-cep-box-v91 label>span{
+  color:#6f83a1;
+  font-size:.57rem;
+}
+.editor-role-grid-v91 select,
+.editor-cep-box-v91 input{
+  width:100%;
+  min-width:0;
+  min-height:34px;
+  border:1px solid rgba(143,166,205,.12);
+  border-radius:8px;
+  background:#060c18;
+  color:#dde6f2;
+  padding:8px 9px;
+  outline:none;
+  font:inherit;
+  font-size:.64rem;
+}
+.editor-role-grid-v91 select:focus,
+.editor-cep-box-v91 input:focus{
+  border-color:color-mix(in srgb,var(--editor-accent) 44%,transparent);
+}
+.editor-cep-box-v91{
+  display:grid;
+  gap:8px;
+  margin-top:1px;
+  padding:10px;
+  border:1px solid rgba(143,166,205,.085);
+  border-radius:10px;
+  background:rgba(255,255,255,.012);
+}
+.editor-cep-box-v91 input[readonly]{
+  color:#899ab3;
+  background:rgba(255,255,255,.012);
+  cursor:default;
+}
+.editor-cep-status-v91{
+  min-height:17px;
+  color:#667b99;
+  font-size:.53rem;
+  line-height:1.4;
+}
+.editor-cep-status-v91[data-state="loading"]{
+  color:#8ba6cc;
+}
+.editor-cep-status-v91[data-state="success"]{
+  color:#79c6a4;
+}
+.editor-cep-status-v91[data-state="error"]{
+  color:#d995a0;
+}
+
+/* A edição nunca deixa um bloco de texto visualmente "sumir" */
+.editor-page-text-mode [contenteditable="true"]:empty::before{
+  content:"Continue escrevendo…";
+  color:#60738f;
+  opacity:.68;
+  pointer-events:none;
+}
+.editor-page-text-mode [contenteditable="true"]:empty{
+  min-width:80px;
+  min-height:1em;
+}
+
+/* Responsividade da identidade */
+@media(max-width:1180px){
+  .editor-role-grid-v91{
+    grid-template-columns:1fr;
+  }
+}
+@media(max-width:560px){
+  .editor-identity-v86{
+    grid-template-columns:52px minmax(0,1fr)!important;
+  }
+  .editor-role-grid-v91{
+    grid-template-columns:1fr;
+  }
+  .editor-cep-box-v91{
+    padding:8px;
+  }
+  .editor-role-grid-v91 select,
+  .editor-cep-box-v91 input,
+  .editor-identity-fields-v86 input{
+    font-size:16px!important;
+  }
+}
+
+
+/* ===== v92 — gerenciador explícito dos repositórios exibidos ===== */
+.repo-card-user-hidden-v92{
+  display:none!important;
+}
+
+.editor-repos-manager-v92{
+  display:grid;
+  gap:7px;
+  margin-top:16px;
+  padding-top:15px;
+  border-top:1px solid rgba(143,166,205,.08);
+}
+.editor-repos-head-v92{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:4px;
+}
+.editor-repos-head-v92 strong{
+  display:block;
+  color:#a8b8ce;
+  font-size:.64rem;
+}
+.editor-repos-head-v92 small{
+  display:block;
+  margin-top:3px;
+  color:#657995;
+  font-size:.54rem;
+  line-height:1.4;
+}
+.editor-repos-head-v92>button{
+  flex:0 0 auto;
+  min-height:30px;
+  padding:6px 9px;
+  border:1px solid rgba(143,166,205,.12);
+  border-radius:8px;
+  background:rgba(255,255,255,.018);
+  color:#8497b2;
+  font-size:.55rem;
+  cursor:pointer;
+}
+
+.editor-repo-row-v92{
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr);
+  gap:8px;
+  align-items:start;
+  padding:10px;
+  border:1px solid rgba(143,166,205,.09);
+  border-radius:11px;
+  background:rgba(255,255,255,.012);
+  transition:opacity .18s ease,border-color .18s ease,background-color .18s ease;
+}
+.editor-repo-row-v92:not(.is-disabled){
+  border-color:color-mix(in srgb,var(--editor-accent) 18%,rgba(143,166,205,.09));
+}
+.editor-repo-row-v92.is-disabled{
+  opacity:.57;
+}
+
+.editor-repo-toggle-v92{
+  display:grid;
+  place-items:center;
+  padding-top:4px;
+}
+.editor-repo-toggle-v92 input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none;
+}
+.editor-repo-toggle-v92 span{
+  position:relative;
+  width:29px;
+  height:16px;
+  border-radius:999px;
+  background:#1b2638;
+  cursor:pointer;
+  transition:.18s ease;
+}
+.editor-repo-toggle-v92 span::after{
+  content:"";
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#6f819a;
+  transition:.18s ease;
+}
+.editor-repo-toggle-v92 input:checked+span{
+  background:color-mix(in srgb,var(--editor-accent) 28%,#182334);
+}
+.editor-repo-toggle-v92 input:checked+span::after{
+  left:16px;
+  background:#dfe9f7;
+}
+
+.editor-repo-fields-v92{
+  min-width:0;
+  display:grid;
+  gap:5px;
+}
+.editor-repo-fields-v92 strong{
+  color:#d2ddea;
+  font-size:.65rem;
+}
+.editor-repo-fields-v92 input{
+  width:100%;
+  min-width:0;
+  border:1px solid rgba(143,166,205,.12);
+  border-radius:8px;
+  background:#060c18;
+  color:#dce5f2;
+  padding:8px 9px;
+  outline:none;
+  font-size:.59rem;
+}
+.editor-repo-fields-v92 input:focus{
+  border-color:color-mix(in srgb,var(--editor-accent) 45%,transparent);
+}
+.editor-repo-status-v92{
+  color:#647995;
+  font-size:.51rem;
+  line-height:1.35;
+}
+.editor-repo-row-v92:not(.is-disabled) .editor-repo-status-v92{
+  color:#79a995;
+}
+
+.editor-repo-help-v92{
+  margin-top:5px;
+  padding:9px 10px;
+  border-left:1px solid rgba(143,166,205,.16);
+}
+.editor-repo-help-v92 span{
+  display:block;
+  color:#748aa9;
+  font-size:.54rem;
+}
+.editor-repo-help-v92 p{
+  margin:3px 0 0!important;
+  color:#5f728f!important;
+  font-size:.53rem!important;
+  line-height:1.45!important;
+}
+
+@media(max-width:560px){
+  .editor-repos-head-v92{
+    display:grid;
+  }
+  .editor-repos-head-v92>button{
+    width:100%;
+  }
+}
+
+
+/* ===== v93 — divisor ajustável entre a página e o editor ===== */
+:root{
+  --editor-panel-width-v93:460px;
+}
+
+@media(min-width:960px){
+  body.editor-studio-open{
+    padding-right:calc(var(--editor-panel-width-v93) + 20px)!important;
+  }
+
+  .editor-studio-v85{
+    width:var(--editor-panel-width-v93)!important;
+  }
+
+  .editor-resize-handle-v93{
+    position:absolute;
+    left:-17px;
+    top:50%;
+    transform:translateY(-50%);
+    width:34px;
+    height:58px;
+    display:grid;
+    place-items:center;
+    z-index:12;
+    border:1px solid rgba(143,166,205,.18);
+    border-radius:999px;
+    background:rgba(7,13,25,.96);
+    color:#7f95b4;
+    box-shadow:
+      0 8px 24px rgba(0,0,0,.35),
+      0 0 0 1px rgba(255,255,255,.015) inset;
+    cursor:ew-resize;
+    touch-action:none;
+    user-select:none;
+    transition:
+      color .16s ease,
+      border-color .16s ease,
+      background-color .16s ease,
+      box-shadow .16s ease;
+  }
+
+  .editor-resize-handle-v93:hover,
+  .editor-resize-handle-v93:focus-visible{
+    color:#e1eaf6;
+    border-color:color-mix(in srgb,var(--editor-accent) 44%,rgba(143,166,205,.18));
+    background:color-mix(in srgb,var(--editor-accent) 8%,#07101d);
+    box-shadow:
+      0 10px 28px rgba(0,0,0,.4),
+      0 0 18px color-mix(in srgb,var(--editor-accent) 12%,transparent);
+    outline:none;
+  }
+
+  .editor-resize-handle-v93 span{
+    font-size:.82rem;
+    line-height:1;
+    pointer-events:none;
+  }
+
+  body.editor-resizing-v93{
+    cursor:ew-resize!important;
+    user-select:none!important;
+  }
+
+  body.editor-resizing-v93 *{
+    cursor:ew-resize!important;
+  }
+
+  body.editor-resizing-v93 .editor-studio-v85{
+    transition:none!important;
+  }
+}
+
+@media(max-width:959px){
+  .editor-resize-handle-v93{
+    display:none!important;
+  }
+}
+
+/* A largura máxima/minima também continua harmoniosa em telas largas */
+@media(min-width:1600px){
+  :root{
+    --editor-panel-width-v93:480px;
+  }
+}
+
+
+/* ===== v96 — editor flat: um painel, sem card dentro de card ===== */
+.editor-studio-v85{
+  border-radius:20px!important;
+}
+
+/* Cabeçalho e abas continuam como estrutura principal, mas sem blocos internos pesados */
+.editor-studio-head-v85{
+  background:transparent!important;
+}
+.editor-studio-tabs-v85{
+  margin:0 16px!important;
+  padding:0!important;
+  border:0!important;
+  border-bottom:1px solid rgba(143,166,205,.09)!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.editor-studio-tabs-v85 button{
+  min-height:42px!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.editor-studio-tabs-v85 button.is-active{
+  border-bottom:1px solid var(--editor-accent)!important;
+  background:transparent!important;
+}
+
+.editor-studio-body-v85{
+  padding:16px 20px 20px!important;
+}
+
+/* Seções passam a ser apenas faixas separadas por linha */
+.editor-studio-section{
+  margin:0!important;
+  padding:18px 0!important;
+  border:0!important;
+  border-top:1px solid rgba(143,166,205,.075)!important;
+  background:transparent!important;
+}
+.editor-studio-section:first-child{
+  border-top:0!important;
+}
+.editor-intro-v85{
+  padding:2px 0 16px!important;
+}
+.editor-intro-v85 p{
+  max-width:100%!important;
+}
+
+/* Identidade vira formulário simples */
+.editor-identity-v86{
+  margin:0!important;
+  padding:4px 0 18px!important;
+  border:0!important;
+  border-radius:0!important;
+  border-bottom:1px solid rgba(143,166,205,.075)!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.editor-identity-fields-v86{
+  gap:9px!important;
+}
+.editor-identity-fields-v86 label,
+.editor-role-grid-v91 label,
+.editor-cep-box-v91 label{
+  gap:4px!important;
+}
+.editor-identity-fields-v86 label>span,
+.editor-role-grid-v91 label>span,
+.editor-cep-box-v91 label>span{
+  font-size:.54rem!important;
+}
+
+/* Inputs continuam claros, mas sem parecerem cards */
+.editor-identity-fields-v86 input,
+.editor-identity-fields-v86 select,
+.editor-role-grid-v91 select,
+.editor-cep-box-v91 input,
+.editor-links-group-v87 input,
+.editor-repo-fields-v92 input{
+  min-height:34px!important;
+  border:0!important;
+  border-bottom:1px solid rgba(143,166,205,.14)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  padding:7px 0!important;
+  box-shadow:none!important;
+}
+.editor-identity-fields-v86 input:focus,
+.editor-identity-fields-v86 select:focus,
+.editor-role-grid-v91 select:focus,
+.editor-cep-box-v91 input:focus,
+.editor-links-group-v87 input:focus,
+.editor-repo-fields-v92 input:focus{
+  border-bottom-color:var(--editor-accent)!important;
+  outline:none!important;
+}
+.editor-cep-box-v91{
+  margin:0!important;
+  padding:4px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.editor-cep-box-v91 input[readonly]{
+  background:transparent!important;
+}
+
+/* Ação editar texto = uma linha, não um card */
+.editor-action-card-v85{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:14px!important;
+  margin:0!important;
+  padding:16px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  border-bottom:1px solid rgba(143,166,205,.075)!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.editor-action-card-v85>div{
+  min-width:0;
+}
+.editor-action-card-v85 p{
+  max-width:260px;
+}
+.editor-action-card-v85 .editor-studio-primary{
+  min-width:118px!important;
+  width:auto!important;
+  border-radius:9px!important;
+}
+
+/* Links: tira o status em forma de card */
+.editor-context-sync-v89{
+  display:flex!important;
+  align-items:center!important;
+  gap:7px!important;
+  margin:7px 0 13px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.editor-context-sync-v89::before{
+  content:"";
+  width:6px;
+  height:6px;
+  flex:0 0 auto;
+  border-radius:50%;
+  background:#6bd7bd;
+  box-shadow:0 0 10px rgba(107,215,189,.35);
+}
+.editor-context-sync-v89>span{
+  display:none!important;
+}
+.editor-context-sync-v89 strong{
+  font-size:.56rem!important;
+}
+.editor-context-sync-v89 small{
+  display:none!important;
+}
+
+/* Perfis simples */
+.editor-links-group-v87{
+  gap:5px!important;
+  margin-top:8px!important;
+}
+.editor-links-group-v87 label{
+  padding:4px 0!important;
+  border-bottom:1px solid rgba(143,166,205,.06);
+}
+
+/* Repositórios viram uma lista plana */
+.editor-repos-manager-v92{
+  margin-top:14px!important;
+  padding:14px 0 0!important;
+  border:0!important;
+  border-top:1px solid rgba(143,166,205,.075)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.editor-repos-head-v92{
+  margin-bottom:8px!important;
+}
+.editor-repos-head-v92>button{
+  border:0!important;
+  background:transparent!important;
+  padding:4px 0!important;
+  color:#7f96b7!important;
+}
+.editor-repo-row-v92{
+  min-height:58px!important;
+  padding:10px 0!important;
+  border:0!important;
+  border-bottom:1px solid rgba(143,166,205,.07)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.editor-repo-row-v92:last-of-type{
+  border-bottom:0!important;
+}
+.editor-repo-help-v92{
+  margin:9px 0 0!important;
+  padding:8px 0 0!important;
+  border:0!important;
+  border-top:1px dashed rgba(143,166,205,.08)!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+
+/* Lista de módulos sem caixas */
+.editor-module-list-v85{
+  gap:0!important;
+}
+.editor-module-row{
+  min-height:54px!important;
+  padding:8px 0!important;
+  border:0!important;
+  border-bottom:1px solid rgba(143,166,205,.07)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.editor-module-row:last-child{
+  border-bottom:0!important;
+}
+.editor-module-row:hover{
+  background:rgba(255,255,255,.012)!important;
+}
+
+/* Aparência: mantém controles, mas tira sensação de caixas */
+.editor-preset-grid-v85{
+  gap:0!important;
+}
+.editor-preset-grid-v85>button{
+  min-height:66px!important;
+  padding:10px 0!important;
+  border:0!important;
+  border-bottom:1px solid rgba(143,166,205,.07)!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.editor-preset-grid-v85>button.is-selected{
+  background:transparent!important;
+  border-bottom-color:color-mix(in srgb,var(--editor-accent) 45%,rgba(143,166,205,.07))!important;
+}
+.editor-preset-grid-v85>button:last-child{
+  border-bottom:0!important;
+}
+
+.editor-segmented,
+.editor-segmented-v94,
+.editor-theme-segmented-v95{
+  gap:4px!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+.editor-segmented button{
+  border:1px solid rgba(143,166,205,.10)!important;
+  background:transparent!important;
+}
+.editor-segmented button.is-selected{
+  border-color:color-mix(in srgb,var(--editor-accent) 36%,rgba(143,166,205,.10))!important;
+  background:color-mix(in srgb,var(--editor-accent) 8%,transparent)!important;
+}
+
+/* Cores viram swatches menores, sem cards grandes */
+.editor-color-row-v85{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+.editor-color-row-v85 .editor-color-dot{
+  height:34px!important;
+  border-radius:9px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  background:var(--dot)!important;
+}
+.editor-color-row-v85 .editor-color-dot span{
+  display:none!important;
+}
+
+/* Assistente: referências como linhas */
+.editor-ai-card-v85{
+  border-bottom:1px solid rgba(143,166,205,.075)!important;
+}
+.editor-source-list-v85{
+  gap:0!important;
+}
+.editor-source-list-v85 a{
+  padding:10px 0!important;
+  border:0!important;
+  border-bottom:1px solid rgba(143,166,205,.07)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.editor-source-list-v85 a:last-child{
+  border-bottom:0!important;
+}
+
+/* Rodapé do painel limpo */
+.editor-studio-footer-v85{
+  border-top:1px solid rgba(143,166,205,.08)!important;
+  background:rgba(5,10,19,.72)!important;
+}
+
+/* Tema claro também respeita o desenho flat */
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-action-card-v85,
+body.portfolio-theme-light .editor-repos-manager-v92,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .editor-context-sync-v89{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.portfolio-theme-light .editor-identity-fields-v86 input,
+body.portfolio-theme-light .editor-identity-fields-v86 select,
+body.portfolio-theme-light .editor-role-grid-v91 select,
+body.portfolio-theme-light .editor-cep-box-v91 input,
+body.portfolio-theme-light .editor-links-group-v87 input,
+body.portfolio-theme-light .editor-repo-fields-v92 input{
+  background:transparent!important;
+}
+
+/* Mobile: evita amontoamento */
+@media(max-width:560px){
+  .editor-action-card-v85{
+    align-items:flex-start!important;
+    flex-direction:column!important;
+  }
+  .editor-action-card-v85 .editor-studio-primary{
+    width:100%!important;
+  }
+}
+
+
+/* ===== v97 — sem edição duplicada ===== */
+body.editor-page-text-mode [data-modal-managed],
+body.editor-page-text-mode [data-modal-managed] *{
+  outline:none!important;
+  cursor:default!important;
+}
+body.editor-page-text-mode [data-modal-managed] a{
+  cursor:pointer!important;
+}
+.editor-action-card-v85 p{
+  max-width:300px!important;
+}
+
+
+/* ===== v98 — somente ícones para cancelar e salvar ===== */
+.editor-footer-icons-v98{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  min-height:58px;
+  padding:10px 14px!important;
+}
+
+.editor-footer-icon-v98{
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  display:grid!important;
+  place-items:center!important;
+  margin:0!important;
+  padding:0!important;
+  border-radius:10px!important;
+  cursor:pointer;
+  transition:
+    transform .16s ease,
+    border-color .16s ease,
+    background-color .16s ease,
+    color .16s ease;
+}
+
+.editor-footer-icon-v98 svg{
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  pointer-events:none;
+}
+
+.editor-footer-cancel-v98{
+  border:1px solid rgba(143,166,205,.12)!important;
+  background:transparent!important;
+  color:#778ba9!important;
+}
+
+.editor-footer-save-v98{
+  border:1px solid color-mix(in srgb,var(--editor-accent) 34%,rgba(143,166,205,.12))!important;
+  background:color-mix(in srgb,var(--editor-accent) 10%,transparent)!important;
+  color:#dfeafb!important;
+}
+
+.editor-footer-icon-v98:hover{
+  transform:translateY(-1px);
+}
+
+.editor-footer-cancel-v98:hover{
+  color:#aab8cc!important;
+  border-color:rgba(143,166,205,.24)!important;
+}
+
+.editor-footer-save-v98:hover{
+  border-color:color-mix(in srgb,var(--editor-accent) 58%,rgba(143,166,205,.12))!important;
+  background:color-mix(in srgb,var(--editor-accent) 16%,transparent)!important;
+}
+
+.editor-footer-icon-v98:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--editor-accent) 62%,white);
+  outline-offset:2px;
+}
+
+body.portfolio-theme-light .editor-footer-cancel-v98{
+  color:#647590!important;
+  border-color:rgba(72,94,128,.16)!important;
+}
+
+body.portfolio-theme-light .editor-footer-save-v98{
+  color:#244b82!important;
+}
+
+
+/* ===== v99 — identidade controlada no painel + tema sistema/claro/escuro ===== */
+.editor-role-grid-v99{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px 12px;
+}
+.editor-role-grid-v99 label{
+  display:grid;
+  gap:4px;
+}
+.editor-role-grid-v99 label>span{
+  color:#6f83a1;
+  font-size:.54rem;
+}
+.editor-role-grid-v99 select,
+.editor-company-custom-v99 input{
+  width:100%;
+  min-width:0;
+  min-height:34px;
+  border:0;
+  border-bottom:1px solid rgba(143,166,205,.14);
+  border-radius:0;
+  background:transparent;
+  color:#dde6f2;
+  padding:7px 0;
+  outline:none;
+  font:inherit;
+  font-size:.64rem;
+}
+.editor-role-grid-v99 select:focus,
+.editor-company-custom-v99 input:focus{
+  border-bottom-color:var(--editor-accent);
+}
+.editor-company-custom-v99{
+  grid-column:1/-1;
+}
+.editor-company-custom-v99[hidden]{
+  display:none!important;
+}
+
+/* Os dropdowns nativos seguem o tema escolhido sempre que o navegador permite. */
+body.portfolio-theme-dark,
+body:not(.portfolio-theme-light){
+  color-scheme:dark;
+}
+body.portfolio-theme-dark select,
+body:not(.portfolio-theme-light) select{
+  color-scheme:dark;
+}
+body.portfolio-theme-dark select option,
+body:not(.portfolio-theme-light) select option{
+  background:#07101d;
+  color:#e6edf8;
+}
+
+body.portfolio-theme-light{
+  color-scheme:light;
+}
+body.portfolio-theme-light select{
+  color-scheme:light;
+  color:#14233d!important;
+}
+body.portfolio-theme-light select option{
+  background:#ffffff;
+  color:#14233d;
+}
+body.portfolio-theme-light .editor-role-grid-v99 label>span{
+  color:#61728d!important;
+}
+body.portfolio-theme-light .editor-role-grid-v99 select,
+body.portfolio-theme-light .editor-company-custom-v99 input{
+  color:#14233d!important;
+  border-bottom-color:rgba(72,94,128,.16)!important;
+}
+body.portfolio-theme-light .editor-role-grid-v99 select:focus,
+body.portfolio-theme-light .editor-company-custom-v99 input:focus{
+  border-bottom-color:var(--editor-accent)!important;
+}
+
+/* Login, editor e contexto assumem de verdade a mesma leitura clara/escura. */
+body.portfolio-theme-light .editor-backdrop{
+  background:rgba(226,233,244,.62)!important;
+}
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel{
+  background:rgba(249,251,255,.97)!important;
+  color:#14233d!important;
+}
+body.portfolio-theme-light .editor-studio-footer-v85{
+  background:rgba(246,249,253,.94)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button{
+  color:#667793!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active{
+  color:#14233d!important;
+}
+body.portfolio-theme-light .editor-footer-cancel-v98{
+  color:#61728d!important;
+}
+body.portfolio-theme-light .editor-footer-save-v98{
+  color:#244b82!important;
+}
+
+@media(max-width:620px){
+  .editor-role-grid-v99{
+    grid-template-columns:1fr;
+  }
+  .editor-company-custom-v99{
+    grid-column:auto;
+  }
+}
+
+

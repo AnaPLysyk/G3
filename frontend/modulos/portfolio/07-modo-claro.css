@@ -1,0 +1,1343 @@
+/* ===== v109 — modo claro mais escuro + destaque maior no item aberto da timeline ===== */
+body.portfolio-theme-light{
+  --light-title:#102038;
+  --light-text:#213550;
+  --light-secondary:#2b425d;
+  --light-meta:#39516d;
+  --light-soft:#495f7b;
+  --light-link:#1a4583;
+}
+
+/* Escurece um pouco mais os tons claros do hero e dos subtítulos. */
+body.portfolio-theme-light .hero-kicker-v72,
+body.portfolio-theme-light .hero-kicker-v71,
+body.portfolio-theme-light .hero-kicker,
+body.portfolio-theme-light .eyebrow,
+body.portfolio-theme-light .section-kicker,
+body.portfolio-theme-light .brand-copy span,
+body.portfolio-theme-light small,
+body.portfolio-theme-light .muted,
+body.portfolio-theme-light .kicker,
+body.portfolio-theme-light .repo-main span,
+body.portfolio-theme-light .repo-visibility,
+body.portfolio-theme-light .repo-stack,
+body.portfolio-theme-light .repo-index,
+body.portfolio-theme-light .contact-link span,
+body.portfolio-theme-light .profile-peek span,
+body.portfolio-theme-light .skill-row > span,
+body.portfolio-theme-light .timeline-main-v66 em,
+body.portfolio-theme-light .timeline-period-v66,
+body.portfolio-theme-light .timeline-main-v66 small,
+body.portfolio-theme-light .timeline-toggle-v66,
+body.portfolio-theme-light .timeline-grid-v66 h4,
+body.portfolio-theme-light .timeline-tags-v66 span,
+body.portfolio-theme-light .career-date,
+body.portfolio-theme-light .career-company,
+body.portfolio-theme-light .career-highlights span,
+body.portfolio-theme-light .qualification small,
+body.portfolio-theme-light .education-head small,
+body.portfolio-theme-light .education-course small{
+  color:var(--light-secondary)!important;
+}
+
+body.portfolio-theme-light #heroGreetingV86,
+body.portfolio-theme-light .hero-welcome-v75 span,
+body.portfolio-theme-light h1 span,
+body.portfolio-theme-light .hero-highlight,
+body.portfolio-theme-light .hero-emphasis,
+body.portfolio-theme-light .accent-soft{
+  color:var(--light-soft)!important;
+}
+
+body.portfolio-theme-light p,
+body.portfolio-theme-light li,
+body.portfolio-theme-light .hero-copy > p,
+body.portfolio-theme-light .section-lead,
+body.portfolio-theme-light .section-intro,
+body.portfolio-theme-light .about-point p,
+body.portfolio-theme-light .skill-row p,
+body.portfolio-theme-light .repo-body p,
+body.portfolio-theme-light .repo-body .repo-detail,
+body.portfolio-theme-light .timeline-item p,
+body.portfolio-theme-light .timeline-card-v63 p,
+body.portfolio-theme-light .timeline-text-v66,
+body.portfolio-theme-light .timeline-grid-v66 p,
+body.portfolio-theme-light .experience-intro-v66,
+body.portfolio-theme-light .career-item p,
+body.portfolio-theme-light .qualification p,
+body.portfolio-theme-light .education-head p,
+body.portfolio-theme-light .contact-copy p,
+body.portfolio-theme-light footer,
+body.portfolio-theme-light main p,
+body.portfolio-theme-light main li{
+  color:var(--light-text)!important;
+}
+
+body.portfolio-theme-light .nav-links a{color:#3f5573!important}
+body.portfolio-theme-light .hero-meta span{color:#364d69!important}
+body.portfolio-theme-light .experience-intro-v66,
+body.portfolio-theme-light .section-lead{color:#334a66!important}
+
+/* Timeline aberta com mais presença visual no modo claro. */
+body.portfolio-theme-light .timeline-dot-v66{
+  transition:transform .24s ease, box-shadow .24s ease, border-color .24s ease, background .24s ease!important;
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-dot-v66{
+  transform:scale(1.24)!important;
+  background:#ffffff!important;
+  border-color:#274f94!important;
+  box-shadow:
+    0 0 0 8px rgba(91,139,227,.16),
+    0 0 0 14px rgba(91,139,227,.08),
+    0 0 26px rgba(60,110,196,.28)!important;
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-dot-v66::before{
+  inset:2px!important;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,1) 0 22%, rgba(92,140,229,.95) 46%, rgba(116,100,214,.62) 74%, transparent 76%)!important;
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-dot-v66::after{
+  content:"";
+  position:absolute;
+  inset:-6px;
+  border-radius:999px;
+  border:2px solid rgba(74,123,212,.30);
+  box-shadow:0 0 0 3px rgba(74,123,212,.10);
+}
+body.portfolio-theme-light .timeline-item-v66[open] summary{
+  background:linear-gradient(90deg, rgba(96,142,228,.13) 0%, rgba(96,142,228,.06) 46%, transparent 82%)!important;
+  box-shadow:inset 3px 0 0 rgba(52,99,187,.75);
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-main-v66 strong{
+  color:#102038!important;
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-main-v66 em,
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-period-v66,
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-main-v66 small{
+  color:#314a69!important;
+}
+
+
+
+/* ===== v110 — refinamento final do modo claro ===== */
+/* Referência visual: céu claro/pastel com estrelas suaves e pequenos pontos mais nítidos. */
+body.portfolio-theme-light{
+  --light-title:#0f1f37;
+  --light-text:#1f334d;
+  --light-secondary:#2b425e;
+  --light-meta:#3a5370;
+  --light-soft:#4b627f;
+  --light-link:#173f79;
+  --light-line:rgba(34,58,92,.18);
+  background:
+    radial-gradient(circle at 84% 10%, rgba(87,132,205,.10), transparent 22rem),
+    radial-gradient(circle at 14% 24%, rgba(255,196,214,.18), transparent 14rem),
+    radial-gradient(circle at 76% 72%, rgba(200,223,255,.22), transparent 18rem),
+    linear-gradient(180deg,#f7f9fd 0%,#edf3fa 42%,#f6f8fc 100%)!important;
+}
+
+/* céu claro estrelado mais delicado e bonito */
+body.portfolio-theme-light::before{
+  opacity:.68!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(38,59,90,.78) 0 .9px, transparent 1.75px),
+    radial-gradient(circle at 28% 32%, rgba(36,69,119,.72) 0 .95px, transparent 1.9px),
+    radial-gradient(circle at 46% 14%, rgba(72,82,115,.55) 0 .75px, transparent 1.5px),
+    radial-gradient(circle at 72% 18%, rgba(36,73,126,.78) 0 1.05px, transparent 2px),
+    radial-gradient(circle at 84% 34%, rgba(43,63,96,.62) 0 .85px, transparent 1.7px),
+    radial-gradient(circle at 66% 58%, rgba(76,88,120,.42) 0 .7px, transparent 1.45px),
+    radial-gradient(circle at 18% 74%, rgba(39,61,95,.66) 0 .95px, transparent 1.85px),
+    radial-gradient(circle at 82% 78%, rgba(34,69,120,.62) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 24% 24%, rgba(255,255,255,.64) 0 1.8px, transparent 5px),
+    radial-gradient(circle at 74% 22%, rgba(255,255,255,.54) 0 1.6px, transparent 4.5px),
+    radial-gradient(circle at 22% 76%, rgba(255,255,255,.46) 0 1.5px, transparent 4px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,.44) 0 1.4px, transparent 4px)!important;
+  background-size:
+    150px 150px,
+    210px 210px,
+    280px 280px,
+    340px 340px,
+    420px 420px,
+    520px 520px,
+    620px 620px,
+    760px 760px,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%!important;
+  background-position:0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV110 8s ease-in-out infinite alternate, starDrift 56s linear infinite!important;
+}
+body.portfolio-theme-light::after{
+  opacity:.28!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    radial-gradient(circle at 16% 12%, rgba(255,255,255,.90) 0 .55px, transparent 1.5px),
+    radial-gradient(circle at 52% 26%, rgba(255,255,255,.78) 0 .6px, transparent 1.55px),
+    radial-gradient(circle at 88% 42%, rgba(255,255,255,.84) 0 .55px, transparent 1.45px),
+    radial-gradient(circle at 30% 64%, rgba(255,255,255,.74) 0 .55px, transparent 1.4px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.78) 0 .55px, transparent 1.45px)!important;
+  background-size:120px 120px,190px 190px,260px 260px,340px 340px,460px 460px!important;
+  background-position:0 0,8px 16px,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV110b 6s ease-in-out infinite alternate-reverse, starDrift 68s linear infinite reverse!important;
+}
+@keyframes lightSkyTwinkleV110{0%{opacity:.52}50%{opacity:.72}100%{opacity:.64}}
+@keyframes lightSkyTwinkleV110b{0%{opacity:.16}50%{opacity:.30}100%{opacity:.24}}
+
+/* sem mancha no item aberto da timeline; só a bolinha destaca */
+body.portfolio-theme-light .timeline-item-v66 summary:hover,
+body.portfolio-theme-light .timeline-item-v66[open] summary{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-dot-v66{
+  transform:scale(1.26)!important;
+  background:#ffffff!important;
+  border-color:#244e96!important;
+  box-shadow:
+    0 0 0 7px rgba(86,134,223,.14),
+    0 0 0 13px rgba(86,134,223,.06),
+    0 0 22px rgba(63,108,191,.14)!important;
+}
+body.portfolio-theme-light .timeline-item-v66[open] .timeline-dot-v66::after{
+  content:"";
+  position:absolute;
+  inset:-5px;
+  border-radius:999px;
+  border:1.5px solid rgba(73,120,208,.28);
+}
+
+/* ícones, links e microdestaques mais legíveis */
+body.portfolio-theme-light .github-profile{
+  color:#173f79!important;
+  padding:8px 12px;
+  border-radius:999px;
+  border:1px solid rgba(23,63,121,.14);
+  background:rgba(23,63,121,.045);
+}
+body.portfolio-theme-light .github-profile:hover{
+  color:#0f2d56!important;
+  background:rgba(23,63,121,.07);
+  border-color:rgba(23,63,121,.22);
+}
+body.portfolio-theme-light .repo-plus{
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border-radius:999px;
+  color:#21467f!important;
+  background:rgba(33,70,127,.06);
+  border:1px solid rgba(33,70,127,.14);
+}
+body.portfolio-theme-light .repo-card[open] .repo-plus{
+  background:rgba(33,70,127,.10);
+  border-color:rgba(33,70,127,.22);
+}
+body.portfolio-theme-light .repo-bottom a,
+body.portfolio-theme-light .hero-meta a,
+body.portfolio-theme-light .contact-link{
+  color:#173f79!important;
+  text-decoration-color:rgba(23,63,121,.34)!important;
+  border-color:rgba(23,63,121,.28)!important;
+}
+body.portfolio-theme-light .repo-bottom a:hover,
+body.portfolio-theme-light .hero-meta a:hover,
+body.portfolio-theme-light .contact-link:hover{
+  color:#0f2d56!important;
+}
+body.portfolio-theme-light .repo-visibility{
+  font-weight:600;
+  letter-spacing:.01em;
+  background:rgba(28,52,92,.04)!important;
+}
+body.portfolio-theme-light .repo-visibility[data-repo-visibility="private"]{
+  color:#8a3145!important;
+  background:rgba(138,49,69,.06)!important;
+  border-color:rgba(138,49,69,.18)!important;
+}
+body.portfolio-theme-light .repo-visibility[data-repo-visibility="public"]{
+  color:#1f6d57!important;
+  background:rgba(31,109,87,.06)!important;
+  border-color:rgba(31,109,87,.18)!important;
+}
+body.portfolio-theme-light .repo-visibility[data-repo-visibility="linked"]{
+  color:#24579f!important;
+  background:rgba(36,87,159,.06)!important;
+  border-color:rgba(36,87,159,.18)!important;
+}
+body.portfolio-theme-light .repo-visibility[data-repo-visibility="unlinked"]{
+  color:#556d89!important;
+  background:rgba(85,109,137,.05)!important;
+  border-color:rgba(85,109,137,.14)!important;
+  opacity:1!important;
+}
+body.portfolio-theme-light .contact-link.whatsapp strong::after{
+  background:#169b67!important;
+  box-shadow:0 0 0 4px rgba(22,155,103,.10),0 0 10px rgba(22,155,103,.18)!important;
+}
+body.portfolio-theme-light .viewer-theme-toggle-v100,
+body.portfolio-theme-light .portfolio-lock{
+  background:rgba(255,255,255,.88)!important;
+  color:#24416d!important;
+  border-color:rgba(36,65,109,.16)!important;
+  box-shadow:0 10px 24px rgba(28,48,83,.08)!important;
+}
+
+/* subtítulos e microtipografia com mais leitura */
+body.portfolio-theme-light .about-v52-kicker,
+body.portfolio-theme-light .about-v52-section-label,
+body.portfolio-theme-light .eyebrow,
+body.portfolio-theme-light .section-kicker,
+body.portfolio-theme-light .hero-kicker-v72,
+body.portfolio-theme-light .hero-kicker-v71,
+body.portfolio-theme-light .hero-kicker,
+body.portfolio-theme-light .about-v52-row small,
+body.portfolio-theme-light .timeline-period-v66,
+body.portfolio-theme-light .timeline-main-v66 small,
+body.portfolio-theme-light .timeline-main-v66 em,
+body.portfolio-theme-light .timeline-grid-v66 h4,
+body.portfolio-theme-light .skill-row>span,
+body.portfolio-theme-light .repo-index,
+body.portfolio-theme-light .repo-main span,
+body.portfolio-theme-light .repo-stack,
+body.portfolio-theme-light .contact-link span,
+body.portfolio-theme-light .brand-copy span,
+body.portfolio-theme-light small{
+  color:#35506d!important;
+}
+body.portfolio-theme-light .about-v52-tools p,
+body.portfolio-theme-light .about-v52-routine-grid p,
+body.portfolio-theme-light .about-v52-highlight p,
+body.portfolio-theme-light .about-v52-row p,
+body.portfolio-theme-light .experience-intro-v66,
+body.portfolio-theme-light .section-lead,
+body.portfolio-theme-light .hero-copy p,
+body.portfolio-theme-light p,
+body.portfolio-theme-light li{
+  color:#213550!important;
+}
+body.portfolio-theme-light .about-v52-tools p strong,
+body.portfolio-theme-light .about-v52-routine-grid small,
+body.portfolio-theme-light .about-v52-highlight span,
+body.portfolio-theme-light .about-v52-row h3,
+body.portfolio-theme-light .timeline-main-v66 strong{
+  color:#102038!important;
+}
+body.portfolio-theme-light #heroGreetingV86,
+body.portfolio-theme-light .hero-welcome-v75 span,
+body.portfolio-theme-light h1 span{
+  color:#465d7b!important;
+}
+
+/* órbita e robô mais legíveis no claro */
+body.portfolio-theme-light .brain-orb img{
+  filter:saturate(1.02) contrast(1.04) brightness(1.02)!important;
+  box-shadow:0 10px 24px rgba(28,48,83,.08)!important;
+}
+body.portfolio-theme-light .quantum-field-v37{
+  opacity:1!important;
+  filter:contrast(1.08) saturate(1.07)!important;
+}
+body.portfolio-theme-light .quantum-core-ring{
+  border-color:rgba(40,86,156,.40)!important;
+  opacity:.98!important;
+}
+body.portfolio-theme-light .quantum-core-ring::before{
+  border-color:rgba(55,113,198,.34)!important;
+}
+body.portfolio-theme-light .quantum-core-ring::after{
+  border-color:rgba(186,73,98,.26)!important;
+}
+body.portfolio-theme-light .brain-idle button{
+  color:#324a68!important;
+}
+
+/* chat aberto do robô em modo claro */
+body.portfolio-theme-light .agent-stage.chat-active .brain-shell{
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(246,249,253,.98))!important;
+  border-color:rgba(36,65,109,.14)!important;
+  box-shadow:0 22px 56px rgba(31,52,88,.12)!important;
+}
+body.portfolio-theme-light .agent-stage.chat-active .chat-head{
+  background:rgba(249,251,254,.95)!important;
+  border-bottom-color:rgba(36,65,109,.10)!important;
+}
+body.portfolio-theme-light .agent-stage.chat-active .chat-head strong,
+body.portfolio-theme-light .chat-head strong{
+  color:#102038!important;
+}
+body.portfolio-theme-light .agent-stage.chat-active .chat-head span,
+body.portfolio-theme-light .chat-head span,
+body.portfolio-theme-light .chat-close{
+  color:#516983!important;
+}
+body.portfolio-theme-light .agent-stage.chat-active .chat-messages,
+body.portfolio-theme-light .chat-messages{
+  background:rgba(255,255,255,.58)!important;
+}
+body.portfolio-theme-light .chat-suggestions button{
+  background:#fff!important;
+  color:#203652!important;
+  border-color:rgba(36,65,109,.14)!important;
+}
+body.portfolio-theme-light .chat-suggestions button:hover{
+  color:#102038!important;
+  border-color:rgba(36,65,109,.24)!important;
+  background:rgba(23,63,121,.04)!important;
+}
+body.portfolio-theme-light .msg.bot{
+  background:#f4f7fc!important;
+  color:#223650!important;
+  border-color:rgba(36,65,109,.10)!important;
+}
+body.portfolio-theme-light .msg.user{
+  background:#e6eef9!important;
+  color:#18304c!important;
+  border-color:rgba(36,65,109,.12)!important;
+}
+body.portfolio-theme-light .agent-stage.chat-active .chat-compose,
+body.portfolio-theme-light .chat-compose{
+  background:rgba(249,251,254,.98)!important;
+  border-top-color:rgba(36,65,109,.10)!important;
+}
+body.portfolio-theme-light .chat-compose input{
+  background:#fff!important;
+  color:#102038!important;
+  border-color:rgba(36,65,109,.14)!important;
+}
+body.portfolio-theme-light .chat-compose button{
+  color:#173f79!important;
+  border-color:rgba(23,63,121,.18)!important;
+  background:rgba(23,63,121,.06)!important;
+}
+body.portfolio-theme-light .chat-compose button:hover{
+  background:rgba(23,63,121,.10)!important;
+}
+
+/* editor e contexto continuam adaptados ao claro */
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel{
+  background:#fbfcfe!important;
+  color:#102038!important;
+  border-color:rgba(36,65,109,.14)!important;
+  box-shadow:0 20px 56px rgba(31,52,88,.12)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85,
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .editor-action-card-v85,
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-context-sync-v89,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .ai-context-card,
+body.portfolio-theme-light .ai-context-answer{
+  background:rgba(24,52,94,.028)!important;
+  border-color:rgba(36,65,109,.10)!important;
+}
+body.portfolio-theme-light .editor-login h2,
+body.portfolio-theme-light .editor-intro-v85 h3,
+body.portfolio-theme-light .editor-studio-section h3,
+body.portfolio-theme-light .editor-owner-v85 strong,
+body.portfolio-theme-light .editor-action-card-v85 strong,
+body.portfolio-theme-light .editor-source-list-v85 strong,
+body.portfolio-theme-light .ai-context-head h2,
+body.portfolio-theme-light .ai-context-editor h3,
+body.portfolio-theme-light .ai-context-card-main strong{
+  color:#102038!important;
+}
+body.portfolio-theme-light .editor-login p,
+body.portfolio-theme-light .editor-login small,
+body.portfolio-theme-light .editor-owner-v85 p,
+body.portfolio-theme-light .editor-intro-v85 p,
+body.portfolio-theme-light .editor-studio-section>p,
+body.portfolio-theme-light .editor-action-card-v85 p,
+body.portfolio-theme-light .editor-source-list-v85 small,
+body.portfolio-theme-light .editor-module-copy small,
+body.portfolio-theme-light .editor-repo-status-v92,
+body.portfolio-theme-light .ai-context-head p,
+body.portfolio-theme-light .ai-context-card-main small,
+body.portfolio-theme-light .ai-context-answer,
+body.portfolio-theme-light .ai-context-footer-note,
+body.portfolio-theme-light .editor-studio-v85 label,
+body.portfolio-theme-light .editor-section-title-v85>span,
+body.portfolio-theme-light .editor-section-title-v85 small{
+  color:#506882!important;
+}
+body.portfolio-theme-light .editor-studio-v85 input,
+body.portfolio-theme-light .editor-studio-v85 select,
+body.portfolio-theme-light .editor-studio-v85 textarea,
+body.portfolio-theme-light .editor-login input,
+body.portfolio-theme-light .ai-context-panel input,
+body.portfolio-theme-light .ai-context-panel textarea{
+  background:#fff!important;
+  color:#102038!important;
+  border-color:rgba(36,65,109,.16)!important;
+}
+body.portfolio-theme-light .editor-studio-primary,
+body.portfolio-theme-light .editor-login-submit,
+body.portfolio-theme-light .ai-context-head>button,
+body.portfolio-theme-light .ai-context-library-top>button,
+body.portfolio-theme-light .ai-context-form-actions button,
+body.portfolio-theme-light .ai-context-test-row button{
+  color:#173f79!important;
+  border-color:rgba(23,63,121,.18)!important;
+  background:rgba(23,63,121,.07)!important;
+}
+body.portfolio-theme-light .editor-studio-primary:hover,
+body.portfolio-theme-light .editor-login-submit:hover,
+body.portfolio-theme-light .ai-context-head>button:hover,
+body.portfolio-theme-light .ai-context-library-top>button:hover,
+body.portfolio-theme-light .ai-context-form-actions button:hover,
+body.portfolio-theme-light .ai-context-test-row button:hover{
+  background:rgba(23,63,121,.12)!important;
+  color:#0f2d56!important;
+}
+body.portfolio-theme-light .editor-module-row button,
+body.portfolio-theme-light .editor-studio-tabs-v85 button,
+body.portfolio-theme-light .viewer-theme-toggle-v100{
+  color:#28486f!important;
+  border-color:rgba(36,65,109,.14)!important;
+  background:rgba(255,255,255,.82)!important;
+}
+body.portfolio-theme-light .editor-module-row button:hover,
+body.portfolio-theme-light .editor-studio-tabs-v85 button:hover,
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active,
+body.portfolio-theme-light .editor-word-group-v100 button:hover,
+body.portfolio-theme-light .editor-word-group-v100 button.is-active{
+  background:rgba(23,63,121,.08)!important;
+  color:#102038!important;
+}
+
+
+
+/* ===== v111 — remove a bolha ao redor do robô no modo claro ===== */
+/* Mantém o orb e as órbitas animadas, mas remove a marcação circular/fantasma. */
+body.portfolio-theme-light .agent-stage,
+body.portfolio-theme-light .brain-shell,
+body.portfolio-theme-light .quantum-field-v37,
+body.portfolio-theme-light .quantum-field-v37 canvas{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+
+/* Esconde o anel/base estática que estava parecendo bolha de sabão. */
+body.portfolio-theme-light .quantum-core-ring,
+body.portfolio-theme-light .quantum-core-ring::before,
+body.portfolio-theme-light .quantum-core-ring::after{
+  display:none!important;
+  content:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  opacity:0!important;
+}
+
+/* Mantém só as órbitas desenhadas, sem névoa circular ao redor. */
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.06) saturate(1.06)!important;
+  opacity:1!important;
+}
+body.portfolio-theme-light .brain-orb img{
+  box-shadow:none!important;
+}
+
+
+
+/* ===== v112 — orb/órbitas mais visíveis no modo claro, sem voltar a bolha ===== */
+body.portfolio-theme-light .agent-stage{
+  isolation:isolate;
+}
+body.portfolio-theme-light .quantum-field-v37,
+body.portfolio-theme-light .quantum-field-v37 canvas{
+  opacity:1!important;
+}
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.18) saturate(1.16) brightness(.98)!important;
+}
+body.portfolio-theme-light .brain-orb img{
+  filter:saturate(1.08) contrast(1.08) brightness(1.01)!important;
+}
+body.portfolio-theme-light .brain-idle button{
+  color:#516983!important;
+}
+
+
+
+/* ===== v113 — contraste elegante da órbita no modo claro ===== */
+/* Mantém o movimento e o desenho; só reforça leitura visual sem ficar artificial. */
+body.portfolio-theme-light .quantum-field-v37,
+body.portfolio-theme-light .quantum-field-v37 canvas{
+  opacity:1!important;
+}
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.10) saturate(1.06) brightness(.995)!important;
+}
+body.portfolio-theme-light .brain-orb img{
+  filter:saturate(1.03) contrast(1.04) brightness(1.01)!important;
+}
+
+
+
+/* ===== v114 — órbita clara tão legível quanto a escura, sem mudar a física ===== */
+body.portfolio-theme-light .quantum-field-v37{
+  opacity:1!important;
+  filter:contrast(1.12) saturate(1.05)!important;
+}
+body.portfolio-theme-light .quantum-field-v37 canvas{
+  opacity:1!important;
+}
+/* sem bolha/base estática: continuam apenas as trajetórias em movimento */
+body.portfolio-theme-light .quantum-core-ring,
+body.portfolio-theme-light .quantum-core-ring::before,
+body.portfolio-theme-light .quantum-core-ring::after{
+  display:none!important;
+  opacity:0!important;
+}
+
+
+
+/* ===== v115 — órbita do claro com contraste profundo, sem mudar o visual ===== */
+body.portfolio-theme-light .quantum-field-v37,
+body.portfolio-theme-light .quantum-field-v37 canvas{
+  opacity:1!important;
+}
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.12) saturate(1.08) brightness(.99)!important;
+}
+body.portfolio-theme-light .brain-orb img{
+  filter:saturate(1.03) contrast(1.04) brightness(1.01)!important;
+}
+
+
+
+/* ===== v116 — contraste real da órbita no modo claro ===== */
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.16) saturate(1.12) brightness(.99)!important;
+  opacity:1!important;
+}
+
+
+
+/* ===== v119 — redesign dos anéis quânticos ===== */
+.quantum-field-v37{
+  width:468px!important;
+  height:286px!important;
+}
+@media(max-width:900px){
+  .quantum-field-v37{width:340px!important;height:210px!important}
+}
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.08) saturate(1.06) brightness(1)!important;
+  opacity:1!important;
+}
+body.portfolio-theme-dark .quantum-field-v37{
+  filter:contrast(1.04) saturate(1.04)!important;
+}
+
+
+
+/* ===== v120 — estrelas do tema claro + anéis elásticos ===== */
+body.portfolio-theme-light::before{
+  opacity:.74!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    radial-gradient(circle at 8% 14%, rgba(56,79,114,.78) 0 .95px, transparent 1.9px),
+    radial-gradient(circle at 21% 28%, rgba(61,92,143,.72) 0 1px, transparent 1.95px),
+    radial-gradient(circle at 46% 16%, rgba(89,102,132,.50) 0 .78px, transparent 1.5px),
+    radial-gradient(circle at 72% 18%, rgba(42,82,141,.76) 0 1.05px, transparent 2px),
+    radial-gradient(circle at 87% 34%, rgba(53,74,108,.64) 0 .88px, transparent 1.72px),
+    radial-gradient(circle at 66% 59%, rgba(83,94,124,.42) 0 .72px, transparent 1.45px),
+    radial-gradient(circle at 18% 74%, rgba(49,73,109,.68) 0 .96px, transparent 1.86px),
+    radial-gradient(circle at 82% 78%, rgba(40,78,136,.66) 0 .82px, transparent 1.62px),
+    radial-gradient(circle at 25% 26%, rgba(255,255,255,.52) 0 2.1px, transparent 6px),
+    radial-gradient(circle at 73% 24%, rgba(255,255,255,.48) 0 1.9px, transparent 5.4px),
+    radial-gradient(circle at 24% 76%, rgba(255,255,255,.42) 0 1.7px, transparent 4.8px),
+    radial-gradient(circle at 80% 71%, rgba(255,255,255,.42) 0 1.6px, transparent 4.6px)!important;
+  background-size:160px 160px,220px 220px,300px 300px,360px 360px,430px 430px,540px 540px,640px 640px,760px 760px,100% 100%,100% 100%,100% 100%,100% 100%!important;
+  background-position:0 0,20px 26px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV120 9s ease-in-out infinite alternate, starDrift 60s linear infinite!important;
+}
+body.portfolio-theme-light::after{
+  opacity:.32!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.88) 0 .55px, transparent 1.55px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.78) 0 .6px, transparent 1.6px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.84) 0 .56px, transparent 1.48px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.74) 0 .56px, transparent 1.42px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.78) 0 .56px, transparent 1.46px),
+    radial-gradient(circle at 46% 52%, rgba(95,144,224,.24) 0 1.2px, transparent 4.8px),
+    radial-gradient(circle at 76% 14%, rgba(245,190,210,.18) 0 1.3px, transparent 5.4px)!important;
+  background-size:120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100%!important;
+  background-position:0 0,8px 16px,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV120b 6.5s ease-in-out infinite alternate-reverse, starDrift 72s linear infinite reverse!important;
+}
+@keyframes lightSkyTwinkleV120{0%{opacity:.58}50%{opacity:.76}100%{opacity:.68}}
+@keyframes lightSkyTwinkleV120b{0%{opacity:.18}50%{opacity:.34}100%{opacity:.26}}
+
+
+
+/* ===== v121 — anéis flexíveis / orgânicos ===== */
+body.portfolio-theme-light .quantum-field-v37{
+  filter:contrast(1.10) saturate(1.08) brightness(1)!important;
+}
+body.portfolio-theme-dark .quantum-field-v37{
+  filter:contrast(1.05) saturate(1.06)!important;
+}
+
+
+
+/* ===== v122 — estrelado do modo claro mais visual ===== */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 14% 18%, rgba(255,206,222,.18), transparent 15rem),
+    radial-gradient(circle at 82% 12%, rgba(144,191,255,.16), transparent 22rem),
+    radial-gradient(circle at 72% 76%, rgba(213,229,255,.18), transparent 18rem),
+    radial-gradient(circle at 42% 58%, rgba(255,255,255,.42), transparent 26rem),
+    linear-gradient(180deg,#f8fbff 0%,#eef4fb 46%,#f7f9fd 100%)!important;
+}
+body.portfolio-theme-light::before{
+  opacity:.84!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    radial-gradient(circle at 10% 16%, rgba(52,78,114,.80) 0 1px, transparent 1.9px),
+    radial-gradient(circle at 20% 34%, rgba(60,93,143,.76) 0 1px, transparent 2px),
+    radial-gradient(circle at 48% 14%, rgba(86,103,132,.56) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 74% 18%, rgba(43,84,144,.82) 0 1.06px, transparent 2.05px),
+    radial-gradient(circle at 87% 34%, rgba(53,74,108,.68) 0 .9px, transparent 1.76px),
+    radial-gradient(circle at 65% 58%, rgba(84,95,124,.48) 0 .76px, transparent 1.5px),
+    radial-gradient(circle at 19% 72%, rgba(50,73,109,.72) 0 .98px, transparent 1.88px),
+    radial-gradient(circle at 82% 79%, rgba(42,80,136,.70) 0 .84px, transparent 1.64px),
+    radial-gradient(circle at 26% 27%, rgba(255,255,255,.66) 0 1.8px, transparent 5.6px),
+    radial-gradient(circle at 72% 24%, rgba(255,255,255,.58) 0 1.6px, transparent 5px),
+    radial-gradient(circle at 24% 77%, rgba(255,255,255,.52) 0 1.5px, transparent 4.7px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,.52) 0 1.4px, transparent 4.5px),
+    radial-gradient(circle at 54% 42%, rgba(255,255,255,.28) 0 2.8px, transparent 8px),
+    radial-gradient(circle at 18% 52%, rgba(109,158,231,.14) 0 9px, transparent 26px),
+    radial-gradient(circle at 78% 28%, rgba(255,198,216,.11) 0 8px, transparent 24px)!important;
+  background-size:
+    150px 150px,210px 210px,280px 280px,340px 340px,420px 420px,520px 520px,620px 620px,760px 760px,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;
+  background-position:0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV122 10s ease-in-out infinite alternate, starDrift 62s linear infinite!important;
+}
+body.portfolio-theme-light::after{
+  opacity:.42!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.96) 0 .62px, transparent 1.6px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.86) 0 .66px, transparent 1.62px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.90) 0 .60px, transparent 1.5px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.82) 0 .60px, transparent 1.45px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.84) 0 .58px, transparent 1.46px),
+    radial-gradient(circle at 45% 52%, rgba(94,144,224,.28) 0 1.3px, transparent 5px),
+    radial-gradient(circle at 76% 14%, rgba(245,190,210,.22) 0 1.4px, transparent 5.6px),
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.46) 49.2%, rgba(255,255,255,.46) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.46) 49.2%, rgba(255,255,255,.46) 50.8%, transparent 51.2%),
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.34) 49.2%, rgba(255,255,255,.34) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.34) 49.2%, rgba(255,255,255,.34) 50.8%, transparent 51.2%)!important;
+  background-size:
+    120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100%,
+    24px 24px,24px 24px,18px 18px,18px 18px!important;
+  background-position:
+    0 0,8px 16px,0 0,0 0,0 0,0 0,0 0,
+    18% 24%,18% 24%,74% 20%,74% 20%!important;
+  animation:lightSkyTwinkleV122b 7s ease-in-out infinite alternate-reverse, starDrift 74s linear infinite reverse!important;
+}
+@keyframes lightSkyTwinkleV122{0%{opacity:.66}50%{opacity:.86}100%{opacity:.78}}
+@keyframes lightSkyTwinkleV122b{0%{opacity:.24}50%{opacity:.46}100%{opacity:.34}}
+@media(max-width:900px){
+  body.portfolio-theme-light::before{opacity:.78!important}
+  body.portfolio-theme-light::after{opacity:.36!important}
+}
+
+
+
+/* ===== v123 — estrelado claro fica no fundo; esfera sem quadriculados ===== */
+body::before,
+body::after{
+  z-index:0!important;
+}
+.topbar,
+main,
+.hero,
+.agent-stage,
+.brain-shell,
+.brain-orb,
+.brain-idle,
+#agentChat,
+.editor-toggle,
+.editor-panel,
+.editor-login,
+.editor-backdrop{
+  position:relative;
+  z-index:1;
+}
+/* garante que nada do estrelado/efeito atravesse a esfera */
+.brain-orb,
+.brain-orb img{
+  isolation:isolate;
+  mix-blend-mode:normal!important;
+}
+
+
+
+/* ===== v124 — céu estrelado do modo claro mais bonito: degradê + esfumaçado ===== */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 14% 18%, rgba(255,216,228,.22), transparent 17rem),
+    radial-gradient(circle at 82% 10%, rgba(156,199,255,.20), transparent 24rem),
+    radial-gradient(circle at 70% 74%, rgba(212,230,255,.20), transparent 19rem),
+    radial-gradient(circle at 40% 54%, rgba(255,255,255,.52), transparent 28rem),
+    linear-gradient(180deg, #f8fbff 0%, #eef3fa 42%, #f6f8fc 100%)!important;
+}
+
+body.portfolio-theme-light::before{
+  opacity:.88!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    /* névoa/céu esfumaçado */
+    radial-gradient(circle at 12% 14%, rgba(255,255,255,.86) 0 0, rgba(255,255,255,.30) 0 34px, transparent 90px),
+    radial-gradient(circle at 26% 26%, rgba(173,205,255,.28) 0 0, rgba(173,205,255,.16) 0 46px, transparent 130px),
+    radial-gradient(circle at 72% 16%, rgba(255,255,255,.78) 0 0, rgba(255,255,255,.24) 0 32px, transparent 88px),
+    radial-gradient(circle at 84% 26%, rgba(255,205,223,.18) 0 0, rgba(255,205,223,.10) 0 52px, transparent 138px),
+    radial-gradient(circle at 68% 76%, rgba(198,221,255,.18) 0 0, rgba(198,221,255,.10) 0 56px, transparent 148px),
+    radial-gradient(circle at 36% 72%, rgba(255,255,255,.52) 0 0, rgba(255,255,255,.16) 0 40px, transparent 112px),
+    /* microestrelas */
+    radial-gradient(circle at 10% 16%, rgba(52,78,114,.74) 0 1px, transparent 1.9px),
+    radial-gradient(circle at 20% 34%, rgba(60,93,143,.70) 0 1px, transparent 2px),
+    radial-gradient(circle at 48% 14%, rgba(86,103,132,.50) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 74% 18%, rgba(43,84,144,.76) 0 1.06px, transparent 2.05px),
+    radial-gradient(circle at 87% 34%, rgba(53,74,108,.64) 0 .9px, transparent 1.76px),
+    radial-gradient(circle at 65% 58%, rgba(84,95,124,.44) 0 .76px, transparent 1.5px),
+    radial-gradient(circle at 19% 72%, rgba(50,73,109,.68) 0 .98px, transparent 1.88px),
+    radial-gradient(circle at 82% 79%, rgba(42,80,136,.66) 0 .84px, transparent 1.64px),
+    /* estrelas maiores */
+    radial-gradient(circle at 26% 27%, rgba(255,255,255,.72) 0 1.9px, transparent 5.8px),
+    radial-gradient(circle at 72% 24%, rgba(255,255,255,.64) 0 1.65px, transparent 5.1px),
+    radial-gradient(circle at 24% 77%, rgba(255,255,255,.58) 0 1.5px, transparent 4.8px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,.56) 0 1.45px, transparent 4.6px),
+    radial-gradient(circle at 54% 42%, rgba(255,255,255,.34) 0 2.8px, transparent 8.2px)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,
+    150px 150px,210px 210px,280px 280px,340px 340px,420px 420px,520px 520px,620px 620px,760px 760px,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;
+  background-position:
+    0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV124 12s ease-in-out infinite alternate, starDrift 72s linear infinite!important;
+}
+
+body.portfolio-theme-light::after{
+  opacity:.46!important;
+  filter:blur(.2px)!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    /* fumaça/camadas suaves */
+    radial-gradient(circle at 18% 20%, rgba(255,255,255,.34) 0 0, rgba(255,255,255,.12) 0 64px, transparent 190px),
+    radial-gradient(circle at 78% 18%, rgba(167,203,255,.20) 0 0, rgba(167,203,255,.10) 0 70px, transparent 210px),
+    radial-gradient(circle at 24% 80%, rgba(255,220,232,.14) 0 0, rgba(255,220,232,.08) 0 66px, transparent 200px),
+    radial-gradient(circle at 72% 74%, rgba(255,255,255,.22) 0 0, rgba(255,255,255,.08) 0 56px, transparent 170px),
+    /* brilhos pequenos */
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.96) 0 .62px, transparent 1.6px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.86) 0 .66px, transparent 1.62px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.90) 0 .60px, transparent 1.5px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.82) 0 .60px, transparent 1.45px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.84) 0 .58px, transparent 1.46px),
+    radial-gradient(circle at 45% 52%, rgba(94,144,224,.24) 0 1.25px, transparent 5px),
+    radial-gradient(circle at 76% 14%, rgba(245,190,210,.18) 0 1.35px, transparent 5.5px),
+    /* sparkles discretos */
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.36) 49.2%, rgba(255,255,255,.36) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.36) 49.2%, rgba(255,255,255,.36) 50.8%, transparent 51.2%),
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.28) 49.2%, rgba(255,255,255,.28) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.28) 49.2%, rgba(255,255,255,.28) 50.8%, transparent 51.2%)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100%,
+    24px 24px,24px 24px,18px 18px,18px 18px!important;
+  background-position:
+    0 0,0 0,0 0,0 0,
+    0 0,8px 16px,0 0,0 0,0 0,0 0,0 0,
+    18% 24%,18% 24%,74% 20%,74% 20%!important;
+  animation:lightSkyTwinkleV124b 8s ease-in-out infinite alternate-reverse, starDrift 84s linear infinite reverse!important;
+}
+
+@keyframes lightSkyTwinkleV124{0%{opacity:.72}50%{opacity:.90}100%{opacity:.82}}
+@keyframes lightSkyTwinkleV124b{0%{opacity:.28}50%{opacity:.48}100%{opacity:.38}}
+
+@media(max-width:900px){
+  body.portfolio-theme-light::before{opacity:.82!important}
+  body.portfolio-theme-light::after{opacity:.38!important}
+}
+
+
+
+/* ===== v125 — lapidação fina do céu estrelado claro ===== */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255,223,233,.20), transparent 18rem),
+    radial-gradient(circle at 82% 10%, rgba(168,206,255,.18), transparent 24rem),
+    radial-gradient(circle at 74% 78%, rgba(214,230,255,.18), transparent 18rem),
+    radial-gradient(circle at 38% 54%, rgba(255,255,255,.44), transparent 26rem),
+    linear-gradient(180deg,#f9fbff 0%,#eef4fb 44%,#f7f9fd 100%)!important;
+}
+
+body.portfolio-theme-light::before{
+  opacity:.90!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    /* neblina/camadas do céu */
+    radial-gradient(circle at 10% 12%, rgba(255,255,255,.66) 0 18px, rgba(255,255,255,.18) 34px, transparent 110px),
+    radial-gradient(circle at 24% 22%, rgba(174,205,255,.22) 0 28px, rgba(174,205,255,.10) 52px, transparent 150px),
+    radial-gradient(circle at 68% 16%, rgba(255,255,255,.54) 0 14px, rgba(255,255,255,.16) 30px, transparent 104px),
+    radial-gradient(circle at 84% 24%, rgba(255,211,226,.14) 0 30px, rgba(255,211,226,.08) 58px, transparent 160px),
+    radial-gradient(circle at 72% 74%, rgba(195,220,255,.14) 0 34px, rgba(195,220,255,.08) 62px, transparent 170px),
+    radial-gradient(circle at 34% 72%, rgba(255,255,255,.34) 0 20px, rgba(255,255,255,.10) 44px, transparent 128px),
+    /* estrelas pequenas */
+    radial-gradient(circle at 9% 15%, rgba(56,82,118,.72) 0 .95px, transparent 1.95px),
+    radial-gradient(circle at 22% 34%, rgba(63,95,144,.70) 0 1px, transparent 2px),
+    radial-gradient(circle at 46% 13%, rgba(90,104,132,.48) 0 .75px, transparent 1.55px),
+    radial-gradient(circle at 73% 19%, rgba(44,84,143,.76) 0 1px, transparent 2px),
+    radial-gradient(circle at 87% 33%, rgba(55,76,109,.58) 0 .86px, transparent 1.72px),
+    radial-gradient(circle at 64% 57%, rgba(84,96,124,.42) 0 .72px, transparent 1.48px),
+    radial-gradient(circle at 18% 72%, rgba(52,74,109,.64) 0 .94px, transparent 1.84px),
+    radial-gradient(circle at 82% 78%, rgba(43,81,137,.64) 0 .80px, transparent 1.62px),
+    radial-gradient(circle at 54% 44%, rgba(67,88,122,.38) 0 .68px, transparent 1.42px),
+    radial-gradient(circle at 30% 58%, rgba(58,83,124,.38) 0 .72px, transparent 1.46px),
+    /* estrelas médias/maiores */
+    radial-gradient(circle at 26% 27%, rgba(255,255,255,.76) 0 1.9px, transparent 5.9px),
+    radial-gradient(circle at 71% 24%, rgba(255,255,255,.66) 0 1.7px, transparent 5.2px),
+    radial-gradient(circle at 25% 77%, rgba(255,255,255,.58) 0 1.5px, transparent 4.8px),
+    radial-gradient(circle at 80% 69%, rgba(255,255,255,.54) 0 1.4px, transparent 4.5px),
+    radial-gradient(circle at 54% 42%, rgba(255,255,255,.30) 0 2.7px, transparent 8px),
+    radial-gradient(circle at 60% 20%, rgba(255,255,255,.26) 0 2.3px, transparent 6.8px)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,
+    148px 148px,210px 210px,290px 290px,348px 348px,430px 430px,520px 520px,620px 620px,760px 760px,540px 540px,680px 680px,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;
+  background-position:
+    0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV125 13s ease-in-out infinite alternate, starDrift 78s linear infinite!important;
+}
+
+body.portfolio-theme-light::after{
+  opacity:.48!important;
+  filter:blur(.18px)!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    /* fumaça suave complementar */
+    radial-gradient(circle at 16% 18%, rgba(255,255,255,.24) 0 34px, rgba(255,255,255,.08) 76px, transparent 210px),
+    radial-gradient(circle at 76% 16%, rgba(166,202,255,.14) 0 42px, rgba(166,202,255,.08) 84px, transparent 230px),
+    radial-gradient(circle at 22% 80%, rgba(255,220,233,.12) 0 38px, rgba(255,220,233,.06) 74px, transparent 220px),
+    radial-gradient(circle at 72% 74%, rgba(255,255,255,.16) 0 30px, rgba(255,255,255,.06) 68px, transparent 190px),
+    /* estrelas finas */
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.96) 0 .62px, transparent 1.6px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.86) 0 .66px, transparent 1.62px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.90) 0 .60px, transparent 1.5px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.82) 0 .60px, transparent 1.45px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.84) 0 .58px, transparent 1.46px),
+    radial-gradient(circle at 45% 52%, rgba(94,144,224,.22) 0 1.2px, transparent 5px),
+    radial-gradient(circle at 76% 14%, rgba(245,190,210,.16) 0 1.3px, transparent 5.4px),
+    /* sparkles discretos */
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.30) 49.2%, rgba(255,255,255,.30) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.30) 49.2%, rgba(255,255,255,.30) 50.8%, transparent 51.2%),
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.22) 49.2%, rgba(255,255,255,.22) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.22) 49.2%, rgba(255,255,255,.22) 50.8%, transparent 51.2%)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100%,
+    22px 22px,22px 22px,16px 16px,16px 16px!important;
+  background-position:
+    0 0,0 0,0 0,0 0,
+    0 0,8px 16px,0 0,0 0,0 0,0 0,0 0,
+    18% 24%,18% 24%,74% 20%,74% 20%!important;
+  animation:lightSkyTwinkleV125b 8.5s ease-in-out infinite alternate-reverse, starDrift 90s linear infinite reverse!important;
+}
+
+@keyframes lightSkyTwinkleV125{0%{opacity:.76}50%{opacity:.92}100%{opacity:.84}}
+@keyframes lightSkyTwinkleV125b{0%{opacity:.30}50%{opacity:.50}100%{opacity:.40}}
+
+@media(max-width:900px){
+  body.portfolio-theme-light::before{opacity:.84!important}
+  body.portfolio-theme-light::after{opacity:.40!important}
+}
+
+
+
+/* ===== v126 — céu claro com contraste real de céu estrelado ===== */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 14% 16%, rgba(255,219,230,.16), transparent 15rem),
+    radial-gradient(circle at 82% 10%, rgba(133,182,245,.18), transparent 23rem),
+    radial-gradient(circle at 74% 76%, rgba(188,215,248,.18), transparent 20rem),
+    radial-gradient(circle at 44% 55%, rgba(255,255,255,.18), transparent 24rem),
+    linear-gradient(180deg,#edf4fb 0%, #e2ebf6 44%, #edf3fa 100%)!important;
+}
+
+body.portfolio-theme-light::before{
+  opacity:.96!important;
+  filter:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    /* massas do céu / nebulosidade leve */
+    radial-gradient(circle at 8% 12%, rgba(255,255,255,.52) 0 22px, rgba(255,255,255,.14) 52px, transparent 138px),
+    radial-gradient(circle at 24% 22%, rgba(154,191,238,.18) 0 34px, rgba(154,191,238,.09) 62px, transparent 168px),
+    radial-gradient(circle at 66% 14%, rgba(255,255,255,.42) 0 18px, rgba(255,255,255,.12) 42px, transparent 122px),
+    radial-gradient(circle at 84% 24%, rgba(255,212,226,.12) 0 28px, rgba(255,212,226,.06) 56px, transparent 160px),
+    radial-gradient(circle at 70% 72%, rgba(177,205,240,.12) 0 36px, rgba(177,205,240,.06) 68px, transparent 176px),
+    radial-gradient(circle at 34% 74%, rgba(255,255,255,.22) 0 20px, rgba(255,255,255,.08) 44px, transparent 126px),
+
+    /* campo de estrelas mais presente */
+    radial-gradient(circle at 9% 14%, rgba(72,96,132,.82) 0 1.05px, transparent 2.1px),
+    radial-gradient(circle at 21% 34%, rgba(64,100,152,.82) 0 1.08px, transparent 2.14px),
+    radial-gradient(circle at 46% 13%, rgba(92,106,134,.62) 0 .86px, transparent 1.72px),
+    radial-gradient(circle at 72% 18%, rgba(50,92,153,.84) 0 1.1px, transparent 2.18px),
+    radial-gradient(circle at 87% 32%, rgba(63,81,110,.72) 0 .92px, transparent 1.78px),
+    radial-gradient(circle at 64% 57%, rgba(92,103,128,.56) 0 .82px, transparent 1.62px),
+    radial-gradient(circle at 18% 72%, rgba(59,79,112,.76) 0 1.02px, transparent 1.96px),
+    radial-gradient(circle at 82% 78%, rgba(48,84,139,.74) 0 .88px, transparent 1.72px),
+    radial-gradient(circle at 54% 44%, rgba(77,92,123,.48) 0 .76px, transparent 1.52px),
+    radial-gradient(circle at 30% 58%, rgba(68,90,128,.48) 0 .8px, transparent 1.56px),
+    radial-gradient(circle at 58% 24%, rgba(60,102,160,.64) 0 .88px, transparent 1.74px),
+    radial-gradient(circle at 40% 82%, rgba(72,94,132,.56) 0 .86px, transparent 1.68px),
+
+    /* estrelas maiores e halos */
+    radial-gradient(circle at 26% 27%, rgba(255,255,255,.84) 0 2px, transparent 6.2px),
+    radial-gradient(circle at 71% 24%, rgba(255,255,255,.74) 0 1.8px, transparent 5.5px),
+    radial-gradient(circle at 25% 77%, rgba(255,255,255,.64) 0 1.6px, transparent 5px),
+    radial-gradient(circle at 80% 69%, rgba(255,255,255,.60) 0 1.5px, transparent 4.8px),
+    radial-gradient(circle at 54% 42%, rgba(255,255,255,.34) 0 3px, transparent 8.8px),
+    radial-gradient(circle at 60% 20%, rgba(255,255,255,.30) 0 2.5px, transparent 7.4px),
+    radial-gradient(circle at 14% 48%, rgba(255,255,255,.28) 0 2.1px, transparent 6.8px),
+    radial-gradient(circle at 76% 52%, rgba(255,255,255,.28) 0 2.2px, transparent 7px)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,
+    150px 150px,210px 210px,290px 290px,350px 350px,430px 430px,520px 520px,620px 620px,760px 760px,560px 560px,690px 690px,480px 480px,610px 610px,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;
+  background-position:
+    0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV126 14s ease-in-out infinite alternate, starDrift 82s linear infinite!important;
+}
+
+body.portfolio-theme-light::after{
+  opacity:.58!important;
+  filter:blur(.12px)!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+  background-image:
+    /* profundidade suave no céu */
+    radial-gradient(circle at 16% 18%, rgba(255,255,255,.18) 0 38px, rgba(255,255,255,.06) 86px, transparent 220px),
+    radial-gradient(circle at 76% 16%, rgba(163,200,248,.12) 0 44px, rgba(163,200,248,.06) 92px, transparent 236px),
+    radial-gradient(circle at 22% 80%, rgba(255,218,231,.10) 0 40px, rgba(255,218,231,.05) 80px, transparent 226px),
+    radial-gradient(circle at 72% 74%, rgba(255,255,255,.12) 0 34px, rgba(255,255,255,.05) 72px, transparent 198px),
+
+    /* estrelas finas de preenchimento */
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.96) 0 .68px, transparent 1.68px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.90) 0 .72px, transparent 1.72px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.92) 0 .66px, transparent 1.58px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.86) 0 .66px, transparent 1.54px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.88) 0 .62px, transparent 1.52px),
+    radial-gradient(circle at 45% 52%, rgba(95,143,220,.22) 0 1.3px, transparent 5.4px),
+    radial-gradient(circle at 76% 14%, rgba(241,187,205,.15) 0 1.35px, transparent 5.5px),
+
+    /* sparkles */
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.36) 49.2%, rgba(255,255,255,.36) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.36) 49.2%, rgba(255,255,255,.36) 50.8%, transparent 51.2%),
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.28) 49.2%, rgba(255,255,255,.28) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.28) 49.2%, rgba(255,255,255,.28) 50.8%, transparent 51.2%)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100%,
+    22px 22px,22px 22px,16px 16px,16px 16px!important;
+  background-position:
+    0 0,0 0,0 0,0 0,
+    0 0,8px 16px,0 0,0 0,0 0,0 0,0 0,
+    18% 24%,18% 24%,74% 20%,74% 20%!important;
+  animation:lightSkyTwinkleV126b 9s ease-in-out infinite alternate-reverse, starDrift 96s linear infinite reverse!important;
+}
+
+@keyframes lightSkyTwinkleV126{0%{opacity:.82}50%{opacity:.98}100%{opacity:.90}}
+@keyframes lightSkyTwinkleV126b{0%{opacity:.40}50%{opacity:.60}100%{opacity:.48}}
+
+@media(max-width:900px){
+  body.portfolio-theme-light{
+    background:
+      radial-gradient(circle at 12% 14%, rgba(255,219,230,.14), transparent 14rem),
+      radial-gradient(circle at 82% 10%, rgba(133,182,245,.16), transparent 18rem),
+      linear-gradient(180deg,#edf4fb 0%, #e3ecf7 44%, #edf3fa 100%)!important;
+  }
+  body.portfolio-theme-light::before{opacity:.90!important}
+  body.portfolio-theme-light::after{opacity:.50!important}
+}
+
+
+
+/* ===== v127 — mudança evidente no céu estrelado do modo claro ===== */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 10% 12%, rgba(255,214,228,.20), transparent 16rem),
+    radial-gradient(circle at 84% 8%, rgba(112,170,245,.24), transparent 24rem),
+    radial-gradient(circle at 76% 76%, rgba(182,214,252,.20), transparent 18rem),
+    radial-gradient(circle at 36% 52%, rgba(255,255,255,.22), transparent 22rem),
+    linear-gradient(180deg,#e8f1fb 0%, #dce8f6 45%, #e9f1fa 100%) !important;
+}
+
+body.portfolio-theme-light::before{
+  content:"" !important;
+  position:fixed !important;
+  inset:0 !important;
+  pointer-events:none !important;
+  z-index:0 !important;
+  opacity:1 !important;
+  mask-image:none !important;
+  -webkit-mask-image:none !important;
+  filter:none !important;
+  background-image:
+    /* massas de céu bem perceptíveis */
+    radial-gradient(circle at 8% 12%, rgba(255,255,255,.72) 0 22px, rgba(255,255,255,.18) 54px, transparent 150px),
+    radial-gradient(circle at 24% 24%, rgba(150,192,247,.24) 0 34px, rgba(150,192,247,.10) 78px, transparent 200px),
+    radial-gradient(circle at 68% 14%, rgba(255,255,255,.62) 0 18px, rgba(255,255,255,.16) 44px, transparent 132px),
+    radial-gradient(circle at 84% 22%, rgba(255,210,226,.14) 0 30px, rgba(255,210,226,.06) 68px, transparent 176px),
+    radial-gradient(circle at 72% 74%, rgba(174,208,247,.16) 0 40px, rgba(174,208,247,.08) 82px, transparent 210px),
+    radial-gradient(circle at 34% 74%, rgba(255,255,255,.28) 0 20px, rgba(255,255,255,.08) 52px, transparent 140px),
+    radial-gradient(circle at 52% 38%, rgba(255,255,255,.18) 0 16px, rgba(255,255,255,.06) 42px, transparent 116px),
+
+    /* estrelas pequenas e médias */
+    radial-gradient(circle at 8% 14%, rgba(72,99,138,.90) 0 1.1px, transparent 2.2px),
+    radial-gradient(circle at 20% 32%, rgba(63,100,154,.88) 0 1.12px, transparent 2.2px),
+    radial-gradient(circle at 46% 12%, rgba(89,106,136,.66) 0 .9px, transparent 1.8px),
+    radial-gradient(circle at 72% 18%, rgba(48,92,156,.90) 0 1.15px, transparent 2.25px),
+    radial-gradient(circle at 88% 32%, rgba(63,82,112,.76) 0 .96px, transparent 1.84px),
+    radial-gradient(circle at 64% 56%, rgba(92,104,130,.60) 0 .86px, transparent 1.72px),
+    radial-gradient(circle at 18% 72%, rgba(58,80,114,.80) 0 1.04px, transparent 2px),
+    radial-gradient(circle at 82% 78%, rgba(47,84,140,.78) 0 .92px, transparent 1.78px),
+    radial-gradient(circle at 54% 44%, rgba(78,93,125,.54) 0 .8px, transparent 1.58px),
+    radial-gradient(circle at 30% 58%, rgba(70,91,130,.54) 0 .84px, transparent 1.62px),
+    radial-gradient(circle at 58% 24%, rgba(57,101,162,.72) 0 .92px, transparent 1.8px),
+    radial-gradient(circle at 40% 82%, rgba(73,95,134,.60) 0 .9px, transparent 1.72px),
+    radial-gradient(circle at 12% 54%, rgba(69,98,142,.60) 0 .84px, transparent 1.64px),
+    radial-gradient(circle at 90% 56%, rgba(59,90,134,.56) 0 .86px, transparent 1.68px),
+
+    /* estrelas grandes com halo */
+    radial-gradient(circle at 26% 27%, rgba(255,255,255,.92) 0 2.1px, transparent 6.4px),
+    radial-gradient(circle at 71% 24%, rgba(255,255,255,.82) 0 1.9px, transparent 5.8px),
+    radial-gradient(circle at 25% 77%, rgba(255,255,255,.72) 0 1.7px, transparent 5.2px),
+    radial-gradient(circle at 80% 69%, rgba(255,255,255,.68) 0 1.6px, transparent 5px),
+    radial-gradient(circle at 54% 42%, rgba(255,255,255,.40) 0 3.1px, transparent 9.2px),
+    radial-gradient(circle at 60% 20%, rgba(255,255,255,.34) 0 2.7px, transparent 7.6px),
+    radial-gradient(circle at 14% 48%, rgba(255,255,255,.30) 0 2.2px, transparent 7px),
+    radial-gradient(circle at 76% 52%, rgba(255,255,255,.30) 0 2.3px, transparent 7.2px)!important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,
+    150px 150px,210px 210px,290px 290px,350px 350px,430px 430px,520px 520px,620px 620px,760px 760px,560px 560px,690px 690px,480px 480px,610px 610px,540px 540px,700px 700px,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;
+  background-position:
+    0 0,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0!important;
+  animation:lightSkyTwinkleV127 15s ease-in-out infinite alternate, starDrift 88s linear infinite !important;
+}
+
+body.portfolio-theme-light::after{
+  content:"" !important;
+  position:fixed !important;
+  inset:0 !important;
+  pointer-events:none !important;
+  z-index:0 !important;
+  opacity:.66 !important;
+  mask-image:none !important;
+  -webkit-mask-image:none !important;
+  filter:blur(.16px) !important;
+  background-image:
+    /* segunda camada do céu */
+    radial-gradient(circle at 14% 18%, rgba(255,255,255,.20) 0 42px, rgba(255,255,255,.06) 92px, transparent 230px),
+    radial-gradient(circle at 78% 16%, rgba(150,193,244,.14) 0 48px, rgba(150,193,244,.06) 98px, transparent 240px),
+    radial-gradient(circle at 22% 82%, rgba(255,218,231,.10) 0 44px, rgba(255,218,231,.05) 84px, transparent 230px),
+    radial-gradient(circle at 72% 74%, rgba(255,255,255,.12) 0 36px, rgba(255,255,255,.05) 78px, transparent 206px),
+
+    /* estrelas de preenchimento */
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.98) 0 .72px, transparent 1.72px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.92) 0 .76px, transparent 1.76px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.94) 0 .70px, transparent 1.66px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.88) 0 .70px, transparent 1.62px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.90) 0 .66px, transparent 1.60px),
+    radial-gradient(circle at 45% 52%, rgba(94,144,224,.24) 0 1.35px, transparent 5.6px),
+    radial-gradient(circle at 76% 14%, rgba(241,187,205,.18) 0 1.4px, transparent 5.8px),
+
+    /* sparkles visíveis */
+    linear-gradient(90deg, transparent 48.7%, rgba(255,255,255,.42) 49.2%, rgba(255,255,255,.42) 50.8%, transparent 51.3%),
+    linear-gradient(transparent 48.7%, rgba(255,255,255,.42) 49.2%, rgba(255,255,255,.42) 50.8%, transparent 51.3%),
+    linear-gradient(90deg, transparent 48.8%, rgba(255,255,255,.32) 49.2%, rgba(255,255,255,.32) 50.8%, transparent 51.2%),
+    linear-gradient(transparent 48.8%, rgba(255,255,255,.32) 49.2%, rgba(255,255,255,.32) 50.8%, transparent 51.2%) !important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100%,
+    22px 22px,22px 22px,18px 18px,18px 18px !important;
+  background-position:
+    0 0,0 0,0 0,0 0,
+    0 0,8px 16px,0 0,0 0,0 0,0 0,0 0,
+    18% 24%,18% 24%,74% 20%,74% 20% !important;
+  animation:lightSkyTwinkleV127b 10s ease-in-out infinite alternate-reverse, starDrift 102s linear infinite reverse !important;
+}
+
+@keyframes lightSkyTwinkleV127{0%{opacity:.88}50%{opacity:1}100%{opacity:.94}}
+@keyframes lightSkyTwinkleV127b{0%{opacity:.48}50%{opacity:.70}100%{opacity:.56}}
+
+@media(max-width:900px){
+  body.portfolio-theme-light::before{opacity:.92 !important}
+  body.portfolio-theme-light::after{opacity:.58 !important}
+}
+
+
+
+/* ===== v128 — céu claro sem quadriculado e sem bolas claras ===== */
+body.portfolio-theme-light{
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255,201,220,.12), transparent 14rem),
+    radial-gradient(circle at 84% 10%, rgba(118,174,244,.16), transparent 20rem),
+    radial-gradient(circle at 78% 76%, rgba(175,209,248,.12), transparent 16rem),
+    linear-gradient(180deg,#eaf2fb 0%, #dee9f5 45%, #eaf2fa 100%) !important;
+}
+
+body.portfolio-theme-light::before{
+  content:"" !important;
+  position:fixed !important;
+  inset:0 !important;
+  pointer-events:none !important;
+  z-index:0 !important;
+  opacity:.94 !important;
+  mask-image:none !important;
+  -webkit-mask-image:none !important;
+  filter:none !important;
+  background-image:
+    /* manchas coloridas suaves / luz no universo */
+    radial-gradient(circle at 10% 16%, rgba(255,193,214,.16) 0, rgba(255,193,214,.08) 48px, transparent 150px),
+    radial-gradient(circle at 24% 26%, rgba(150,192,247,.20) 0, rgba(150,192,247,.09) 58px, transparent 176px),
+    radial-gradient(circle at 70% 18%, rgba(166,200,246,.14) 0, rgba(166,200,246,.07) 52px, transparent 164px),
+    radial-gradient(circle at 84% 28%, rgba(244,183,204,.10) 0, rgba(244,183,204,.05) 44px, transparent 150px),
+    radial-gradient(circle at 68% 72%, rgba(154,196,245,.12) 0, rgba(154,196,245,.06) 56px, transparent 170px),
+    radial-gradient(circle at 36% 74%, rgba(255,223,232,.10) 0, rgba(255,223,232,.05) 40px, transparent 136px),
+    radial-gradient(circle at 52% 44%, rgba(178,210,248,.08) 0, rgba(178,210,248,.04) 42px, transparent 126px),
+
+    /* estrelas pequenas */
+    radial-gradient(circle at 8% 14%, rgba(74,99,138,.86) 0 1.05px, transparent 2.05px),
+    radial-gradient(circle at 20% 32%, rgba(64,101,154,.84) 0 1.08px, transparent 2.1px),
+    radial-gradient(circle at 46% 12%, rgba(90,107,136,.62) 0 .86px, transparent 1.68px),
+    radial-gradient(circle at 72% 18%, rgba(48,93,156,.88) 0 1.08px, transparent 2.1px),
+    radial-gradient(circle at 88% 32%, rgba(63,82,112,.74) 0 .94px, transparent 1.8px),
+    radial-gradient(circle at 64% 56%, rgba(92,104,130,.58) 0 .84px, transparent 1.64px),
+    radial-gradient(circle at 18% 72%, rgba(58,80,114,.78) 0 1.02px, transparent 1.96px),
+    radial-gradient(circle at 82% 78%, rgba(47,84,140,.78) 0 .9px, transparent 1.72px),
+    radial-gradient(circle at 54% 44%, rgba(78,93,125,.50) 0 .78px, transparent 1.54px),
+    radial-gradient(circle at 30% 58%, rgba(70,91,130,.50) 0 .82px, transparent 1.58px),
+    radial-gradient(circle at 58% 24%, rgba(57,101,162,.68) 0 .9px, transparent 1.78px),
+    radial-gradient(circle at 40% 82%, rgba(73,95,134,.58) 0 .88px, transparent 1.7px),
+
+    /* estrelas maiores com halo discreto */
+    radial-gradient(circle at 26% 27%, rgba(255,255,255,.86) 0 1.9px, transparent 5.9px),
+    radial-gradient(circle at 71% 24%, rgba(255,255,255,.78) 0 1.75px, transparent 5.4px),
+    radial-gradient(circle at 25% 77%, rgba(255,255,255,.68) 0 1.6px, transparent 5px),
+    radial-gradient(circle at 80% 69%, rgba(255,255,255,.64) 0 1.5px, transparent 4.8px),
+    radial-gradient(circle at 54% 42%, rgba(255,255,255,.30) 0 2.7px, transparent 8.1px),
+    radial-gradient(circle at 60% 20%, rgba(255,255,255,.26) 0 2.35px, transparent 7.1px) !important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,
+    150px 150px,210px 210px,290px 290px,350px 350px,430px 430px,520px 520px,620px 620px,760px 760px,560px 560px,690px 690px,480px 480px,610px 610px,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100% !important;
+  background-position:
+    0 0,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,18px 24px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,
+    0 0,0 0,0 0,0 0,0 0,0 0 !important;
+  animation:lightSkyTwinkleV128 14s ease-in-out infinite alternate, starDrift 86s linear infinite !important;
+}
+
+body.portfolio-theme-light::after{
+  content:"" !important;
+  position:fixed !important;
+  inset:0 !important;
+  pointer-events:none !important;
+  z-index:0 !important;
+  opacity:.52 !important;
+  mask-image:none !important;
+  -webkit-mask-image:none !important;
+  filter:blur(.1px) !important;
+  background-image:
+    /* segunda camada de luz/manchas suaves */
+    radial-gradient(circle at 14% 18%, rgba(255,205,223,.08) 0, rgba(255,205,223,.03) 46px, transparent 156px),
+    radial-gradient(circle at 78% 16%, rgba(150,193,244,.10) 0, rgba(150,193,244,.04) 54px, transparent 172px),
+    radial-gradient(circle at 22% 82%, rgba(255,220,231,.08) 0, rgba(255,220,231,.03) 44px, transparent 152px),
+    radial-gradient(circle at 72% 74%, rgba(172,204,242,.08) 0, rgba(172,204,242,.03) 48px, transparent 160px),
+
+    /* estrelas finas de preenchimento */
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.95) 0 .68px, transparent 1.68px),
+    radial-gradient(circle at 52% 22%, rgba(255,255,255,.88) 0 .72px, transparent 1.74px),
+    radial-gradient(circle at 88% 40%, rgba(255,255,255,.90) 0 .66px, transparent 1.6px),
+    radial-gradient(circle at 29% 64%, rgba(255,255,255,.84) 0 .66px, transparent 1.56px),
+    radial-gradient(circle at 68% 82%, rgba(255,255,255,.86) 0 .62px, transparent 1.54px),
+    radial-gradient(circle at 45% 52%, rgba(95,143,220,.20) 0 1.2px, transparent 5px),
+    radial-gradient(circle at 76% 14%, rgba(241,187,205,.14) 0 1.3px, transparent 5.3px) !important;
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    120px 120px,190px 190px,260px 260px,340px 340px,460px 460px,100% 100%,100% 100% !important;
+  background-position:
+    0 0,0 0,0 0,0 0,
+    0 0,8px 16px,0 0,0 0,0 0,0 0,0 0 !important;
+  animation:lightSkyTwinkleV128b 9s ease-in-out infinite alternate-reverse, starDrift 98s linear infinite reverse !important;
+}
+
+@keyframes lightSkyTwinkleV128{0%{opacity:.84}50%{opacity:.98}100%{opacity:.90}}
+@keyframes lightSkyTwinkleV128b{0%{opacity:.36}50%{opacity:.56}100%{opacity:.44}}
+
+@media(max-width:900px){
+  body.portfolio-theme-light::before{opacity:.90 !important}
+  body.portfolio-theme-light::after{opacity:.46 !important}
+}
+
+
+
+/* ===== v129 — remove a mancha ao abrir editor/contexto no modo claro ===== */
+body.portfolio-theme-light.editor-studio-open::before,
+body.portfolio-theme-light.editor-studio-open::after,
+body.portfolio-theme-light.editor-context-open::before,
+body.portfolio-theme-light.editor-context-open::after{
+  content:none!important;
+  background:none!important;
+  opacity:0!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+}
+body.portfolio-theme-light.editor-studio-open .editor-backdrop,
+body.portfolio-theme-light.editor-context-open .editor-backdrop,
+body.portfolio-theme-light.editor-studio-open .ai-context-backdrop,
+body.portfolio-theme-light.editor-context-open .ai-context-backdrop{
+  background:rgba(233,239,247,.72)!important;
+  backdrop-filter:none!important;
+}
+
+
+

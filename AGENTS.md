@@ -114,7 +114,7 @@ O Swagger deve refletir o comportamento real da API. Não manter documentação 
 
 Estado local de testes: repository em memória.
 
-Persistência da plataforma: PostgreSQL, preferencialmente Neon, com migrations versionadas em `server/migrations/`.
+Persistência da plataforma: PostgreSQL, preferencialmente Neon, com migrations versionadas em `backend/compartilhado/banco/migracoes/`.
 
 A seleção memória/PostgreSQL acontece no repository, sem SQL nas routes ou services. `DATABASE_URL` é usada pela aplicação e `DATABASE_URL_UNPOOLED` pelas migrations.
 

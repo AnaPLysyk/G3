@@ -42,10 +42,11 @@ Primeira base em implementação:
 ## Stack
 
 Front:
-- React
-- TypeScript
-- Vite
-- CSS responsivo
+
+- `src/App.tsx` — casca React que carrega o protótipo aprovado
+- `frontend/prototype-final.html` — protótipo visual (página + editor)
+- `frontend/modulos/` — scripts e CSS com as mesmas pastas do backend: `autenticacao`, `assistente`, `conteudo` (editor), `portfolio` e `compartilhado` (base, ponte com a API e `refinamentos/`)
+- `administracao` e `plataforma` existem só no backend: ainda não têm tela
 
 Backend:
 - Node.js
@@ -212,14 +213,23 @@ Front:
 
 Backend:
 
-- `server/app.ts` — configuração do Fastify/Swagger
-- `server/index.ts` — inicialização da API
-- `server/domain/` — contratos de domínio
-- `server/data/` — seed temporário
-- `server/repositories/` — acesso/persistência
-- `server/routes/` — endpoints HTTP
-- `server/services/` — regras de aplicação
-- `server/openapi.schemas.ts` — schemas usados pelo Swagger/runtime
+- `backend/compartilhado/aplicacao.ts` — configuração do Fastify/Swagger
+- `backend/compartilhado/servidor.ts` — inicialização da API
+- `backend/plataforma/contratos.ts` + `backend/compartilhado/tipos.ts` — contratos de domínio
+- `backend/portfolio/banco/semente-portfolio.ts` — seed
+- `backend/*/banco/` — acesso/persistência por módulo
+- `backend/*/controlador-*.ts` — endpoints HTTP
+- `backend/*/servico-*.ts` — regras de aplicação
+- `backend/compartilhado/documentos/` — schemas e docs usados pelo Swagger/runtime
+
+## Testes
+
+Só existem dois tipos de teste:
+
+- `tests/unitario/` — roda em memória, sem rede e sem navegador: `npm run test:unit`
+- `tests/e2e/` — Playwright contra a aplicação compilada (API + front) na porta 3333: `npm run test:e2e`
+
+O `npm run validate:api` continua como verificação rápida dos endpoints usada no GitHub Actions.
 
 ## Estratégia de evolução
 

@@ -6,7 +6,7 @@ on:
       - feat/backend-api-swagger-base
   pull_request:
     paths:
-      - 'server/**'
+      - 'backend/**'
       - 'docs/**'
       - 'package.json'
       - 'tsconfig.server.json'

@@ -1,0 +1,1325 @@
+/* ===== v135 — estrutura correta do chat ===== */
+.agent-stage.chat-active .brain-shell{
+  width:min(470px,100%)!important;
+  height:min(420px,68vh)!important;
+  min-height:380px!important;
+  max-height:440px!important;
+  overflow:hidden!important;
+  border-radius:22px!important;
+}
+
+.agent-stage.chat-active .agent-chat{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr) auto auto!important;
+  align-content:stretch!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+
+/* esfera no cabeçalho, visível e proporcional */
+.agent-stage.chat-active #agentButton.brain-orb{
+  width:58px!important;
+  height:58px!important;
+  left:18px!important;
+  top:12px!important;
+  transform:none!important;
+  z-index:8!important;
+}
+.agent-stage.chat-active #agentButton.brain-orb img{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+}
+
+/* cabeçalho compacto: ícone + texto lado a lado */
+.chat-head{
+  grid-row:1!important;
+  min-height:78px!important;
+  height:auto!important;
+  padding:13px 46px 12px 88px!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  box-sizing:border-box!important;
+}
+.chat-head>div{
+  min-width:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:3px!important;
+}
+.chat-head strong{
+  margin:0!important;
+  font-size:.96rem!important;
+  line-height:1.15!important;
+}
+.chat-head span{
+  margin:0!important;
+  max-width:290px!important;
+  font-size:.66rem!important;
+  line-height:1.35!important;
+}
+.chat-close{
+  position:absolute!important;
+  right:14px!important;
+  top:14px!important;
+}
+
+/* área central ocupa TODO o espaço livre */
+.chat-messages{
+  grid-row:2!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:14px 16px 10px!important;
+  align-self:stretch!important;
+}
+
+/* atalhos ficam imediatamente acima do input */
+.chat-suggestions{
+  grid-row:3!important;
+  min-height:0!important;
+  flex:0 0 auto!important;
+  padding:4px 16px 10px!important;
+  margin:0!important;
+}
+
+/* input SEMPRE no fundo do modal */
+.chat-compose{
+  grid-row:4!important;
+  align-self:end!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:11px 16px 15px!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 42px!important;
+  gap:9px!important;
+}
+.chat-compose input{
+  width:100%!important;
+  min-width:0!important;
+  min-height:42px!important;
+  box-sizing:border-box!important;
+  padding:10px 13px!important;
+}
+.chat-compose button{
+  width:42px!important;
+  height:42px!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+}
+
+/* notebook */
+@media (max-width:1180px){
+  .agent-stage.chat-active .brain-shell{
+    width:min(460px,100%)!important;
+    height:min(410px,66vh)!important;
+  }
+}
+
+/* mobile / hero empilhado */
+@media (max-width:760px){
+  .agent-stage.chat-active .brain-shell{
+    width:100%!important;
+    height:min(430px,70vh)!important;
+    min-height:390px!important;
+  }
+  .agent-stage.chat-active #agentButton.brain-orb{
+    width:52px!important;
+    height:52px!important;
+    left:14px!important;
+    top:12px!important;
+  }
+  .chat-head{
+    min-height:72px!important;
+    padding:12px 42px 11px 76px!important;
+  }
+  .chat-head strong{font-size:.92rem!important}
+  .chat-head span{font-size:.62rem!important;max-width:220px!important}
+  .chat-messages{padding:12px 14px 9px!important}
+  .chat-suggestions{padding:3px 14px 9px!important}
+  .chat-compose{padding:10px 14px 13px!important;grid-template-columns:minmax(0,1fr) 40px!important}
+  .chat-compose input{min-height:40px!important}
+  .chat-compose button{width:40px!important;height:40px!important}
+}
+
+@media (max-width:480px){
+  .agent-stage.chat-active .brain-shell{
+    height:min(420px,72vh)!important;
+    min-height:370px!important;
+  }
+  .chat-head span{max-width:175px!important}
+}
+
+
+
+/* ===== v136 — chat um pouco maior + scrollbar discreto ===== */
+.agent-stage.chat-active .brain-shell{
+  width:min(520px,calc(100vw - 40px))!important;
+  height:min(450px,70vh)!important;
+  min-height:410px!important;
+  max-height:470px!important;
+}
+
+.chat-messages{
+  scrollbar-width:thin!important;
+  scrollbar-color:rgba(118,145,184,.34) transparent!important;
+  scrollbar-gutter:stable!important;
+}
+.chat-messages::-webkit-scrollbar{
+  width:7px!important;
+}
+.chat-messages::-webkit-scrollbar-track{
+  background:transparent!important;
+}
+.chat-messages::-webkit-scrollbar-thumb{
+  background:rgba(118,145,184,.30)!important;
+  border:2px solid transparent!important;
+  background-clip:padding-box!important;
+  border-radius:999px!important;
+}
+.chat-messages::-webkit-scrollbar-thumb:hover{
+  background:rgba(118,145,184,.46)!important;
+  background-clip:padding-box!important;
+}
+
+body.portfolio-theme-light .chat-messages{
+  scrollbar-color:rgba(92,119,159,.30) transparent!important;
+}
+body.portfolio-theme-light .chat-messages::-webkit-scrollbar-thumb{
+  background:rgba(92,119,159,.26)!important;
+  background-clip:padding-box!important;
+}
+body.portfolio-theme-light .chat-messages::-webkit-scrollbar-thumb:hover{
+  background:rgba(92,119,159,.42)!important;
+  background-clip:padding-box!important;
+}
+
+@media (max-width:1180px){
+  .agent-stage.chat-active .brain-shell{
+    width:min(560px,calc(100vw - 40px))!important;
+    height:min(470px,70vh)!important;
+    max-height:490px!important;
+  }
+}
+
+@media (max-width:760px){
+  .agent-stage.chat-active .brain-shell{
+    width:100%!important;
+    height:min(455px,72vh)!important;
+    min-height:410px!important;
+    max-height:470px!important;
+  }
+  .chat-messages::-webkit-scrollbar{width:6px!important}
+}
+
+@media (max-width:480px){
+  .agent-stage.chat-active .brain-shell{
+    height:min(440px,72vh)!important;
+    min-height:395px!important;
+  }
+}
+
+
+
+/* ===== v137 — fluxo do cadeado + login sempre centralizado ===== */
+.portfolio-lock .lock-icon-open{display:none}
+.portfolio-lock.is-unlocked .lock-icon-closed{display:none}
+.portfolio-lock.is-unlocked .lock-icon-open{display:block}
+.portfolio-lock.is-unlocked{
+  opacity:1!important;
+  border-color:rgba(93,190,145,.40)!important;
+  background:rgba(8,25,22,.86)!important;
+  box-shadow:0 10px 34px rgba(0,0,0,.24),0 0 0 4px rgba(93,190,145,.07)!important;
+}
+.portfolio-lock.is-unlocked svg{fill:#78d7aa!important}
+body.portfolio-theme-light .portfolio-lock.is-unlocked{
+  background:rgba(248,253,250,.96)!important;
+  border-color:rgba(46,143,98,.30)!important;
+  box-shadow:0 10px 30px rgba(31,64,54,.12),0 0 0 4px rgba(46,143,98,.07)!important;
+}
+body.portfolio-theme-light .portfolio-lock.is-unlocked svg{fill:#25875d!important}
+
+body.editor-login-open{overflow:hidden!important}
+.editor-backdrop:not([hidden]){
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100dvh!important;
+  z-index:12000!important;
+}
+.editor-login:not([hidden]){
+  display:block!important;
+  position:fixed!important;
+  left:50%!important;
+  top:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  width:min(420px,calc(100vw - 32px))!important;
+  max-height:calc(100dvh - 32px)!important;
+  margin:0!important;
+  overflow:auto!important;
+  z-index:12001!important;
+  overscroll-behavior:contain;
+}
+@media(max-width:560px){
+  .editor-login:not([hidden]){
+    width:calc(100vw - 24px)!important;
+    max-height:calc(100dvh - 24px)!important;
+    padding:22px!important;
+  }
+}
+
+
+
+/* ===== v138 — cabeçalho fixo + GitHub visível no modo claro ===== */
+:root{--portfolio-header-height:74px}
+html{scroll-padding-top:calc(var(--portfolio-header-height) + 18px)}
+body{padding-top:var(--portfolio-header-height)}
+main{padding-top:0!important}
+section[id]{scroll-margin-top:calc(var(--portfolio-header-height) + 18px)}
+
+.topbar{
+  position:fixed!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  width:100%!important;
+  z-index:900!important;
+}
+
+/* Garante contraste do ícone GitHub na seção Projetos no tema claro. */
+body.portfolio-theme-light .github-title-v61 svg,
+body.portfolio-theme-light .github-head-v61 svg,
+body.portfolio-theme-light .github-profile svg{
+  color:#122846!important;
+  fill:#122846!important;
+  stroke:#122846!important;
+  opacity:1!important;
+  filter:none!important;
+}
+body.portfolio-theme-light .github-title-v61 svg path,
+body.portfolio-theme-light .github-head-v61 svg path,
+body.portfolio-theme-light .github-profile svg path{
+  fill:#122846!important;
+  opacity:1!important;
+}
+
+/* O cabeçalho claro continua legível enquanto permanece fixo. */
+body.portfolio-theme-light .topbar{
+  background:rgba(247,250,254,.94)!important;
+  border-bottom:1px solid rgba(54,79,116,.16)!important;
+  box-shadow:0 8px 28px rgba(38,61,96,.07)!important;
+  backdrop-filter:blur(18px)!important;
+}
+
+@media(max-width:650px){
+  :root{--portfolio-header-height:64px}
+  .topbar .nav{
+    height:64px!important;
+    padding:8px 0!important;
+    align-items:center!important;
+    gap:12px!important;
+  }
+  .topbar .brand-photo{width:38px!important;height:38px!important}
+  .topbar .nav-actions-v100{min-width:0!important;gap:8px!important}
+  .topbar .nav-links{
+    flex-wrap:nowrap!important;
+    gap:12px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    max-width:calc(100vw - 118px)!important;
+    justify-content:flex-start!important;
+  }
+  .topbar .nav-links::-webkit-scrollbar{display:none!important}
+  .topbar .nav-links a{white-space:nowrap!important;font-size:.68rem!important}
+}
+
+
+
+/* ===== v139 — acesso à edição corrigido ===== */
+.portfolio-lock{
+  z-index:11000!important;
+  pointer-events:auto!important;
+}
+.editor-backdrop:not([hidden]){z-index:12000!important}
+.editor-login:not([hidden]){z-index:12001!important}
+.editor-studio:not([hidden]){z-index:12002!important}
+
+
+
+/* ===== v140 — fluxo robusto e independente de acesso ao editor ===== */
+#portfolioLock{
+  z-index:2147483000!important;
+  pointer-events:auto!important;
+}
+#editorBackdrop:not([hidden]){
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483001!important;
+}
+#editorLogin:not([hidden]){
+  display:block!important;
+  position:fixed!important;
+  left:50%!important;
+  top:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  z-index:2147483002!important;
+  width:min(420px,calc(100vw - 28px))!important;
+  max-height:calc(100dvh - 28px)!important;
+  overflow:auto!important;
+  margin:0!important;
+}
+#editorStudio:not([hidden]){
+  z-index:2147483003!important;
+}
+body.editor-login-open-v140{overflow:hidden!important}
+
+
+
+/* ===== v141 — acesso ao editor: abertura forçada e estável ===== */
+#editorStudio.editor-open-v141{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  z-index:2147483003!important;
+}
+#editorLogin.login-open-v141{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+
+
+
+/* ===== v142 — CTA do assistente preso ao conjunto do robô ===== */
+.brain-shell{
+  --qa-orb-top:41%;
+  --qa-orb-radius:151px;
+  --qa-hint-gap:16px;
+}
+.brain-orb{
+  top:var(--qa-orb-top)!important;
+}
+.brain-idle{
+  left:50%!important;
+  top:calc(var(--qa-orb-top) + var(--qa-orb-radius) + var(--qa-hint-gap))!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;
+  max-width:80%!important;
+  margin:0!important;
+}
+.brain-idle button{
+  display:block!important;
+  white-space:nowrap!important;
+  margin:0 auto!important;
+}
+
+@media(max-width:900px){
+  .brain-shell{
+    --qa-orb-top:40%;
+    --qa-orb-radius:110px;
+    --qa-hint-gap:14px;
+  }
+  .brain-idle{
+    max-width:88%!important;
+  }
+}
+
+@media(max-width:480px){
+  .brain-shell{
+    --qa-orb-radius:105px;
+    --qa-hint-gap:12px;
+  }
+  .brain-idle button{
+    white-space:normal!important;
+  }
+}
+
+
+
+/* ===== v143 — CTA bem mais próximo do robô ===== */
+.brain-shell{
+  --qa-orb-top:39%!important;
+}
+.brain-idle{
+  left:50%!important;
+  top:calc(var(--qa-orb-top) + 112px)!important;
+  transform:translateX(-50%)!important;
+  width:auto!important;
+  max-width:78%!important;
+  margin:0!important;
+}
+.brain-idle button{
+  display:block!important;
+  margin:0 auto!important;
+  white-space:nowrap!important;
+}
+@media (max-width: 900px){
+  .brain-shell{
+    --qa-orb-top:37.5%!important;
+  }
+  .brain-idle{
+    top:calc(var(--qa-orb-top) + 96px)!important;
+    max-width:84%!important;
+  }
+}
+@media (max-width: 480px){
+  .brain-shell{
+    --qa-orb-top:34%!important;
+  }
+  .brain-idle{
+    top:calc(var(--qa-orb-top) + 86px)!important;
+    max-width:88%!important;
+  }
+  .brain-idle button{
+    white-space:normal!important;
+  }
+}
+
+
+
+/* ===== v144 — lista de seções visível e controles restaurados ===== */
+.editor-module-list-v85,
+#editorModuleList{
+  display:grid!important;
+  gap:8px!important;
+  min-height:32px!important;
+}
+.editor-module-row{
+  display:grid!important;
+  grid-template-columns:32px minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:10px!important;
+}
+.editor-module-controls{
+  display:flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+.editor-module-controls button{
+  display:grid!important;
+  place-items:center!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+.editor-module-controls button:disabled{
+  opacity:.28!important;
+}
+body.portfolio-theme-light .editor-module-controls button{
+  background:#f5f8fd!important;
+  color:#34557e!important;
+  border:1px solid rgba(113,140,180,.28)!important;
+}
+body.portfolio-theme-light .editor-module-visibility{
+  color:#2f6a55!important;
+}
+
+/* O CTA do robô será posicionado por JS usando a posição real da esfera. */
+.brain-idle{
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;
+  max-width:84%!important;
+  margin:0!important;
+  z-index:12!important;
+}
+
+
+
+/* ===== v145 — responsividade final do hero + balão ancorado ao robô ===== */
+html,body{overflow-x:hidden!important}
+
+/* O CTA vira um pequeno balão associado ao robô. */
+.brain-idle{
+  position:absolute!important;
+  width:max-content!important;
+  max-width:min(260px,82%)!important;
+  margin:0!important;
+  text-align:center!important;
+  z-index:20!important;
+  pointer-events:auto!important;
+  transition:opacity .2s ease,transform .2s ease!important;
+}
+.brain-idle button{
+  position:relative!important;
+  display:block!important;
+  margin:0!important;
+  padding:8px 12px!important;
+  border:1px solid rgba(126,160,221,.15)!important;
+  border-radius:999px!important;
+  background:rgba(8,15,31,.72)!important;
+  color:rgba(223,233,248,.88)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.14)!important;
+  backdrop-filter:blur(8px)!important;
+  white-space:nowrap!important;
+  font-size:.70rem!important;
+  line-height:1.25!important;
+  text-shadow:none!important;
+  animation:assistantWhisper 5.4s ease-in-out infinite!important;
+}
+.brain-idle button::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  left:50%!important;
+  top:-5px!important;
+  width:9px!important;
+  height:9px!important;
+  transform:translateX(-50%) rotate(45deg)!important;
+  background:rgba(8,15,31,.82)!important;
+  border-left:1px solid rgba(126,160,221,.12)!important;
+  border-top:1px solid rgba(126,160,221,.12)!important;
+  border-radius:2px!important;
+}
+body.portfolio-theme-light .brain-idle button{
+  background:rgba(248,251,255,.92)!important;
+  color:#536b8d!important;
+  border-color:rgba(95,128,181,.20)!important;
+  box-shadow:0 8px 22px rgba(52,82,129,.10)!important;
+}
+body.portfolio-theme-light .brain-idle button::after{
+  background:rgba(248,251,255,.96)!important;
+  border-color:rgba(95,128,181,.18)!important;
+}
+
+/* Desktop/notebook: mantém o robô importante sem criar vazio exagerado. */
+@media (min-width:1101px){
+  .hero-v70 .agent-stage{
+    min-height:540px!important;
+  }
+  .hero-v70 .brain-shell{
+    width:min(512px,100%)!important;
+    height:520px!important;
+  }
+}
+
+/* Zoom/telas intermediárias: uma coluna e conjunto do robô mais compacto. */
+@media (max-width:1100px){
+  .hero-v70{
+    grid-template-columns:1fr!important;
+    gap:16px!important;
+    min-height:auto!important;
+    padding-top:52px!important;
+    padding-bottom:56px!important;
+  }
+  .hero-v70 .agent-stage{
+    width:min(620px,100%)!important;
+    min-height:430px!important;
+    margin:0 auto!important;
+  }
+  .hero-v70 .brain-shell{
+    width:100%!important;
+    height:430px!important;
+    max-width:100%!important;
+  }
+  .hero-v70 #agentButton.brain-orb{
+    width:230px!important;
+    height:230px!important;
+    top:43%!important;
+  }
+}
+
+@media (max-width:760px){
+  .hero-v70{
+    padding-top:40px!important;
+    padding-bottom:44px!important;
+    gap:10px!important;
+  }
+  .hero-v70 .agent-stage{
+    min-height:370px!important;
+  }
+  .hero-v70 .brain-shell{
+    height:370px!important;
+  }
+  .hero-v70 #agentButton.brain-orb{
+    width:200px!important;
+    height:200px!important;
+    top:42%!important;
+  }
+  .brain-idle{
+    max-width:88%!important;
+  }
+  .brain-idle button{
+    font-size:.67rem!important;
+    padding:7px 11px!important;
+  }
+}
+
+@media (max-width:480px){
+  .hero-v70 .agent-stage{
+    min-height:330px!important;
+  }
+  .hero-v70 .brain-shell{
+    height:330px!important;
+  }
+  .hero-v70 #agentButton.brain-orb{
+    width:176px!important;
+    height:176px!important;
+    top:40%!important;
+  }
+  .brain-idle{
+    max-width:92%!important;
+  }
+  .brain-idle button{
+    white-space:normal!important;
+    font-size:.64rem!important;
+    max-width:220px!important;
+  }
+}
+
+
+
+/* ===== v146 — estabilização: CTA, editor responsivo, confirmação e idiomas ===== */
+/* CTA: um pouco mais afastado das órbitas, sem perder a ancoragem */
+.brain-idle button{
+  padding:7px 12px!important;
+}
+
+/* idioma */
+.nav-actions-v100{position:relative}
+.language-switcher-v146{position:relative;display:flex;align-items:center;flex:0 0 auto}
+.language-button-v146{
+  height:34px;min-width:50px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:5px;
+  border:1px solid rgba(145,166,202,.14);border-radius:999px;background:rgba(255,255,255,.025);color:#93a6c5;cursor:pointer;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.58rem;letter-spacing:.08em
+}
+.language-button-v146 svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.55}
+.language-button-v146:hover{color:#e8f1ff;border-color:rgba(110,168,255,.34)}
+.language-menu-v146{
+  position:absolute;right:0;top:calc(100% + 9px);z-index:10050;width:164px;padding:6px;
+  border:1px solid rgba(143,166,205,.16);border-radius:13px;background:rgba(7,13,26,.98);box-shadow:0 18px 44px rgba(0,0,0,.32)
+}
+.language-menu-v146 button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#aebbd0;text-align:left;cursor:pointer;font-size:.72rem}
+.language-menu-v146 button:hover,.language-menu-v146 button.is-active{background:rgba(110,168,255,.09);color:#f2f6fc}
+.language-menu-v146 button span{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.55rem;color:#7185a5}
+body.portfolio-theme-light .language-button-v146{background:#f7f9fd;color:#496481;border-color:rgba(93,120,159,.22)}
+body.portfolio-theme-light .language-button-v146:hover{color:#173b6b;border-color:rgba(64,104,165,.34)}
+body.portfolio-theme-light .language-menu-v146{background:#fbfcfe;border-color:rgba(93,120,159,.20);box-shadow:0 18px 40px rgba(38,58,92,.14)}
+body.portfolio-theme-light .language-menu-v146 button{color:#4d6788}
+body.portfolio-theme-light .language-menu-v146 button:hover,body.portfolio-theme-light .language-menu-v146 button.is-active{background:#edf4fd;color:#173a69}
+
+/* confirmação */
+.editor-confirm-backdrop-v146{position:fixed;inset:0;z-index:13190;background:rgba(3,8,18,.60);backdrop-filter:blur(7px)}
+.editor-confirm-v146{
+  position:fixed;left:50%;top:50%;z-index:13200;transform:translate(-50%,-50%);width:min(470px,calc(100vw - 32px));max-height:min(680px,calc(100vh - 32px));overflow:auto;
+  padding:22px;border:1px solid rgba(143,166,205,.18);border-radius:20px;background:linear-gradient(180deg,#091326,#060d1b);box-shadow:0 28px 90px rgba(0,0,0,.48);color:#eaf1fb
+}
+.editor-confirm-v146[hidden],.editor-confirm-backdrop-v146[hidden],.editor-toast-v146[hidden],.editor-exit-confirm-v155[hidden],.editor-exit-backdrop-v155[hidden]{display:none!important}
+.editor-confirm-icon-v146{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(101,211,168,.25);border-radius:50%;background:rgba(70,182,140,.08);color:#79d8b2;font-weight:700;margin-bottom:14px}
+.editor-confirm-v146>small{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.52rem;letter-spacing:.14em;color:#7894bb}
+.editor-confirm-v146 h3{margin:7px 0 7px;font-size:1.25rem;letter-spacing:-.03em}
+.editor-confirm-v146>p{margin:0 0 16px;color:#8da0bd;font-size:.75rem;line-height:1.5}
+.editor-confirm-summary-v146{display:grid;gap:8px;max-height:320px;overflow:auto;padding-right:3px}
+.editor-confirm-summary-v146 .change-group-v146{border:1px solid rgba(143,166,205,.12);border-radius:12px;padding:11px 12px;background:rgba(255,255,255,.018)}
+.change-group-v146 strong{display:block;color:#dce8f8;font-size:.72rem;margin-bottom:5px}.change-group-v146 span{display:block;color:#8fa2bd;font-size:.68rem;line-height:1.5}
+.editor-confirm-actions-v146{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.editor-confirm-actions-v146 button{border:1px solid rgba(143,166,205,.14);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.025);color:#aebbd0;cursor:pointer}
+.editor-confirm-actions-v146 .is-primary{background:rgba(52,105,190,.18);border-color:rgba(110,168,255,.30);color:#eaf2ff}
+.editor-toast-v146{position:fixed;left:50%;bottom:24px;z-index:13000;transform:translateX(-50%);max-width:min(620px,calc(100vw - 28px));padding:11px 15px;border:1px solid rgba(101,211,168,.24);border-radius:999px;background:rgba(7,18,26,.96);color:#bcebd7;box-shadow:0 14px 36px rgba(0,0,0,.28);font-size:.7rem;text-align:center}
+body.portfolio-theme-light .editor-confirm-backdrop-v146{background:rgba(213,224,238,.70);backdrop-filter:blur(7px)}
+body.portfolio-theme-light .editor-confirm-v146{background:linear-gradient(180deg,#ffffff,#f5f8fc);border-color:rgba(98,125,165,.22);box-shadow:0 28px 70px rgba(39,61,96,.18);color:#142d52}
+body.portfolio-theme-light .editor-confirm-v146>small{color:#58779f}body.portfolio-theme-light .editor-confirm-v146>p{color:#58708f}
+body.portfolio-theme-light .editor-confirm-summary-v146 .change-group-v146{background:#f8fbff;border-color:rgba(105,132,171,.20)}
+body.portfolio-theme-light .change-group-v146 strong{color:#17365f}body.portfolio-theme-light .change-group-v146 span{color:#566f91}
+body.portfolio-theme-light .editor-confirm-actions-v146 button{background:#f4f8fd;color:#456283;border-color:rgba(105,132,171,.22)}
+body.portfolio-theme-light .editor-confirm-actions-v146 .is-primary{background:#e4efff;color:#173b6e;border-color:rgba(80,122,188,.34)}
+body.portfolio-theme-light .editor-toast-v146{background:#f4fff9;color:#24654d;border-color:rgba(45,142,103,.22);box-shadow:0 14px 34px rgba(42,74,59,.14)}
+
+/* editor: largura/altura previsíveis, sem quebrar em zoom ou viewport estreito */
+.editor-studio-v85{width:min(470px,calc(100vw - 28px))!important;top:14px!important;right:14px!important;bottom:14px!important;max-height:calc(100dvh - 28px)!important}
+.editor-studio-body-v85{overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important}
+.editor-module-controls{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important}
+.editor-module-controls button{flex:0 0 28px!important}
+.editor-module-copy{min-width:0!important}.editor-module-copy strong,.editor-module-copy small{overflow-wrap:anywhere}
+.editor-confirm-summary-v146::-webkit-scrollbar,.editor-studio-body-v85::-webkit-scrollbar{width:7px}.editor-confirm-summary-v146::-webkit-scrollbar-thumb,.editor-studio-body-v85::-webkit-scrollbar-thumb{background:rgba(115,140,179,.24);border-radius:999px}
+@media(max-width:1080px){
+  body.editor-studio-open{padding-right:0!important}
+  .editor-studio-v85{width:min(440px,calc(100vw - 20px))!important;top:10px!important;right:10px!important;bottom:10px!important;max-height:calc(100dvh - 20px)!important}
+}
+@media(max-width:720px){
+  .editor-studio-v85{inset:6px!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 12px)!important;border-radius:17px!important}
+  .editor-studio-head-v85{padding:14px 14px 12px!important}.editor-studio-tabs-v85{margin:0 10px!important}.editor-studio-body-v85{padding:13px!important}.editor-studio-footer-v85{padding:10px 12px!important}
+  .editor-action-card-v85{grid-template-columns:1fr!important}.editor-action-card-v85 .editor-studio-primary{width:100%!important}
+  .editor-module-row{grid-template-columns:22px minmax(0,1fr) auto!important;padding:8px 5px!important;gap:6px!important}
+  .editor-module-copy small{font-size:.58rem!important}.editor-module-controls button{width:27px!important;height:27px!important}
+  .editor-confirm-actions-v146{grid-template-columns:1fr!important}
+}
+@media(max-width:520px){
+  .topbar .nav-actions-v100{gap:5px!important}.language-button-v146{min-width:42px;height:32px;padding:0 6px}.language-button-v146 span{display:none}.language-menu-v146{right:-4px}
+  .editor-studio-tabs-v85 button{min-width:88px!important;font-size:.62rem!important}
+}
+
+
+
+/* ===== v147 — editor estável: campos clicáveis + fonte única + CTA afastado ===== */
+#editorStudio,
+#editorStudio .editor-studio-body-v85,
+#editorStudio .editor-studio-tab,
+#editorStudio .editor-studio-section{
+  pointer-events:auto!important;
+}
+#editorStudio input,
+#editorStudio select,
+#editorStudio textarea,
+#editorStudio button,
+#editorStudio label{
+  pointer-events:auto!important;
+  position:relative;
+  z-index:2;
+}
+#editorStudio input,
+#editorStudio textarea{cursor:text!important}
+#editorStudio select,
+#editorStudio button{cursor:pointer!important}
+.editor-single-source-v147{
+  display:block;
+  margin-top:5px;
+  color:#7185a3;
+  font-size:.56rem;
+  line-height:1.4;
+}
+body.portfolio-theme-light .editor-single-source-v147{color:#5c7393!important}
+
+/* campos controlados pelo modal nunca viram edição inline */
+body.editor-page-text-mode [data-modal-managed],
+body.editor-page-text-mode [data-modal-managed] *{
+  outline:none!important;
+  cursor:default!important;
+}
+
+
+
+/* ===== v148 — confirmação limpa + edição resiliente a zoom/viewport ===== */
+.editor-confirm-icon-v146{display:none!important}
+
+/* A confirmação é um pequeno fluxo de revisão, não um card com ícone de sucesso. */
+.editor-confirm-v146{
+  width:min(520px,calc(100vw - 28px))!important;
+  max-height:calc(100dvh - 28px)!important;
+  overflow:hidden!important;
+  display:grid!important;
+  grid-template-rows:auto auto minmax(0,1fr) auto!important;
+  padding:clamp(16px,2.2vw,24px)!important;
+  box-sizing:border-box!important;
+}
+.editor-confirm-v146[hidden]{display:none!important}
+.editor-confirm-v146>small{margin:0!important}
+.editor-confirm-v146 h3{margin:7px 0 7px!important}
+.editor-confirm-v146>p{margin:0 0 14px!important}
+.editor-confirm-summary-v146{
+  min-height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding-right:5px!important;
+  overscroll-behavior:contain!important;
+}
+.editor-confirm-actions-v146{
+  flex:0 0 auto!important;
+  margin-top:16px!important;
+}
+
+/* Desktop largo: mantém preview + painel lado a lado. */
+@media (min-width:1360px){
+  body.editor-studio-open{
+    padding-right:calc(clamp(430px,31vw,500px) + 24px)!important;
+    overflow-x:hidden!important;
+  }
+  .editor-studio-v85{
+    width:clamp(430px,31vw,500px)!important;
+    top:12px!important;
+    right:12px!important;
+    bottom:12px!important;
+    height:auto!important;
+    max-height:calc(100dvh - 24px)!important;
+  }
+}
+
+/* Notebook, zoom alto e viewport intermediário: editor vira overlay.
+   O portfólio deixa de ser redimensionado — evita quebra quando o zoom muda. */
+@media (max-width:1359px){
+  body.editor-studio-open,
+  body.editor-context-open{
+    padding-right:0!important;
+    overflow-x:hidden!important;
+  }
+  body.editor-studio-open .container,
+  body.editor-context-open .container,
+  body.editor-studio-open .hero-v70,
+  body.editor-context-open .hero-v70,
+  body.editor-studio-open .nav,
+  body.editor-context-open .nav,
+  body.editor-studio-open .nav-links,
+  body.editor-context-open .nav-links{
+    width:auto!important;
+    max-width:none!important;
+    transform:none!important;
+  }
+  .editor-studio-v85{
+    width:min(500px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;
+    top:12px!important;
+    right:12px!important;
+    bottom:12px!important;
+    left:auto!important;
+    height:auto!important;
+    max-height:calc(100dvh - 24px)!important;
+    overflow:hidden!important;
+    z-index:10050!important;
+  }
+  body.editor-studio-open::before{
+    content:""!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:10040!important;
+    background:rgba(2,7,16,.42)!important;
+    backdrop-filter:blur(3px)!important;
+    pointer-events:none!important;
+  }
+  body.portfolio-theme-light.editor-studio-open::before{
+    background:rgba(219,228,240,.56)!important;
+  }
+}
+
+/* Estrutura interna do editor sempre estável. */
+.editor-studio-v85{
+  display:flex!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
+}
+.editor-studio-head-v85,
+.editor-studio-tabs-v85,
+.editor-studio-footer-v85{
+  flex:0 0 auto!important;
+}
+.editor-studio-body-v85{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+  scrollbar-gutter:stable!important;
+}
+.editor-studio-v85 *,
+.editor-confirm-v146 *{
+  box-sizing:border-box;
+}
+.editor-studio-v85 input,
+.editor-studio-v85 select,
+.editor-studio-v85 textarea,
+.editor-studio-v85 button{
+  max-width:100%!important;
+}
+.editor-identity-fields-v86,
+.editor-links-group-v87,
+.editor-footer-grid-v94,
+.editor-action-card-v85,
+.editor-module-row,
+.editor-repo-row-v92,
+.editor-context-sync-v89{
+  min-width:0!important;
+}
+
+/* Zoom / telas estreitas: painel ocupa o viewport de forma previsível. */
+@media (max-width:820px){
+  body.editor-studio-open{
+    overflow:hidden!important;
+  }
+  .editor-studio-v85{
+    inset:8px!important;
+    width:auto!important;
+    max-width:none!important;
+    height:auto!important;
+    max-height:calc(100dvh - 16px)!important;
+    border-radius:18px!important;
+  }
+  .editor-studio-head-v85{
+    padding:14px 14px 11px!important;
+  }
+  .editor-studio-tabs-v85{
+    display:flex!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    margin:0 10px!important;
+    padding:3px!important;
+    scrollbar-width:none!important;
+  }
+  .editor-studio-tabs-v85::-webkit-scrollbar{display:none!important}
+  .editor-studio-tabs-v85 button{
+    flex:1 0 92px!important;
+    min-width:92px!important;
+    padding:8px 7px!important;
+  }
+  .editor-studio-body-v85{
+    padding:12px!important;
+  }
+  .editor-studio-footer-v85{
+    padding:10px 12px!important;
+  }
+  .editor-action-card-v85,
+  .editor-identity-v86,
+  .editor-footer-grid-v94{
+    grid-template-columns:1fr!important;
+  }
+  .editor-action-card-v85 .editor-studio-primary{
+    width:100%!important;
+    min-width:0!important;
+  }
+  .editor-module-row{
+    grid-template-columns:22px minmax(0,1fr) auto!important;
+    gap:6px!important;
+  }
+  .editor-confirm-v146{
+    width:calc(100vw - 16px)!important;
+    max-height:calc(100dvh - 16px)!important;
+    padding:16px!important;
+    border-radius:17px!important;
+  }
+}
+
+@media (max-width:520px){
+  .editor-studio-v85{
+    inset:4px!important;
+    max-height:calc(100dvh - 8px)!important;
+    border-radius:15px!important;
+  }
+  .editor-studio-head-v85{padding:12px 11px 10px!important}
+  .editor-studio-body-v85{padding:10px!important}
+  .editor-studio-footer-v85{padding:9px 10px!important}
+  .editor-studio-tabs-v85{margin:0 7px!important}
+  .editor-studio-tabs-v85 button{
+    flex:0 0 auto!important;
+    min-width:84px!important;
+    font-size:.59rem!important;
+  }
+  .editor-confirm-v146{
+    left:8px!important;
+    right:8px!important;
+    top:8px!important;
+    bottom:8px!important;
+    width:auto!important;
+    max-height:none!important;
+    transform:none!important;
+  }
+  .editor-confirm-actions-v146{
+    grid-template-columns:1fr!important;
+  }
+}
+
+
+
+/* ===== v149 — resize invisível em toda a lateral + header totalmente independente ===== */
+
+/* O handle continua existindo para acessibilidade/JS, mas deixa de ser um elemento visual.
+   Toda a lateral esquerda do painel passa a ser a área de resize. */
+.editor-resize-handle-v93{
+  position:absolute!important;
+  left:-10px!important;
+  top:0!important;
+  bottom:0!important;
+  width:20px!important;
+  height:auto!important;
+  min-height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  opacity:1!important;
+  color:transparent!important;
+  cursor:ew-resize!important;
+  z-index:25!important;
+  touch-action:none!important;
+}
+.editor-resize-handle-v93 span,
+.editor-resize-handle-v93::before,
+.editor-resize-handle-v93::after{
+  display:none!important;
+  content:none!important;
+  opacity:0!important;
+  background:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.editor-studio-v85:hover .editor-resize-handle-v93,
+.editor-resize-handle-v93:hover,
+.editor-resize-handle-v93:focus-visible{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  outline:none!important;
+}
+
+/* Em mobile o painel ocupa o viewport; resize manual não é necessário. */
+@media(max-width:820px){
+  .editor-resize-handle-v93{display:none!important}
+}
+
+/* O cabeçalho pertence ao viewport, não ao layout do editor. */
+.topbar,
+body.editor-studio-open .topbar,
+body.editor-context-open .topbar{
+  position:fixed!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  padding-left:0!important;
+  padding-right:0!important;
+  transform:none!important;
+  z-index:10045!important;
+}
+
+/* Nenhuma regra de edição pode comprimir/recalcular o conteúdo interno do header. */
+body.editor-studio-open .topbar .nav,
+body.editor-context-open .topbar .nav,
+body.editor-studio-open .topbar .nav-links,
+body.editor-context-open .topbar .nav-links,
+body.editor-studio-open .topbar .nav-actions-v100,
+body.editor-context-open .topbar .nav-actions-v100,
+body.editor-studio-open .topbar .brand,
+body.editor-context-open .topbar .brand{
+  transform:none!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  padding-right:0!important;
+  max-width:var(--container, none);
+}
+
+/* Recupera a largura normal da navegação caso alguma regra antiga de editor tente sobrescrevê-la. */
+body.editor-studio-open .topbar .nav,
+body.editor-context-open .topbar .nav{
+  width:min(1180px,calc(100% - 42px))!important;
+}
+body.editor-studio-open .topbar .nav-links,
+body.editor-context-open .topbar .nav-links{
+  width:auto!important;
+}
+
+/* O overlay de edição começa atrás do header; o painel continua acima dele. */
+body.editor-studio-open::before,
+body.editor-context-open::before{
+  z-index:10040!important;
+}
+.editor-studio-v85,
+#editorStudio{
+  z-index:10050!important;
+}
+
+@media(max-width:650px){
+  body.editor-studio-open .topbar .nav,
+  body.editor-context-open .topbar .nav{
+    width:calc(100% - 24px)!important;
+  }
+}
+
+
+
+/* ===== v150 — editor/contexto exclusivos + header estável + resize correto ===== */
+
+/* O X superior do editor não faz parte do fluxo final. */
+#editorStudioMinimize{
+  display:none!important;
+}
+
+/* Abrir editor/contexto nunca muda a largura do documento. */
+body.editor-studio-open,
+body.editor-context-open{
+  padding-right:0!important;
+  margin-right:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:hidden!important;
+}
+
+/* O header continua exatamente como no modo de visualização. */
+.topbar,
+body.editor-studio-open .topbar,
+body.editor-context-open .topbar{
+  position:fixed!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  width:100%!important;
+  height:var(--portfolio-header-height)!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  z-index:12100!important;
+}
+.topbar .nav,
+body.editor-studio-open .topbar .nav,
+body.editor-context-open .topbar .nav{
+  width:min(var(--max),calc(100% - 44px))!important;
+  height:var(--portfolio-header-height)!important;
+  margin:0 auto!important;
+  padding:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:24px!important;
+  transform:none!important;
+  max-width:none!important;
+}
+body.editor-studio-open .topbar .brand,
+body.editor-context-open .topbar .brand,
+body.editor-studio-open .topbar .nav-actions-v100,
+body.editor-context-open .topbar .nav-actions-v100,
+body.editor-studio-open .topbar .nav-links,
+body.editor-context-open .topbar .nav-links{
+  transform:none!important;
+  margin-top:0!important;
+  margin-bottom:0!important;
+}
+body.editor-studio-open .topbar .brand,
+body.editor-context-open .topbar .brand{
+  flex:0 0 auto!important;
+  gap:11px!important;
+}
+body.editor-studio-open .topbar .brand-photo,
+body.editor-context-open .topbar .brand-photo{
+  width:44px!important;
+  height:44px!important;
+  border-radius:50%!important;
+  flex:0 0 44px!important;
+}
+body.editor-studio-open .topbar .nav-actions-v100,
+body.editor-context-open .topbar .nav-actions-v100{
+  margin-left:auto!important;
+  flex:0 1 auto!important;
+}
+
+/* Editor e Contexto ocupam exatamente o mesmo slot e começam abaixo do header. */
+#editorStudio.editor-studio-v85,
+#aiContextPanel.ai-context-panel{
+  position:fixed!important;
+  top:calc(var(--portfolio-header-height) + 10px)!important;
+  right:10px!important;
+  bottom:10px!important;
+  left:auto!important;
+  width:var(--editor-panel-width-v93)!important;
+  max-width:calc(100vw - 20px)!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  transform:none!important;
+  border-radius:22px!important;
+  z-index:12050!important;
+}
+#aiContextPanel.ai-context-panel[hidden],
+#editorStudio[hidden]{
+  display:none!important;
+}
+#aiContextPanel .ai-context-head{
+  min-height:auto!important;
+}
+#aiContextPanel .ai-context-layout{
+  height:calc(100% - 100px)!important;
+  overflow:auto!important;
+}
+
+/* Toda a borda esquerda é área de resize invisível e usa cursor correto. */
+#editorStudio #editorResizeHandleV93,
+#editorStudio #editorResizeHandleV93:hover,
+#editorStudio #editorResizeHandleV93:focus-visible,
+.context-resize-edge-v150,
+.context-resize-edge-v150:hover{
+  position:absolute!important;
+  left:-12px!important;
+  top:0!important;
+  bottom:0!important;
+  width:26px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:transparent!important;
+  opacity:1!important;
+  cursor:ew-resize!important;
+  z-index:80!important;
+  touch-action:none!important;
+  user-select:none!important;
+}
+#editorStudio #editorResizeHandleV93 *,
+.context-resize-edge-v150 *{
+  cursor:ew-resize!important;
+  pointer-events:none!important;
+}
+body.editor-resizing-v150,
+body.editor-resizing-v150 *{
+  cursor:ew-resize!important;
+  user-select:none!important;
+}
+
+/* Mantém a edição da foto como já estava boa: foto circular + lápis ao lado. */
+.editor-photo-wrap-v88{
+  width:64px!important;
+  height:64px!important;
+  overflow:visible!important;
+}
+.editor-photo-wrap-v88 #editorIdentityPhotoV86{
+  width:64px!important;
+  height:64px!important;
+  border-radius:50%!important;
+}
+.editor-photo-edit-v88{
+  right:-8px!important;
+  bottom:2px!important;
+  z-index:4!important;
+}
+
+@media(max-width:820px){
+  #editorStudio.editor-studio-v85,
+  #aiContextPanel.ai-context-panel{
+    top:calc(var(--portfolio-header-height) + 6px)!important;
+    right:6px!important;
+    bottom:6px!important;
+    width:calc(100vw - 12px)!important;
+    max-width:none!important;
+    border-radius:18px!important;
+  }
+  #editorStudio #editorResizeHandleV93,
+  .context-resize-edge-v150{
+    display:none!important;
+  }
+}
+
+@media(max-width:650px){
+  .topbar .nav,
+  body.editor-studio-open .topbar .nav,
+  body.editor-context-open .topbar .nav{
+    width:calc(100% - 24px)!important;
+  }
+}
+
+
+

@@ -1,0 +1,132 @@
+window.__portfolioEditorAuthMessage = 'Senha inválida.';
+window.__portfolioApiEndpoint = (path) => {
+  const local = ['localhost','127.0.0.1','::1'].includes(window.location.hostname);
+  return `${local ? 'http://127.0.0.1:3333' : ''}/api/v1${path}`;
+};
+window.__portfolioAuthenticateEditor = async (email, password) => {
+  try {
+    const response = await fetch(window.__portfolioApiEndpoint('/auth/login'), {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    const result = await response.json();
+    window.__portfolioEditorAuthMessage = response.status === 503
+      ? 'Editor indisponível neste ambiente.'
+      : 'Senha inválida.';
+    if(response.ok && typeof result.accessToken === 'string'){
+      sessionStorage.setItem('portfolio_access_token', result.accessToken);
+      sessionStorage.setItem('portfolio_user', JSON.stringify(result.usuario || {}));
+      await window.__portfolioLoadFromServer(true);
+      return true;
+    }
+    return false;
+  } catch {
+    window.__portfolioEditorAuthMessage = 'Editor indisponível neste ambiente.';
+    return false;
+  }
+};
+window.__portfolioApplyServerState = (state) => {
+  if(!state || typeof state!=='object') return;
+  for(let index=localStorage.length-1;index>=0;index--){
+    const key=localStorage.key(index);
+    if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))) localStorage.removeItem(key);
+  }
+  Object.entries(state).forEach(([key,value])=>{
+    if(typeof value==='string') localStorage.setItem(key,value);
+  });
+  const restore=()=>{
+    try{window.__portfolioRestoreSavedPageV146?.()}catch{}
+    try{window.__portfolioRenderModuleListV146?.()}catch{}
+  };
+  if(document.readyState==='complete') restore(); else addEventListener('load',restore,{once:true});
+};
+window.__portfolioLoadFromServer = async (authenticated=false) => {
+  const token=sessionStorage.getItem('portfolio_access_token');
+  let address=new URLSearchParams(location.search).get('portfolio') || location.pathname.match(/^\/p\/([^/]+)/)?.[1] || '';
+  if(!address){
+    try{address=new URLSearchParams(window.parent.location.search).get('portfolio') || ''}catch{}
+  }
+  address=address || 'ana';
+  const path=authenticated && token ? '/me/portfolio' : `/portfolios/${address}`;
+  const response=await fetch(window.__portfolioApiEndpoint(path),{
+    cache:'no-store',headers:token&&authenticated?{Authorization:`Bearer ${token}`}:{},
+  });
+  if(!response.ok) return false;
+  const portfolio=await response.json();
+  window.__portfolioCurrent=portfolio;
+  window.__portfolioApplyServerState(portfolio.conteudo?.prototypeState);
+  return true;
+};
+window.__portfolioPersistEditor = async () => {
+  const token=sessionStorage.getItem('portfolio_access_token');
+  if(!token) throw new Error('Sessão expirada. Entre novamente.');
+  if(!window.__portfolioCurrent && !(await window.__portfolioLoadFromServer(true))) {
+    throw new Error('Não foi possível carregar o portfólio.');
+  }
+  const prototypeState={};
+  for(let index=0;index<localStorage.length;index++){
+    const key=localStorage.key(index);
+    if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))){
+      prototypeState[key]=localStorage.getItem(key) || '';
+    }
+  }
+  const atual=window.__portfolioCurrent;
+  const response=await fetch(window.__portfolioApiEndpoint('/me/portfolio'),{
+    method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
+    body:JSON.stringify({
+      revisaoEsperada:atual.revisao,
+      conteudo:{...atual.conteudo,prototypeState},
+      publicado:true,
+    }),
+  });
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.message || 'Não foi possível publicar as alterações.');
+  window.__portfolioCurrent=result;
+  return result;
+};
+window.__portfolioChangePassword = async (senhaAtual, senhaNova) => {
+  const token=sessionStorage.getItem('portfolio_access_token');
+  if(!token) return {ok:false,message:'Sessão expirada. Entre novamente.'};
+  try{
+    const response=await fetch(window.__portfolioApiEndpoint('/auth/password'),{
+      method:'PUT',
+      headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
+      body:JSON.stringify({senhaAtual,senhaNova}),
+    });
+    if(response.ok) return {ok:true};
+    const result=await response.json().catch(()=>({}));
+    return {ok:false,message:result.message || 'Não foi possível alterar a senha.'};
+  }catch{
+    return {ok:false,message:'Não foi possível acessar o servidor.'};
+  }
+};
+window.__portfolioLogout = async () => {
+  const token=sessionStorage.getItem('portfolio_access_token');
+  try{
+    if(token) await fetch(window.__portfolioApiEndpoint('/auth/logout'),{
+      method:'POST',headers:{Authorization:`Bearer ${token}`},
+    });
+  }finally{
+    sessionStorage.removeItem('portfolio_access_token');
+    sessionStorage.removeItem('portfolio_user');
+    window.__portfolioCurrent=null;
+  }
+};
+window.__portfolioLoadFromServer(false).catch(()=>{});
+window.__portfolioRegister = async (nome, email, password) => {
+  try {
+    const response = await fetch(window.__portfolioApiEndpoint('/auth/register'), {
+      method:'POST', credentials:'same-origin', cache:'no-store',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome,email,password})
+    });
+    const result=await response.json();
+    window.__portfolioEditorAuthMessage=response.ok
+      ? 'Portfólio criado. Entre com sua conta.'
+      : (result.message || 'Não foi possível criar o portfólio.');
+    return response.ok;
+  }catch{
+    window.__portfolioEditorAuthMessage='Editor indisponível neste ambiente.';
+    return false;
+  }
+};

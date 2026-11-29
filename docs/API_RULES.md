@@ -6,7 +6,7 @@
 Fica em:
 
 ```text
-server/routes/
+backend/ (controladores de cada módulo)
 ```
 
 Responsável por:
@@ -22,7 +22,7 @@ Responsável por:
 Ficam em:
 
 ```text
-server/services/
+backend/ (serviços de cada módulo)
 ```
 
 Responsáveis por:
@@ -37,7 +37,7 @@ Responsáveis por:
 Fica em:
 
 ```text
-server/repositories/
+backend/ (banco/ de cada módulo)
 ```
 
 Hoje é memória.

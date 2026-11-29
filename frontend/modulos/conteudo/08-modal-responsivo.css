@@ -1,0 +1,1249 @@
+/* ===== v130 — modal de edição no modo claro com contraste e hierarquia refinados ===== */
+body.portfolio-theme-light .editor-studio-v85{
+  background:linear-gradient(180deg,#f9fbfe 0%,#f4f7fb 100%)!important;
+  color:#14233d!important;
+  border:1px solid rgba(35,61,96,.18)!important;
+  box-shadow:
+    -1px 0 0 rgba(35,61,96,.08),
+    0 22px 60px rgba(32,52,84,.16)!important;
+}
+
+body.portfolio-theme-light .editor-studio-head-v85{
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(246,249,253,.96))!important;
+  border-bottom:1px solid rgba(35,61,96,.14)!important;
+}
+body.portfolio-theme-light .editor-owner-v85 strong,
+body.portfolio-theme-light .editor-intro-v85 h3,
+body.portfolio-theme-light .editor-section-title-v85 h3,
+body.portfolio-theme-light .editor-module-copy strong,
+body.portfolio-theme-light .editor-source-list-v85 strong,
+body.portfolio-theme-light .editor-action-card-v85 strong{
+  color:#12223a!important;
+}
+body.portfolio-theme-light .editor-owner-v85 p,
+body.portfolio-theme-light .editor-intro-v85 p,
+body.portfolio-theme-light .editor-action-card-v85 p,
+body.portfolio-theme-light .editor-module-copy small,
+body.portfolio-theme-light .editor-source-list-v85 small,
+body.portfolio-theme-light .editor-studio-footer-v85 small{
+  color:#50647f!important;
+}
+body.portfolio-theme-light .editor-owner-v85 small,
+body.portfolio-theme-light .editor-intro-v85>small,
+body.portfolio-theme-light .editor-section-title-v85 small,
+body.portfolio-theme-light .editor-section-title-v85>span,
+body.portfolio-theme-light .editor-identity-fields-v86 label>span,
+body.portfolio-theme-light .editor-role-grid-v91 label>span,
+body.portfolio-theme-light .editor-cep-box-v91 label>span,
+body.portfolio-theme-light .editor-mini-label-v94{
+  color:#5b7090!important;
+}
+
+/* topo e botão de fechar */
+body.portfolio-theme-light .editor-owner-avatar-v85{
+  background:#e9f0fa!important;
+  color:#214a84!important;
+  border-color:rgba(39,79,135,.20)!important;
+}
+body.portfolio-theme-light .editor-studio-head-v85>button{
+  background:#fff!important;
+  color:#34506f!important;
+  border-color:rgba(35,61,96,.16)!important;
+  box-shadow:0 4px 12px rgba(32,52,84,.06)!important;
+}
+body.portfolio-theme-light .editor-studio-head-v85>button:hover{
+  background:#eef4fb!important;
+  color:#14233d!important;
+  border-color:rgba(35,61,96,.24)!important;
+}
+
+/* abas mais claras e estado ativo evidente */
+body.portfolio-theme-light .editor-studio-tabs-v85{
+  background:#eef3f9!important;
+  border-bottom:1px solid rgba(35,61,96,.12)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button{
+  color:#5c6f89!important;
+  background:transparent!important;
+  border-bottom-color:transparent!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button span{
+  color:#7890ad!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button:hover{
+  background:rgba(43,86,145,.05)!important;
+  color:#1d3658!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active{
+  color:#163c70!important;
+  background:#fff!important;
+  border-bottom:2px solid #2f67ad!important;
+  box-shadow:0 -1px 0 rgba(255,255,255,.8) inset!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active span{
+  color:#2f67ad!important;
+}
+
+/* corpo e divisores */
+body.portfolio-theme-light .editor-studio-body-v85{
+  background:#f8fafd!important;
+}
+body.portfolio-theme-light .editor-studio-section,
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-action-card-v85{
+  border-color:rgba(35,61,96,.12)!important;
+}
+
+/* campos: deixam de parecer linhas apagadas */
+body.portfolio-theme-light .editor-studio-v85 input,
+body.portfolio-theme-light .editor-studio-v85 select,
+body.portfolio-theme-light .editor-studio-v85 textarea,
+body.portfolio-theme-light .editor-identity-fields-v86 input,
+body.portfolio-theme-light .editor-identity-fields-v86 select,
+body.portfolio-theme-light .editor-role-grid-v91 select,
+body.portfolio-theme-light .editor-cep-box-v91 input,
+body.portfolio-theme-light .editor-links-group-v87 input,
+body.portfolio-theme-light .editor-repo-fields-v92 input{
+  background:#ffffff!important;
+  color:#14233d!important;
+  border:1px solid rgba(35,61,96,.18)!important;
+  border-radius:8px!important;
+  padding:8px 9px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75)!important;
+}
+body.portfolio-theme-light .editor-studio-v85 input::placeholder,
+body.portfolio-theme-light .editor-studio-v85 textarea::placeholder{
+  color:#8b9ab0!important;
+}
+body.portfolio-theme-light .editor-studio-v85 input:focus,
+body.portfolio-theme-light .editor-studio-v85 select:focus,
+body.portfolio-theme-light .editor-studio-v85 textarea:focus,
+body.portfolio-theme-light .editor-identity-fields-v86 input:focus,
+body.portfolio-theme-light .editor-identity-fields-v86 select:focus,
+body.portfolio-theme-light .editor-role-grid-v91 select:focus,
+body.portfolio-theme-light .editor-cep-box-v91 input:focus,
+body.portfolio-theme-light .editor-links-group-v87 input:focus,
+body.portfolio-theme-light .editor-repo-fields-v92 input:focus{
+  border-color:#3a6eaf!important;
+  box-shadow:0 0 0 3px rgba(58,110,175,.10)!important;
+  outline:none!important;
+}
+body.portfolio-theme-light .editor-studio-v85 select option{
+  background:#fff!important;
+  color:#14233d!important;
+}
+
+/* blocos de conteúdo, módulos, repositórios e fontes */
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .editor-context-sync-v89,
+body.portfolio-theme-light .editor-action-card-v85{
+  background:#fff!important;
+  border-color:rgba(35,61,96,.13)!important;
+}
+body.portfolio-theme-light .editor-module-row:hover,
+body.portfolio-theme-light .editor-repo-row-v92:hover,
+body.portfolio-theme-light .editor-source-list-v85 a:hover{
+  background:#f1f5fb!important;
+  border-color:rgba(35,61,96,.20)!important;
+}
+body.portfolio-theme-light .editor-module-order,
+body.portfolio-theme-light .editor-source-icon-v85,
+body.portfolio-theme-light .editor-source-list-v85 em,
+body.portfolio-theme-light .editor-repo-status-v92{
+  color:#49617f!important;
+}
+body.portfolio-theme-light .editor-source-icon-v85{
+  background:#eef3f9!important;
+  border-color:rgba(35,61,96,.14)!important;
+}
+
+/* botões secundários */
+body.portfolio-theme-light .editor-module-controls button,
+body.portfolio-theme-light .editor-word-group-v100 button,
+body.portfolio-theme-light .editor-reset-line-v85 button,
+body.portfolio-theme-light .editor-photo-input-v86 em{
+  background:#f3f6fa!important;
+  color:#36516f!important;
+  border-color:rgba(35,61,96,.15)!important;
+}
+body.portfolio-theme-light .editor-module-controls button:hover,
+body.portfolio-theme-light .editor-word-group-v100 button:hover,
+body.portfolio-theme-light .editor-word-group-v100 button.is-active,
+body.portfolio-theme-light .editor-photo-input-v86 em:hover{
+  background:#e7eef8!important;
+  color:#173b68!important;
+  border-color:rgba(35,61,96,.24)!important;
+}
+
+/* ação principal com contraste de verdade */
+body.portfolio-theme-light .editor-studio-primary,
+body.portfolio-theme-light .editor-save-main-v85{
+  background:#244f88!important;
+  color:#fff!important;
+  border-color:#244f88!important;
+  box-shadow:0 7px 16px rgba(36,79,136,.18)!important;
+}
+body.portfolio-theme-light .editor-studio-primary:hover,
+body.portfolio-theme-light .editor-save-main-v85:hover{
+  background:#1b3f70!important;
+  border-color:#1b3f70!important;
+  color:#fff!important;
+}
+
+/* footer mais definido */
+body.portfolio-theme-light .editor-studio-footer-v85{
+  background:#f1f5fa!important;
+  border-top:1px solid rgba(35,61,96,.13)!important;
+}
+body.portfolio-theme-light .editor-studio-footer-v85 #editorRelockV82{
+  color:#50647f!important;
+}
+
+/* status e detalhes */
+body.portfolio-theme-light .editor-context-sync-v89::before{
+  background:#2a9f78!important;
+  box-shadow:0 0 0 4px rgba(42,159,120,.10)!important;
+}
+body.portfolio-theme-light .editor-module-visibility{
+  color:#23805f!important;
+}
+body.portfolio-theme-light .editor-module-row.is-module-disabled{
+  opacity:.62!important;
+}
+
+/* mantém contraste bom em telas menores */
+@media(max-width:560px){
+  body.portfolio-theme-light .editor-studio-v85{
+    background:#f8fafd!important;
+  }
+}
+
+
+
+/* ===== v131 — modal de edição no claro com contraste forte ===== */
+body.portfolio-theme-light .editor-backdrop{
+  background:rgba(215,224,236,.62)!important;
+  backdrop-filter:blur(10px)!important;
+}
+body.portfolio-theme-light .editor-studio,
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel{
+  background:linear-gradient(180deg,rgba(252,253,255,.985),rgba(245,248,252,.985))!important;
+  color:#12233d!important;
+  border:1px solid rgba(109,132,168,.24)!important;
+  box-shadow:0 24px 80px rgba(35,56,92,.18)!important;
+  backdrop-filter:none!important;
+}
+body.portfolio-theme-light .editor-studio-head,
+body.portfolio-theme-light .editor-studio-head-v85,
+body.portfolio-theme-light .ai-context-head{
+  border-bottom:1px solid rgba(127,150,185,.22)!important;
+  background:linear-gradient(180deg,rgba(250,252,255,.95),rgba(242,247,252,.72))!important;
+}
+body.portfolio-theme-light .editor-owner-avatar-v85{
+  background:linear-gradient(180deg,#fff,#edf4ff)!important;
+  border-color:rgba(104,138,194,.36)!important;
+  color:#2a4d86!important;
+  box-shadow:0 4px 14px rgba(65,104,166,.12)!important;
+}
+body.portfolio-theme-light .editor-studio-head span,
+body.portfolio-theme-light .editor-owner-v85 small,
+body.portfolio-theme-light .editor-studio-section>small,
+body.portfolio-theme-light .editor-mini-label-v94,
+body.portfolio-theme-light .editor-toolbar-head span{
+  color:#60789b!important;
+}
+body.portfolio-theme-light .editor-studio-head strong,
+body.portfolio-theme-light .editor-owner-v85 strong,
+body.portfolio-theme-light .editor-login h2,
+body.portfolio-theme-light .editor-studio-section h3,
+body.portfolio-theme-light .editor-intro-v85 h3,
+body.portfolio-theme-light .editor-section-title-v85 h3,
+body.portfolio-theme-light .ai-context-head h2,
+body.portfolio-theme-light .ai-context-editor-head h3,
+body.portfolio-theme-light .ai-context-preview-head strong{
+  color:#10233f!important;
+}
+body.portfolio-theme-light .editor-owner-v85 p,
+body.portfolio-theme-light .editor-login p,
+body.portfolio-theme-light .editor-login small,
+body.portfolio-theme-light .editor-studio-section p,
+body.portfolio-theme-light .editor-studio-section>p,
+body.portfolio-theme-light .editor-intro-v85 p,
+body.portfolio-theme-light .editor-action-card-v85 p,
+body.portfolio-theme-light .editor-owner-v85 small,
+body.portfolio-theme-light .editor-identity-fields-v86 label>span,
+body.portfolio-theme-light .editor-links-group-v87 label>span,
+body.portfolio-theme-light .editor-section-title-v85>span,
+body.portfolio-theme-light .editor-section-title-v85 small,
+body.portfolio-theme-light .editor-intro-v85>small,
+body.portfolio-theme-light .editor-cep-status-v91,
+body.portfolio-theme-light .editor-studio-status,
+body.portfolio-theme-light .editor-studio-footer span,
+body.portfolio-theme-light .ai-context-head p,
+body.portfolio-theme-light .ai-context-card-main small,
+body.portfolio-theme-light .ai-context-preview-head small,
+body.portfolio-theme-light .ai-context-footer-note{
+  color:#536b8d!important;
+}
+body.portfolio-theme-light .editor-studio-head-actions button,
+body.portfolio-theme-light .editor-login-close,
+body.portfolio-theme-light .ai-context-head>button{
+  background:#f5f8fd!important;
+  color:#6d84a6!important;
+  border:1px solid rgba(129,150,183,.28)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs,
+body.portfolio-theme-light .editor-studio-tabs-v85,
+body.portfolio-theme-light .editor-segmented,
+body.portfolio-theme-light .editor-theme-segmented-v95,
+body.portfolio-theme-light .editor-segmented-v94{
+  background:#edf3fa!important;
+  border:1px solid rgba(135,156,189,.24)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs button,
+body.portfolio-theme-light .editor-studio-tabs-v85 button,
+body.portfolio-theme-light .editor-segmented button,
+body.portfolio-theme-light .editor-theme-segmented-v95 button,
+body.portfolio-theme-light .editor-segmented-v94 button{
+  color:#667d9e!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+}
+body.portfolio-theme-light .editor-studio-tabs button.is-active,
+body.portfolio-theme-light .editor-studio-tabs-v85 .editor-studio-tab.is-active,
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active,
+body.portfolio-theme-light .editor-segmented button.is-selected,
+body.portfolio-theme-light .editor-theme-segmented-v95 button.is-selected,
+body.portfolio-theme-light .editor-segmented-v94 button.is-selected{
+  background:linear-gradient(180deg,#ffffff,#eef4ff)!important;
+  color:#173867!important;
+  border-color:rgba(94,132,193,.34)!important;
+  box-shadow:0 3px 10px rgba(74,108,166,.12), inset 0 1px 0 rgba(255,255,255,.92)!important;
+  font-weight:600!important;
+}
+body.portfolio-theme-light .editor-studio-section,
+body.portfolio-theme-light .editor-action-card-v85,
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-repos-manager-v92,
+body.portfolio-theme-light .editor-context-sync-v89,
+body.portfolio-theme-light .editor-repo-help-v92,
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .ai-context-card,
+body.portfolio-theme-light .ai-context-editor,
+body.portfolio-theme-light .ai-context-preview{
+  border-color:rgba(129,150,183,.22)!important;
+}
+body.portfolio-theme-light .editor-action-card-v85,
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-repos-manager-v92,
+body.portfolio-theme-light .editor-context-sync-v89,
+body.portfolio-theme-light .editor-repo-help-v92,
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-source-list-v85 a,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .ai-context-card,
+body.portfolio-theme-light .ai-context-editor,
+body.portfolio-theme-light .ai-context-preview{
+  background:#f8fbff!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.9), 0 10px 22px rgba(64,94,140,.04)!important;
+}
+body.portfolio-theme-light .editor-module-grip,
+body.portfolio-theme-light .editor-module-row button,
+body.portfolio-theme-light .ai-context-card-main span{
+  color:#5e7697!important;
+}
+body.portfolio-theme-light .editor-module-row strong,
+body.portfolio-theme-light .editor-source-list-v85 strong,
+body.portfolio-theme-light .editor-action-card-v85 strong,
+body.portfolio-theme-light .ai-context-card-main strong{
+  color:#16335d!important;
+}
+body.portfolio-theme-light .editor-preset-grid>button{
+  background:#f5f8fd!important;
+  border:1px solid rgba(129,150,183,.24)!important;
+  color:#4b6588!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.9)!important;
+}
+body.portfolio-theme-light .editor-preset-grid>button.is-selected{
+  background:linear-gradient(180deg,#ffffff,#eef4ff)!important;
+  border-color:rgba(90,130,192,.42)!important;
+  box-shadow:0 6px 14px rgba(70,106,162,.12)!important;
+}
+body.portfolio-theme-light .editor-preset-grid strong,
+body.portfolio-theme-light .editor-preset-grid small{
+  color:#16335d!important;
+}
+body.portfolio-theme-light .editor-preset-grid small{color:#5d7596!important}
+body.portfolio-theme-light .editor-color-dot{
+  box-shadow:0 0 0 1px rgba(100,122,158,.18)!important;
+}
+body.portfolio-theme-light .editor-color-dot.is-selected{
+  border-color:#143866!important;
+  box-shadow:0 0 0 4px rgba(109,155,232,.18)!important;
+}
+body.portfolio-theme-light .editor-color-custom{
+  color:#567091!important;
+}
+body.portfolio-theme-light .editor-studio input,
+body.portfolio-theme-light .editor-studio select,
+body.portfolio-theme-light .editor-studio textarea,
+body.portfolio-theme-light .editor-studio-v85 input,
+body.portfolio-theme-light .editor-studio-v85 select,
+body.portfolio-theme-light .editor-studio-v85 textarea,
+body.portfolio-theme-light .editor-login input,
+body.portfolio-theme-light .ai-context-panel input,
+body.portfolio-theme-light .ai-context-panel textarea,
+body.portfolio-theme-light .ai-context-panel select{
+  background:#ffffff!important;
+  color:#153158!important;
+  border:1px solid rgba(129,150,183,.34)!important;
+  box-shadow:inset 0 1px 2px rgba(30,52,86,.04)!important;
+}
+body.portfolio-theme-light .editor-studio input::placeholder,
+body.portfolio-theme-light .editor-studio textarea::placeholder,
+body.portfolio-theme-light .editor-login input::placeholder,
+body.portfolio-theme-light .ai-context-panel input::placeholder,
+body.portfolio-theme-light .ai-context-panel textarea::placeholder{
+  color:#7b8faa!important;
+}
+body.portfolio-theme-light .editor-studio input:focus,
+body.portfolio-theme-light .editor-studio select:focus,
+body.portfolio-theme-light .editor-studio textarea:focus,
+body.portfolio-theme-light .editor-studio-v85 input:focus,
+body.portfolio-theme-light .editor-studio-v85 select:focus,
+body.portfolio-theme-light .editor-studio-v85 textarea:focus,
+body.portfolio-theme-light .editor-login input:focus,
+body.portfolio-theme-light .ai-context-panel input:focus,
+body.portfolio-theme-light .ai-context-panel textarea:focus,
+body.portfolio-theme-light .ai-context-panel select:focus{
+  outline:none!important;
+  border-color:#77a5ea!important;
+  box-shadow:0 0 0 4px rgba(109,155,232,.16)!important;
+}
+body.portfolio-theme-light .editor-studio-primary,
+body.portfolio-theme-light .editor-login-submit,
+body.portfolio-theme-light .editor-studio-actions .editor-studio-primary,
+body.portfolio-theme-light .ai-context-form-actions .primary{
+  background:linear-gradient(180deg,#eff5ff,#dfeefe)!important;
+  color:#173867!important;
+  border:1px solid rgba(88,127,190,.38)!important;
+  box-shadow:0 8px 18px rgba(72,112,176,.12)!important;
+}
+body.portfolio-theme-light .editor-studio-actions>button,
+body.portfolio-theme-light .editor-module-row button,
+body.portfolio-theme-light .editor-toolbar-head button,
+body.portfolio-theme-light .editor-toolbar-actions button,
+body.portfolio-theme-light .ai-context-form-actions button,
+body.portfolio-theme-light .ai-context-test-row button,
+body.portfolio-theme-light .ai-context-library-top>button{
+  background:#f6f9fd!important;
+  color:#436082!important;
+  border:1px solid rgba(129,150,183,.26)!important;
+}
+body.portfolio-theme-light .editor-studio-footer{
+  border-top:1px solid rgba(129,150,183,.20)!important;
+  background:rgba(245,248,252,.85)!important;
+}
+body.portfolio-theme-light .editor-studio-footer button{
+  color:#426180!important;
+}
+body.portfolio-theme-light .editor-studio-body::-webkit-scrollbar,
+body.portfolio-theme-light .ai-context-list::-webkit-scrollbar,
+body.portfolio-theme-light .ai-context-answer::-webkit-scrollbar{
+  width:10px;
+}
+body.portfolio-theme-light .editor-studio-body::-webkit-scrollbar-thumb,
+body.portfolio-theme-light .ai-context-list::-webkit-scrollbar-thumb,
+body.portfolio-theme-light .ai-context-answer::-webkit-scrollbar-thumb{
+  background:rgba(120,145,182,.36);
+  border-radius:999px;
+  border:2px solid rgba(245,248,252,.9);
+}
+
+
+
+/* ===== v133 — responsividade real + chat/modal estabilizados ===== */
+
+/* ---------- EDITOR: DESKTOP / NOTEBOOK ---------- */
+.editor-studio,
+.editor-studio-v85{
+  width:clamp(360px,32vw,460px)!important;
+  max-width:calc(100vw - 32px)!important;
+  top:16px!important;
+  right:16px!important;
+  bottom:16px!important;
+  height:auto!important;
+  max-height:calc(100vh - 32px)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  border-radius:22px!important;
+}
+.editor-studio-head,
+.editor-studio-head-v85{
+  flex:0 0 auto!important;
+}
+.editor-studio-tabs,
+.editor-studio-tabs-v85{
+  flex:0 0 auto!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  scrollbar-width:none!important;
+}
+.editor-studio-tabs::-webkit-scrollbar,
+.editor-studio-tabs-v85::-webkit-scrollbar{display:none!important}
+.editor-studio-tabs button,
+.editor-studio-tabs-v85 button{
+  min-width:96px!important;
+  white-space:nowrap!important;
+}
+.editor-studio-body,
+.editor-studio-body-v85{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+  padding:16px!important;
+  scrollbar-gutter:stable!important;
+}
+.editor-studio-footer,
+.editor-studio-footer-v85{
+  flex:0 0 auto!important;
+  position:relative!important;
+  z-index:2!important;
+}
+.editor-studio input,
+.editor-studio select,
+.editor-studio textarea,
+.editor-studio-v85 input,
+.editor-studio-v85 select,
+.editor-studio-v85 textarea{
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+.editor-identity-fields-v86,
+.editor-links-group-v87,
+.editor-footer-grid-v94,
+.ai-context-form-grid{
+  min-width:0!important;
+}
+.editor-action-card-v85,
+.editor-module-row,
+.editor-repo-row-v92,
+.editor-context-sync-v89{
+  min-width:0!important;
+}
+
+/* claro: contraste melhor sem ficar estourado */
+body.portfolio-theme-light .editor-studio,
+body.portfolio-theme-light .editor-studio-v85,
+body.portfolio-theme-light .editor-login,
+body.portfolio-theme-light #aiContextPanel.ai-context-panel{
+  background:#f8fbff!important;
+  border-color:rgba(104,130,168,.22)!important;
+  box-shadow:0 22px 70px rgba(42,62,96,.16)!important;
+}
+body.portfolio-theme-light .editor-studio-head-v85,
+body.portfolio-theme-light .editor-studio-head,
+body.portfolio-theme-light .editor-studio-footer-v85,
+body.portfolio-theme-light .editor-studio-footer{
+  background:#f4f8fd!important;
+}
+body.portfolio-theme-light .editor-studio-tabs-v85,
+body.portfolio-theme-light .editor-studio-tabs,
+body.portfolio-theme-light .editor-segmented,
+body.portfolio-theme-light .editor-theme-segmented-v95,
+body.portfolio-theme-light .editor-segmented-v94{
+  background:#eaf1f9!important;
+  border-color:rgba(108,134,172,.22)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs button,
+body.portfolio-theme-light .editor-studio-tabs-v85 button,
+body.portfolio-theme-light .editor-segmented button,
+body.portfolio-theme-light .editor-theme-segmented-v95 button,
+body.portfolio-theme-light .editor-segmented-v94 button{
+  color:#526b8e!important;
+}
+body.portfolio-theme-light .editor-studio-tabs button.is-active,
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active,
+body.portfolio-theme-light .editor-segmented button.is-selected,
+body.portfolio-theme-light .editor-theme-segmented-v95 button.is-selected,
+body.portfolio-theme-light .editor-segmented-v94 button.is-selected{
+  background:#fff!important;
+  color:#173763!important;
+  border-color:rgba(89,126,187,.34)!important;
+  box-shadow:0 3px 12px rgba(63,94,145,.10)!important;
+}
+body.portfolio-theme-light .editor-studio-section h3,
+body.portfolio-theme-light .editor-intro-v85 h3,
+body.portfolio-theme-light .editor-owner-v85 strong,
+body.portfolio-theme-light .editor-section-title-v85 h3,
+body.portfolio-theme-light .editor-action-card-v85 strong,
+body.portfolio-theme-light .editor-source-list-v85 strong,
+body.portfolio-theme-light .editor-module-row strong{
+  color:#142f55!important;
+}
+body.portfolio-theme-light .editor-studio-section p,
+body.portfolio-theme-light .editor-studio-section>p,
+body.portfolio-theme-light .editor-intro-v85 p,
+body.portfolio-theme-light .editor-owner-v85 p,
+body.portfolio-theme-light .editor-action-card-v85 p,
+body.portfolio-theme-light .editor-source-list-v85 small,
+body.portfolio-theme-light .editor-section-title-v85 small,
+body.portfolio-theme-light .editor-section-title-v85>span,
+body.portfolio-theme-light .editor-mini-label-v94{
+  color:#506986!important;
+}
+body.portfolio-theme-light .editor-studio input,
+body.portfolio-theme-light .editor-studio select,
+body.portfolio-theme-light .editor-studio textarea,
+body.portfolio-theme-light .editor-studio-v85 input,
+body.portfolio-theme-light .editor-studio-v85 select,
+body.portfolio-theme-light .editor-studio-v85 textarea{
+  background:#fff!important;
+  color:#17335a!important;
+  border:1px solid rgba(110,136,174,.30)!important;
+}
+body.portfolio-theme-light .editor-studio input:focus,
+body.portfolio-theme-light .editor-studio select:focus,
+body.portfolio-theme-light .editor-studio textarea:focus,
+body.portfolio-theme-light .editor-studio-v85 input:focus,
+body.portfolio-theme-light .editor-studio-v85 select:focus,
+body.portfolio-theme-light .editor-studio-v85 textarea:focus{
+  border-color:#7aa7e9!important;
+  box-shadow:0 0 0 3px rgba(102,151,225,.14)!important;
+}
+
+/* ---------- CHAT: RESTAURADO + RESPONSIVO ---------- */
+.agent-stage.chat-active .brain-shell{
+  width:min(100%, 520px)!important;
+  height:clamp(360px,48vw,500px)!important;
+  min-height:360px!important;
+  max-height:min(500px,72vh)!important;
+  overflow:hidden!important;
+}
+.agent-stage.chat-active .agent-chat{
+  inset:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-width:0!important;
+  min-height:0!important;
+}
+.agent-stage.chat-active #agentButton.brain-orb{
+  width:48px!important;
+  height:48px!important;
+  left:18px!important;
+  top:18px!important;
+}
+.chat-head{
+  flex:0 0 auto!important;
+  min-height:78px!important;
+  padding:16px 16px 14px 82px!important;
+}
+.chat-head strong{font-size:.94rem!important}
+.chat-head span{
+  font-size:.68rem!important;
+  line-height:1.35!important;
+}
+.chat-messages{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:14px 16px 10px!important;
+}
+.msg{
+  max-width:min(88%,390px)!important;
+  font-size:.78rem!important;
+  line-height:1.5!important;
+  padding:10px 12px!important;
+  border-radius:14px!important;
+}
+.chat-suggestions{
+  flex:0 0 auto!important;
+  display:flex!important;
+  gap:7px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:0 16px 10px!important;
+  scrollbar-width:none!important;
+}
+.chat-suggestions::-webkit-scrollbar{display:none!important}
+.chat-suggestions button{
+  flex:0 0 auto!important;
+  padding:7px 10px!important;
+  font-size:.64rem!important;
+}
+.chat-compose{
+  flex:0 0 auto!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 40px!important;
+  gap:8px!important;
+  padding:12px 16px 16px!important;
+}
+.chat-compose input{
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  padding:11px 12px!important;
+  font-size:.74rem!important;
+}
+.chat-compose button{
+  width:40px!important;
+  height:40px!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+}
+
+/* claro do chat: limpo, legível e sem ficar lavado */
+body.portfolio-theme-light .agent-stage.chat-active .brain-shell{
+  background:#f8fbff!important;
+  border-color:rgba(104,132,172,.22)!important;
+  box-shadow:0 22px 60px rgba(41,63,100,.14)!important;
+}
+body.portfolio-theme-light .chat-head{
+  background:#f4f8fd!important;
+  border-bottom-color:rgba(110,136,174,.18)!important;
+}
+body.portfolio-theme-light .chat-head strong{color:#17335a!important}
+body.portfolio-theme-light .chat-head span{color:#5d7494!important}
+body.portfolio-theme-light .chat-messages{background:#f8fbff!important}
+body.portfolio-theme-light .msg.bot{
+  color:#17335a!important;
+  background:#fff!important;
+  border-color:rgba(111,139,180,.20)!important;
+}
+body.portfolio-theme-light .msg.user{
+  color:#17335a!important;
+  background:#eaf2fd!important;
+  border-color:rgba(103,139,195,.22)!important;
+}
+body.portfolio-theme-light .chat-suggestions button{
+  color:#526d90!important;
+  background:#fff!important;
+  border-color:rgba(111,139,180,.20)!important;
+}
+body.portfolio-theme-light .chat-compose{
+  background:#f4f8fd!important;
+  border-top-color:rgba(110,136,174,.18)!important;
+}
+body.portfolio-theme-light .chat-compose input{
+  background:#fff!important;
+  color:#17335a!important;
+  border-color:rgba(110,136,174,.28)!important;
+}
+body.portfolio-theme-light .chat-compose button{
+  background:#e4eefc!important;
+  color:#173a69!important;
+  border-color:rgba(96,132,190,.28)!important;
+}
+
+/* ---------- BREAKPOINTS ---------- */
+@media(max-width:1180px){
+  .editor-studio,
+  .editor-studio-v85{
+    width:min(420px,38vw)!important;
+  }
+  .agent-stage.chat-active .brain-shell{
+    width:min(100%,470px)!important;
+  }
+}
+
+@media(max-width:900px){
+  .editor-studio,
+  .editor-studio-v85{
+    top:12px!important;
+    right:12px!important;
+    bottom:12px!important;
+    width:min(420px,calc(100vw - 24px))!important;
+    max-height:calc(100vh - 24px)!important;
+  }
+  .editor-studio-tabs,
+  .editor-studio-tabs-v85{
+    padding-left:10px!important;
+    padding-right:10px!important;
+  }
+  .agent-stage.chat-active .brain-shell{
+    width:min(94vw,470px)!important;
+    height:min(500px,68vh)!important;
+  }
+}
+
+@media(max-width:680px){
+  .editor-studio,
+  .editor-studio-v85{
+    inset:8px!important;
+    width:auto!important;
+    max-width:none!important;
+    max-height:none!important;
+    border-radius:18px!important;
+  }
+  .editor-studio-head,
+  .editor-studio-head-v85{
+    padding:16px 14px 13px!important;
+  }
+  .editor-studio-body,
+  .editor-studio-body-v85{
+    padding:12px!important;
+  }
+  .editor-studio-tabs button,
+  .editor-studio-tabs-v85 button{
+    min-width:88px!important;
+    font-size:.62rem!important;
+    padding:8px 7px!important;
+  }
+  .editor-action-card-v85{
+    grid-template-columns:1fr!important;
+  }
+  .editor-action-card-v85 .editor-studio-primary{
+    width:100%!important;
+    min-width:0!important;
+  }
+  .editor-preset-grid{
+    grid-template-columns:1fr!important;
+  }
+  .editor-segmented,
+  .editor-theme-segmented-v95,
+  .editor-segmented-v94{
+    grid-template-columns:1fr!important;
+  }
+  .agent-stage.chat-active .brain-shell{
+    width:100%!important;
+    height:min(500px,72vh)!important;
+    max-height:72vh!important;
+  }
+  .chat-head{
+    min-height:72px!important;
+    padding:14px 12px 12px 72px!important;
+  }
+  .agent-stage.chat-active #agentButton.brain-orb{
+    width:42px!important;
+    height:42px!important;
+    left:14px!important;
+    top:15px!important;
+  }
+  .chat-head span{font-size:.62rem!important}
+  .chat-messages{padding:12px!important}
+  .msg{max-width:94%!important;font-size:.74rem!important}
+  .chat-suggestions{padding:0 12px 10px!important}
+  .chat-compose{padding:10px 12px 12px!important;grid-template-columns:minmax(0,1fr) 38px!important}
+  .chat-compose button{width:38px!important;height:38px!important}
+}
+
+@media(max-width:480px){
+  .editor-studio-tabs,
+  .editor-studio-tabs-v85{
+    grid-template-columns:none!important;
+    display:flex!important;
+  }
+  .editor-studio-tabs button,
+  .editor-studio-tabs-v85 button{
+    flex:0 0 auto!important;
+    min-width:96px!important;
+  }
+  .agent-stage.chat-active .brain-shell{
+    height:min(480px,70vh)!important;
+  }
+  .chat-head span{
+    max-width:190px!important;
+  }
+  .chat-suggestions button{font-size:.6rem!important;padding:6px 9px!important}
+  .chat-compose input{font-size:.7rem!important}
+}
+
+
+
+/* ===== v134 — responsividade real: sem miniaturizar hero/chat/editor ===== */
+
+/* CHAT — limpa resíduos visuais da v132/v133 */
+.chat-head div::before{display:none!important;content:none!important}
+.agent-stage.chat-active .brain-shell{
+  width:min(520px,100%)!important;
+  height:460px!important;
+  min-height:430px!important;
+  max-height:min(540px,72vh)!important;
+  border-radius:22px!important;
+}
+.agent-stage.chat-active .agent-chat{
+  inset:0!important;
+  min-width:0!important;
+  min-height:0!important;
+}
+.agent-stage.chat-active #agentButton.brain-orb{
+  width:54px!important;
+  height:54px!important;
+  left:20px!important;
+  top:20px!important;
+}
+.chat-head{
+  min-height:88px!important;
+  padding:18px 18px 16px 92px!important;
+}
+.chat-head strong{
+  font-size:1rem!important;
+  line-height:1.2!important;
+}
+.chat-head span{
+  margin-top:4px!important;
+  max-width:310px!important;
+  font-size:.7rem!important;
+  line-height:1.45!important;
+}
+.chat-messages{
+  padding:16px 18px 12px!important;
+  gap:10px!important;
+}
+.msg{
+  max-width:90%!important;
+  padding:11px 13px!important;
+  font-size:.78rem!important;
+  line-height:1.55!important;
+  box-shadow:none!important;
+}
+.chat-suggestions{
+  padding:2px 18px 12px!important;
+  gap:7px!important;
+}
+.chat-suggestions button{
+  padding:7px 11px!important;
+  font-size:.65rem!important;
+  transform:none!important;
+}
+.chat-compose{
+  grid-template-columns:minmax(0,1fr) 42px!important;
+  gap:9px!important;
+  padding:13px 18px 17px!important;
+}
+.chat-compose input{
+  min-height:42px!important;
+  padding:10px 13px!important;
+  font-size:.76rem!important;
+}
+.chat-compose button{
+  width:42px!important;
+  height:42px!important;
+  border-radius:12px!important;
+}
+
+/* HERO — largura intermediária não deve simplesmente encolher tudo */
+@media (max-width:1100px){
+  .container{width:min(100% - 40px,var(--max))!important}
+  .hero-v70{
+    grid-template-columns:1fr!important;
+    gap:24px!important;
+    min-height:auto!important;
+    padding:68px 0 72px!important;
+  }
+  .hero-copy-v75{
+    width:min(760px,100%)!important;
+    max-width:760px!important;
+    padding-top:0!important;
+  }
+  .hero-kicker-v72{
+    font-size:.62rem!important;
+    margin-bottom:18px!important;
+  }
+  .hero-welcome-v75 span{
+    font-size:1.08rem!important;
+  }
+  .hero-welcome-v75 strong{
+    max-width:720px!important;
+    font-size:clamp(2.25rem,5.4vw,3.4rem)!important;
+    line-height:.98!important;
+  }
+  .hero-copy-v75 .hero-intro-v75 p{
+    max-width:660px!important;
+    font-size:.9rem!important;
+    line-height:1.68!important;
+  }
+  .hero-meta-v70{
+    max-width:660px!important;
+  }
+  .hero-v70 .agent-stage{
+    min-height:520px!important;
+    width:min(620px,100%)!important;
+    margin:0 auto!important;
+  }
+  .agent-stage.chat-active .brain-shell{
+    width:min(560px,100%)!important;
+    height:470px!important;
+    max-height:none!important;
+  }
+}
+
+@media (max-width:760px){
+  .container{width:min(100% - 28px,var(--max))!important}
+  .hero-v70{
+    padding:52px 0 58px!important;
+    gap:18px!important;
+  }
+  .hero-welcome-v75 strong{
+    font-size:clamp(2.05rem,9vw,2.8rem)!important;
+  }
+  .hero-copy-v75 .hero-intro-v75 p{
+    font-size:.86rem!important;
+  }
+  .hero-v70 .agent-stage{
+    min-height:470px!important;
+  }
+  .agent-stage.chat-active .brain-shell{
+    width:100%!important;
+    height:460px!important;
+    min-height:420px!important;
+    max-height:70vh!important;
+  }
+  .chat-head{
+    min-height:80px!important;
+    padding:15px 14px 13px 78px!important;
+  }
+  .agent-stage.chat-active #agentButton.brain-orb{
+    width:46px!important;
+    height:46px!important;
+    left:15px!important;
+    top:17px!important;
+  }
+  .chat-head strong{font-size:.92rem!important}
+  .chat-head span{font-size:.64rem!important;max-width:245px!important}
+  .chat-messages{padding:12px 14px 10px!important}
+  .msg{font-size:.74rem!important;max-width:94%!important}
+  .chat-suggestions{padding:0 14px 10px!important}
+  .chat-compose{padding:10px 14px 14px!important;grid-template-columns:minmax(0,1fr) 40px!important}
+  .chat-compose input{font-size:.72rem!important;min-height:40px!important}
+  .chat-compose button{width:40px!important;height:40px!important}
+}
+
+@media (max-width:480px){
+  .hero-v70 .agent-stage{min-height:430px!important}
+  .agent-stage.chat-active .brain-shell{
+    height:440px!important;
+    min-height:400px!important;
+    max-height:68vh!important;
+    border-radius:18px!important;
+  }
+  .chat-head span{max-width:190px!important}
+  .chat-suggestions button{padding:6px 9px!important;font-size:.59rem!important}
+}
+
+/* EDITOR — notebook/desktop */
+.editor-studio,
+.editor-studio-v85{
+  width:min(480px,calc(100vw - 32px))!important;
+  max-width:480px!important;
+  top:16px!important;
+  right:16px!important;
+  bottom:16px!important;
+  height:auto!important;
+  max-height:calc(100vh - 32px)!important;
+  overflow:hidden!important;
+  border-radius:22px!important;
+}
+.editor-studio-head,
+.editor-studio-head-v85{
+  flex:0 0 auto!important;
+  padding:18px 18px 15px!important;
+}
+.editor-studio-tabs,
+.editor-studio-tabs-v85{
+  flex:0 0 auto!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:4px!important;
+  overflow:visible!important;
+  padding:5px!important;
+  margin:0 14px 8px!important;
+}
+.editor-studio-tabs button,
+.editor-studio-tabs-v85 button{
+  min-width:0!important;
+  width:100%!important;
+  padding:9px 6px!important;
+  font-size:.64rem!important;
+  white-space:nowrap!important;
+}
+.editor-studio-body,
+.editor-studio-body-v85{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:14px 18px 18px!important;
+}
+.editor-studio-section{
+  padding:16px 0!important;
+}
+.editor-studio-footer,
+.editor-studio-footer-v85{
+  flex:0 0 auto!important;
+  min-height:58px!important;
+  padding:11px 16px!important;
+}
+.editor-action-card-v85,
+.editor-module-row,
+.editor-repo-row-v92,
+.editor-context-sync-v89,
+.editor-identity-v86,
+.editor-repos-manager-v92,
+.editor-repo-help-v92{
+  min-width:0!important;
+}
+
+/* Modal claro: contraste e hierarquia estáveis */
+body.portfolio-theme-light .editor-studio,
+body.portfolio-theme-light .editor-studio-v85{
+  background:#f7faff!important;
+  border:1px solid rgba(88,115,157,.26)!important;
+  box-shadow:0 24px 72px rgba(35,56,90,.20)!important;
+}
+body.portfolio-theme-light .editor-studio-head,
+body.portfolio-theme-light .editor-studio-head-v85,
+body.portfolio-theme-light .editor-studio-footer,
+body.portfolio-theme-light .editor-studio-footer-v85{
+  background:#eef4fb!important;
+  border-color:rgba(100,126,165,.20)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs,
+body.portfolio-theme-light .editor-studio-tabs-v85{
+  background:#e4edf8!important;
+  border:1px solid rgba(100,126,165,.22)!important;
+}
+body.portfolio-theme-light .editor-studio-tabs button,
+body.portfolio-theme-light .editor-studio-tabs-v85 button{
+  color:#4d6688!important;
+}
+body.portfolio-theme-light .editor-studio-tabs button.is-active,
+body.portfolio-theme-light .editor-studio-tabs-v85 button.is-active{
+  background:#fff!important;
+  color:#12335f!important;
+  border:1px solid rgba(85,122,183,.36)!important;
+  box-shadow:0 4px 12px rgba(54,88,142,.12)!important;
+}
+body.portfolio-theme-light .editor-studio-section h3,
+body.portfolio-theme-light .editor-intro-v85 h3,
+body.portfolio-theme-light .editor-section-title-v85 h3,
+body.portfolio-theme-light .editor-owner-v85 strong,
+body.portfolio-theme-light .editor-action-card-v85 strong,
+body.portfolio-theme-light .editor-module-row strong{
+  color:#102d53!important;
+}
+body.portfolio-theme-light .editor-studio-section p,
+body.portfolio-theme-light .editor-studio-section>p,
+body.portfolio-theme-light .editor-intro-v85 p,
+body.portfolio-theme-light .editor-owner-v85 p,
+body.portfolio-theme-light .editor-section-title-v85 small,
+body.portfolio-theme-light .editor-section-title-v85>span,
+body.portfolio-theme-light .editor-mini-label-v94,
+body.portfolio-theme-light .editor-owner-v85 small{
+  color:#486481!important;
+}
+body.portfolio-theme-light .editor-studio input,
+body.portfolio-theme-light .editor-studio select,
+body.portfolio-theme-light .editor-studio textarea,
+body.portfolio-theme-light .editor-studio-v85 input,
+body.portfolio-theme-light .editor-studio-v85 select,
+body.portfolio-theme-light .editor-studio-v85 textarea{
+  background:#fff!important;
+  color:#12345e!important;
+  border:1px solid rgba(91,119,161,.34)!important;
+}
+body.portfolio-theme-light .editor-segmented,
+body.portfolio-theme-light .editor-theme-segmented-v95,
+body.portfolio-theme-light .editor-segmented-v94{
+  background:#e8f0f9!important;
+  border-color:rgba(96,124,164,.22)!important;
+}
+body.portfolio-theme-light .editor-segmented button,
+body.portfolio-theme-light .editor-theme-segmented-v95 button,
+body.portfolio-theme-light .editor-segmented-v94 button{
+  color:#4d6688!important;
+  min-height:36px!important;
+}
+body.portfolio-theme-light .editor-segmented button.is-selected,
+body.portfolio-theme-light .editor-theme-segmented-v95 button.is-selected,
+body.portfolio-theme-light .editor-segmented-v94 button.is-selected{
+  background:#fff!important;
+  color:#12335f!important;
+  border:1px solid rgba(85,122,183,.34)!important;
+  box-shadow:0 3px 10px rgba(54,88,142,.09)!important;
+}
+body.portfolio-theme-light .editor-action-card-v85,
+body.portfolio-theme-light .editor-identity-v86,
+body.portfolio-theme-light .editor-module-row,
+body.portfolio-theme-light .editor-repo-row-v92,
+body.portfolio-theme-light .editor-repos-manager-v92,
+body.portfolio-theme-light .editor-context-sync-v89,
+body.portfolio-theme-light .editor-repo-help-v92{
+  background:#f2f7fc!important;
+  border-color:rgba(94,121,160,.22)!important;
+}
+
+@media (max-width:1100px){
+  .editor-studio,
+  .editor-studio-v85{
+    width:min(470px,calc(100vw - 24px))!important;
+    max-width:470px!important;
+    top:12px!important;
+    right:12px!important;
+    bottom:12px!important;
+    max-height:calc(100vh - 24px)!important;
+  }
+}
+
+@media (max-width:760px){
+  .editor-studio,
+  .editor-studio-v85{
+    inset:8px!important;
+    width:auto!important;
+    max-width:none!important;
+    max-height:none!important;
+    border-radius:18px!important;
+  }
+  .editor-studio-tabs,
+  .editor-studio-tabs-v85{
+    margin:0 10px 6px!important;
+  }
+  .editor-studio-body,
+  .editor-studio-body-v85{
+    padding:12px 14px 16px!important;
+  }
+  .editor-action-card-v85{
+    grid-template-columns:1fr!important;
+  }
+  .editor-action-card-v85 .editor-studio-primary{
+    width:100%!important;
+    min-width:0!important;
+  }
+  .editor-preset-grid{
+    grid-template-columns:1fr!important;
+  }
+  .editor-segmented,
+  .editor-theme-segmented-v95,
+  .editor-segmented-v94{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+
+@media (max-width:420px){
+  .editor-studio-tabs button,
+  .editor-studio-tabs-v85 button{
+    font-size:.58rem!important;
+    padding:8px 4px!important;
+  }
+  .editor-segmented,
+  .editor-theme-segmented-v95,
+  .editor-segmented-v94{
+    grid-template-columns:1fr!important;
+  }
+}
+
+
+

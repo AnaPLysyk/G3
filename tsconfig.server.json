@@ -9,8 +9,8 @@
     "resolveJsonModule": true,
     "noEmitOnError": true,
     "outDir": "dist-server",
-    "rootDir": "server",
+    "rootDir": "backend",
     "types": ["node"]
   },
-  "include": ["server/**/*.ts"]
+  "include": ["backend/**/*.ts"]
 }
