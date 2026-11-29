@@ -42,13 +42,10 @@ Primeira base em implementação:
 ## Stack
 
 Front:
-
-- `src/App.tsx` — rotas: `/` (tela inicial ou área do usuário), `/p/:endereco` (portfólio público)
-- `src/TelaInicial.tsx` — Entrar / Criar conta; `src/sessao.ts` — chamadas de login e cadastro
-- o protótipo aprovado continua sendo carregado em um iframe
-- `frontend/prototype-final.html` — protótipo visual (página + editor)
-- `frontend/modulos/` — scripts e CSS com as mesmas pastas do backend: `autenticacao`, `assistente`, `conteudo` (editor), `portfolio` e `compartilhado` (base, ponte com a API e `refinamentos/`)
-- `administracao` e `plataforma` existem só no backend: ainda não têm tela
+- React
+- TypeScript
+- Vite
+- CSS responsivo
 
 Backend:
 - Node.js
@@ -205,13 +202,13 @@ Endpoints iniciais:
 
 ## Organização
 
-Front:
+Front (tudo dentro de `frontend/`):
 
-- `src/App.tsx` — composição principal
-- `src/components/` — componentes React
-- `src/data/portfolio.ts` — conteúdo inicial do front
-- `src/types.ts` — contratos atuais do front
-- `public/parity/` — refinamentos visuais do protótipo validado
+- `frontend/src/App.tsx` — rotas: `/` (tela inicial ou área do usuário) e `/p/:endereco` (portfólio público)
+- `frontend/src/TelaInicial.tsx` — Entrar / Criar conta; `frontend/src/sessao.ts` — login e cadastro
+- `frontend/prototype-final.html` — protótipo visual aprovado (página + editor), carregado em um iframe
+- `frontend/modulos/` — scripts e CSS com as mesmas pastas do backend: `autenticacao`, `assistente`, `conteudo` (editor), `portfolio` e `compartilhado` (base, ponte com a API e `refinamentos/`)
+- `administracao` e `plataforma` existem só no backend: ainda não têm tela
 
 Backend:
 
