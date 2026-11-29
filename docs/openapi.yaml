@@ -186,14 +186,22 @@ components:
           description: WhatsApp com DDD (pode ficar vazio).
           example: +55 11 90000-0000
         github:
-          type: string
-          format: uri
-          description: Link completo do GitHub.
+          anyOf:
+            - type: string
+              format: uri
+            - type: string
+              enum:
+                - ""
+          description: Link completo do GitHub (pode ficar vazio).
           example: https://github.com/exemplo
         linkedin:
-          type: string
-          format: uri
-          description: Link completo do LinkedIn.
+          anyOf:
+            - type: string
+              format: uri
+            - type: string
+              enum:
+                - ""
+          description: Link completo do LinkedIn (pode ficar vazio).
           example: https://www.linkedin.com/in/exemplo
         photoUrl:
           type: string
@@ -357,9 +365,13 @@ components:
             - TypeScript
             - Fastify
         href:
-          type: string
-          format: uri
-          description: Link do projeto (repositório ou site).
+          anyOf:
+            - type: string
+              format: uri
+            - type: string
+              enum:
+                - ""
+          description: Link do projeto (pode ficar vazio).
           example: https://github.com/exemplo/projeto-exemplo
         status:
           type: string
@@ -841,6 +853,47 @@ components:
           example:
             - contato
             - email
+        questions:
+          type: array
+          maxItems: 50
+          description: Perguntas conhecidas para este assunto.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          example:
+            - Como entrar em contato?
+        variations:
+          type: array
+          maxItems: 50
+          description: Variações das perguntas.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          example:
+            - Onde encontro o contato?
+        synonyms:
+          type: array
+          maxItems: 50
+          description: Sinônimos usados na identificação.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          example:
+            - falar
+            - conversar
+        references:
+          type: array
+          maxItems: 50
+          description: Referências públicas relacionadas.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          example:
+            - Seção Contato
         content:
           type: string
           minLength: 1
@@ -862,6 +915,320 @@ components:
         content: O contato pode ser feito pelo e-mail ou LinkedIn do portfólio.
         enabled: true
     def-14:
+      type: object
+      description: Identidade e mensagens do assistente publicado.
+      required:
+        - name
+        - avatarUrl
+        - welcomeMessage
+        - tone
+        - suggestions
+        - unknownMessage
+        - visible
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Nome exibido no chat.
+          example: Assistente do portfólio
+        avatarUrl:
+          type: string
+          maxLength: 3000000
+          description: URL ou data URL do avatar.
+          example: ""
+        welcomeMessage:
+          type: string
+          minLength: 1
+          maxLength: 1200
+          description: Mensagem de boas-vindas.
+          example: Olá! Como posso ajudar?
+        tone:
+          type: string
+          enum:
+            - profissional
+            - acolhedor
+            - direto
+            - informal
+        suggestions:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+        unknownMessage:
+          type: string
+          minLength: 1
+          maxLength: 1200
+          description: Resposta quando nenhum fluxo corresponde.
+          example: Não encontrei essa informação.
+        visible:
+          type: boolean
+          description: Exibe o acesso ao chat no portfólio.
+      title: AssistantIdentity
+      example:
+        name: Assistente do portfólio
+        avatarUrl: ""
+        welcomeMessage: Olá! Pergunte sobre projetos, experiência ou contato.
+        tone: profissional
+        suggestions:
+          - Quais são os projetos?
+        unknownMessage: Não encontrei essa informação nos fluxos publicados.
+        visible: true
+    def-15:
+      type: object
+      description: Bloco visual de pergunta, resposta, condição ou ligação.
+      required:
+        - id
+        - type
+        - title
+        - content
+        - x
+        - y
+        - questions
+        - minMatch
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único do bloco, em texto simples (ex.:
+            "pergunta-contato"). Não pode repetir.'
+          example: pergunta-contato
+        type:
+          type: string
+          enum:
+            - pergunta
+            - resposta
+            - condicao
+            - ligacao
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+          description: Título do bloco.
+          example: Como entrar em contato
+        content:
+          type: string
+          maxLength: 5000
+          description: Expressão da condição ou resposta registrada.
+          example: ""
+        x:
+          type: number
+          description: Posição horizontal no editor.
+        y:
+          type: number
+          description: Posição vertical no editor.
+        questions:
+          type: array
+          maxItems: 50
+          description: Perguntas ou expressões equivalentes usadas na correspondência.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+        minMatch:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Percentual mínimo da pontuação determinística de correspondência.
+          example: 60
+        targetFlowId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único do fluxo destino, em texto simples (ex.:
+            "fluxo-contato"). Não pode repetir.'
+          example: fluxo-contato
+      title: AssistantFlowBlock
+      example:
+        id: pergunta-contato
+        type: pergunta
+        title: Como entrar em contato
+        content: ""
+        x: 80
+        y: 80
+        questions:
+          - Qual é o e-mail?
+          - Como falar com você?
+        minMatch: 60
+    def-16:
+      type: object
+      description: Conexão entre blocos do mesmo fluxo.
+      required:
+        - id
+        - from
+        - to
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único da conexão, em texto simples (ex.:
+            "contato-resposta"). Não pode repetir.'
+          example: contato-resposta
+        from:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único do bloco de origem, em texto simples (ex.:
+            "pergunta-contato"). Não pode repetir.'
+          example: pergunta-contato
+        to:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único do bloco de destino, em texto simples (ex.:
+            "resposta-contato"). Não pode repetir.'
+          example: resposta-contato
+        condition:
+          type: string
+          enum:
+            - proximo
+            - sim
+            - nao
+          default: proximo
+          description: Condições usadas somente em blocos de condição.
+      title: AssistantFlowConnection
+      example:
+        id: contato-resposta
+        from: pergunta-contato
+        to: resposta-contato
+        condition: proximo
+    def-17:
+      type: object
+      description: Fluxo visual do assistente.
+      required:
+        - id
+        - name
+        - enabled
+        - blocks
+        - connections
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único do fluxo, em texto simples (ex.:
+            "fluxo-contato"). Não pode repetir.'
+          example: fluxo-contato
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+          description: Nome do fluxo.
+          example: Contato
+        enabled:
+          type: boolean
+          description: Somente fluxos ativos participam das respostas.
+        blocks:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/def-15"
+        connections:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/def-16"
+      title: AssistantFlow
+      example:
+        id: fluxo-contato
+        name: Contato
+        enabled: true
+        blocks:
+          - id: pergunta-contato
+            type: pergunta
+            title: Como entrar em contato
+            content: ""
+            x: 80
+            y: 80
+            questions:
+              - Qual é o e-mail?
+              - Como falar com você?
+            minMatch: 60
+          - id: resposta-contato
+            type: resposta
+            title: E-mail e LinkedIn
+            content: Use o e-mail e o LinkedIn exibidos na seção Contato.
+            x: 80
+            y: 230
+            questions: []
+            minMatch: 70
+        connections:
+          - id: contato-resposta
+            from: pergunta-contato
+            to: resposta-contato
+            condition: proximo
+    def-18:
+      type: object
+      description: Cenário privado executado no editor do assistente.
+      required:
+        - id
+        - question
+        - expectedContains
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 'Identificador único do cenário, em texto simples (ex.:
+            "teste-contato"). Não pode repetir.'
+          example: teste-contato
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Pergunta enviada ao teste.
+          example: Qual é o e-mail?
+        expectedContains:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Trecho esperado na resposta.
+          example: e-mail
+      title: AssistantTestCase
+      example:
+        id: teste-contato
+        question: Qual é o e-mail?
+        expectedContains: e-mail
+    def-19:
+      type: object
+      description: Cópia imutável do assistente usada pelo chat público.
+      required:
+        - identity
+        - contexts
+        - flows
+        - enabled
+        - usePortfolioKnowledge
+        - publishedAt
+      additionalProperties: false
+      properties:
+        identity:
+          $ref: "#/components/schemas/def-14"
+        contexts:
+          type: array
+          items:
+            $ref: "#/components/schemas/def-13"
+        flows:
+          type: array
+          items:
+            $ref: "#/components/schemas/def-17"
+        enabled:
+          type: boolean
+        usePortfolioKnowledge:
+          type: boolean
+        publishedAt:
+          type: string
+          format: date-time
+      title: PublishedAssistantConfig
+    def-20:
       type: object
       description: Configuração do assistente do portfólio.
       required:
@@ -890,9 +1257,32 @@ components:
         contexts:
           type: array
           maxItems: 100
-          description: Assuntos que o assistente conhece.
+          description: Conhecimentos preservados para migração; a execução pública usa
+            fluxos.
           items:
             $ref: "#/components/schemas/def-13"
+        identity:
+          $ref: "#/components/schemas/def-14"
+        flows:
+          type: array
+          description: Fluxos visuais do assistente.
+          items:
+            $ref: "#/components/schemas/def-17"
+        testCases:
+          type: array
+          description: Cenários privados executados dentro do editor.
+          items:
+            $ref: "#/components/schemas/def-18"
+        enabled:
+          type: boolean
+          default: true
+          description: Liga ou desliga o assistente.
+        usePortfolioKnowledge:
+          type: boolean
+          default: true
+          description: Permite responder com conteúdo público do portfólio além dos fluxos.
+        published:
+          $ref: "#/components/schemas/def-19"
       title: AssistantConfig
       example:
         greeting: Olá! Pergunte sobre projetos, experiência ou contato.
@@ -908,7 +1298,7 @@ components:
               - email
             content: O contato pode ser feito pelo e-mail ou LinkedIn do portfólio.
             enabled: true
-    def-15:
+    def-21:
       type: object
       description: Posição na tela, em porcentagem.
       required:
@@ -929,7 +1319,7 @@ components:
           description: Vertical (0 a 100).
           example: 80
       title: Position
-    def-16:
+    def-22:
       type: object
       description: Estado visual do editor (layouts, ícones, estilos e elementos).
       required:
@@ -974,9 +1364,9 @@ components:
           additionalProperties: false
           properties:
             robot:
-              $ref: "#/components/schemas/def-15"
+              $ref: "#/components/schemas/def-21"
             cta:
-              $ref: "#/components/schemas/def-15"
+              $ref: "#/components/schemas/def-21"
       title: EditorState
       example:
         sectionLayouts:
@@ -1011,7 +1401,7 @@ components:
           cta:
             x: 70
             y: 85
-    def-17:
+    def-23:
       type: object
       description: Portfólio completo. Cada bloco tem endpoint próprio; veja os
         schemas de cada um.
@@ -1070,11 +1460,19 @@ components:
         appearance:
           $ref: "#/components/schemas/def-9"
         assistant:
-          $ref: "#/components/schemas/def-14"
+          $ref: "#/components/schemas/def-20"
         editor:
-          $ref: "#/components/schemas/def-16"
+          $ref: "#/components/schemas/def-22"
+        prototypeState:
+          type: object
+          description: Estado visual consolidado do protótipo. O servidor é a fonte
+            definitiva; o navegador usa estes valores apenas como cache de
+            renderização.
+          additionalProperties:
+            type: string
+            maxLength: 5000000
       title: PortfolioDocument
-    def-18:
+    def-24:
       type: object
       description: Portfólio completo + controle de versão.
       required:
@@ -1093,9 +1491,9 @@ components:
           description: Data da última alteração.
           example: 2025-01-15T12:00:00.000Z
         data:
-          $ref: "#/components/schemas/def-17"
+          $ref: "#/components/schemas/def-23"
       title: PortfolioSnapshot
-    def-19:
+    def-25:
       type: object
       description: "Corpo de escrita: versão atual + os dados novos."
       required:
@@ -1126,7 +1524,7 @@ components:
           whatsapp: +55 11 90000-0000
           github: https://github.com/exemplo
           linkedin: https://www.linkedin.com/in/exemplo
-    def-20:
+    def-26:
       type: object
       description: "Corpo de escrita: versão atual + os dados novos."
       required:
@@ -1147,7 +1545,7 @@ components:
         data:
           title: Qualidade de software com método e curiosidade
           intro: Sou QA e ajudo times a entregar produtos confiáveis.
-    def-21:
+    def-27:
       type: object
       description: "Corpo de escrita: versão atual + os dados novos."
       required:
@@ -1168,7 +1566,7 @@ components:
         data:
           title: Sobre mim
           body: Trabalho com testes funcionais, automação e análise de falhas.
-    def-22:
+    def-28:
       type: object
       description: "Corpo de escrita: versão atual + os dados novos."
       required:
@@ -1194,7 +1592,7 @@ components:
           spacing: 50
           pageFormat: balanced
           footerText: © 2025 Maria Exemplo
-    def-23:
+    def-29:
       type: object
       description: "Corpo de escrita: versão atual + os dados novos."
       required:
@@ -1208,7 +1606,7 @@ components:
           description: Use a `revision` retornada pelo último GET.
           example: 4
         data:
-          $ref: "#/components/schemas/def-14"
+          $ref: "#/components/schemas/def-20"
       title: AssistantWrite
       example:
         expectedRevision: 4
@@ -1226,7 +1624,7 @@ components:
                 - email
               content: O contato pode ser feito pelo e-mail ou LinkedIn do portfólio.
               enabled: true
-    def-24:
+    def-30:
       type: object
       description: "Corpo de escrita: versão atual + os dados novos."
       required:
@@ -1240,7 +1638,7 @@ components:
           description: Use a `revision` retornada pelo último GET.
           example: 4
         data:
-          $ref: "#/components/schemas/def-16"
+          $ref: "#/components/schemas/def-22"
       title: EditorWrite
       example:
         expectedRevision: 4
@@ -1317,18 +1715,17 @@ paths:
                     format: date-time
                     description: Hora atual do servidor.
                     example: 2025-01-15T12:00:00.000Z
-  /api/v1/auth/login:
+  /api/v1/auth/register:
     post:
-      summary: Faz login e recebe o token
+      summary: Cria uma conta e um portfólio inicial
       tags:
         - Auth
       description: >-
         🔓 **Não precisa de login.**
 
 
-        Envie usuário e senha do editor. Copie o `accessToken` retornado e cole
-        no botão **Authorize** (topo da página) para liberar os endpoints 🔒.
-        Cole só o token, sem a palavra "Bearer".
+        Cria uma conta comum. Não envia e-mail e nunca cria permissão
+        administrativa.
       requestBody:
         required: true
         content:
@@ -1336,50 +1733,106 @@ paths:
             schema:
               type: object
               required:
-                - username
+                - nome
+                - email
                 - password
               additionalProperties: false
               properties:
-                username:
+                nome:
                   type: string
-                  minLength: 1
-                  description: Usuário do editor (definido em ADMIN_USERNAME).
-                  example: ana
+                  minLength: 2
+                  maxLength: 120
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
                 password:
                   type: string
-                  minLength: 1
-                  description: Senha do editor (definida em ADMIN_PASSWORD).
-                  example: sua-senha
-            example:
-              username: ana
-              password: sua-senha
+                  minLength: 8
+                  maxLength: 128
+                  description: Senha com pelo menos 8 caracteres.
       responses:
-        "200":
-          description: Login feito. Use o `accessToken` no botão Authorize.
+        "201":
+          description: Default Response
           content:
             application/json:
               schema:
-                description: Login feito. Use o `accessToken` no botão Authorize.
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
                 type: object
                 required:
-                  - accessToken
-                  - tokenType
-                  - expiresIn
+                  - code
+                  - message
                 properties:
-                  accessToken:
+                  code:
                     type: string
-                    description: Token JWT. Cole no botão Authorize.
-                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.exemplo.assinatura
-                  tokenType:
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
                     type: string
-                    description: Tipo do token (sempre "Bearer").
-                    enum:
-                      - Bearer
-                    example: Bearer
-                  expiresIn:
-                    type: string
-                    description: Tempo de validade do token.
-                    example: 2h
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "409":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/login:
+    post:
+      summary: Autentica uma conta
+      tags:
+        - Auth
+      description: |-
+        🔓 **Não precisa de login.**
+
+        Valida e-mail e senha no backend e cria uma sessão revogável.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -1407,11 +1860,11 @@ paths:
                 code: VALIDATION_ERROR
                 message: A requisição não atende ao contrato da API.
         "401":
-          description: Usuário ou senha incorretos.
+          description: Precisa fazer login ou o token não é mais válido.
           content:
             application/json:
               schema:
-                description: Usuário ou senha incorretos.
+                description: Precisa fazer login ou o token não é mais válido.
                 type: object
                 required:
                   - code
@@ -1419,56 +1872,44 @@ paths:
                 properties:
                   code:
                     type: string
-                    example: INVALID_CREDENTIALS
+                    description: Código do erro.
+                    example: UNAUTHORIZED
                   message:
                     type: string
-                    example: Usuário ou senha inválidos.
-        "503":
-          description: Login ainda não configurado no servidor.
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "429":
+          description: Formato padrão de erro da API.
           content:
             application/json:
               schema:
-                description: Login ainda não configurado no servidor.
-                type: object
-                required:
-                  - code
-                  - message
-                properties:
-                  code:
-                    type: string
-                    example: AUTH_NOT_CONFIGURED
-                  message:
-                    type: string
-                    example: Configure ADMIN_USERNAME, ADMIN_PASSWORD e JWT_SECRET antes de usar a
-                      autenticação.
+                $ref: "#/components/schemas/def-0"
   /api/v1/auth/me:
     get:
-      summary: Mostra quem está logado
+      summary: Retorna a conta autenticada
       tags:
         - Auth
-      description: >-
+      description: |-
         🔒 **Precisa de login.**
 
-
-        Serve para testar se o token está valendo: retorna o usuário dono do
-        token.
+        Confirma a sessão e retorna somente dados públicos da conta.
       security: &a1
         - bearerAuth: []
       responses:
         "200":
-          description: Token válido.
+          description: Default Response
           content:
             application/json:
               schema:
-                description: Token válido.
                 type: object
-                required:
-                  - username
-                properties:
-                  username:
-                    type: string
-                    description: Usuário logado.
-                    example: ana
+                additionalProperties: true
         "401":
           description: Precisa fazer login ou o token não é mais válido.
           content:
@@ -1497,19 +1938,17 @@ paths:
                 message: Autenticação obrigatória ou token inválido.
   /api/v1/auth/logout:
     post:
-      summary: Encerra a sessão
+      summary: Encerra a sessão atual
       tags:
         - Auth
-      description: >-
+      description: |-
         🔒 **Precisa de login.**
 
-
-        Não tem corpo. O token não é invalidado no servidor: depois de chamar,
-        descarte o token (no Swagger, use **Logout** no botão Authorize).
+        Revoga a sessão no servidor; o mesmo token deixa de ser aceito.
       security: *a1
       responses:
         "204":
-          description: Sessão encerrada (resposta vazia).
+          description: Default Response
         "401":
           description: Precisa fazer login ou o token não é mais válido.
           content:
@@ -1536,6 +1975,407 @@ paths:
               example:
                 code: UNAUTHORIZED
                 message: Autenticação obrigatória ou token inválido.
+  /api/v1/auth/password:
+    put:
+      summary: Altera a senha da conta
+      tags:
+        - Auth
+      description: |-
+        🔒 **Precisa de login.**
+
+        Exige a senha atual e encerra todas as sessões após a alteração.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - senhaAtual
+                - senhaNova
+              additionalProperties: false
+              properties:
+                senhaAtual:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                senhaNova:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  description: Senha com pelo menos 8 caracteres.
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/admin/users:
+    get:
+      summary: Lista contas da plataforma
+      tags:
+        - Users
+      description: |-
+        🔒 **Precisa de login.**
+
+        Disponível somente para a administradora.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/admin/users/{id}/status:
+    put:
+      summary: Bloqueia ou desbloqueia uma conta
+      tags:
+        - Users
+      description: |-
+        🔒 **Precisa de login.**
+
+        A administradora pode alterar apenas contas comuns.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              additionalProperties: false
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - ativo
+                    - bloqueado
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: id
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/portfolios/{endereco}:
+    get:
+      summary: Exibe um portfólio publicado
+      tags:
+        - Portfolio
+      description: |-
+        🔓 **Não precisa de login.**
+
+        Visitantes recebem somente portfólios marcados como publicados.
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+          in: path
+          name: endereco
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/me/portfolio:
+    get:
+      summary: Retorna o portfólio da conta autenticada
+      tags:
+        - Portfolio
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        O usuário sempre recebe o próprio portfólio; não há ID de terceiro na
+        URL.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+    put:
+      summary: Salva e publica o próprio portfólio
+      tags:
+        - Portfolio
+      description: |-
+        🔒 **Precisa de login.**
+
+        A identidade vem da sessão; o body não aceita usuarioId nem portfolioId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - revisaoEsperada
+                - conteudo
+                - publicado
+              additionalProperties: false
+              properties:
+                revisaoEsperada:
+                  type: integer
+                  minimum: 1
+                conteudo:
+                  $ref: "#/components/schemas/def-23"
+                publicado:
+                  type: boolean
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "409":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/portfolio:
     get:
       summary: Retorna o portfólio completo
@@ -1554,7 +2394,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
     put:
       summary: Salva o portfólio completo
       tags:
@@ -1585,7 +2425,7 @@ paths:
                   description: Use a `revision` retornada pelo último GET.
                   example: 4
                 data:
-                  $ref: "#/components/schemas/def-17"
+                  $ref: "#/components/schemas/def-23"
         description: Versão atual + portfólio completo.
       security: *a1
       responses:
@@ -1595,7 +2435,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -1733,7 +2573,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/def-19"
+              $ref: "#/components/schemas/def-25"
       security: *a1
       responses:
         "200":
@@ -1742,7 +2582,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -1880,7 +2720,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -2017,7 +2857,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/def-20"
+              $ref: "#/components/schemas/def-26"
       security: *a1
       responses:
         "200":
@@ -2026,7 +2866,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -2163,7 +3003,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/def-21"
+              $ref: "#/components/schemas/def-27"
       security: *a1
       responses:
         "200":
@@ -2172,7 +3012,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -2355,7 +3195,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -2540,7 +3380,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -2721,7 +3561,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -2897,7 +3737,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -3085,7 +3925,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -3364,7 +4204,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -3520,7 +4360,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -3693,7 +4533,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -3871,7 +4711,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4145,7 +4985,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4301,7 +5141,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4474,7 +5314,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4614,7 +5454,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/def-22"
+              $ref: "#/components/schemas/def-28"
       security: *a1
       responses:
         "200":
@@ -4623,7 +5463,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4746,7 +5586,7 @@ paths:
                     description: Data da última alteração.
                     example: 2025-01-15T12:00:00.000Z
                   data:
-                    $ref: "#/components/schemas/def-16"
+                    $ref: "#/components/schemas/def-22"
     put:
       summary: Atualiza todo o editor
       tags:
@@ -4763,7 +5603,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/def-24"
+              $ref: "#/components/schemas/def-30"
       security: *a1
       responses:
         "200":
@@ -4772,7 +5612,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4908,7 +5748,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -5046,7 +5886,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -5184,7 +6024,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -5326,7 +6166,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -5451,9 +6291,9 @@ paths:
                   additionalProperties: false
                   properties:
                     robot:
-                      $ref: "#/components/schemas/def-15"
+                      $ref: "#/components/schemas/def-21"
                     cta:
-                      $ref: "#/components/schemas/def-15"
+                      $ref: "#/components/schemas/def-21"
             example:
               expectedRevision: 4
               data:
@@ -5471,7 +6311,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -5566,11 +6406,12 @@ paths:
       tags:
         - Assistant
       description: >-
-        🔓 **Não precisa de login.**
+        🔒 **Precisa de login.**
 
 
-        Retorna a saudação, as perguntas sugeridas e os assuntos (contextos) que
-        o assistente conhece.
+        Retorna a identidade, os fluxos e os conhecimentos preservados usados na
+        migração do assistente.
+      security: *a1
       responses:
         "200":
           description: Configuração atual do assistente.
@@ -5594,7 +6435,39 @@ paths:
                     description: Data da última alteração.
                     example: 2025-01-15T12:00:00.000Z
                   data:
-                    $ref: "#/components/schemas/def-14"
+                    $ref: "#/components/schemas/def-20"
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
     put:
       summary: Atualiza o assistente
       tags:
@@ -5603,15 +6476,15 @@ paths:
         🔒 **Precisa de login.**
 
 
-        Troca saudação, sugestões e contextos. A lista `contexts` enviada
-        **substitui** a atual. Use em `expectedRevision` a `revision` do último
-        GET.
+        Troca identidade, fluxos e conhecimentos preservados. A lista `contexts`
+        enviada **substitui** a atual. Use em `expectedRevision` a `revision` do
+        último GET.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/def-23"
+              $ref: "#/components/schemas/def-29"
       security: *a1
       responses:
         "200":
@@ -5620,7 +6493,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-18"
+                $ref: "#/components/schemas/def-24"
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -5718,9 +6591,9 @@ paths:
         🔓 **Não precisa de login.**
 
 
-        Envie uma pergunta e receba uma resposta baseada no conteúdo do
-        portfólio. Nesta versão a resposta não usa IA externa: vem dos textos e
-        contextos salvos.
+        Envie uma pergunta e receba uma resposta determinística baseada nos
+        fluxos publicados e, quando liberado, no conteúdo público do portfólio.
+        Não usa IA externa.
       requestBody:
         required: true
         content:
@@ -5737,6 +6610,15 @@ paths:
                   maxLength: 1000
                   description: Sua pergunta (até 1000 caracteres).
                   example: Quais são os projetos?
+                recentContextId:
+                  type: string
+                  maxLength: 120
+                recentBlockId:
+                  type: string
+                  maxLength: 120
+                flowId:
+                  type: string
+                  maxLength: 120
             example:
               message: Quais são os projetos?
       responses:
@@ -5787,6 +6669,528 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: A requisição não atende ao contrato da API.
+  /api/v1/me/assistant:
+    get:
+      summary: Retorna o rascunho do assistente da conta
+      tags:
+        - Assistant
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        A identidade vem da sessão. Testes e rascunhos nunca são expostos ao
+        visitante.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+    put:
+      summary: Salva o rascunho do assistente
+      tags:
+        - Assistant
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Salva identidade, conhecimentos, fluxos e testes sem alterar a versão
+        pública.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - revisaoEsperada
+                - identidade
+                - conhecimentos
+                - fluxos
+                - testes
+              additionalProperties: false
+              properties:
+                revisaoEsperada:
+                  type: integer
+                  minimum: 1
+                identidade:
+                  $ref: "#/components/schemas/def-14"
+                conhecimentos:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/def-13"
+                fluxos:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/def-17"
+                testes:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/def-18"
+                enabled:
+                  type: boolean
+                  description: Liga ou desliga o assistente.
+                usePortfolioKnowledge:
+                  type: boolean
+                  description: Permite usar o conteúdo público do portfólio além dos fluxos.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "409":
+          description: Os dados mudaram desde o último GET. Faça um novo GET e tente de
+            novo.
+          content:
+            application/json:
+              schema:
+                description: Os dados mudaram desde o último GET. Faça um novo GET e tente de
+                  novo.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: REVISION_CONFLICT
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: O portfólio foi alterado depois que esta edição começou. Recarregue a
+                      revisão atual antes de salvar.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+                    example:
+                      expectedRevision: 3
+                      currentRevision: 4
+              example:
+                code: REVISION_CONFLICT
+                message: O portfólio foi alterado depois que esta edição começou. Recarregue a
+                  revisão atual antes de salvar.
+                details:
+                  expectedRevision: 3
+                  currentRevision: 4
+  /api/v1/me/assistant/publish:
+    post:
+      summary: Publica o rascunho do assistente
+      tags:
+        - Assistant
+      description: |-
+        🔒 **Precisa de login.**
+
+        Valida os fluxos e cria uma cópia pública. O rascunho continua editável.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - revisaoEsperada
+              additionalProperties: false
+              properties:
+                revisaoEsperada:
+                  type: integer
+                  minimum: 1
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "409":
+          description: Os dados mudaram desde o último GET. Faça um novo GET e tente de
+            novo.
+          content:
+            application/json:
+              schema:
+                description: Os dados mudaram desde o último GET. Faça um novo GET e tente de
+                  novo.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: REVISION_CONFLICT
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: O portfólio foi alterado depois que esta edição começou. Recarregue a
+                      revisão atual antes de salvar.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+                    example:
+                      expectedRevision: 3
+                      currentRevision: 4
+              example:
+                code: REVISION_CONFLICT
+                message: O portfólio foi alterado depois que esta edição começou. Recarregue a
+                  revisão atual antes de salvar.
+                details:
+                  expectedRevision: 3
+                  currentRevision: 4
+  /api/v1/me/assistant/lab/message:
+    post:
+      summary: Testa uma mensagem no rascunho
+      tags:
+        - Assistant
+      description: |-
+        🔒 **Precisa de login.**
+
+        Retorna intenção, contexto, caminho e motivo da resposta alternativa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              additionalProperties: false
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                recentContextId:
+                  type: string
+                  maxLength: 120
+                recentBlockId:
+                  type: string
+                  maxLength: 120
+                flowId:
+                  type: string
+                  maxLength: 120
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/me/assistant/lab/tests:
+    post:
+      summary: Executa os cenários do laboratório
+      tags:
+        - Assistant
+      description: |-
+        🔒 **Precisa de login.**
+
+        Compara respostas normalizadas e informa PASS ou FAIL para cada cenário.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/portfolios/{endereco}/assistant/messages:
+    post:
+      summary: Conversa com o assistente publicado de um portfólio
+      tags:
+        - Assistant
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Usa somente a versão publicada e os dados públicos do portfólio
+        indicado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              additionalProperties: false
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                recentContextId:
+                  type: string
+                  maxLength: 120
+                recentBlockId:
+                  type: string
+                  maxLength: 120
+                flowId:
+                  type: string
+                  maxLength: 120
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+          in: path
+          name: endereco
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
 servers:
   - url: http://localhost:3333
     description: Desenvolvimento local
@@ -5795,6 +7199,8 @@ tags:
     description: 🔓 Teste se a API está no ar
   - name: Auth
     description: Login e sessão. O token vai no botão Authorize
+  - name: Users
+    description: Contas e administração da plataforma
   - name: Portfolio
     description: Documento completo do portfólio
   - name: Profile

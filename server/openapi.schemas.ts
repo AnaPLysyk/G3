@@ -120,6 +120,50 @@ export const examples = {
       },
     ],
   },
+  assistantIdentity: {
+    name: 'Assistente do portfólio',
+    avatarUrl: '',
+    welcomeMessage: 'Olá! Pergunte sobre projetos, experiência ou contato.',
+    tone: 'profissional',
+    suggestions: ['Quais são os projetos?'],
+    unknownMessage: 'Não encontrei essa informação nos fluxos publicados.',
+    visible: true,
+  },
+  assistantFlow: {
+    id: 'fluxo-contato',
+    name: 'Contato',
+    enabled: true,
+    blocks: [
+      {
+        id: 'pergunta-contato',
+        type: 'pergunta',
+        title: 'Como entrar em contato',
+        content: '',
+        x: 80,
+        y: 80,
+        questions: ['Qual é o e-mail?', 'Como falar com você?'],
+        minMatch: 60,
+      },
+      {
+        id: 'resposta-contato',
+        type: 'resposta',
+        title: 'E-mail e LinkedIn',
+        content: 'Use o e-mail e o LinkedIn exibidos na seção Contato.',
+        x: 80,
+        y: 230,
+        questions: [],
+        minMatch: 70,
+      },
+    ],
+    connections: [
+      { id: 'contato-resposta', from: 'pergunta-contato', to: 'resposta-contato', condition: 'proximo' },
+    ],
+  },
+  assistantTestCase: {
+    id: 'teste-contato',
+    question: 'Qual é o e-mail?',
+    expectedContains: 'e-mail',
+  },
   assistantLayout: { robot: { x: 85, y: 80 }, cta: { x: 70, y: 85 } },
   sectionLayouts: { hero: 'balanced', about: 'editorial' },
   contentBlocks: { 'hero.cta': 'Fale comigo', 'footer.note': 'Obrigada pela visita!' },
@@ -146,6 +190,12 @@ const list = (description: string, example: string[], maxItems = 50) => ({
   maxItems,
   description,
   items: { type: 'string', minLength: 1, maxLength: 80 },
+  examples: [example],
+})
+
+const optionalUri = (description: string, example: string) => ({
+  anyOf: [{ type: 'string', format: 'uri' }, { type: 'string', const: '' }],
+  description,
   examples: [example],
 })
 
@@ -204,18 +254,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
         examples: ['maria@exemplo.com'],
       },
       whatsapp: text('WhatsApp com DDD (pode ficar vazio).', '+55 11 90000-0000', 40, 0),
-      github: {
-        type: 'string',
-        format: 'uri',
-        description: 'Link completo do GitHub.',
-        examples: ['https://github.com/exemplo'],
-      },
-      linkedin: {
-        type: 'string',
-        format: 'uri',
-        description: 'Link completo do LinkedIn.',
-        examples: ['https://www.linkedin.com/in/exemplo'],
-      },
+      github: optionalUri('Link completo do GitHub (pode ficar vazio).', 'https://github.com/exemplo'),
+      linkedin: optionalUri('Link completo do LinkedIn (pode ficar vazio).', 'https://www.linkedin.com/in/exemplo'),
       photoUrl: {
         type: 'string',
         maxLength: 3000000,
@@ -292,12 +332,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       name: text('Nome do projeto.', 'Projeto Exemplo', 160),
       description: text('O que o projeto faz.', examples.project.description, 3000),
       stack: list('Tecnologias usadas.', ['React', 'TypeScript', 'Fastify']),
-      href: {
-        type: 'string',
-        format: 'uri',
-        description: 'Link do projeto (repositório ou site).',
-        examples: ['https://github.com/exemplo/projeto-exemplo'],
-      },
+      href: optionalUri('Link do projeto (pode ficar vazio).', 'https://github.com/exemplo/projeto-exemplo'),
       status: text('Situação do projeto.', 'Em andamento', 80),
       visibility: {
         type: 'string',
@@ -558,6 +593,10 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       title: text('Título do assunto.', 'Como entrar em contato', 160),
       category: text('Categoria.', 'Contato', 100),
       keywords: list('Palavras que ativam este assunto.', ['contato', 'email']),
+      questions: list('Perguntas conhecidas para este assunto.', ['Como entrar em contato?']),
+      variations: list('Variações das perguntas.', ['Onde encontro o contato?']),
+      synonyms: list('Sinônimos usados na identificação.', ['falar', 'conversar']),
+      references: list('Referências públicas relacionadas.', ['Seção Contato']),
       content: text('Texto usado na resposta.', examples.assistantContext.content, 5000),
       enabled: {
         type: 'boolean',
@@ -566,6 +605,125 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       },
     },
     examples: [examples.assistantContext],
+  })
+
+  app.addSchema({
+    $id: 'AssistantIdentity',
+    type: 'object',
+    description: 'Identidade e mensagens do assistente publicado.',
+    required: ['name', 'avatarUrl', 'welcomeMessage', 'tone', 'suggestions', 'unknownMessage', 'visible'],
+    additionalProperties: false,
+    properties: {
+      name: text('Nome exibido no chat.', 'Assistente do portfólio', 120),
+      avatarUrl: text('URL ou data URL do avatar.', '', 3000000, 0),
+      welcomeMessage: text('Mensagem de boas-vindas.', 'Olá! Como posso ajudar?', 1200),
+      tone: { type: 'string', enum: ['profissional', 'acolhedor', 'direto', 'informal'] },
+      suggestions: {
+        type: 'array',
+        maxItems: 20,
+        items: { type: 'string', minLength: 1, maxLength: 120 },
+      },
+      unknownMessage: text('Resposta quando nenhum fluxo corresponde.', 'Não encontrei essa informação.', 1200),
+      visible: { type: 'boolean', description: 'Exibe o acesso ao chat no portfólio.' },
+    },
+    examples: [examples.assistantIdentity],
+  })
+
+  app.addSchema({
+    $id: 'AssistantFlowBlock',
+    type: 'object',
+    description: 'Bloco visual de pergunta, resposta, condição ou ligação.',
+    required: ['id', 'type', 'title', 'content', 'x', 'y', 'questions', 'minMatch'],
+    additionalProperties: false,
+    properties: {
+      id: id('o bloco', 'pergunta-contato'),
+      type: { type: 'string', enum: ['pergunta', 'resposta', 'condicao', 'ligacao'] },
+      title: text('Título do bloco.', 'Como entrar em contato', 160),
+      content: text('Expressão da condição ou resposta registrada.', '', 5000, 0),
+      x: { type: 'number', description: 'Posição horizontal no editor.' },
+      y: { type: 'number', description: 'Posição vertical no editor.' },
+      questions: {
+        type: 'array',
+        maxItems: 50,
+        description: 'Perguntas ou expressões equivalentes usadas na correspondência.',
+        items: { type: 'string', minLength: 1, maxLength: 300 },
+      },
+      minMatch: {
+        type: 'integer',
+        minimum: 0,
+        maximum: 100,
+        description: 'Percentual mínimo da pontuação determinística de correspondência.',
+        examples: [60],
+      },
+      targetFlowId: id('o fluxo destino', 'fluxo-contato'),
+    },
+    examples: [examples.assistantFlow.blocks[0]],
+  })
+
+  app.addSchema({
+    $id: 'AssistantFlowConnection',
+    type: 'object',
+    description: 'Conexão entre blocos do mesmo fluxo.',
+    required: ['id', 'from', 'to'],
+    additionalProperties: false,
+    properties: {
+      id: id('a conexão', 'contato-resposta'),
+      from: id('o bloco de origem', 'pergunta-contato'),
+      to: id('o bloco de destino', 'resposta-contato'),
+      condition: {
+        type: 'string',
+        enum: ['proximo', 'sim', 'nao'],
+        default: 'proximo',
+        description: 'Condições usadas somente em blocos de condição.',
+      },
+    },
+    examples: [examples.assistantFlow.connections[0]],
+  })
+
+  app.addSchema({
+    $id: 'AssistantFlow',
+    type: 'object',
+    description: 'Fluxo visual do assistente.',
+    required: ['id', 'name', 'enabled', 'blocks', 'connections'],
+    additionalProperties: false,
+    properties: {
+      id: id('o fluxo', 'fluxo-contato'),
+      name: text('Nome do fluxo.', 'Contato', 160),
+      enabled: { type: 'boolean', description: 'Somente fluxos ativos participam das respostas.' },
+      blocks: { type: 'array', maxItems: 200, items: { $ref: 'AssistantFlowBlock#' } },
+      connections: { type: 'array', maxItems: 500, items: { $ref: 'AssistantFlowConnection#' } },
+    },
+    examples: [examples.assistantFlow],
+  })
+
+  app.addSchema({
+    $id: 'AssistantTestCase',
+    type: 'object',
+    description: 'Cenário privado executado no editor do assistente.',
+    required: ['id', 'question', 'expectedContains'],
+    additionalProperties: false,
+    properties: {
+      id: id('o cenário', 'teste-contato'),
+      question: text('Pergunta enviada ao teste.', 'Qual é o e-mail?', 1000),
+      expectedContains: text('Trecho esperado na resposta.', 'e-mail', 300),
+    },
+    examples: [examples.assistantTestCase],
+  })
+
+  app.addSchema({
+    $id: 'PublishedAssistantConfig',
+    type: 'object',
+    description: 'Cópia imutável do assistente usada pelo chat público.',
+    required: ['identity', 'contexts', 'flows', 'enabled', 'usePortfolioKnowledge', 'publishedAt'],
+    additionalProperties: false,
+    properties: {
+      identity: { $ref: 'AssistantIdentity#' },
+      contexts: { type: 'array', items: { $ref: 'AssistantContext#' } },
+      flows: { type: 'array', items: { $ref: 'AssistantFlow#' } },
+      enabled: { type: 'boolean' },
+      usePortfolioKnowledge: { type: 'boolean' },
+      publishedAt: { type: 'string', format: 'date-time' },
+    },
   })
 
   app.addSchema({
@@ -586,9 +744,31 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       contexts: {
         type: 'array',
         maxItems: 100,
-        description: 'Assuntos que o assistente conhece.',
+        description: 'Conhecimentos preservados para migração; a execução pública usa fluxos.',
         items: { $ref: 'AssistantContext#' },
       },
+      identity: { $ref: 'AssistantIdentity#' },
+      flows: {
+        type: 'array',
+        description: 'Fluxos visuais do assistente.',
+        items: { $ref: 'AssistantFlow#' },
+      },
+      testCases: {
+        type: 'array',
+        description: 'Cenários privados executados dentro do editor.',
+        items: { $ref: 'AssistantTestCase#' },
+      },
+      enabled: {
+        type: 'boolean',
+        default: true,
+        description: 'Liga ou desliga o assistente.',
+      },
+      usePortfolioKnowledge: {
+        type: 'boolean',
+        default: true,
+        description: 'Permite responder com conteúdo público do portfólio além dos fluxos.',
+      },
+      published: { $ref: 'PublishedAssistantConfig#' },
     },
     examples: [examples.assistant],
   })
@@ -731,6 +911,12 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       appearance: { $ref: 'Appearance#' },
       assistant: { $ref: 'AssistantConfig#' },
       editor: { $ref: 'EditorState#' },
+      prototypeState: {
+        type: 'object',
+        description:
+          'Estado visual consolidado do protótipo. O servidor é a fonte definitiva; o navegador usa estes valores apenas como cache de renderização.',
+        additionalProperties: { type: 'string', maxLength: 5000000 },
+      },
     },
   })
 

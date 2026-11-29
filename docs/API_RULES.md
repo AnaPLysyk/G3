@@ -69,15 +69,21 @@ Header:
 Authorization: Bearer <token>
 ```
 
+Na plataforma multiusuário, a sessão contém `usuarioId`, `papel` e `sessaoId`. Endpoints `/me/*` obtêm a identidade exclusivamente da sessão e não aceitam ID de outro usuário no body ou na URL. O logout e a alteração de senha revogam sessões no servidor.
+
+Visitantes recebem somente portfólios com `publicado = true`. Contas comuns não podem usar os endpoints legados de escrita do portfólio da administradora.
+
 O token vem de:
 
 ```http
 POST /api/v1/auth/login
 ```
 
-Credenciais devem existir apenas em variáveis de ambiente.
+A autenticação solicita somente a senha. Não existem cadastro de usuários nem recuperação por e-mail.
 
-O login hardcoded atual do front será removido quando a integração HTTP for feita.
+Em desenvolvimento local, a senha padrão é `dev123`. Fora do ambiente local, a senha e o segredo JWT devem existir apenas em variáveis privadas do servidor. Redefinir a senha significa alterar `ADMIN_PASSWORD` e reiniciar o backend.
+
+No Render, a autenticação permanece indisponível sem `ADMIN_PASSWORD` de pelo menos 16 caracteres e `JWT_SECRET` de pelo menos 32 caracteres. As rotas públicas continuam acessíveis sem login.
 
 ## 4. Controle de revisão
 
@@ -254,13 +260,12 @@ PUT /api/v1/assistant/config
 ```
 
 Nesta fase:
-- resposta é determinística;
-- usa contextos editáveis salvos no portfólio;
-- não inventa dados fora dos contextos.
-
-Depois:
-- pode entrar um provedor de IA;
-- o contrato HTTP deve ser preservado sempre que possível.
+- resposta é determinística e não usa IA externa;
+- seleciona blocos pelos fluxos ativos e segue suas conexões;
+- aplica o percentual mínimo configurado ao resultado real da correspondência;
+- usa o conteúdo público do portfólio somente quando `usePortfolioKnowledge` está ligado;
+- sem snapshot publicado, o chat público responde que o assistente não foi publicado;
+- contexts legados são preservados para migração, mas não substituem os fluxos ativos.
 
 ## 13. Erros
 

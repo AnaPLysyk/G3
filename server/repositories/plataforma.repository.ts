@@ -1,0 +1,299 @@
+import { randomUUID } from 'node:crypto'
+import { Pool } from 'pg'
+import type {
+  PortfolioUsuario,
+  SessaoUsuario,
+  StatusUsuario,
+  Usuario,
+} from '../domain/plataforma.js'
+import type { PortfolioDocument } from '../domain/types.js'
+
+export interface RepositorioPlataforma {
+  buscarUsuarioPorEmail(email: string): Promise<Usuario | undefined>
+  buscarUsuarioPorId(id: string): Promise<Usuario | undefined>
+  listarUsuarios(): Promise<Usuario[]>
+  criarUsuarioComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario): Promise<void>
+  atualizarSenha(usuarioId: string, senhaHash: string): Promise<void>
+  atualizarStatusUsuario(usuarioId: string, status: StatusUsuario): Promise<void>
+  buscarPortfolioPorUsuario(usuarioId: string): Promise<PortfolioUsuario | undefined>
+  buscarPortfolioPublicado(endereco: string): Promise<PortfolioUsuario | undefined>
+  salvarPortfolio(
+    usuarioId: string,
+    revisaoEsperada: number,
+    conteudo: PortfolioDocument,
+    publicado: boolean,
+  ): Promise<PortfolioUsuario>
+  criarSessao(sessao: SessaoUsuario): Promise<void>
+  sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
+  encerrarSessao(sessaoId: string, usuarioId: string): Promise<void>
+  encerrarSessoesDoUsuario(usuarioId: string): Promise<void>
+  fechar(): Promise<void>
+}
+
+const copiar = <T>(valor: T): T => structuredClone(valor)
+
+export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
+  private usuarios = new Map<string, Usuario>()
+  private portfolios = new Map<string, PortfolioUsuario>()
+  private sessoes = new Map<string, SessaoUsuario>()
+
+  async buscarUsuarioPorEmail(email: string) {
+    const usuario = [...this.usuarios.values()].find((item) => item.email === email)
+    return usuario ? copiar(usuario) : undefined
+  }
+
+  async buscarUsuarioPorId(id: string) {
+    const usuario = this.usuarios.get(id)
+    return usuario ? copiar(usuario) : undefined
+  }
+
+  async listarUsuarios() {
+    return [...this.usuarios.values()].map(copiar)
+  }
+
+  async criarUsuarioComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario) {
+    if (await this.buscarUsuarioPorEmail(usuario.email)) throw new Error('EMAIL_EM_USO')
+    if ([...this.portfolios.values()].some((item) => item.endereco === portfolio.endereco)) {
+      throw new Error('ENDERECO_EM_USO')
+    }
+    this.usuarios.set(usuario.id, copiar(usuario))
+    this.portfolios.set(usuario.id, copiar(portfolio))
+  }
+
+  async atualizarSenha(usuarioId: string, senhaHash: string) {
+    const usuario = this.usuarios.get(usuarioId)
+    if (!usuario) return
+    this.usuarios.set(usuarioId, { ...usuario, senhaHash })
+  }
+
+  async atualizarStatusUsuario(usuarioId: string, status: StatusUsuario) {
+    const usuario = this.usuarios.get(usuarioId)
+    if (!usuario) return
+    this.usuarios.set(usuarioId, { ...usuario, status })
+  }
+
+  async buscarPortfolioPorUsuario(usuarioId: string) {
+    const portfolio = this.portfolios.get(usuarioId)
+    return portfolio ? copiar(portfolio) : undefined
+  }
+
+  async buscarPortfolioPublicado(endereco: string) {
+    const portfolio = [...this.portfolios.values()].find(
+      (item) => item.endereco === endereco && item.publicado,
+    )
+    return portfolio ? copiar(portfolio) : undefined
+  }
+
+  async salvarPortfolio(
+    usuarioId: string,
+    revisaoEsperada: number,
+    conteudo: PortfolioDocument,
+    publicado: boolean,
+  ) {
+    const atual = this.portfolios.get(usuarioId)
+    if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
+    if (atual.revisao !== revisaoEsperada) throw new Error('CONFLITO_REVISAO')
+    const salvo = {
+      ...atual,
+      conteudo: copiar(conteudo),
+      publicado,
+      revisao: atual.revisao + 1,
+      atualizadoEm: new Date().toISOString(),
+    }
+    this.portfolios.set(usuarioId, salvo)
+    return copiar(salvo)
+  }
+
+  async criarSessao(sessao: SessaoUsuario) {
+    this.sessoes.set(sessao.id, copiar(sessao))
+  }
+
+  async sessaoAtiva(sessaoId: string, usuarioId: string) {
+    const sessao = this.sessoes.get(sessaoId)
+    return Boolean(
+      sessao &&
+        sessao.usuarioId === usuarioId &&
+        !sessao.encerradaEm &&
+        new Date(sessao.expiraEm).getTime() > Date.now(),
+    )
+  }
+
+  async encerrarSessao(sessaoId: string, usuarioId: string) {
+    const sessao = this.sessoes.get(sessaoId)
+    if (sessao?.usuarioId === usuarioId) {
+      this.sessoes.set(sessaoId, { ...sessao, encerradaEm: new Date().toISOString() })
+    }
+  }
+
+  async encerrarSessoesDoUsuario(usuarioId: string) {
+    for (const [id, sessao] of this.sessoes) {
+      if (sessao.usuarioId === usuarioId && !sessao.encerradaEm) {
+        this.sessoes.set(id, { ...sessao, encerradaEm: new Date().toISOString() })
+      }
+    }
+  }
+
+  async fechar() {}
+}
+
+const mapearUsuario = (linha: any): Usuario => ({
+  id: linha.id,
+  nome: linha.nome,
+  email: linha.email,
+  senhaHash: linha.senha_hash,
+  papel: linha.papel,
+  status: linha.status,
+  criadoEm: linha.criado_em.toISOString(),
+})
+
+const mapearPortfolio = (linha: any): PortfolioUsuario => ({
+  id: linha.id,
+  usuarioId: linha.usuario_id,
+  endereco: linha.endereco,
+  conteudo: linha.conteudo,
+  publicado: linha.publicado,
+  revisao: linha.revisao,
+  atualizadoEm: linha.atualizado_em.toISOString(),
+})
+
+export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
+  private readonly pool: Pool
+
+  constructor(databaseUrl: string) {
+    this.pool = new Pool({ connectionString: databaseUrl, max: 5 })
+  }
+
+  async buscarUsuarioPorEmail(email: string) {
+    const result = await this.pool.query('SELECT * FROM usuarios WHERE email = $1', [email])
+    return result.rows[0] ? mapearUsuario(result.rows[0]) : undefined
+  }
+
+  async buscarUsuarioPorId(id: string) {
+    const result = await this.pool.query('SELECT * FROM usuarios WHERE id = $1', [id])
+    return result.rows[0] ? mapearUsuario(result.rows[0]) : undefined
+  }
+
+  async listarUsuarios() {
+    const result = await this.pool.query('SELECT * FROM usuarios ORDER BY criado_em')
+    return result.rows.map(mapearUsuario)
+  }
+
+  async criarUsuarioComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario) {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query(
+        `INSERT INTO usuarios (id, nome, email, senha_hash, papel, status, criado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.papel, usuario.status, usuario.criadoEm],
+      )
+      await client.query(
+        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, publicado, revisao, atualizado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [portfolio.id, portfolio.usuarioId, portfolio.endereco, portfolio.conteudo, portfolio.publicado, portfolio.revisao, portfolio.atualizadoEm],
+      )
+      await client.query('COMMIT')
+    } catch (error: any) {
+      await client.query('ROLLBACK')
+      if (error.code === '23505') throw new Error('EMAIL_OU_ENDERECO_EM_USO')
+      throw error
+    } finally {
+      client.release()
+    }
+  }
+
+  async atualizarSenha(usuarioId: string, senhaHash: string) {
+    await this.pool.query('UPDATE usuarios SET senha_hash = $2 WHERE id = $1', [usuarioId, senhaHash])
+  }
+
+  async atualizarStatusUsuario(usuarioId: string, status: StatusUsuario) {
+    await this.pool.query('UPDATE usuarios SET status = $2 WHERE id = $1', [usuarioId, status])
+  }
+
+  async buscarPortfolioPorUsuario(usuarioId: string) {
+    const result = await this.pool.query('SELECT * FROM portfolios WHERE usuario_id = $1', [usuarioId])
+    return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+  }
+
+  async buscarPortfolioPublicado(endereco: string) {
+    const result = await this.pool.query(
+      'SELECT * FROM portfolios WHERE endereco = $1 AND publicado = true',
+      [endereco],
+    )
+    return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+  }
+
+  async salvarPortfolio(
+    usuarioId: string,
+    revisaoEsperada: number,
+    conteudo: PortfolioDocument,
+    publicado: boolean,
+  ) {
+    const result = await this.pool.query(
+      `UPDATE portfolios
+       SET conteudo = $3, publicado = $4, revisao = revisao + 1, atualizado_em = NOW()
+       WHERE usuario_id = $1 AND revisao = $2
+       RETURNING *`,
+      [usuarioId, revisaoEsperada, conteudo, publicado],
+    )
+    if (result.rows[0]) return mapearPortfolio(result.rows[0])
+    const atual = await this.buscarPortfolioPorUsuario(usuarioId)
+    if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
+    throw new Error('CONFLITO_REVISAO')
+  }
+
+  async criarSessao(sessao: SessaoUsuario) {
+    await this.pool.query(
+      `INSERT INTO sessoes (id, usuario_id, token_hash, expiracao)
+       VALUES ($1, $2, $3, $4)`,
+      [sessao.id, sessao.usuarioId, sessao.tokenHash, sessao.expiraEm],
+    )
+  }
+
+  async sessaoAtiva(sessaoId: string, usuarioId: string) {
+    const result = await this.pool.query(
+      `SELECT 1 FROM sessoes
+       WHERE id = $1 AND usuario_id = $2 AND encerrada_em IS NULL AND expiracao > NOW()`,
+      [sessaoId, usuarioId],
+    )
+    return result.rowCount === 1
+  }
+
+  async encerrarSessao(sessaoId: string, usuarioId: string) {
+    await this.pool.query(
+      'UPDATE sessoes SET encerrada_em = NOW() WHERE id = $1 AND usuario_id = $2',
+      [sessaoId, usuarioId],
+    )
+  }
+
+  async encerrarSessoesDoUsuario(usuarioId: string) {
+    await this.pool.query(
+      'UPDATE sessoes SET encerrada_em = NOW() WHERE usuario_id = $1 AND encerrada_em IS NULL',
+      [usuarioId],
+    )
+  }
+
+  async fechar() {
+    await this.pool.end()
+  }
+}
+
+export const criarRepositorioPlataforma = (): RepositorioPlataforma =>
+  process.env.DATABASE_URL
+    ? new RepositorioPlataformaPostgres(process.env.DATABASE_URL)
+    : new RepositorioPlataformaEmMemoria()
+
+export const criarPortfolioInicial = (
+  usuarioId: string,
+  endereco: string,
+  conteudo: PortfolioDocument,
+  publicado = false,
+): PortfolioUsuario => ({
+  id: randomUUID(),
+  usuarioId,
+  endereco,
+  conteudo: copiar(conteudo),
+  publicado,
+  revisao: 1,
+  atualizadoEm: new Date().toISOString(),
+})

@@ -118,9 +118,11 @@ O assistente tem regra própria em:
 server/services/assistant.service.ts
 ```
 
+O mesmo serviço normaliza texto, calcula a correspondência determinística, valida referências e ciclos dos fluxos de quatro tipos de bloco, executa condições e ligações, roda os testes do editor e cria a versão publicada. A execução pública usa exclusivamente o snapshot publicado; o conhecimento do portfólio depende de `usePortfolioKnowledge`. As rotas identificam o proprietário exclusivamente pela sessão; o endereço público acessa somente o portfólio publicado.
+
 ## Persistência
 
-Hoje:
+Em testes locais sem banco:
 
 ```text
 server/repositories/portfolio.repository.ts
@@ -128,7 +130,16 @@ server/repositories/portfolio.repository.ts
 
 mantém o documento em memória.
 
-Isso é temporário.
+usa memória para execução rápida.
+
+Na plataforma multiusuário:
+
+```text
+server/repositories/plataforma.repository.ts
+server/migrations/001_plataforma.sql
+```
+
+O repository seleciona PostgreSQL quando `DATABASE_URL` existe. As tabelas são `usuarios`, `portfolios`, `sessoes` e `midias`; conteúdo e estado visual ficam isolados por `usuario_id`.
 
 A próxima etapa troca essa implementação por PostgreSQL.
 
@@ -195,9 +206,11 @@ Authorization: Bearer <token>
 PUT / POST / DELETE
 ```
 
-Credenciais vêm do `.env`.
+O login recebe somente a senha. Em desenvolvimento local, a senha é `dev123`. Nos demais ambientes, a senha e o segredo JWT vêm de configuração privada do servidor.
 
-Nenhuma senha do editor deve permanecer hardcoded no React quando a integração da API for feita.
+A senha pode ser redefinida alterando `ADMIN_PASSWORD` e reiniciando o backend. Não há cadastro de usuários ou recuperação por e-mail.
+
+Nenhuma senha do editor permanece no React ou no HTML público.
 
 ## Swagger
 

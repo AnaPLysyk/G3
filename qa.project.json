@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 2,
+  "id": "ana-portfolio",
+  "name": "ana-portfolio",
+  "context": {
+    "documentation": [
+      "AGENTS.md",
+      "docs",
+      "README.md"
+    ],
+    "tests": [],
+    "code": [
+      "server",
+      "src",
+      "package.json"
+    ]
+  },
+  "commands": {
+    "build": {
+      "executable": "npm",
+      "args": [
+        "run",
+        "build"
+      ],
+      "cwd": ".",
+      "env": {},
+      "requiredFiles": [],
+      "requiredEnv": []
+    },
+    "build-front": {
+      "executable": "npm",
+      "args": [
+        "run",
+        "build:front"
+      ],
+      "cwd": ".",
+      "env": {},
+      "requiredFiles": [],
+      "requiredEnv": []
+    },
+    "build-api": {
+      "executable": "npm",
+      "args": [
+        "run",
+        "build:api"
+      ],
+      "cwd": ".",
+      "env": {},
+      "requiredFiles": [],
+      "requiredEnv": []
+    },
+    "validacao-api": {
+      "executable": "node",
+      "args": [
+        "dist-server/validation/api.smoke.js"
+      ],
+      "cwd": ".",
+      "env": {},
+      "requiredFiles": [],
+      "requiredEnv": []
+    }
+  },
+  "execution": {
+    "requireApproval": true,
+    "blockedByDefault": [],
+    "environment": "host",
+    "readOnly": false,
+    "envAllowlist": [],
+    "timeoutMs": 300000,
+    "maxOutputBytes": 1048576
+  }
+}

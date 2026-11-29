@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 process.env.API_HOST = '127.0.0.1'
 process.env.API_PORT = '3333'
 process.env.FRONTEND_ORIGIN = 'http://localhost:5173'
-process.env.ADMIN_USERNAME = 'api-smoke'
+process.env.ADMIN_EMAIL = 'api-smoke@teste.local'
 process.env.ADMIN_PASSWORD = 'api-smoke-password'
 process.env.JWT_SECRET = 'api-smoke-secret-with-enough-entropy'
 process.env.JWT_EXPIRES_IN = '15m'
@@ -58,7 +58,7 @@ try {
     method: 'POST',
     url: '/api/v1/auth/login',
     payload: {
-      username: 'api-smoke',
+      email: 'api-smoke@teste.local',
       password: 'errada',
     },
   })
@@ -68,7 +68,7 @@ try {
     method: 'POST',
     url: '/api/v1/auth/login',
     payload: {
-      username: 'api-smoke',
+      email: 'api-smoke@teste.local',
       password: 'api-smoke-password',
     },
   })
@@ -86,6 +86,27 @@ try {
     headers: auth,
   })
   check(me.statusCode === 200, 'GET /auth/me valida JWT')
+  check(json<any>(me).papel === 'administradora', 'sessão autenticada pertence à administradora')
+
+  const loginParaLogout = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: 'api-smoke@teste.local', password: 'api-smoke-password' },
+  })
+  const tokenParaLogout = json<any>(loginParaLogout).accessToken as string
+
+  const logout = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/logout',
+    headers: { authorization: `Bearer ${tokenParaLogout}` },
+  })
+  check(logout.statusCode === 204, 'POST /auth/logout retorna 204')
+
+  const unauthorizedAfterLogout = await app.inject({
+    method: 'GET',
+    url: '/api/v1/auth/me',
+  })
+  check(unauthorizedAfterLogout.statusCode === 401, 'acesso sem token retorna 401')
 
   const profile = await app.inject({
     method: 'GET',
@@ -281,6 +302,7 @@ try {
   const assistantGet = await app.inject({
     method: 'GET',
     url: '/api/v1/assistant/config',
+    headers: auth,
   })
   check(assistantGet.statusCode === 200, 'GET /assistant/config retorna 200')
 

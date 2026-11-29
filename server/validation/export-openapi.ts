@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-process.env.ADMIN_USERNAME ??= 'openapi-export'
 process.env.ADMIN_PASSWORD ??= 'openapi-export'
 process.env.JWT_SECRET ??= 'openapi-export-secret-with-enough-entropy'
 

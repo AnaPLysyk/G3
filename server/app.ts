@@ -1,10 +1,17 @@
 import 'dotenv/config'
+import { randomBytes } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
+import fastifyStatic from '@fastify/static'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import { config } from './config.js'
+import { adminEmail, config, editorPassword, isLocalDevelopment, plataformaAuthConfigurada } from './config.js'
+import type { DadosSessao } from './domain/plataforma.js'
+import { criarRepositorioPlataforma, type RepositorioPlataforma } from './repositories/plataforma.repository.js'
 import { registerOpenApiSchemas } from './openapi.schemas.js'
 import { RevisionConflictError } from './repositories/portfolio.repository.js'
 import { registerAppearanceRoutes } from './routes/appearance.routes.js'
@@ -15,8 +22,12 @@ import { registerEditorRoutes } from './routes/editor.routes.js'
 import { registerExperienceRoutes } from './routes/experience.routes.js'
 import { registerHealthRoutes } from './routes/health.routes.js'
 import { registerPortfolioRoutes } from './routes/portfolio.routes.js'
+import { registerPortfolioUsuarioRoutes } from './routes/portfolio-usuario.routes.js'
 import { registerProfileRoutes } from './routes/profile.routes.js'
 import { registerProjectRoutes } from './routes/projects.routes.js'
+import { registerUsuarioRoutes } from './routes/usuarios.routes.js'
+import { AutenticacaoService } from './services/autenticacao.service.js'
+import { ErroPortfolioUsuario } from './services/portfolio-usuario.service.js'
 import {
   InvalidOrderError,
   InvalidResourceIdError,
@@ -24,7 +35,8 @@ import {
   ResourceNotFoundError,
 } from './services/portfolio.service.js'
 
-export const buildApp = async () => {
+export const buildApp = async (options: { repositorioPlataforma?: RepositorioPlataforma } = {}) => {
+  const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const app = Fastify({
     logger: true,
   })
@@ -35,7 +47,20 @@ export const buildApp = async () => {
   })
 
   await app.register(jwt, {
-    secret: config.jwtSecret ?? 'development-only-change-me',
+    secret:
+      config.jwtSecret ??
+      (isLocalDevelopment
+        ? 'local-development-jwt-secret-only'
+        : randomBytes(32).toString('hex')),
+    trusted: async (_request, token) => {
+      const usuarioId = token.usuarioId as string | undefined
+      const sessaoId = token.sessaoId as string | undefined
+      return Boolean(
+        usuarioId &&
+          sessaoId &&
+          (await repositorioPlataforma.sessaoAtiva(sessaoId, usuarioId)),
+      )
+    },
   })
 
   await app.register(swagger, {
@@ -109,6 +134,7 @@ export const buildApp = async () => {
       tags: [
         { name: 'Health', description: '🔓 Teste se a API está no ar' },
         { name: 'Auth', description: 'Login e sessão. O token vai no botão Authorize' },
+        { name: 'Users', description: 'Contas e administração da plataforma' },
         { name: 'Portfolio', description: 'Documento completo do portfólio' },
         { name: 'Profile', description: 'Identidade, contato e foto' },
         { name: 'Content', description: 'Home, Sobre, competências, formação e textos' },
@@ -134,7 +160,48 @@ export const buildApp = async () => {
   registerOpenApiSchemas(app)
 
   await registerHealthRoutes(app)
-  await registerAuthRoutes(app)
+  const emailAdministradora = adminEmail()
+  const senhaAdministradora = editorPassword()
+  if (emailAdministradora && senhaAdministradora) {
+    await new AutenticacaoService(repositorioPlataforma).garantirAdministradora(
+      config.adminName,
+      emailAdministradora,
+      senhaAdministradora,
+    )
+  }
+
+  app.addHook('onRequest', async (request, reply) => {
+    if (
+      !plataformaAuthConfigurada() &&
+      (request.url === '/api/v1/auth/register' || request.url === '/api/v1/auth/login')
+    ) {
+      return reply.code(503).send({
+        code: 'AUTH_NOT_CONFIGURED',
+        message: 'A autenticação ainda não foi configurada neste ambiente.',
+      })
+    }
+
+    const escrita = ['POST', 'PUT', 'DELETE'].includes(request.method)
+    const rotaNova =
+      request.url.startsWith('/api/v1/auth/') ||
+      request.url.startsWith('/api/v1/me/') ||
+      request.url.startsWith('/api/v1/admin/') ||
+      request.url === '/api/v1/assistant/messages' ||
+      /^\/api\/v1\/portfolios\/[^/]+\/assistant\/messages$/.test(request.url)
+    if (!escrita || rotaNova || !request.url.startsWith('/api/v1/')) return
+
+    const sessao = await request.jwtVerify<DadosSessao>()
+    if (sessao.papel !== 'administradora') {
+      return reply.code(403).send({
+        code: 'FORBIDDEN',
+        message: 'Esta operação é exclusiva da administradora.',
+      })
+    }
+  })
+
+  await registerAuthRoutes(app, repositorioPlataforma)
+  await registerUsuarioRoutes(app, repositorioPlataforma)
+  await registerPortfolioUsuarioRoutes(app, repositorioPlataforma)
   await registerPortfolioRoutes(app)
   await registerProfileRoutes(app)
   await registerContentRoutes(app)
@@ -142,7 +209,7 @@ export const buildApp = async () => {
   await registerExperienceRoutes(app)
   await registerAppearanceRoutes(app)
   await registerEditorRoutes(app)
-  await registerAssistantRoutes(app)
+  await registerAssistantRoutes(app, repositorioPlataforma)
 
   app.setErrorHandler((error: any, request, reply) => {
     if (error.validation) {
@@ -204,6 +271,16 @@ export const buildApp = async () => {
       })
     }
 
+    if (error instanceof ErroPortfolioUsuario) {
+      const conflito = error.codigo === 'CONFLITO_REVISAO'
+      return reply.code(conflito ? 409 : 404).send({
+        code: error.codigo,
+        message: conflito
+          ? 'O portfólio mudou. Recarregue antes de salvar.'
+          : 'Portfólio não encontrado.',
+      })
+    }
+
     if (error.statusCode === 401) {
       return reply.code(401).send({
         code: 'UNAUTHORIZED',
@@ -217,6 +294,21 @@ export const buildApp = async () => {
       code: 'INTERNAL_ERROR',
       message: 'Não foi possível concluir a operação.',
     })
+  })
+
+  const distPath = fileURLToPath(new URL('../dist', import.meta.url))
+  if (existsSync(join(distPath, 'index.html'))) {
+    await app.register(fastifyStatic, { root: distPath, wildcard: false })
+    app.setNotFoundHandler((request, reply) => {
+      if (request.url.startsWith('/api/')) {
+        return reply.code(404).send({ code: 'NOT_FOUND', message: 'Endpoint não encontrado.' })
+      }
+      return reply.sendFile('index.html')
+    })
+  }
+
+  app.addHook('onClose', async () => {
+    await repositorioPlataforma.fechar()
   })
 
   return app

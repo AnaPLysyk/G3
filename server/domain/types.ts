@@ -142,12 +142,78 @@ export interface AssistantContext {
   keywords: string[]
   content: string
   enabled: boolean
+  questions?: string[]
+  variations?: string[]
+  synonyms?: string[]
+  references?: string[]
+}
+
+export type AssistantTone = 'profissional' | 'acolhedor' | 'direto' | 'informal'
+export type AssistantBlockType = 'pergunta' | 'resposta' | 'condicao' | 'ligacao'
+export type AssistantConnectionCondition = 'proximo' | 'sim' | 'nao'
+
+export interface AssistantIdentity {
+  name: string
+  avatarUrl: string
+  welcomeMessage: string
+  tone: AssistantTone
+  suggestions: string[]
+  unknownMessage: string
+  visible: boolean
+}
+
+export interface AssistantFlowBlock {
+  id: string
+  type: AssistantBlockType
+  title: string
+  content: string
+  x: number
+  y: number
+  questions: string[]
+  minMatch: number
+  targetFlowId?: string
+}
+
+export interface AssistantFlowConnection {
+  id: string
+  from: string
+  to: string
+  condition?: AssistantConnectionCondition
+}
+
+export interface AssistantFlow {
+  id: string
+  name: string
+  enabled: boolean
+  blocks: AssistantFlowBlock[]
+  connections: AssistantFlowConnection[]
+}
+
+export interface AssistantTestCase {
+  id: string
+  question: string
+  expectedContains: string
+}
+
+export interface PublishedAssistantConfig {
+  identity: AssistantIdentity
+  contexts: AssistantContext[]
+  flows: AssistantFlow[]
+  enabled: boolean
+  usePortfolioKnowledge: boolean
+  publishedAt: string
 }
 
 export interface AssistantConfig {
   greeting: string
   suggestions: string[]
   contexts: AssistantContext[]
+  identity?: AssistantIdentity
+  flows?: AssistantFlow[]
+  testCases?: AssistantTestCase[]
+  enabled?: boolean
+  usePortfolioKnowledge?: boolean
+  published?: PublishedAssistantConfig
 }
 
 export interface PortfolioDocument {
@@ -163,6 +229,7 @@ export interface PortfolioDocument {
   appearance: Appearance
   assistant: AssistantConfig
   editor: EditorState
+  prototypeState?: Record<string, string>
 }
 
 export interface PortfolioSnapshot {
@@ -183,9 +250,19 @@ export interface RevisionWrite<T> {
 
 export interface AssistantMessageRequest {
   message: string
+  recentContextId?: string
+  recentBlockId?: string
+  flowId?: string
 }
 
 export interface AssistantMessageResponse {
   reply: string
   source: 'portfolio'
+  intent?: string
+  contextId?: string
+  path?: string[]
+  fallbackReason?: string
+  flowId?: string
+  blockId?: string
+  matchScore?: number
 }

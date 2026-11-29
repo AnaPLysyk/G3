@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { SavePortfolioRequest } from '../domain/types.js'
 import { portfolioService } from '../services/portfolio.service.js'
+import { assistenteParaVisitante } from '../services/assistant.service.js'
 import {
   err400,
   err401,
@@ -30,7 +31,16 @@ export const registerPortfolioRoutes = async (app: FastifyInstance) => {
         },
       },
     },
-    async () => portfolioService.get(),
+    async () => {
+      const snapshot = structuredClone(portfolioService.get())
+      snapshot.data.assistant = assistenteParaVisitante(snapshot.data)
+      if (snapshot.data.prototypeState) {
+        Object.keys(snapshot.data.prototypeState).forEach((chave) => {
+          if (chave.startsWith('ana_portfolio_ai_')) delete snapshot.data.prototypeState![chave]
+        })
+      }
+      return snapshot
+    },
   )
 
   app.put<{ Body: SavePortfolioRequest }>(

@@ -22,9 +22,23 @@ http://localhost:3333/docs
 
 | Método | Endpoint | Auth | Objetivo |
 |---|---|---:|---|
-| POST | `/auth/login` | Não | Gerar JWT para o editor |
+| POST | `/auth/register` | Não | Criar conta comum e portfólio inicial |
+| POST | `/auth/login` | Não | Validar e-mail/senha e criar sessão |
 | GET | `/auth/me` | Sim | Validar sessão/token |
 | POST | `/auth/logout` | Sim | Encerrar sessão no cliente |
+| PUT | `/auth/password` | Sim | Alterar senha e revogar sessões |
+
+Em desenvolvimento local, a administradora padrão usa `ana@local.test` e `dev123`. Em produção, credenciais e segredo JWT são configurações privadas.
+
+## Portfólios por conta
+
+| Método | Endpoint | Auth | Objetivo |
+|---|---|---:|---|
+| GET | `/portfolios/:endereco` | Não | Ler somente portfólio publicado |
+| GET | `/me/portfolio` | Sim | Ler o próprio portfólio |
+| PUT | `/me/portfolio` | Sim | Salvar/publicar o próprio portfólio |
+| GET | `/admin/users` | Administradora | Listar contas |
+| PUT | `/admin/users/:id/status` | Administradora | Bloquear/desbloquear conta comum |
 
 ## Portfólio completo
 
@@ -115,9 +129,17 @@ Correspondência com o front temporário:
 
 | Método | Endpoint | Auth | Objetivo |
 |---|---|---:|---|
-| GET | `/assistant/config` | Não | Ler saudação, atalhos e contextos |
-| PUT | `/assistant/config` | Sim | Salvar configuração/contextos |
-| POST | `/assistant/messages` | Não | Enviar mensagem e receber resposta |
+| GET | `/assistant/config` | Admin | Ler o rascunho legado da administradora |
+| PUT | `/assistant/config` | Admin | Salvar configuração/contextos legados |
+| POST | `/assistant/messages` | Não | Enviar mensagem ao assistente publicado global |
+| GET | `/me/assistant` | Sim | Ler identidade, fluxos, testes e conhecimentos preservados do próprio rascunho |
+| PUT | `/me/assistant` | Sim | Salvar o próprio rascunho sem alterar visitantes |
+| POST | `/me/assistant/publish` | Sim | Validar e publicar o próprio assistente |
+| POST | `/me/assistant/lab/message` | Sim | Testar uma pergunta com resposta, caminho, fluxo, bloco e percentual |
+| POST | `/me/assistant/lab/tests` | Sim | Executar cenários automáticos PASS/FAIL |
+| POST | `/portfolios/:endereco/assistant/messages` | Não | Conversar com a versão publicada de um portfólio |
+
+O corpo de `PUT /me/assistant` usa `revisaoEsperada`, `identidade`, `conhecimentos`, `fluxos`, `testes`, `enabled` e `usePortfolioKnowledge`. Cada fluxo possui blocos de `pergunta`, `resposta`, `condicao` ou `ligacao`; condições usam conexões `sim`/`nao` e ligações apontam para `targetFlowId`. O `matchScore` retornado é a pontuação real do algoritmo determinístico, não uma probabilidade.
 
 ## Contrato de escrita
 

@@ -4,20 +4,39 @@ import type { PortfolioData } from '../types'
 type LoginProps = { open: boolean; onClose: () => void; onSuccess: () => void }
 
 export function EditorLogin({ open, onClose, onSuccess }: LoginProps) {
-  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
   if (!open) return null
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (login === 'ana' && password === 'Ana123') {
+    const local = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
+    const endpoint = local
+      ? 'http://127.0.0.1:3333/api/v1/auth/login'
+      : '/api/editor-login'
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      })
+      const result = await response.json()
+
+      if (!response.ok || (!result.authenticated && !result.accessToken)) {
+        setError(response.status === 503 ? 'Editor indisponível neste ambiente.' : 'Senha inválida.')
+        return
+      }
+
       setError('')
+      setPassword('')
       onSuccess()
       return
+    } catch {
+      setError('Editor indisponível neste ambiente.')
     }
-    setError('Login ou senha inválidos.')
   }
 
   return (
@@ -28,7 +47,6 @@ export function EditorLogin({ open, onClose, onSuccess }: LoginProps) {
         <h2>Acesso de edição</h2>
         <p>Entre para abrir a área de edição do portfólio e do assistente.</p>
         <form onSubmit={submit}>
-          <label>Login<input value={login} onChange={event => setLogin(event.target.value)} /></label>
           <label>Senha<input type="password" value={password} onChange={event => setPassword(event.target.value)} /></label>
           {error && <small className="error">{error}</small>}
           <button className="primary-button" type="submit">Desbloquear</button>

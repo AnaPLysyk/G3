@@ -4,7 +4,7 @@ Contrato permanente de desenvolvimento do repositório `ana-portifolio`.
 
 ## Objetivo do Projeto
 
-Este projeto é um portfólio profissional real. Ele precisa ficar funcional o quanto antes para uso em candidaturas e entrevistas. O código também tem finalidade didática: deve ser possível ler, entender, explicar e aprender com ele.
+Este projeto é o portfólio profissional real da Ana e evolui incrementalmente para uma plataforma multiusuário. A página inicial continua sendo o portfólio da administradora; cada conta comum possui dados, sessão e endereço público próprios. O código também tem finalidade didática: deve ser possível ler, entender, explicar e aprender com ele.
 
 Não trate este projeto como sistema enterprise complexo.
 
@@ -112,11 +112,11 @@ O Swagger deve refletir o comportamento real da API. Não manter documentação 
 
 ## Persistência
 
-Estado atual: repository em memória.
+Estado local de testes: repository em memória.
 
-Persistência final planejada: PostgreSQL.
+Persistência da plataforma: PostgreSQL, preferencialmente Neon, com migrations versionadas em `server/migrations/`.
 
-A entrada do PostgreSQL deve substituir a persistência sem reescrever routes e regras de negócio.
+A seleção memória/PostgreSQL acontece no repository, sem SQL nas routes ou services. `DATABASE_URL` é usada pela aplicação e `DATABASE_URL_UNPOOLED` pelas migrations.
 
 Não espalhar SQL pelo projeto. Não criar ORM ou estrutura complexa sem avaliar necessidade. Escolher a solução mais simples que satisfaça o projeto e seja fácil de explicar em entrevista.
 
@@ -124,7 +124,7 @@ Não espalhar SQL pelo projeto. Não criar ORM ou estrutura complexa sem avaliar
 
 Ordem planejada:
 
-API funcional -> frontend React integrado -> testes automatizados -> PostgreSQL -> regressão completa
+API multiusuário funcional -> PostgreSQL -> editor integrado -> testes API/UI -> homologação no Render -> regressão completa
 
 Para Playwright, manter separação clara entre API e UI:
 
@@ -297,16 +297,14 @@ A arquitetura deve ajudar a autora a explicar em entrevista onde começa uma req
 
 Até o usuário alterar explicitamente, seguir esta direção:
 
-1. estabilizar e documentar completamente API/Swagger;
-2. finalizar backend necessário;
-3. consolidar frontend em React sem alterar o design aprovado;
-4. integrar React com API;
-5. implementar testes Playwright API;
-6. implementar testes Playwright UI;
-7. adicionar PostgreSQL;
-8. executar regressão;
-9. preparar deploy;
-10. colocar o portfólio disponível para uso profissional.
+1. estabilizar autenticação, usuários, sessões e isolamento;
+2. validar migrations em PostgreSQL/Neon de desenvolvimento;
+3. integrar todo o editor existente ao portfólio da sessão;
+4. consolidar os refinamentos somente após regressão visual comparativa;
+5. implementar testes Playwright API e UI;
+6. homologar o Web Service no Render sem remover o Static Site;
+7. executar regressão completa;
+8. publicar somente com autorização explícita.
 
 Não inverter esta ordem sem justificativa concreta.
 

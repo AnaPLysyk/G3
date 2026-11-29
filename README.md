@@ -4,7 +4,7 @@ Sou Analista de Testes Pleno. Meu trabalho combina testes funcionais e explorat�
 
 **Projetos autorais:** Prumo QA (código privado, [publicações e versões](https://github.com/AnaPLysyk/Prumo-QA-Releases)), Prumo QA Lab (laboratório de testes controlados, código privado) e este portfólio (código público). Não publico código nem dados de antigos empregadores.
 
-Este repositório é o código do meu portfólio. A página visual pública ainda utiliza um protótipo HTML dentro de um iframe; o React e o backend estão em evolução e não devem ser apresentados como totalmente integrados.
+Este repositório mantém o portfólio público da Ana e a base de uma plataforma em que cada conta possui seu próprio portfólio. A página visual ainda utiliza o protótipo aprovado dentro de um iframe; ele foi conectado à API sem redesenhar o layout.
 
 Aplicação web do portfólio profissional com editor visual e API própria.
 
@@ -23,7 +23,9 @@ O front já cobre:
 - assistente visual;
 - fluxo de visualizar/editar.
 
-O editor ainda persiste alterações apenas no navegador via `localStorage`. O login do editor publicado valida a credencial no servidor pelo endpoint `/api/editor-login`. Não há senha embutida no frontend. Para habilitar o editor, configure `PORTFOLIO_EDITOR_PASSWORD` (senha nova e exclusiva, no mínimo 16 caracteres) e, opcionalmente, `PORTFOLIO_EDITOR_USER` na Vercel, para os ambientes desejados, e refaça o deploy. Sem configuração, o editor permanece bloqueado. Use `npm run validate:editor` para validar a autenticação. A API Fastify e a persistência remota ainda não estão integradas ao editor visual.
+O cadeado permite entrar com e-mail e senha ou criar um portfólio. O editor mantém `localStorage` apenas como cache de prévia; ao confirmar, o estado visual é enviado ao backend e publicado no PostgreSQL. Outro navegador carrega o estado publicado pela API.
+
+Em desenvolvimento local, a administradora padrão usa `ana@local.test` e `dev123`. Em produção, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET` ficam somente nas variáveis privadas do servidor. Senhas de contas são armazenadas com `scrypt`, sessões expiram e podem ser revogadas no logout ou na alteração de senha.
 
 ### Backend
 Primeira base em implementação:
@@ -85,12 +87,14 @@ PowerShell:
 Copy-Item .env.example .env
 ```
 
-Edite o `.env` e defina principalmente:
+Para persistência local ou Neon, configure URLs separadas das usadas em produção:
 
 ```env
-ADMIN_USERNAME=ana
-ADMIN_PASSWORD=sua-senha-local
-JWT_SECRET=um-segredo-local-forte
+DATABASE_URL=postgresql://...
+DATABASE_URL_UNPOOLED=postgresql://...
+ADMIN_EMAIL=seu-email
+ADMIN_PASSWORD=sua-senha-forte
+JWT_SECRET=um-segredo-com-pelo-menos-32-caracteres
 ```
 
 Suba a API:
@@ -116,6 +120,49 @@ Health:
 ```text
 http://localhost:3333/api/v1/health
 ```
+
+Crie as tabelas antes do primeiro uso com PostgreSQL:
+
+```bash
+npm run db:migrate
+```
+
+Sem `DATABASE_URL`, a API usa memória somente para desenvolvimento e testes.
+
+## Plataforma multiusuário
+
+- `POST /api/v1/auth/register` cria conta e portfólio inicial;
+- `POST /api/v1/auth/login` cria sessão revogável;
+- `GET/PUT /api/v1/me/portfolio` acessa somente o portfólio da sessão;
+- `GET /api/v1/portfolios/:endereco` expõe somente conteúdo publicado;
+- `/api/v1/admin/users` permite à administradora listar e bloquear contas;
+- usuários comuns não acessam escrita legada do portfólio da Ana.
+
+O endereço público individual pode ser aberto como `/p/endereco` ou `/?portfolio=endereco` quando frontend e API estiverem no mesmo Web Service.
+
+### Assistente configurável
+
+A tela `IA` reúne a chave geral, a permissão para usar o conteúdo publicado do portfólio, a busca e a lista de fluxos. O editor visual trabalha somente com `pergunta`, `resposta`, `condicao` e `ligacao`, com teste integrado. O usuário salva um rascunho privado e publica somente quando estiver pronto.
+
+O motor não usa IA externa. Ele normaliza a pergunta, calcula uma pontuação determinística de correspondência, aplica o percentual mínimo de cada bloco e segue as conexões do fluxo. O conhecimento do portfólio só é consultado quando `usePortfolioKnowledge` está ligado; sem correspondência, o assistente usa a mensagem alternativa registrada. Conhecimentos legados são preservados e migrados para fluxos quando o documento ainda não possui `flows`.
+
+- `GET/PUT /api/v1/me/assistant` lê e salva o rascunho da sessão;
+- `POST /api/v1/me/assistant/publish` publica uma cópia validada;
+- `POST /api/v1/me/assistant/lab/message` retorna resposta, caminho, percentual e diagnóstico;
+- `POST /api/v1/me/assistant/lab/tests` executa os cenários PASS/FAIL;
+- `POST /api/v1/portfolios/:endereco/assistant/messages` conversa somente com a versão pública.
+
+## Render Web Service (ainda não publicado)
+
+Mantenha o Static Site atual ativo até validar o Web Service. Configuração mínima no novo serviço:
+
+- build: `npm ci && npm run build`;
+- start: `npm run db:migrate && npm start`;
+- health check: `/api/v1/health`;
+- variáveis privadas: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET`;
+- branch: `dev` durante a homologação, com auto-deploy desabilitado.
+
+O servidor usa `PORT` e escuta `0.0.0.0` automaticamente no Render. Nenhum serviço foi criado ou publicado por esta implementação.
 
 ## Build
 
