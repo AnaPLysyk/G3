@@ -9,11 +9,11 @@ if (!databaseUrl) {
 }
 
 const pool = new Pool({ connectionString: databaseUrl, max: 1 })
-const migrationPath = fileURLToPath(new URL('./001_plataforma.sql', import.meta.url))
+const migrationPath = fileURLToPath(new URL('./001-plataforma.sql', import.meta.url))
 
 try {
   await pool.query(await readFile(migrationPath, 'utf8'))
-  console.log('MIGRATION_OK | 001_plataforma.sql')
+  console.log('MIGRATION_OK | 001-plataforma.sql')
 } finally {
   await pool.end()
 }
