@@ -9,7 +9,8 @@ const textoDoPortfolio = async (page: Page, url: string) => {
   const corpo = page.frameLocator('iframe.prototype-frame').locator('body')
   await expect(corpo).toContainText('Ana Paula')
   await page.waitForTimeout(1500)
-  return (await corpo.innerText()).replace(/\s+/g, ' ').trim()
+  // O balão "Fale comigo" aparece com atraso por animação; não faz parte do conteúdo.
+  return (await corpo.innerText()).replace('Fale comigo', '').replace(/\s+/g, ' ').trim()
 }
 
 const cadastrarUsuario = async (request: APIRequestContext) => {
