@@ -1,31 +1,147 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
-// O portfólio roda dentro de um iframe (src/App.tsx).
-const portfolio = (page: import('@playwright/test').Page) => page.frameLocator('iframe.prototype-frame')
+// Fluxo completo pela tela. Roda local (playwright.config.ts sobe tudo) ou em outro ambiente com BASE_URL.
+const emailDaAna = process.env.ADMIN_E2E_EMAIL ?? 'admin-e2e@teste.local'
+const senhaDaAna = process.env.ADMIN_E2E_PASSWORD ?? 'senha-e2e-da-admin'
 
-test('visitante vê o portfólio público sem pedir login', async ({ page }) => {
+// O editor foi desenhado para telas de desktop.
+test.use({ viewport: { width: 1440, height: 900 } })
+
+// O portfólio e o editor rodam dentro de um iframe (src/App.tsx).
+const quadro = (page: Page) => page.frameLocator('iframe.prototype-frame')
+
+async function criarContaPelaTela(page: Page, nome: string, email: string, senha: string) {
   await page.goto('/')
-  await expect(portfolio(page).locator('body')).toContainText('Ana Paula')
-  await expect(portfolio(page).locator('#editorLogin')).toBeHidden()
+  await page.getByRole('tab', { name: 'Criar conta' }).click()
+  await page.getByLabel('Nome completo').fill(nome)
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill(senha)
+  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+}
+
+async function entrarPelaTela(page: Page, email: string, senha: string) {
+  await page.goto('/')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill(senha)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+
+// O aviso da barra mostra o link que foi copiado.
+async function linkMostrado(page: Page) {
+  const aviso = page.getByRole('status')
+  await expect(aviso).toContainText('http')
+  return ((await aviso.innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
+}
+
+async function abrirComoVisitante(browser: Browser, caminho: string) {
+  const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 } })
+  const pagina = await contexto.newPage()
+  await pagina.goto(caminho)
+  return pagina
+}
+
+test('quem acessa o site vê Entrar e Criar conta, não o portfólio de ninguém', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Criar conta' })).toBeVisible()
+  await expect(page.locator('iframe.prototype-frame')).toHaveCount(0)
 })
 
-test('senha inválida no login do editor mostra erro e não abre o editor', async ({ page }) => {
-  await page.goto('/')
-  await portfolio(page).locator('#portfolioLock').click()
-  await portfolio(page).locator('#editorUser').fill('admin-e2e@teste.local')
-  await portfolio(page).locator('#editorPassword').fill('senha-errada')
-  await portfolio(page).locator('#editorLoginForm button[type="submit"]').click()
-
-  await expect(portfolio(page).locator('#editorLoginError')).toBeVisible()
-  await expect(portfolio(page).locator('#editorStudio')).toBeHidden()
+test('senha inválida mostra erro e continua na tela inicial', async ({ page }) => {
+  await entrarPelaTela(page, emailDaAna, 'senha-errada-123')
+  await expect(page.getByRole('alert')).not.toBeEmpty()
+  await expect(page.locator('iframe.prototype-frame')).toHaveCount(0)
 })
 
-test('credenciais corretas abrem o editor', async ({ page }) => {
+test('o portfólio da Ana abre pelo link público, sem cadeado nem login', async ({ page }) => {
   await page.goto('/')
-  await portfolio(page).locator('#portfolioLock').click()
-  await portfolio(page).locator('#editorUser').fill('admin-e2e@teste.local')
-  await portfolio(page).locator('#editorPassword').fill('senha-e2e-da-admin')
-  await portfolio(page).locator('#editorLoginForm button[type="submit"]').click()
+  await page.getByRole('link', { name: 'Abra o portfólio da Ana' }).click()
+  await expect(page).toHaveURL(/\/p\/ana$/)
+  await expect(quadro(page).locator('body')).toContainText('Ana Paula')
+  await expect(quadro(page).locator('#portfolioLock')).toBeHidden()
+  await expect(quadro(page).locator('#editorLogin')).toBeHidden()
+})
 
-  await expect(portfolio(page).locator('#editorStudio')).toBeVisible()
+test('a Ana entra, cai no editor com o portfólio publicado e consegue compartilhar', async ({ page, request, browser }) => {
+  await entrarPelaTela(page, emailDaAna, senhaDaAna)
+
+  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
+
+  // O que ela edita é exatamente o que está publicado.
+  const login = await request.post('/api/v1/auth/login', { data: { email: emailDaAna, password: senhaDaAna } })
+  const { accessToken } = await login.json()
+  const proprio = await (await request.get('/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${accessToken}` } })).json()
+  const publico = await (await request.get('/api/v1/portfolios/ana')).json()
+  expect(proprio.endereco).toBe('ana')
+  // A versão pública esconde de propósito o conhecimento privado do assistente; o resto é idêntico.
+  const semPrivado = ({ assistant, prototypeState, ...resto }: Record<string, unknown>) => resto
+  expect(semPrivado(proprio.conteudo)).toEqual(semPrivado(publico.conteudo))
+
+  // Link de compartilhar: a Ana abre o próprio portfólio por ele.
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  const link = await linkMostrado(page)
+  expect(link).toMatch(/\/p\/ana$/)
+  const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
+  await expect(quadro(visitante).locator('body')).toContainText('Ana Paula')
+})
+
+test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê exatamente o que foi editado', async ({ page, browser }) => {
+  const email = `maria-${Date.now()}@teste.local`
+  const senha = 'senha-segura-123'
+  await criarContaPelaTela(page, 'Maria da Silva', email, senha)
+
+  // Conta nova cai direto no editor, ainda como rascunho.
+  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  await expect(page.getByRole('status')).toContainText('Ainda não publicado')
+
+  // Edita conteúdo, links e aparência.
+  const editor = quadro(page)
+  await editor.locator('#editorIdentityNameV86').fill('Maria Editada')
+  await editor.locator('#editorAreaV99').selectOption({ index: 1 })
+  await editor.locator('#editorLevelV91').selectOption({ index: 1 })
+  await editor.locator('#editorEmailV90').fill('maria.editada@teste.local')
+  await editor.locator('#editorWhatsappV90').fill('51 90000-0000')
+  await editor.locator('#editorLinkGitHubV87').fill('https://github.com/maria-editada')
+  await editor.getByText('02 Aparência').click()
+  await editor.locator('.system-swatch-v178[data-system-color-v178="#9b8cff"]').click()
+
+  // Edita um texto direto na página.
+  await editor.getByText('01 Conteúdo').click()
+  await editor.locator('#editorTextToggleV82').click()
+  await editor.locator('main h2[contenteditable="true"]').first().fill('Título escrito pela Maria')
+
+  // Salvar publica.
+  await editor.locator('#editorSaveV82').click()
+  await editor.locator('#editorConfirmSaveV146').click()
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
+
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  const link = await linkMostrado(page)
+  expect(link).toMatch(/\/p\/maria-da-silva-/)
+
+  // Visitante anônimo abre o link: vê a edição, sem cadeado, e nada da Ana.
+  const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
+  const pagina = quadro(visitante)
+  await expect(pagina.locator('body')).toContainText('Maria Editada', { timeout: 20_000 })
+  await expect(pagina.locator('body')).toContainText('maria.editada@teste.local')
+  await expect(pagina.locator('main')).toContainText('Título escrito pela Maria')
+  await expect(pagina.locator('body')).not.toContainText('Ana Paula')
+  await expect(pagina.locator('a[href="https://github.com/maria-editada"]').first()).toBeAttached()
+  await expect(pagina.locator('#portfolioLock')).toBeHidden()
+
+  // Sair e entrar de novo: o editor devolve o que foi salvo.
+  await page.getByRole('button', { name: 'Sair' }).click()
+  await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
+  await entrarPelaTela(page, email, senha)
+  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('Maria Editada', { timeout: 20_000 })
+  await expect(quadro(page).locator('#editorEmailV90')).toHaveValue('maria.editada@teste.local')
+})
+
+test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {
+  await page.goto('/p/nao-existe-mesmo')
+  await expect(page.getByRole('heading', { name: 'Portfólio não encontrado' })).toBeVisible()
 })

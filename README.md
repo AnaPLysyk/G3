@@ -43,7 +43,9 @@ Primeira base em implementação:
 
 Front:
 
-- `src/App.tsx` — casca React que carrega o protótipo aprovado
+- `src/App.tsx` — rotas: `/` (tela inicial ou área do usuário), `/p/:endereco` (portfólio público)
+- `src/TelaInicial.tsx` — Entrar / Criar conta; `src/sessao.ts` — chamadas de login e cadastro
+- o protótipo aprovado continua sendo carregado em um iframe
 - `frontend/prototype-final.html` — protótipo visual (página + editor)
 - `frontend/modulos/` — scripts e CSS com as mesmas pastas do backend: `autenticacao`, `assistente`, `conteudo` (editor), `portfolio` e `compartilhado` (base, ponte com a API e `refinamentos/`)
 - `administracao` e `plataforma` existem só no backend: ainda não têm tela

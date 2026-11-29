@@ -9,9 +9,8 @@ const urlHomologacao = process.env.BASE_URL
 // Sobe a aplicação inteira (API + front compilado) em memória, sem banco e sem rede externa.
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: urlHomologacao ? 'homologacao.spec.ts' : 'portfolio.spec.ts',
-  timeout: urlHomologacao ? 90_000 : 30_000,
-  use: { baseURL: urlHomologacao ?? `http://127.0.0.1:${porta}` },
+  timeout: 60_000,
+  use: { baseURL: urlHomologacao ?? `http://127.0.0.1:${porta}`, actionTimeout: 10_000 },
   webServer: urlHomologacao ? undefined : {
     command: 'npm run build && npm run start',
     url: `http://127.0.0.1:${porta}/api/v1/health`,

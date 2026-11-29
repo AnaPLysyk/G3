@@ -1,0 +1,80 @@
+// Fala com a API e guarda a sessão na mesma chave que o editor (frontend/modulos/compartilhado/ponte-api.js) já usa.
+const emLocalhost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
+const api = (caminho: string) => `${emLocalhost ? 'http://127.0.0.1:3333' : ''}/api/v1${caminho}`
+
+export interface MeuPortfolio {
+  endereco: string
+  publicado: boolean
+}
+
+export const temSessao = () => Boolean(sessionStorage.getItem('portfolio_access_token'))
+
+const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
+
+const mensagemDeErro = async (resposta: Response) => {
+  const corpo = await resposta.json().catch(() => ({}))
+  return corpo.message || 'Não foi possível concluir. Tente novamente.'
+}
+
+export async function entrar(email: string, senha: string) {
+  let resposta: Response
+  try {
+    resposta = await fetch(api('/auth/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password: senha }),
+    })
+  } catch {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  }
+  if (resposta.status === 503) throw new Error('Serviço indisponível neste ambiente.')
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  const sessao = await resposta.json()
+  sessionStorage.setItem('portfolio_access_token', sessao.accessToken)
+  sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
+}
+
+export async function criarConta(nome: string, email: string, senha: string) {
+  let resposta: Response
+  try {
+    resposta = await fetch(api('/auth/register'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome: nome.trim(), email: email.trim().toLowerCase(), password: senha }),
+    })
+  } catch {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  }
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  await entrar(email, senha)
+}
+
+export function sair() {
+  const cabecalhoAtual = temSessao() ? cabecalho() : undefined
+  if (cabecalhoAtual) fetch(api('/auth/logout'), { method: 'POST', headers: cabecalhoAtual }).catch(() => {})
+  sessionStorage.removeItem('portfolio_access_token')
+  sessionStorage.removeItem('portfolio_user')
+}
+
+export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {
+  try {
+    const resposta = await fetch(api('/me/portfolio'), { headers: cabecalho(), cache: 'no-store' })
+    if (!resposta.ok) return null
+    const { endereco, publicado } = await resposta.json()
+    return { endereco, publicado }
+  } catch {
+    return null
+  }
+}
+
+// 'existe' | 'nao-existe' | 'sem-api' (ambiente estático, sem API para consultar)
+export async function portfolioPublicadoExiste(endereco: string) {
+  try {
+    const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`), { cache: 'no-store' })
+    // Num site estático, /api/... devolve HTML: isso não é resposta da API.
+    if (!resposta.headers.get('content-type')?.includes('json')) return 'sem-api'
+    return resposta.ok ? 'existe' : 'nao-existe'
+  } catch {
+    return 'sem-api'
+  }
+}
