@@ -239,18 +239,17 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     ],
     additionalProperties: false,
     properties: {
-      name: text('Nome completo.', 'Maria Exemplo', 120),
-      area: text('Área de atuação.', 'Qualidade de Software', 100),
-      role: text('Cargo ou função.', 'QA Analyst', 80),
-      level: text('Nível de senioridade.', 'Pleno', 40),
+      name: text('Nome completo (pode ficar vazio durante a criação).', 'Maria Exemplo', 120, 0),
+      area: text('Área de atuação (pode ficar vazia durante a criação).', 'Qualidade de Software', 100, 0),
+      role: text('Cargo ou função (pode ficar vazio durante a criação).', 'QA Analyst', 80, 0),
+      level: text('Nível de senioridade (pode ficar vazio durante a criação).', 'Pleno', 40, 0),
       company: text('Empresa atual (pode ficar vazio).', 'Empresa Exemplo', 120, 0),
       cep: text('CEP (pode ficar vazio).', '00000-000', 20, 0),
       address: text('Endereço (pode ficar vazio).', 'Rua Exemplo, 123', 240, 0),
-      location: text('Cidade e estado.', 'São Paulo, SP', 160),
+      location: text('Cidade e estado (pode ficar vazio durante a criação).', 'São Paulo, SP', 160, 0),
       email: {
-        type: 'string',
-        format: 'email',
-        description: 'E-mail de contato.',
+        anyOf: [{ type: 'string', format: 'email' }, { type: 'string', const: '' }],
+        description: 'E-mail de contato (pode ficar vazio durante a criação).',
         examples: ['maria@exemplo.com'],
       },
       whatsapp: text('WhatsApp com DDD (pode ficar vazio).', '+55 11 90000-0000', 40, 0),
@@ -274,8 +273,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     required: ['title', 'intro'],
     additionalProperties: false,
     properties: {
-      title: text('Título da Home.', examples.hero.title, 300),
-      intro: text('Texto de apresentação.', examples.hero.intro, 3000),
+      title: text('Título da Home (pode ficar vazio durante a criação).', examples.hero.title, 300, 0),
+      intro: text('Texto de apresentação (pode ficar vazio durante a criação).', examples.hero.intro, 3000, 0),
     },
     examples: [examples.hero],
   })
@@ -287,8 +286,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     required: ['title', 'body'],
     additionalProperties: false,
     properties: {
-      title: text('Título da seção.', examples.about.title, 300),
-      body: text('Texto completo da seção.', examples.about.body, 5000),
+      title: text('Título da seção (pode ficar vazio durante a criação).', examples.about.title, 300, 0),
+      body: text('Texto completo da seção (pode ficar vazio durante a criação).', examples.about.body, 5000, 0),
     },
     examples: [examples.about],
   })
@@ -614,16 +613,16 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     required: ['name', 'avatarUrl', 'welcomeMessage', 'tone', 'suggestions', 'unknownMessage', 'visible'],
     additionalProperties: false,
     properties: {
-      name: text('Nome exibido no chat.', 'Assistente do portfólio', 120),
+      name: text('Nome exibido no chat (pode ficar vazio enquanto estiver desativado).', 'Assistente do portfólio', 120, 0),
       avatarUrl: text('URL ou data URL do avatar.', '', 3000000, 0),
-      welcomeMessage: text('Mensagem de boas-vindas.', 'Olá! Como posso ajudar?', 1200),
+      welcomeMessage: text('Mensagem de boas-vindas (pode ficar vazia enquanto estiver desativado).', 'Olá! Como posso ajudar?', 1200, 0),
       tone: { type: 'string', enum: ['profissional', 'acolhedor', 'direto', 'informal'] },
       suggestions: {
         type: 'array',
         maxItems: 20,
         items: { type: 'string', minLength: 1, maxLength: 120 },
       },
-      unknownMessage: text('Resposta quando nenhum fluxo corresponde.', 'Não encontrei essa informação.', 1200),
+      unknownMessage: text('Resposta quando nenhum fluxo corresponde (pode ficar vazia enquanto estiver desativado).', 'Não encontrei essa informação.', 1200, 0),
       visible: { type: 'boolean', description: 'Exibe o acesso ao chat no portfólio.' },
     },
     examples: [examples.assistantIdentity],
@@ -733,7 +732,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     required: ['greeting', 'suggestions', 'contexts'],
     additionalProperties: false,
     properties: {
-      greeting: text('Mensagem de boas-vindas.', examples.assistant.greeting, 1200),
+      greeting: text('Mensagem de boas-vindas (pode ficar vazia enquanto o assistente estiver desativado).', examples.assistant.greeting, 1200, 0),
       suggestions: {
         type: 'array',
         maxItems: 20,

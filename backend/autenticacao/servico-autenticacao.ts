@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { portfolioSeed } from '../site-publico/banco/semente-portfolio.js'
+import { criarPortfolioInicialEmBranco, portfolioSeed } from '../site-publico/banco/semente-portfolio.js'
 import type { PapelUsuario, StatusUsuario, Usuario, UsuarioPublico } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
@@ -67,28 +67,7 @@ export class AutenticacaoService {
 
     const usuario = await this.criarUsuario(nome, emailNormalizado, senha, 'usuario')
     const endereco = `${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'portfolio'}-${usuario.id.slice(0, 8)}`
-    const conteudo = structuredClone(portfolioSeed)
-    conteudo.profile.name = nome.trim()
-    conteudo.profile.email = emailNormalizado
-    conteudo.profile.github = ''
-    conteudo.profile.linkedin = ''
-    conteudo.profile.whatsapp = ''
-    conteudo.assistant = {
-      greeting: `Olá! Sou o assistente virtual de ${nome.trim()}.`,
-      suggestions: ['Experiência profissional', 'Projetos', 'Competências', 'Contato'],
-      contexts: [],
-      identity: {
-        name: `Assistente de ${nome.trim().split(' ')[0]}`,
-        avatarUrl: '',
-        welcomeMessage: `Olá! Sou o assistente virtual de ${nome.trim()}. Posso responder sobre este portfólio.`,
-        tone: 'profissional',
-        suggestions: ['Experiência profissional', 'Projetos', 'Competências', 'Contato'],
-        unknownMessage: 'Não encontrei essa informação no conteúdo público deste portfólio.',
-        visible: true,
-      },
-      flows: [],
-      testCases: [],
-    }
+    const conteudo = criarPortfolioInicialEmBranco()
 
     await this.repositorio.criarUsuarioComPortfolio(
       usuario,

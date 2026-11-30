@@ -28,7 +28,7 @@ http://localhost:3333/docs
 | POST | `/auth/logout` | Sim | Encerrar sessão no cliente |
 | PUT | `/auth/password` | Sim | Alterar senha e revogar sessões |
 
-Em desenvolvimento local, a administradora padrão usa `ana@local.test` e `dev123`. Em produção, credenciais e segredo JWT são configurações privadas.
+Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, credenciais e segredo JWT são configurações privadas.
 
 ## Portfólios por conta
 

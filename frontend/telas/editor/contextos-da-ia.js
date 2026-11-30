@@ -601,15 +601,19 @@
     if (peekRoleNode) peekRoleNode.textContent = identity.role;
     photoNodes.forEach(img => {
       if (identity.photo) img.src = identity.photo;
+      else img.removeAttribute('src');
+      img.hidden = !identity.photo;
       img.alt = identity.name;
     });
 
-    const firstName = firstNameOf(identity.name);
-    if (heroGreeting) heroGreeting.textContent = `Oi, eu sou ${firstName}.`;
-    if (ownerLabel) ownerLabel.textContent = `ÁREA DE ${firstName.toUpperCase()}`;
+    const firstName = identity.name ? firstNameOf(identity.name) : '';
+    if (heroGreeting) heroGreeting.textContent = firstName ? `Oi, eu sou ${firstName}.` : '';
+    if (ownerLabel) ownerLabel.textContent = firstName ? `ÁREA DE ${firstName.toUpperCase()}` : '';
     if (ownerName) ownerName.textContent = identity.name;
-    if (contextOwner) contextOwner.textContent = `Contextos de ${firstName}`;
+    if (contextOwner) contextOwner.textContent = firstName ? `Contextos de ${firstName}` : 'Contextos do site';
+    if (ownerPhoto) ownerPhoto.hidden = !identity.photo;
     if (ownerPhoto && identity.photo) ownerPhoto.src = identity.photo;
+    if (identityPhoto) identityPhoto.hidden = !identity.photo;
     if (identityPhoto && identity.photo) identityPhoto.src = identity.photo;
 
     const footerText = q('#portfolioFooterText');
@@ -1665,6 +1669,30 @@
         const section = document.getElementById(id);
         if (section) section.classList.toggle('module-disabled-preview', enabled === false);
       });
+    }
+
+    if (state.blank === true) {
+      const textosIniciais = [
+        ['.hero-kicker-v72', 'Seu espaço na internet'],
+        ['.hero-welcome-v75 strong', 'Comece a criar seu site.'],
+        ['.hero-intro-v75 p:first-child', 'Use o editor para adicionar seu conteúdo.'],
+        ['.hero-intro-v75 p:last-child', 'Personalize textos, imagens, cores e seções.'],
+      ];
+      textosIniciais.forEach(([selector, texto]) => {
+        const node = q(selector);
+        if (node) node.textContent = texto;
+      });
+      movableSections().forEach(section => {
+        getEditableNodes().filter(node => node.closest('section[id]') === section).forEach(node => {
+          if (node.querySelector?.('[data-modal-managed]')) return;
+          if (node.matches('h1,h2,h3,h4,strong')) node.textContent = 'Título da seção';
+          else if (node.matches('a')) node.textContent = 'Adicionar link';
+          else node.textContent = 'Adicione seu conteúdo.';
+        });
+      });
+      if (footerEl) footerEl.hidden = true;
+    } else if (footerEl) {
+      footerEl.hidden = false;
     }
 
     if (state.identity) applyIdentity(state.identity, true);

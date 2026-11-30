@@ -25,7 +25,7 @@ export const editorPassword = () =>
   process.env.ADMIN_PASSWORD || (isLocalDevelopment ? 'dev123' : undefined)
 
 export const adminEmail = () =>
-  config.adminEmail || (isLocalDevelopment ? 'ana@local.test' : undefined)
+  config.adminEmail || (isLocalDevelopment ? 'ana@ana.com' : undefined)
 
 export const plataformaAuthConfigurada = () =>
   isLocalDevelopment || Boolean(config.jwtSecret && config.jwtSecret.length >= 32)

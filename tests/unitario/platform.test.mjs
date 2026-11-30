@@ -46,6 +46,25 @@ test('visitante acessa o portfólio publicado da administradora sem login', asyn
   assert.equal(resposta.json().publicado, true)
 })
 
+test('conta comum nasce vazia e não herda informações da administradora', async () => {
+  const resposta = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })
+  assert.equal(resposta.statusCode, 200)
+
+  const conteudo = resposta.json().conteudo
+  assert.deepEqual(conteudo.profile, {
+    name: '', area: '', role: '', level: '', company: '', cep: '', address: '',
+    location: '', email: '', whatsapp: '', github: '', linkedin: '',
+  })
+  assert.deepEqual(conteudo.competencies, [])
+  assert.deepEqual(conteudo.projects, [])
+  assert.deepEqual(conteudo.experience, [])
+  assert.deepEqual(conteudo.education, [])
+  assert.deepEqual(conteudo.highlights, [])
+  assert.equal(conteudo.assistant.enabled, true)
+  assert.equal(JSON.parse(conteudo.prototypeState.ana_portfolio_editor_v106).blank, true)
+  assert.doesNotMatch(JSON.stringify(conteudo), /Ana Paula|AnaPLysyk|lysykana|Testing Company/)
+})
+
 test('login inválido não emite token', async () => {
   const resposta = await login('a@teste.local', 'senha-errada')
   assert.equal(resposta.statusCode, 401)

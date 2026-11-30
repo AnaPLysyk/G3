@@ -132,27 +132,23 @@ components:
       properties:
         name:
           type: string
-          minLength: 1
           maxLength: 120
-          description: Nome completo.
+          description: Nome completo (pode ficar vazio durante a criação).
           example: Maria Exemplo
         area:
           type: string
-          minLength: 1
           maxLength: 100
-          description: Área de atuação.
+          description: Área de atuação (pode ficar vazia durante a criação).
           example: Qualidade de Software
         role:
           type: string
-          minLength: 1
           maxLength: 80
-          description: Cargo ou função.
+          description: Cargo ou função (pode ficar vazio durante a criação).
           example: QA Analyst
         level:
           type: string
-          minLength: 1
           maxLength: 40
-          description: Nível de senioridade.
+          description: Nível de senioridade (pode ficar vazio durante a criação).
           example: Pleno
         company:
           type: string
@@ -171,14 +167,17 @@ components:
           example: Rua Exemplo, 123
         location:
           type: string
-          minLength: 1
           maxLength: 160
-          description: Cidade e estado.
+          description: Cidade e estado (pode ficar vazio durante a criação).
           example: São Paulo, SP
         email:
-          type: string
-          format: email
-          description: E-mail de contato.
+          anyOf:
+            - type: string
+              format: email
+            - type: string
+              enum:
+                - ""
+          description: E-mail de contato (pode ficar vazio durante a criação).
           example: maria@exemplo.com
         whatsapp:
           type: string
@@ -233,15 +232,13 @@ components:
       properties:
         title:
           type: string
-          minLength: 1
           maxLength: 300
-          description: Título da Home.
+          description: Título da Home (pode ficar vazio durante a criação).
           example: Qualidade de software com método e curiosidade
         intro:
           type: string
-          minLength: 1
           maxLength: 3000
-          description: Texto de apresentação.
+          description: Texto de apresentação (pode ficar vazio durante a criação).
           example: Sou QA e ajudo times a entregar produtos confiáveis.
       title: HeroContent
       example:
@@ -257,15 +254,13 @@ components:
       properties:
         title:
           type: string
-          minLength: 1
           maxLength: 300
-          description: Título da seção.
+          description: Título da seção (pode ficar vazio durante a criação).
           example: Sobre mim
         body:
           type: string
-          minLength: 1
           maxLength: 5000
-          description: Texto completo da seção.
+          description: Texto completo da seção (pode ficar vazio durante a criação).
           example: Trabalho com testes funcionais, automação e análise de falhas.
       title: AboutContent
       example:
@@ -929,9 +924,8 @@ components:
       properties:
         name:
           type: string
-          minLength: 1
           maxLength: 120
-          description: Nome exibido no chat.
+          description: Nome exibido no chat (pode ficar vazio enquanto estiver desativado).
           example: Assistente do portfólio
         avatarUrl:
           type: string
@@ -940,9 +934,9 @@ components:
           example: ""
         welcomeMessage:
           type: string
-          minLength: 1
           maxLength: 1200
-          description: Mensagem de boas-vindas.
+          description: Mensagem de boas-vindas (pode ficar vazia enquanto estiver
+            desativado).
           example: Olá! Como posso ajudar?
         tone:
           type: string
@@ -960,9 +954,9 @@ components:
             maxLength: 120
         unknownMessage:
           type: string
-          minLength: 1
           maxLength: 1200
-          description: Resposta quando nenhum fluxo corresponde.
+          description: Resposta quando nenhum fluxo corresponde (pode ficar vazia enquanto
+            estiver desativado).
           example: Não encontrei essa informação.
         visible:
           type: boolean
@@ -1239,9 +1233,9 @@ components:
       properties:
         greeting:
           type: string
-          minLength: 1
           maxLength: 1200
-          description: Mensagem de boas-vindas.
+          description: Mensagem de boas-vindas (pode ficar vazia enquanto o assistente
+            estiver desativado).
           example: Olá! Pergunte sobre projetos, experiência ou contato.
         suggestions:
           type: array

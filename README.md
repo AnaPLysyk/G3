@@ -25,7 +25,7 @@ O front já cobre:
 
 O cadeado permite entrar com e-mail e senha ou criar um portfólio. O editor mantém `localStorage` apenas como cache de prévia; ao confirmar, o estado visual é enviado ao backend e publicado no PostgreSQL. Outro navegador carrega o estado publicado pela API.
 
-Em desenvolvimento local, a administradora padrão usa `ana@local.test` e `dev123`. Em produção, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET` ficam somente nas variáveis privadas do servidor. Senhas de contas são armazenadas com `scrypt`, sessões expiram e podem ser revogadas no logout ou na alteração de senha.
+Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET` ficam somente nas variáveis privadas do servidor. Senhas de contas são armazenadas com `scrypt`, sessões expiram e podem ser revogadas no logout ou na alteração de senha.
 
 ### Backend
 Primeira base em implementação:
