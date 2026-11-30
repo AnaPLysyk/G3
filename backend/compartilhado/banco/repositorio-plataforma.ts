@@ -13,6 +13,7 @@ export interface RepositorioPlataforma {
   buscarUsuarioPorId(id: string): Promise<Usuario | undefined>
   listarUsuarios(): Promise<Usuario[]>
   criarUsuarioComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario): Promise<void>
+  atualizarEmailUsuario(usuarioId: string, email: string): Promise<void>
   atualizarSenha(usuarioId: string, senhaHash: string): Promise<void>
   atualizarStatusUsuario(usuarioId: string, status: StatusUsuario): Promise<void>
   buscarPortfolioPorUsuario(usuarioId: string): Promise<PortfolioUsuario | undefined>
@@ -64,6 +65,13 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     const usuario = this.usuarios.get(usuarioId)
     if (!usuario) return
     this.usuarios.set(usuarioId, { ...usuario, senhaHash })
+  }
+
+  async atualizarEmailUsuario(usuarioId: string, email: string) {
+    const usuario = this.usuarios.get(usuarioId)
+    if (!usuario) return
+    if (await this.buscarUsuarioPorEmail(email)) throw new Error('EMAIL_EM_USO')
+    this.usuarios.set(usuarioId, { ...usuario, email })
   }
 
   async atualizarStatusUsuario(usuarioId: string, status: StatusUsuario) {
@@ -204,6 +212,10 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
 
   async atualizarSenha(usuarioId: string, senhaHash: string) {
     await this.pool.query('UPDATE usuarios SET senha_hash = $2 WHERE id = $1', [usuarioId, senhaHash])
+  }
+
+  async atualizarEmailUsuario(usuarioId: string, email: string) {
+    await this.pool.query('UPDATE usuarios SET email = $2 WHERE id = $1', [usuarioId, email])
   }
 
   async atualizarStatusUsuario(usuarioId: string, status: StatusUsuario) {

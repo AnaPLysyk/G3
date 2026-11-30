@@ -118,11 +118,23 @@ export class AutenticacaoService {
 
   async garantirAdministradora(nome: string, email: string, senha: string) {
     const emailNormalizado = normalizarEmail(email)
-    const existente = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
+    let existente = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
     if (existente) {
       if (existente.papel !== 'administradora') {
         throw new Error('O ADMIN_EMAIL já pertence a uma conta comum.')
       }
+    } else {
+      const administradoras = (await this.repositorio.listarUsuarios()).filter(
+        (usuario) => usuario.papel === 'administradora',
+      )
+      if (administradoras.length > 1) throw new Error('Existe mais de uma conta administradora.')
+      existente = administradoras[0]
+      if (existente) {
+        await this.repositorio.atualizarEmailUsuario(existente.id, emailNormalizado)
+        existente = { ...existente, email: emailNormalizado }
+      }
+    }
+    if (existente) {
       if (!(await conferirSenha(senha, existente.senhaHash))) {
         await this.repositorio.atualizarSenha(existente.id, await criarHashSenha(senha))
         await this.repositorio.encerrarSessoesDoUsuario(existente.id)

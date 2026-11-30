@@ -509,14 +509,14 @@ test('alteração de senha revoga sessões e exige a nova senha', async () => {
   assert.equal((await login('a@teste.local', 'nova-senha-segura-a')).statusCode, 200)
 })
 
-test('senha da administradora pode ser redefinida pela configuração privada', async () => {
+test('e-mail e senha da administradora podem ser redefinidos pela configuração privada', async () => {
   await new AutenticacaoService(repositorio).garantirAdministradora(
     'Administradora',
-    'admin@teste.local',
+    'ana@teste.local',
     'nova-senha-da-admin-configurada',
   )
   assert.equal((await login('admin@teste.local', 'senha-forte-da-admin-local')).statusCode, 401)
-  assert.equal((await login('admin@teste.local', 'nova-senha-da-admin-configurada')).statusCode, 200)
+  assert.equal((await login('ana@teste.local', 'nova-senha-da-admin-configurada')).statusCode, 200)
 })
 
 test('tentativas excessivas de login são limitadas', async () => {
