@@ -1,48 +1,48 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
-import TelaInicial from './TelaInicial'
+import TelaInicial from '../telas/login/TelaInicial'
 import {
   buscarMeuPortfolio,
   portfolioPublicadoExiste,
   sair,
   temSessao,
   type MeuPortfolio,
-} from './sessao'
+} from '../telas/login/sessao'
 
-const refinamentos = '/modulos/compartilhado/refinamentos'
+const refinamentos = '/compartilhado/refinamentos'
 
 // Arquivos carregados sobre o protótipo, na ordem em que sempre foram carregados.
 const arquivosDoPrototipo: ReadonlyArray<readonly ['css' | 'js', string, string]> = [
-  ['css', 'portfolio-v163-final-css', `${refinamentos}/v163-final.css`],
-  ['js', 'portfolio-v163-runtime-js', `${refinamentos}/v163-runtime.js`],
-  ['js', 'portfolio-v163-drag-js', `${refinamentos}/v163-drag.js`],
-  ['css', 'portfolio-conversational-chat-css', '/modulos/assistente/conversational-chat.css'],
-  ['js', 'portfolio-conversational-chat-js', '/modulos/assistente/conversational-chat.js'],
-  ['css', 'portfolio-refinements-v171-css', `${refinamentos}/refinements-v171.css`],
-  ['js', 'portfolio-refinements-v171-js', `${refinamentos}/refinements-v171.js`],
-  ['css', 'portfolio-refinements-v173-css', `${refinamentos}/refinements-v173.css`],
-  ['js', 'portfolio-refinements-v173-js', `${refinamentos}/refinements-v173.js`],
-  ['js', 'portfolio-refinements-v175-js', `${refinamentos}/refinements-v175.js`],
-  ['js', 'portfolio-refinements-v176-js', `${refinamentos}/refinements-v176.js`],
-  ['js', 'portfolio-refinements-v177-js', `${refinamentos}/refinements-v177.js`],
-  ['css', 'portfolio-refinements-v178-css', `${refinamentos}/refinements-v178.css`],
-  ['js', 'portfolio-refinements-v178-js', `${refinamentos}/refinements-v178.js`],
-  ['css', 'portfolio-refinements-v179-css', `${refinamentos}/refinements-v179.css`],
-  ['js', 'portfolio-refinements-v179-js', `${refinamentos}/refinements-v179.js`],
-  ['css', 'portfolio-refinements-v180-css', `${refinamentos}/refinements-v180.css`],
-  ['js', 'portfolio-refinements-v180-js', `${refinamentos}/refinements-v180.js`],
-  ['css', 'portfolio-refinements-v181-css', `${refinamentos}/refinements-v181.css`],
-  ['js', 'portfolio-refinements-v181-js', `${refinamentos}/refinements-v181.js`],
-  ['css', 'portfolio-refinements-v182-css', `${refinamentos}/refinements-v182.css`],
-  ['js', 'portfolio-refinements-v182-js', `${refinamentos}/refinements-v182.js`],
-  ['css', 'portfolio-refinements-v183-css', `${refinamentos}/refinements-v183.css`],
-  ['js', 'portfolio-refinements-v183-js', `${refinamentos}/refinements-v183.js`],
-  ['css', 'portfolio-refinements-v184-css', `${refinamentos}/refinements-v184.css`],
-  ['js', 'portfolio-refinements-v184-js', `${refinamentos}/refinements-v184.js`],
-  ['css', 'portfolio-refinements-v185-css', `${refinamentos}/refinements-v185.css`],
-  ['js', 'portfolio-refinements-v185-js', `${refinamentos}/refinements-v185.js`],
+  ['css', 'portfolio-toolbar-so-icones-css', `${refinamentos}/toolbar-so-icones.css`],
+  ['js', 'portfolio-toolbar-so-icones-js', `${refinamentos}/toolbar-so-icones.js`],
+  ['js', 'portfolio-arrastar-elementos-js', `${refinamentos}/arrastar-elementos.js`],
+  ['css', 'portfolio-chat-conversacional-css', '/compartilhado/assistente/chat-conversacional.css'],
+  ['js', 'portfolio-chat-conversacional-js', '/compartilhado/assistente/chat-conversacional.js'],
+  ['css', 'portfolio-projetos-e-editor-claro-css', `${refinamentos}/projetos-e-editor-claro.css`],
+  ['js', 'portfolio-orbita-suave-icone-projetos-js', `${refinamentos}/orbita-suave-icone-projetos.js`],
+  ['css', 'portfolio-esfera-aparencia-compacta-css', `${refinamentos}/esfera-aparencia-compacta.css`],
+  ['js', 'portfolio-esfera-aparencia-compacta-js', `${refinamentos}/esfera-aparencia-compacta.js`],
+  ['js', 'portfolio-orbita-sem-piso-js', `${refinamentos}/orbita-sem-piso.js`],
+  ['js', 'portfolio-orbitas-curvas-sem-piso-js', `${refinamentos}/orbitas-curvas-sem-piso.js`],
+  ['js', 'portfolio-canvas-respiro-vertical-js', `${refinamentos}/canvas-respiro-vertical.js`],
+  ['css', 'portfolio-aparencia-design-system-css', `${refinamentos}/aparencia-design-system.css`],
+  ['js', 'portfolio-aparencia-design-system-js', `${refinamentos}/aparencia-design-system.js`],
+  ['css', 'portfolio-composicao-de-secao-css', `${refinamentos}/composicao-de-secao.css`],
+  ['js', 'portfolio-composicao-de-secao-js', `${refinamentos}/composicao-de-secao.js`],
+  ['css', 'portfolio-cta-assistente-discreto-css', `${refinamentos}/cta-assistente-discreto.css`],
+  ['js', 'portfolio-cta-balao-lateral-js', `${refinamentos}/cta-balao-lateral.js`],
+  ['css', 'portfolio-biblioteca-elementos-do-quadro-css', `${refinamentos}/biblioteca-elementos-do-quadro.css`],
+  ['js', 'portfolio-gerador-elementos-do-quadro-js', `${refinamentos}/gerador-elementos-do-quadro.js`],
+  ['css', 'portfolio-elementos-gerados-visiveis-css', `${refinamentos}/elementos-gerados-visiveis.css`],
+  ['js', 'portfolio-edicao-contextual-de-texto-js', `${refinamentos}/edicao-contextual-de-texto.js`],
+  ['css', 'portfolio-cor-unica-do-sistema-css', `${refinamentos}/cor-unica-do-sistema.css`],
+  ['js', 'portfolio-sincronizacao-da-cor-js', `${refinamentos}/sincronizacao-da-cor.js`],
+  ['css', 'portfolio-icones-livres-css', `${refinamentos}/icones-livres.css`],
+  ['js', 'portfolio-icones-livres-js', `${refinamentos}/icones-livres.js`],
+  ['css', 'portfolio-robo-e-cta-independentes-css', `${refinamentos}/robo-e-cta-independentes.css`],
+  ['js', 'portfolio-robo-e-cta-independentes-js', `${refinamentos}/robo-e-cta-independentes.js`],
   // v199 substitui a pilha experimental v190-v198 por uma única fonte de verdade.
-  ['css', 'portfolio-refinements-v199-css', `${refinamentos}/refinements-v199.css`],
-  ['js', 'portfolio-refinements-v199-js', `${refinamentos}/refinements-v199.js`],
+  ['css', 'portfolio-editor-responsividade-css', `${refinamentos}/editor-responsividade.css`],
+  ['js', 'portfolio-editor-responsividade-js', `${refinamentos}/editor-responsividade.js`],
 ]
 
 function carregarArquivo(doc: Document, tipo: 'css' | 'js', id: string, src: string) {
@@ -79,6 +79,9 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
 
     arquivosDoPrototipo.forEach(([tipo, id, src]) => carregarArquivo(doc, tipo, id, src))
 
+    // A aba mostra o título individual do site publicado, não o da tela inicial.
+    if (doc.title) document.title = doc.title
+
     if (visitante) {
       const estilo = doc.createElement('style')
       estilo.textContent = '#portfolioLock,#editorLogin,#editorBackdrop{display:none!important}'
@@ -94,7 +97,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     <main className="prototype-shell">
       <iframe
         className="prototype-frame"
-        src={`/prototype-final.html?portfolio=${encodeURIComponent(endereco)}`}
+        src={`/prototipo.html?portfolio=${encodeURIComponent(endereco)}`}
         title="Portfólio profissional"
         onLoad={aoCarregar}
       />

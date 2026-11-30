@@ -202,20 +202,22 @@ Endpoints iniciais:
 
 ## Organização
 
-Front (tudo dentro de `frontend/`):
+Front (telas em `frontend/telas/`, compartilhados em `frontend/compartilhado/`):
 
-- `frontend/src/App.tsx` — rotas: `/` (tela inicial ou área do usuário) e `/p/:endereco` (portfólio público)
-- `frontend/src/TelaInicial.tsx` — Entrar / Criar conta; `frontend/src/sessao.ts` — login e cadastro
-- `frontend/prototype-final.html` — protótipo visual aprovado (página + editor), carregado em um iframe
-- `frontend/modulos/` — scripts e CSS com as mesmas pastas do backend: `autenticacao`, `assistente`, `conteudo` (editor), `portfolio` e `compartilhado` (base, ponte com a API e `refinamentos/`)
-- `administracao` e `plataforma` existem só no backend: ainda não têm tela
+- `frontend/compartilhado/App.tsx` — rotas: `/` (tela inicial ou área do usuário) e `/p/:endereco` (portfólio público)
+- `frontend/telas/login/TelaInicial.tsx` — Entrar / Criar conta; `frontend/telas/login/sessao.ts` — login e cadastro
+- `frontend/prototipo.html` — protótipo visual aprovado (página + editor), carregado em um iframe
+- `frontend/telas/editor/`, `frontend/telas/site-publico/` — CSS e JS de cada tela, com os mesmos nomes do backend
+- `frontend/compartilhado/` — base (`base.css`, `identidade-visual.css`), ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado e login do protótipo), `refinamentos/` e `assistente/` (chat e gerenciador de IA, usados pelo editor e pelo site publicado)
+- `administracao` existe só no backend: ainda não tem tela
 
-Backend:
+Backend (uma pasta por módulo):
 
 - `backend/compartilhado/aplicacao.ts` — configuração do Fastify/Swagger
 - `backend/compartilhado/servidor.ts` — inicialização da API
-- `backend/plataforma/contratos.ts` + `backend/compartilhado/tipos.ts` — contratos de domínio
-- `backend/portfolio/banco/semente-portfolio.ts` — seed
+- `backend/compartilhado/contratos.ts` + `backend/compartilhado/tipos.ts` — contratos de domínio
+- `backend/compartilhado/banco/repositorio-plataforma.ts` — usuários, sessões e portfólios da plataforma
+- `backend/site-publico/banco/semente-portfolio.ts` — seed
 - `backend/*/banco/` — acesso/persistência por módulo
 - `backend/*/controlador-*.ts` — endpoints HTTP
 - `backend/*/servico-*.ts` — regras de aplicação

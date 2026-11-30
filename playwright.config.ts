@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// 3333 é a porta que o front usa para falar com a API em localhost (frontend/modulos/compartilhado/ponte-api.js).
+// 3333 é a porta que o front usa para falar com a API em localhost (frontend/compartilhado/ponte-api.js).
 const porta = 3333
 
 // Com BASE_URL definida (homologação no Render), testa o ambiente publicado e não sobe nada local.

@@ -1,4 +1,4 @@
-// Fala com a API e guarda a sessão na mesma chave que o editor (frontend/modulos/compartilhado/ponte-api.js) já usa.
+// Fala com a API e guarda a sessão na mesma chave que o editor (frontend/compartilhado/ponte-api.js) já usa.
 const emLocalhost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
 const api = (caminho: string) => `${emLocalhost ? 'http://127.0.0.1:3333' : ''}/api/v1${caminho}`
 

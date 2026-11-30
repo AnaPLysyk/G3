@@ -167,6 +167,49 @@ Evitar:
 
 Antes de criar, pesquise. Antes de duplicar, reutilize. Antes de abstrair, prove a necessidade.
 
+## Organização Modular (obrigatória)
+
+Esta organização é obrigatória para toda implementação futura: arquivo novo nasce na pasta da sua responsabilidade; mover ou renomear exige atualizar imports, as listas de carregamento, os testes e a documentação na mesma mudança.
+
+Frontend organizado por telas, dentro de `frontend/telas/`:
+
+- `frontend/telas/login/` — tela inicial, Entrar/Criar conta e sessão (`TelaInicial.tsx`, `sessao.ts`);
+- `frontend/telas/editor/` — CSS e JS do editor de páginas;
+- `frontend/telas/site-publico/` — CSS e JS do portfólio publicado;
+- `frontend/compartilhado/` — o que é usado por mais de uma tela: `App.tsx`, identidade visual, base, ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado/login do protótipo), `refinamentos/` e `assistente/` (chat conversacional, gerenciador de IA e conhecimento, usados pelo editor e pelo site publicado);
+- `frontend/prototipo.html` — protótipo visual aprovado (página + editor), carregado em um iframe.
+
+Backend organizado por responsabilidades de negócio:
+
+- `backend/autenticacao/` — login, cadastro e sessão;
+- `backend/editor/` — salvamento do conteúdo editável (aparência, conteúdo, experiência, perfil, projetos);
+- `backend/site-publico/` — publicação e leitura do portfólio (controladores público/usuário, serviços e banco);
+- `backend/assistente/` — respostas da IA (motor de respostas, serviço, controlador, contratos);
+- `backend/administracao/` — gestão de usuárias; ainda não existe tela, por isso não há pasta no frontend;
+- `backend/compartilhado/` — servidor, aplicação, configuração, contratos da plataforma (usuárias, sessões, portfólios), banco/migrações, documentos e validação.
+
+Onde procurar cada problema:
+
+| Problema | Onde procurar |
+| --- | --- |
+| Tela de login | `frontend/telas/login/` |
+| Autenticação | `backend/autenticacao/` |
+| Edição de páginas | `frontend/telas/editor/` |
+| Salvamento | `backend/editor/` |
+| Site publicado | `frontend/telas/site-publico/` |
+| Publicação | `backend/site-publico/` |
+| Respostas da IA | `backend/assistente/` |
+| Identidade visual | `frontend/compartilhado/` |
+
+Regras de nomes e identificação:
+
+- nomes de pastas e arquivos descrevem a responsabilidade real (`edicao-contextual-de-texto.js`, `toolbar-espaco-livre.js`), nunca números de versão (`v182`, `refinements-v171`) nem títulos editáveis das páginas dos usuários;
+- páginas e blocos editáveis são identificados dinamicamente por chaves estáveis derivadas da estrutura (`section[id]`, `editorStableKey`, `blockStableV182`), nunca pelo título que a usuária escolheu — título é rótulo de exibição, não identidade;
+- arquivos compartilhados ficam centralizados em `compartilhado/`, sem duplicidade entre telas;
+- a ordem de carregamento do protótipo é uma sequência explícita em `frontend/prototipo.html` e em `frontend/compartilhado/App.tsx` — renomear arquivo exige atualizar as duas listas, os testes e a documentação;
+- rotas HTTP e contratos da API não dependem de nomes de arquivo; renomear não pode alterá-los;
+- `.github/` mantém o nome exigido pelo GitHub.
+
 ## Refactor
 
 Se algo funciona, não refatorar apenas porque existe uma maneira mais elegante.

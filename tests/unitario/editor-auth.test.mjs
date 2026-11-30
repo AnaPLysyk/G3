@@ -4,20 +4,20 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
 
-const modulosDir=fileURLToPath(new URL('../../frontend/modulos/',import.meta.url));
+const frontendDir=fileURLToPath(new URL('../../frontend/',import.meta.url));
 const collectModuleFiles=(dir)=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?collectModuleFiles(`${dir}/${entry.name}`):[`${dir}/${entry.name}`]).filter(path=>path.endsWith('.js'));
-const modulePaths=collectModuleFiles(modulosDir);
+const modulePaths=collectModuleFiles(frontendDir);
 const moduleContents=modulePaths.map(path=>readFileSync(path,'utf8'));
 const allJs=moduleContents.join('\n');
 
 test('public prototype: IA manager, expanded flow editor and scripts compile',async()=>{
-  const html=readFileSync(new URL('../../frontend/prototype-final.html',import.meta.url),'utf8');
-  const chat=readFileSync(new URL('../../frontend/modulos/assistente/conversational-chat.js',import.meta.url),'utf8');
-  const gerenciadorIa=readFileSync(new URL('../../frontend/modulos/assistente/gerenciador-ia.js',import.meta.url),'utf8');
-  const ponteApi=readFileSync(new URL('../../frontend/modulos/compartilhado/ponte-api.js',import.meta.url),'utf8');
-  const cssOrbitaSobre=readFileSync(new URL('../../frontend/modulos/portfolio/02-orbita-sobre.css',import.meta.url),'utf8');
-  const cssChatEditor=readFileSync(new URL('../../frontend/modulos/assistente/09-chat-editor.css',import.meta.url),'utf8');
-  const cssGerenciadorIa=readFileSync(new URL('../../frontend/modulos/assistente/11-gerenciador-ia.css',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../../frontend/prototipo.html',import.meta.url),'utf8');
+  const chat=readFileSync(new URL('../../frontend/compartilhado/assistente/chat-conversacional.js',import.meta.url),'utf8');
+  const gerenciadorIa=readFileSync(new URL('../../frontend/compartilhado/assistente/gerenciador-ia.js',import.meta.url),'utf8');
+  const ponteApi=readFileSync(new URL('../../frontend/compartilhado/ponte-api.js',import.meta.url),'utf8');
+  const cssOrbitaSobre=readFileSync(new URL('../../frontend/telas/site-publico/orbita-do-sobre.css',import.meta.url),'utf8');
+  const cssChatEditor=readFileSync(new URL('../../frontend/compartilhado/assistente/chat-no-editor.css',import.meta.url),'utf8');
+  const cssGerenciadorIa=readFileSync(new URL('../../frontend/compartilhado/assistente/gerenciador-ia.css',import.meta.url),'utf8');
   const pageSource=[html,...moduleContents].join('\n');
   assert.match(html,/id=["']editorUser["'][^>]*type=["']email["']/);
   assert.match(cssOrbitaSobre,/\.editor-login \[hidden\]\s*\{display:none!important\}/);
@@ -73,7 +73,7 @@ test('public prototype: IA manager, expanded flow editor and scripts compile',as
   assert.match(gerenciadorIa,/aponta para um fluxo inexistente/);
   assert.match(gerenciadorIa,/precisa das conexões Sim e Não/);
   assert.match(gerenciadorIa,/questions:\[\], minMatch:70/);
-  assert.match(html,/<script src=["']\/modulos\/assistente\/conversational-chat\.js["']><\/script>/);
+  assert.match(html,/<script src=["']\/compartilhado\/assistente\/chat-conversacional\.js["']><\/script>/);
 
   assert.match(chat,/\/portfolios\/\$\{encodeURIComponent\(portfolioAddress\(\)\)\}\/assistant\/messages/);
   assert.match(chat,/event\.target\.id !== 'chatForm'/);
@@ -84,15 +84,15 @@ test('public prototype: IA manager, expanded flow editor and scripts compile',as
   assert.ok(addressSource,'resolução do portfólio deve continuar no chat');
   const resolveAddress=(window)=>new Function('window',`return (${addressSource})();`)(window);
   assert.equal(resolveAddress({location:{search:'?portfolio=proprio',pathname:'/p/rota'},parent:{location:{search:'?portfolio=host'}}}),'proprio');
-  assert.equal(resolveAddress({location:{search:'',pathname:'/prototype-final.html'},parent:{location:{search:'?portfolio=portfolio-do-host'}}}),'portfolio-do-host');
-  assert.equal(resolveAddress({location:{search:'',pathname:'/prototype-final.html'},parent:{location:{search:''}}}),'ana');
+  assert.equal(resolveAddress({location:{search:'',pathname:'/prototipo.html'},parent:{location:{search:'?portfolio=portfolio-do-host'}}}),'portfolio-do-host');
+  assert.equal(resolveAddress({location:{search:'',pathname:'/prototipo.html'},parent:{location:{search:''}}}),'ana');
   const loaderSource=ponteApi.match(/window\.__portfolioLoadFromServer = async \(authenticated=false\) => \{[\s\S]*?\n\};/)?.[0];
   assert.ok(loaderSource,'carregamento público deve continuar no protótipo');
   const requests=[];
   const loaderWindow={parent:{location:{search:'?portfolio=portfolio-do-host'}},__portfolioApiEndpoint:path=>path,__portfolioApplyServerState:()=>{}};
   const load=new Function('window','location','sessionStorage','fetch',`${loaderSource};return window.__portfolioLoadFromServer;`)(
     loaderWindow,
-    {search:'',pathname:'/prototype-final.html'},
+    {search:'',pathname:'/prototipo.html'},
     {getItem:()=>null},
     async path=>{requests.push(path);return{ok:true,json:async()=>({conteudo:{prototypeState:{}}})};},
   );
@@ -119,7 +119,7 @@ test('public prototype: IA manager, expanded flow editor and scripts compile',as
 });
 
 test('public chat localizes its interface with the page language',()=>{
-  const chat=readFileSync(new URL('../../frontend/modulos/assistente/conversational-chat.js',import.meta.url),'utf8');
+  const chat=readFileSync(new URL('../../frontend/compartilhado/assistente/chat-conversacional.js',import.meta.url),'utf8');
   const localizationSource=chat.match(/  const chatCopy = \{[\s\S]*?\n  function chatText\(\) \{[\s\S]*?\n  \}/)?.[0];
   const applySource=chat.match(/  function applyChatLanguage\(\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(localizationSource,'dicionário do chat deve continuar disponível');
@@ -174,8 +174,8 @@ test('public chat localizes its interface with the page language',()=>{
 });
 
 test('flow validation rejects cycles created by links between flows',()=>{
-  const html=readFileSync(new URL('../../frontend/prototype-final.html',import.meta.url),'utf8');
-  const gerenciadorIa=readFileSync(new URL('../../frontend/modulos/assistente/gerenciador-ia.js',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../../frontend/prototipo.html',import.meta.url),'utf8');
+  const gerenciadorIa=readFileSync(new URL('../../frontend/compartilhado/assistente/gerenciador-ia.js',import.meta.url),'utf8');
   const source=gerenciadorIa.match(/  function validateFlows\(\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(source,'validação de fluxos deve continuar no protótipo');
   const validate=(draft)=>new Function('draft','blockTypes','blockLabels',`return (${source});`)(

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 
 // Tudo do front mora em frontend/. O protótipo e seus módulos não são importados pelo React,
 // então são copiados como estão para o dist (em desenvolvimento o Vite já os serve de frontend/).
-const arquivosDoPrototipo = ['prototype-final.html', 'portfolio-social.png', 'modulos']
+const arquivosDoPrototipo = ['prototipo.html', 'portfolio-social.png', 'telas', 'compartilhado']
 
 export default defineConfig({
   root: 'frontend',

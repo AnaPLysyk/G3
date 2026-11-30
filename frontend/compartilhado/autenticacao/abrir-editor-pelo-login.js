@@ -172,7 +172,7 @@
   byId('editorRelockV82')?.addEventListener('click',()=>{window.__portfolioLogout?.();setTimeout(()=>setLock(false),0)});
   window.__portfolioRelockV153=()=>setLock(false);
   window.__portfolioRequireLoginV153=()=>{setLock(false);showLogin();};
-  /* A tela inicial (src/TelaInicial.tsx) já autenticou: abre o editor sem pedir senha de novo. */
+  /* A tela inicial (frontend/telas/login/TelaInicial.tsx) já autenticou: abre o editor sem pedir senha de novo. */
   window.__portfolioAbrirEditor=showEditor;
   setLock(false);
 })();

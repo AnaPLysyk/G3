@@ -7,7 +7,7 @@ const senhaDaAna = process.env.ADMIN_E2E_PASSWORD ?? 'senha-e2e-da-admin'
 // O editor foi desenhado para telas de desktop.
 test.use({ viewport: { width: 1440, height: 900 } })
 
-// O portfólio e o editor rodam dentro de um iframe (src/App.tsx).
+// O portfólio e o editor rodam dentro de um iframe (frontend/compartilhado/App.tsx).
 const quadro = (page: Page) => page.frameLocator('iframe.prototype-frame')
 
 async function criarContaPelaTela(page: Page, nome: string, email: string, senha: string) {
@@ -42,6 +42,10 @@ async function abrirComoVisitante(browser: Browser, caminho: string) {
 
 test('quem acessa o site vê Entrar e Criar conta, não o portfólio de ninguém', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Prumo — início' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Suas ideias merecem um espaço próprio.' })).toBeVisible()
+  await expect(page.getByText('Crie, personalize e publique seu site. Sem precisar programar.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Possibilidades de criação' })).toContainText('PortfóliosProdutosSoftwaresEmpresasProjetos')
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Criar conta' })).toBeVisible()
   await expect(page.locator('iframe.prototype-frame')).toHaveCount(0)
@@ -55,7 +59,7 @@ test('senha inválida mostra erro e continua na tela inicial', async ({ page }) 
 
 test('o portfólio da Ana abre pelo link público, sem cadeado nem login', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Abra o portfólio da Ana' }).click()
+  await page.getByRole('link', { name: 'Veja um site publicado no Prumo' }).click()
   await expect(page).toHaveURL(/\/p\/ana$/)
   await expect(quadro(page).locator('body')).toContainText('Ana Paula')
   await expect(quadro(page).locator('#portfolioLock')).toBeHidden()
