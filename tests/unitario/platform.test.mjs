@@ -7,7 +7,7 @@ process.env.ADMIN_PASSWORD = 'senha-forte-da-admin-local'
 process.env.JWT_SECRET = 'segredo-de-teste-com-mais-de-trinta-e-dois-caracteres'
 
 const { buildApp } = await import('../../backend/compartilhado/aplicacao.ts')
-const { RepositorioPlataformaEmMemoria } = await import('../../backend/plataforma/banco/repositorio-plataforma.ts')
+const { RepositorioPlataformaEmMemoria } = await import('../../backend/compartilhado/banco/repositorio-plataforma.ts')
 const { AutenticacaoService } = await import('../../backend/autenticacao/servico-autenticacao.ts')
 
 const repositorio = new RepositorioPlataformaEmMemoria()

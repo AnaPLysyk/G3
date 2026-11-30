@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
-import type { DadosSessao } from '../plataforma/contratos.js'
-import type { RepositorioPlataforma } from '../plataforma/banco/repositorio-plataforma.js'
+import type { DadosSessao } from '../compartilhado/contratos.js'
+import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { AutenticacaoService, ErroAutenticacao } from './servico-autenticacao.js'
 import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 

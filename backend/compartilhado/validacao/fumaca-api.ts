@@ -10,7 +10,7 @@ process.env.JWT_EXPIRES_IN = '15m'
 
 const { buildApp } = await import('../aplicacao.js')
 const { portfolioRepository } = await import(
-  '../../portfolio/banco/repositorio-portfolio.js'
+  '../../site-publico/banco/repositorio-portfolio.js'
 )
 
 const app = await buildApp()

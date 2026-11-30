@@ -6,7 +6,7 @@ import type {
   StatusUsuario,
   Usuario,
 } from '../contratos.js'
-import type { PortfolioDocument } from '../../compartilhado/tipos.js'
+import type { PortfolioDocument } from '../tipos.js'
 
 export interface RepositorioPlataforma {
   buscarUsuarioPorEmail(email: string): Promise<Usuario | undefined>

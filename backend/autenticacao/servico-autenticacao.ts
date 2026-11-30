@@ -1,9 +1,9 @@
 import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { portfolioSeed } from '../portfolio/banco/semente-portfolio.js'
-import type { PapelUsuario, StatusUsuario, Usuario, UsuarioPublico } from '../plataforma/contratos.js'
-import type { RepositorioPlataforma } from '../plataforma/banco/repositorio-plataforma.js'
-import { criarPortfolioInicial } from '../plataforma/banco/repositorio-plataforma.js'
+import { portfolioSeed } from '../site-publico/banco/semente-portfolio.js'
+import type { PapelUsuario, StatusUsuario, Usuario, UsuarioPublico } from '../compartilhado/contratos.js'
+import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
+import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
 
 const scrypt = promisify(scryptCallback)
 const LIMITE_TENTATIVAS = 5

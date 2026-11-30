@@ -1,4 +1,4 @@
-import type { PortfolioDocument } from '../compartilhado/tipos.js'
+import type { PortfolioDocument } from './tipos.js'
 
 export type PapelUsuario = 'administradora' | 'usuario'
 export type StatusUsuario = 'ativo' | 'bloqueado'

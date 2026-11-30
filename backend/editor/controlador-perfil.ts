@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { Profile, RevisionWrite } from '../compartilhado/tipos.js'
-import { portfolioService } from '../portfolio/servico-portfolio.js'
+import { portfolioService } from '../site-publico/servico-portfolio.js'
 import {
   err400,
   err401,

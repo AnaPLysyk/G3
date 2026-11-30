@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
-import type { DadosSessao, StatusUsuario } from '../plataforma/contratos.js'
-import type { RepositorioPlataforma } from '../plataforma/banco/repositorio-plataforma.js'
+import type { DadosSessao, StatusUsuario } from '../compartilhado/contratos.js'
+import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { AutenticacaoService, ErroAutenticacao } from '../autenticacao/servico-autenticacao.js'
 import { err400, err401, privateDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 

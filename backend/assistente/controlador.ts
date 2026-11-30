@@ -7,10 +7,10 @@ import type {
   AssistantTestCase,
   RevisionWrite,
 } from '../compartilhado/tipos.js'
-import type { DadosSessao } from '../plataforma/contratos.js'
-import type { RepositorioPlataforma } from '../plataforma/banco/repositorio-plataforma.js'
-import { ErroPortfolioUsuario, PortfolioUsuarioService } from '../portfolio/servico-usuario.js'
-import { portfolioService } from '../portfolio/servico-portfolio.js'
+import type { DadosSessao } from '../compartilhado/contratos.js'
+import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
+import { ErroPortfolioUsuario, PortfolioUsuarioService } from '../site-publico/servico-usuario.js'
+import { portfolioService } from '../site-publico/servico-portfolio.js'
 import {
   normalizarFluxosAssistente,
   prepararRascunhoAssistente,

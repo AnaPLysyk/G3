@@ -10,30 +10,30 @@ import fastifyStatic from '@fastify/static'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import { adminEmail, config, editorPassword, isLocalDevelopment, plataformaAuthConfigurada } from './configuracao.js'
-import type { DadosSessao } from '../plataforma/contratos.js'
-import { criarRepositorioPlataforma, type RepositorioPlataforma } from '../plataforma/banco/repositorio-plataforma.js'
+import type { DadosSessao } from './contratos.js'
+import { criarRepositorioPlataforma, type RepositorioPlataforma } from './banco/repositorio-plataforma.js'
 import { registerOpenApiSchemas } from './documentos/schemas.js'
-import { RevisionConflictError } from '../portfolio/banco/repositorio-portfolio.js'
-import { registerAppearanceRoutes } from '../conteudo/controlador-aparencia.js'
+import { RevisionConflictError } from '../site-publico/banco/repositorio-portfolio.js'
+import { registerAppearanceRoutes } from '../editor/controlador-aparencia.js'
 import { registerAssistantRoutes } from '../assistente/controlador.js'
 import { registerAuthRoutes } from '../autenticacao/controlador.js'
-import { registerContentRoutes } from '../conteudo/controlador-conteudo.js'
-import { registerEditorRoutes } from '../conteudo/controlador-editor.js'
-import { registerExperienceRoutes } from '../conteudo/controlador-experiencia.js'
+import { registerContentRoutes } from '../editor/controlador-conteudo.js'
+import { registerEditorRoutes } from '../editor/controlador-editor.js'
+import { registerExperienceRoutes } from '../editor/controlador-experiencia.js'
 import { registerHealthRoutes } from './controlador-saude.js'
-import { registerPortfolioRoutes } from '../portfolio/controlador-publico.js'
-import { registerPortfolioUsuarioRoutes } from '../portfolio/controlador-usuario.js'
-import { registerProfileRoutes } from '../conteudo/controlador-perfil.js'
-import { registerProjectRoutes } from '../conteudo/controlador-projetos.js'
+import { registerPortfolioRoutes } from '../site-publico/controlador-publico.js'
+import { registerPortfolioUsuarioRoutes } from '../site-publico/controlador-usuario.js'
+import { registerProfileRoutes } from '../editor/controlador-perfil.js'
+import { registerProjectRoutes } from '../editor/controlador-projetos.js'
 import { registerUsuarioRoutes } from '../administracao/controlador-usuarios.js'
 import { AutenticacaoService } from '../autenticacao/servico-autenticacao.js'
-import { ErroPortfolioUsuario } from '../portfolio/servico-usuario.js'
+import { ErroPortfolioUsuario } from '../site-publico/servico-usuario.js'
 import {
   InvalidOrderError,
   InvalidResourceIdError,
   ResourceAlreadyExistsError,
   ResourceNotFoundError,
-} from '../portfolio/servico-portfolio.js'
+} from '../site-publico/servico-portfolio.js'
 
 export const buildApp = async (options: { repositorioPlataforma?: RepositorioPlataforma } = {}) => {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()

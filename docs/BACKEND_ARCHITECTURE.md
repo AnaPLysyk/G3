@@ -4,10 +4,17 @@
 
 ```text
 ana-portifolio/
-├─ src/                         FRONT-END
-│  ├─ App.tsx
-│  ├─ main.tsx
-│  └─ styles.css
+├─ frontend/                    FRONT-END (telas em telas/, compartilhados em compartilhado/)
+│  ├─ main.tsx                  monta o React
+│  ├─ prototipo.html            protótipo aprovado (página + editor), em um iframe
+│  ├─ telas/                    uma pasta por tela
+│  │  ├─ login/                 TelaInicial.tsx e sessao.ts
+│  │  ├─ editor/                CSS e JS do editor
+│  │  └─ site-publico/          CSS e JS do site publicado
+│  └─ compartilhado/            App.tsx, identidade-visual.css, base.css, ponte-api.js
+│     ├─ autenticacao/          cadeado e login do protótipo
+│     ├─ refinamentos/          refinamentos carregados sobre o protótipo
+│     └─ assistente/            chat e gerenciador de IA (editor + site publicado)
 │
 ├─ backend/                     BACKEND
 │  ├─ compartilhado/            BASE COMPARTILHADA
@@ -16,16 +23,13 @@ ana-portifolio/
 │  │  ├─ configuracao.ts        variáveis de ambiente
 │  │  ├─ controlador-saude.ts   rota de saúde
 │  │  ├─ tipos.ts               tipos compartilhados
+│  │  ├─ contratos.ts           usuários, sessões e portfólio do usuário
 │  │  ├─ banco/
+│  │  │  ├─ repositorio-plataforma.ts  persistência da plataforma multiusuário
 │  │  │  └─ migracoes/          migrações SQL
 │  │  ├─ documentos/            schemas usados pela API/Swagger
 │  │  └─ validacao/
 │  │     └─ fumaca-api.ts       validação técnica sem Playwright
-│  │
-│  ├─ plataforma/               PLATAFORMA MULTIUSUÁRIO
-│  │  ├─ contratos.ts           modelos/contratos do backend
-│  │  └─ banco/
-│  │     └─ repositorio-plataforma.ts
 │  │
 │  ├─ administracao/            ADMINISTRAÇÃO
 │  │  └─ controlador-usuarios.ts
@@ -34,7 +38,7 @@ ana-portifolio/
 │  │  ├─ controlador.ts
 │  │  └─ servico-autenticacao.ts
 │  │
-│  ├─ portfolio/                PORTFÓLIO
+│  ├─ site-publico/             PORTFÓLIO PUBLICADO E DO USUÁRIO
 │  │  ├─ controlador-publico.ts
 │  │  ├─ controlador-usuario.ts
 │  │  ├─ servico-portfolio.ts
@@ -43,7 +47,7 @@ ana-portifolio/
 │  │     ├─ repositorio-portfolio.ts
 │  │     └─ semente-portfolio.ts
 │  │
-│  ├─ conteudo/                 CONTEÚDO EDITÁVEL (API HTTP)
+│  ├─ editor/                   CONTEÚDO EDITÁVEL (API HTTP)
 │  │  ├─ controlador-perfil.ts
 │  │  ├─ controlador-conteudo.ts
 │  │  ├─ controlador-projetos.ts
@@ -88,7 +92,7 @@ backend/ (controladores de cada módulo)
 Exemplo:
 
 ```text
-backend/conteudo/controlador-projetos.ts
+backend/editor/controlador-projetos.ts
 ```
 
 define:
@@ -115,7 +119,7 @@ backend/ (serviços de cada módulo)
 Exemplo:
 
 ```text
-backend/portfolio/servico-portfolio.ts
+backend/site-publico/servico-portfolio.ts
 ```
 
 É ali que o sistema decide:
@@ -140,7 +144,7 @@ O mesmo serviço normaliza texto, calcula a correspondência determinística, va
 Em testes locais sem banco:
 
 ```text
-backend/portfolio/banco/repositorio-portfolio.ts
+backend/site-publico/banco/repositorio-portfolio.ts
 ```
 
 mantém o documento em memória.
@@ -150,7 +154,7 @@ usa memória para execução rápida.
 Na plataforma multiusuário:
 
 ```text
-backend/plataforma/banco/repositorio-plataforma.ts
+backend/compartilhado/banco/repositorio-plataforma.ts
 backend/compartilhado/banco/migracoes/
 ```
 

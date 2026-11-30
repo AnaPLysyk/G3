@@ -1,5 +1,5 @@
 import type { PortfolioDocument } from '../compartilhado/tipos.js'
-import type { RepositorioPlataforma } from '../plataforma/banco/repositorio-plataforma.js'
+import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 
 export class ErroPortfolioUsuario extends Error {
   constructor(public readonly codigo: string) {
