@@ -137,9 +137,20 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       sair()
       aoSair()
     })
+    const atualizarAposPublicacao = (evento: MessageEvent) => {
+      if (evento.origin !== window.location.origin || evento.data?.tipo !== 'portfolio-publicado') return
+      const portfolio = evento.data.portfolio
+      if (typeof portfolio?.endereco === 'string' && typeof portfolio?.publicado === 'boolean') {
+        setMeu({ endereco: portfolio.endereco, publicado: portfolio.publicado })
+      }
+    }
+    window.addEventListener('message', atualizarAposPublicacao)
     // Fechar o editor encerra a sessão dentro do protótipo: a tela inicial volta junto.
     const vigia = window.setInterval(() => !temSessao() && aoSair(), 1500)
-    return () => window.clearInterval(vigia)
+    return () => {
+      window.removeEventListener('message', atualizarAposPublicacao)
+      window.clearInterval(vigia)
+    }
   }, [aoSair])
 
   function mostrarAviso(texto: string) {

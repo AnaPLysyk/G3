@@ -83,6 +83,7 @@ window.__portfolioPersistEditor = async () => {
   const result=await response.json();
   if(!response.ok) throw new Error(result.message || 'Não foi possível publicar as alterações.');
   window.__portfolioCurrent=result;
+  window.parent.postMessage({tipo:'portfolio-publicado',portfolio:result},window.location.origin);
   return result;
 };
 window.__portfolioChangePassword = async (senhaAtual, senhaNova) => {
