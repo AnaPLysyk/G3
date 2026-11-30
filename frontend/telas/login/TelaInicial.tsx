@@ -5,6 +5,25 @@ interface Props {
   aoEntrar: () => void
 }
 
+// Espelha o schema de backend/autenticacao/controlador.ts: o handler global devolve mensagem genérica.
+const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validarAcesso(criando: boolean, nome: string, email: string, senha: string) {
+  const nomeLimpo = nome.trim()
+  const emailLimpo = email.trim().toLowerCase()
+  if (criando) {
+    if (nomeLimpo.length < 2) return 'Informe seu nome completo.'
+    if (nomeLimpo.length > 120) return 'Nome muito longo (máximo 120 caracteres).'
+  }
+  if (!emailLimpo) return 'Informe seu e-mail.'
+  if (!EMAIL_VALIDO.test(emailLimpo)) return 'Digite um e-mail válido.'
+  if (emailLimpo.length > 254) return 'E-mail muito longo (máximo 254 caracteres).'
+  if (!senha) return 'Informe sua senha.'
+  if (criando && senha.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.'
+  if (senha.length > 128) return 'Senha muito longa (máximo 128 caracteres).'
+  return ''
+}
+
 export default function TelaInicial({ aoEntrar }: Props) {
   const [tema, setTema] = useState<'claro' | 'escuro'>(() => {
     try {
@@ -32,6 +51,11 @@ export default function TelaInicial({ aoEntrar }: Props) {
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
+    const invalido = validarAcesso(criando, nome, email, senha)
+    if (invalido) {
+      setErro(invalido)
+      return
+    }
     setErro('')
     setEnviando(true)
     try {
@@ -62,37 +86,35 @@ export default function TelaInicial({ aoEntrar }: Props) {
 
   return (
     <main className="inicio" data-tema={tema}>
+      <div className="inicio-estrelas" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <header className="inicio-topo">
+        <button
+          className="inicio-tema"
+          type="button"
+          onClick={alternarTema}
+          aria-label="Alternar entre tema claro e escuro"
+          aria-pressed={tema === 'claro'}
+          title={tema === 'claro' ? 'Mudar para o tema escuro' : 'Mudar para o tema claro'}
+        >
+          <svg className="inicio-icone-sol" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
+          </svg>
+          <svg className="inicio-icone-lua" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
+          </svg>
+        </button>
+      </header>
       <section className="inicio-marca" aria-label="Apresentação do Prumo">
-        <div className="inicio-estrelas" aria-hidden="true" />
-        <header className="inicio-topo">
-          <a className="inicio-logo" href="/" aria-label="Prumo — início">
-            <span className="inicio-logo-orbe" aria-hidden="true">
-              <img src="/portfolio-social.png" alt="" />
-            </span>
-            <strong>Prumo</strong>
-          </a>
-          <button
-            className="inicio-tema"
-            type="button"
-            onClick={alternarTema}
-            aria-label="Alternar entre tema claro e escuro"
-            aria-pressed={tema === 'claro'}
-            title={tema === 'claro' ? 'Mudar para o tema escuro' : 'Mudar para o tema claro'}
-          >
-            <svg className="inicio-icone-sol" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
-            </svg>
-            <svg className="inicio-icone-lua" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
-            </svg>
-          </button>
-        </header>
-
         <div className="inicio-texto">
           <p className="inicio-etiqueta">Plataforma de criação de sites</p>
-          <h1>Suas ideias merecem um espaço próprio.</h1>
+          <h1>Crie. Personalize. Publique.</h1>
           <p className="inicio-descricao">
-            Crie, personalize e publique seu site. Sem precisar programar.
+            Transforme suas ideias em páginas na internet, sem precisar programar.
           </p>
           <p className="inicio-possibilidades-titulo">Um espaço para apresentar</p>
           <ul className="inicio-possibilidades" aria-label="Possibilidades de criação">
@@ -104,34 +126,43 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </ul>
         </div>
 
-        <div
-          className="inicio-orbita"
-          role="img"
-          aria-label="A esfera do Prumo cercada por três órbitas"
-        >
-          <svg className="inicio-orbitas" viewBox="0 0 620 362" aria-hidden="true">
-            <g transform="rotate(-5.73 310 181)">
-              <ellipse className="trilha orbita-azul" cx="310" cy="181" rx="254.2" ry="61.54" />
-              <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
-              <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
-              <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
-            </g>
-            <g transform="rotate(-59.01 310 181)">
-              <ellipse className="trilha orbita-branca" cx="310" cy="181" rx="204.6" ry="97.74" />
-              <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
-              <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
-              <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
-            </g>
-            <g transform="rotate(46.98 310 181)">
-              <ellipse className="trilha orbita-azul" cx="310" cy="181" rx="226.3" ry="77.83" />
-              <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
-              <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
-              <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
-            </g>
-          </svg>
-          <span className="inicio-orbe">
-            <img src="/portfolio-social.png" alt="" />
-          </span>
+        <div className="inicio-lockup">
+          <div
+            className="inicio-orbita"
+            role="img"
+            aria-label="A esfera do Prumo cercada por três órbitas"
+          >
+            <svg className="inicio-orbitas" viewBox="57 -1.5 506 365" aria-hidden="true">
+              <g transform="rotate(-5.73 310 181)">
+                <ellipse className="trilha orbita-azul" cx="310" cy="181" rx="254.2" ry="61.54" />
+                <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
+                <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
+                <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
+                <circle className="eletron eletron-a orbita-azul" cx="0" cy="0" r="5" />
+              </g>
+              <g transform="rotate(-59.01 310 181)">
+                <ellipse className="trilha orbita-branca" cx="310" cy="181" rx="204.6" ry="97.74" />
+                <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
+                <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
+                <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
+                <circle className="eletron eletron-b orbita-branca" cx="0" cy="0" r="5" />
+              </g>
+              <g transform="rotate(46.98 310 181)">
+                <ellipse className="trilha orbita-azul" cx="310" cy="181" rx="226.3" ry="77.83" />
+                <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
+                <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
+                <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
+                <circle className="eletron eletron-c orbita-vermelha" cx="0" cy="0" r="5" />
+              </g>
+            </svg>
+            <span className="inicio-orbe">
+              <img src="/portfolio-social.png" alt="" />
+            </span>
+          </div>
+
+          <a className="inicio-logo" href="/" aria-label="Prumo — início">
+            <strong>Prumo</strong>
+          </a>
         </div>
 
         <footer className="inicio-credito">Prumo · Desenvolvido pela G3</footer>
@@ -156,11 +187,6 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </div>
 
           <h2>{criando ? 'Crie seu espaço no Prumo' : 'Bem-vindo de volta'}</h2>
-          <p className="inicio-subtitulo">
-            {criando
-              ? 'Comece com sua conta. Você personaliza e publica quando quiser.'
-              : 'Entre para continuar criando e publicar seu site.'}
-          </p>
 
           {criando && (
             <label>
@@ -205,7 +231,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </button>
 
           <p className="inicio-rodape">
-            Quer ver um exemplo? <a href="/p/ana">Veja um site publicado no Prumo</a>
+            <a href="/p/ana">Veja um site publicado no Prumo</a>
           </p>
         </form>
       </section>

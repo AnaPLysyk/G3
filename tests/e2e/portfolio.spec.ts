@@ -43,8 +43,8 @@ async function abrirComoVisitante(browser: Browser, caminho: string) {
 test('quem acessa o site vê Entrar e Criar conta, não o portfólio de ninguém', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Prumo — início' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Suas ideias merecem um espaço próprio.' })).toBeVisible()
-  await expect(page.getByText('Crie, personalize e publique seu site. Sem precisar programar.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Crie. Personalize. Publique.' })).toBeVisible()
+  await expect(page.getByText('Transforme suas ideias em páginas na internet, sem precisar programar.')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Possibilidades de criação' })).toContainText('PortfóliosProdutosSoftwaresEmpresasProjetos')
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Criar conta' })).toBeVisible()
