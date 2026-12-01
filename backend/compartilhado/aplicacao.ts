@@ -47,7 +47,19 @@ function caminhoDecodificado(url: string) {
 export const buildApp = async (options: { repositorioPlataforma?: RepositorioPlataforma } = {}) => {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const app = Fastify({
-    logger: true,
+    // O token nunca deve aparecer em log, mesmo que um dia os cabeçalhos passem a ser registrados.
+    logger: { redact: ['req.headers.authorization', 'req.headers.cookie'] },
+  })
+
+  // Cabeçalhos de segurança básicos. Não há CSP ainda: o protótipo usa scripts e estilos
+  // inline e uma CSP rígida precisa ser medida antes (primeiro em modo de relatório).
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff')
+    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    // O site publicado é carregado em iframe da mesma origem, então SAMEORIGIN e não DENY.
+    reply.header('X-Frame-Options', 'SAMEORIGIN')
+    if (!isLocalDevelopment) reply.header('Strict-Transport-Security', 'max-age=15552000')
   })
 
   await app.register(cors, {
@@ -291,6 +303,13 @@ export const buildApp = async (options: { repositorioPlataforma?: RepositorioPla
         message: conflito
           ? 'O portfólio mudou. Recarregue antes de salvar.'
           : 'Portfólio não encontrado.',
+      })
+    }
+
+    if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+      return reply.code(413).send({
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'O conteúdo enviado é grande demais. Use uma imagem menor e tente de novo.',
       })
     }
 

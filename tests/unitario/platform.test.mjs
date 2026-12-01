@@ -489,6 +489,40 @@ test('usuário comum não escreve na Ana usando a URL codificada nem query strin
   }
 })
 
+test('links aceitam só http e https; javascript: e data: são recusados', async () => {
+  const atual = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })
+  const projeto = (href) => ({
+    id: 'projeto-link', name: 'Projeto', description: 'Descrição', stack: ['Node'], href,
+    status: 'publicado', visibility: 'public', linked: true,
+  })
+  for (const href of ['javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,<script>1</script>', 'vbscript:x']) {
+    const resposta = await app.inject({
+      method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
+      payload: {
+        revisaoEsperada: atual.json().revisao,
+        conteudo: { ...atual.json().conteudo, projects: [projeto(href)] },
+        publicado: false,
+      },
+    })
+    assert.equal(resposta.statusCode, 400, `href ${href} deveria ser recusado`)
+  }
+})
+
+test('corpo grande demais devolve 413 com mensagem clara e cabeçalhos de segurança saem em toda resposta', async () => {
+  const grande = await app.inject({
+    method: 'POST', url: '/api/v1/auth/login',
+    headers: { 'content-type': 'application/json' },
+    payload: JSON.stringify({ email: 'a@teste.local', password: 'x'.repeat(1_300_000) }),
+  })
+  assert.equal(grande.statusCode, 413)
+  assert.equal(grande.json().code, 'PAYLOAD_TOO_LARGE')
+
+  const saude = await app.inject({ method: 'GET', url: '/api/v1/health' })
+  assert.equal(saude.headers['x-content-type-options'], 'nosniff')
+  assert.equal(saude.headers['x-frame-options'], 'SAMEORIGIN')
+  assert.equal(saude.headers['referrer-policy'], 'strict-origin-when-cross-origin')
+})
+
 test('administradora lista usuários', async () => {
   const resposta = await app.inject({ method: 'GET', url: '/api/v1/admin/users', headers: auth(tokenAdmin) })
   assert.equal(resposta.statusCode, 200)

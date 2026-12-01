@@ -194,7 +194,8 @@ const list = (description: string, example: string[], maxItems = 50) => ({
 })
 
 const optionalUri = (description: string, example: string) => ({
-  anyOf: [{ type: 'string', format: 'uri' }, { type: 'string', const: '' }],
+  // Só http e https: format 'uri' sozinho aceitaria "javascript:..." como link.
+  anyOf: [{ type: 'string', format: 'uri', pattern: '^https?://' }, { type: 'string', const: '' }],
   description,
   examples: [example],
 })
@@ -381,7 +382,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       href: {
         type: 'string',
         format: 'uri',
-        description: 'Link do curso ou certificado (opcional).',
+        pattern: '^https?://',
+        description: 'Link do curso ou certificado (opcional). Só http ou https.',
         examples: ['https://exemplo.com/curso'],
       },
     },
@@ -401,7 +403,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       href: {
         type: 'string',
         format: 'uri',
-        description: 'Link relacionado (opcional).',
+        pattern: '^https?://',
+        description: 'Link relacionado (opcional). Só http ou https.',
         examples: ['https://exemplo.com/case'],
       },
       label: text('Texto do botão do link (opcional).', 'Ver case', 100, 0),

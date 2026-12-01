@@ -188,6 +188,7 @@ components:
           anyOf:
             - type: string
               format: uri
+              pattern: ^https?://
             - type: string
               enum:
                 - ""
@@ -197,6 +198,7 @@ components:
           anyOf:
             - type: string
               format: uri
+              pattern: ^https?://
             - type: string
               enum:
                 - ""
@@ -363,6 +365,7 @@ components:
           anyOf:
             - type: string
               format: uri
+              pattern: ^https?://
             - type: string
               enum:
                 - ""
@@ -503,7 +506,8 @@ components:
         href:
           type: string
           format: uri
-          description: Link do curso ou certificado (opcional).
+          pattern: ^https?://
+          description: Link do curso ou certificado (opcional). Só http ou https.
           example: https://exemplo.com/curso
       title: EducationItem
       example:
@@ -545,7 +549,8 @@ components:
         href:
           type: string
           format: uri
-          description: Link relacionado (opcional).
+          pattern: ^https?://
+          description: Link relacionado (opcional). Só http ou https.
           example: https://exemplo.com/case
         label:
           type: string
@@ -2701,6 +2706,7 @@ paths:
                     (`data:image/png|jpeg|jpg|webp;base64,...`).
                   anyOf:
                     - format: uri
+                      pattern: ^https?://
                     - pattern: ^data:image/(png|jpeg|jpg|webp);base64,
                   example: https://exemplo.com/foto.jpg
             example:

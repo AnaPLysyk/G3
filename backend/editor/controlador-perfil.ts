@@ -98,7 +98,7 @@ export const registerProfileRoutes = async (app: FastifyInstance) => {
                 'Link da imagem ou imagem em base64 (`data:image/png|jpeg|jpg|webp;base64,...`).',
               examples: ['https://exemplo.com/foto.jpg'],
               anyOf: [
-                { format: 'uri' },
+                { format: 'uri', pattern: '^https?://' },
                 { pattern: '^data:image/(png|jpeg|jpg|webp);base64,' },
               ],
             },
