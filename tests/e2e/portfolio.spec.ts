@@ -188,8 +188,14 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   expect(leiturasPublicas).toEqual([])
 })
 
+const emailDaContaVazia = `conta-vazia-${Date.now()}@teste.local`
+const senhaDaContaVazia = 'senha-segura-123'
+
+// Este teste e o seguinte rodam em ordem, na mesma conta (serial), para gastar um cadastro só.
+test.describe.configure({ mode: 'serial' })
+
 test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscilar', async ({ page }) => {
-  await criarContaPelaTela(page, 'Conta Vazia', `conta-vazia-${Date.now()}@teste.local`, 'senha-segura-123')
+  await criarContaPelaTela(page, 'Conta Vazia', emailDaContaVazia, senhaDaContaVazia)
 
   // Amostra o quadro a cada 30 ms: sempre que ele estiver visível, não pode haver conteúdo da Ana.
   const momentosComConteudoDaAna = await page.evaluate(async () => {
@@ -217,6 +223,24 @@ test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscila
   }
   await expect(quadro(page).locator('#editorEmailV90')).toHaveValue('')
   await expect(quadro(page).locator('#editorWhatsappV90')).toHaveValue('')
+})
+
+test('escolher um modelo já monta o site com as seções dele, sem precisar ativar bloco por bloco', async ({ page }) => {
+  // Entra na conta criada no teste anterior, porque o cadastro é limitado a 5 por IP.
+  await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
+  const editor = quadro(page)
+  await expect(editor.locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await expect(editor.locator('#canvasEmptyStateV201')).toBeVisible()
+
+  await editor.locator('#escolhaModeloV200 button[data-modelo="cardapio"]').click()
+
+  await expect(editor.locator('#canvasEmptyStateV201')).toBeHidden()
+  await expect(editor.locator('#escolhaModeloV200')).toBeHidden()
+  // As seções do Cardápio aparecem no menu do site, e nenhuma é do portfólio.
+  const menu = editor.locator('.nav-links')
+  await expect(menu).toContainText('Itens do cardápio')
+  await expect(menu).toContainText('Categorias')
+  await expect(menu).not.toContainText('Competências')
 })
 
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {

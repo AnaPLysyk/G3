@@ -1940,9 +1940,15 @@
     } catch {}
     if (modelo.accent) setAccent(modelo.accent);
     restoreSavedPage();
+    /* O modelo já chega montado: todos os blocos entram ativos e a pessoa remove
+       o que não quiser, em vez de ativar um por um a partir de um site vazio. */
+    blocosDoCanvas().forEach(section => section.classList.remove('module-disabled-preview'));
+    composicaoIniciada = true;
+    renderModuleList();
+    atualizarChromeCanvas();
     savePage(true);
     atualizarEscolhaModelo();
-    status.textContent = `Modelo "${modelo.rotulo}" aplicado. Adicione blocos para montar seu site.`;
+    status.textContent = `Modelo "${modelo.rotulo}" aplicado. Ajuste os textos e desative os blocos que não quiser.`;
   });
 
   if (studio && typeof MutationObserver === 'function') {
