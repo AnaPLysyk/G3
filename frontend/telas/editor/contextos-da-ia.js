@@ -98,6 +98,13 @@
   setTimeout(() => setLockVisual(false), 0);
   let activeEditableV100 = null;
   const memoryStore = new Map();
+  /* Sem estado aplicado, a página é o fallback fixo da Ana (visitante de /p/ana).
+     Com estado de conta aplicado, nenhum fallback da Ana pode reaparecer. */
+  let usandoFallbackFixo = true;
+  let paginaEmBranco = false;
+  /* Estado que nasceu do fallback fixo (a própria Ana) preserva os hrefs fixos;
+     estado de qualquer outra conta nunca pode apontar para links dela. */
+  let origemDoFallbackFixo = true;
 
   const safeStore = {
     get(key) {
@@ -304,6 +311,8 @@
     Object.entries(links || {}).forEach(([key, url]) => {
       qa(`[data-link-key="${key}"]`).forEach(anchor => {
         if (!url && key.startsWith('repo-')) {
+          anchor.hidden = false;
+          anchor.style.removeProperty('display');
           anchor.href = '#';
           anchor.removeAttribute('target');
           anchor.setAttribute('aria-disabled','true');
@@ -313,11 +322,20 @@
         }
 
         if (!url) {
+          /* hidden sozinho perde para display:flex/grid do CSS base e para as
+             media queries com display!important: none!important inline vence tudo. */
           anchor.hidden = true;
+          anchor.style.setProperty('display','none','important');
+          anchor.href = '#';
+          anchor.removeAttribute('target');
+          anchor.setAttribute('aria-disabled','true');
+          const rotulo = anchor.querySelector('span[data-modal-managed]');
+          if (rotulo) rotulo.textContent = '';
           return;
         }
 
         anchor.hidden = false;
+        anchor.style.removeProperty('display');
         anchor.href = url;
         anchor.target = '_blank';
         anchor.rel = 'noreferrer';
@@ -509,12 +527,18 @@
     if (emailLink) {
       emailLink.href = contact.email ? `mailto:${contact.email}` : '#';
       emailLink.toggleAttribute('aria-disabled', !contact.email);
+      emailLink.hidden = !contact.email;
+      if (contact.email) emailLink.style.removeProperty('display');
+      else emailLink.style.setProperty('display','none','important');
     }
     if (whatsappText) whatsappText.textContent = contact.whatsapp ? `${contact.whatsapp} ↗` : '';
     if (whatsappLink) {
       const href = whatsappHref(contact.whatsapp);
       whatsappLink.href = href;
       whatsappLink.toggleAttribute('aria-disabled', href === '#');
+      whatsappLink.hidden = href === '#';
+      if (href === '#') whatsappLink.style.setProperty('display','none','important');
+      else whatsappLink.style.removeProperty('display');
     }
 
     if (syncInputs) {
@@ -561,7 +585,7 @@
     const roleNode = brand?.querySelector('span > span');
     const photoNode = q('.brand-photo');
 
-    const selectedArea = areaInput?.value?.trim() || 'Qualidade de Software';
+    const selectedArea = areaInput?.value?.trim() || (usandoFallbackFixo ? 'Qualidade de Software' : '');
     const selectedProfession = professionInput?.value?.trim() || '';
     const selectedLevel = levelInput?.value?.trim() || '';
 
@@ -573,18 +597,18 @@
     const composedRole = [selectedProfession, selectedLevel].filter(Boolean).join(' · ');
 
     return {
-      name: (identityNameInput?.value || nameNode?.textContent || 'Ana Paula de Lima Lysyk').trim(),
+      name: (identityNameInput?.value || nameNode?.textContent || (usandoFallbackFixo ? 'Ana Paula de Lima Lysyk' : '')).trim(),
       area: selectedArea,
-      profession: selectedProfession || 'QA Analyst',
-      level: selectedLevel || 'Pleno',
+      profession: selectedProfession || (usandoFallbackFixo ? 'QA Analyst' : ''),
+      level: selectedLevel || (usandoFallbackFixo ? 'Pleno' : ''),
       company: selectedCompany,
-      role: composedRole || roleNode?.textContent?.trim() || 'QA Analyst · Pleno',
+      role: composedRole || roleNode?.textContent?.trim() || (usandoFallbackFixo ? 'QA Analyst · Pleno' : ''),
       photo: identityPhoto?.src || photoNode?.src || ''
     };
   }
 
   function firstNameOf(name) {
-    return (name || '').trim().split(/\s+/)[0] || 'Ana';
+    return (name || '').trim().split(/\s+/)[0] || (usandoFallbackFixo ? 'Ana' : '');
   }
 
   function applyIdentity(identity, syncInputs=true) {
@@ -617,7 +641,7 @@
     if (identityPhoto && identity.photo) identityPhoto.src = identity.photo;
 
     const footerText = q('#portfolioFooterText');
-    const footerProfession = identity.profession || String(identity.role || '').split('·')[0]?.trim() || 'QA Analyst';
+    const footerProfession = identity.profession || String(identity.role || '').split('·')[0]?.trim() || (usandoFallbackFixo ? 'QA Analyst' : '');
     const footerLevel = identity.level || String(identity.role || '').split('·')[1]?.trim() || '';
     if (footerText) {
       footerText.textContent = [identity.name, footerProfession, footerLevel, 'portfólio profissional']
@@ -628,9 +652,9 @@
     if (syncInputs) {
       if (identityNameInput) identityNameInput.value = identity.name;
 
-      const area = identity.area || 'Qualidade de Software';
-      const profession = identity.profession || String(identity.role || '').split('·')[0]?.trim() || 'QA Analyst';
-      const level = identity.level || String(identity.role || '').split('·')[1]?.trim() || 'Pleno';
+      const area = identity.area || (usandoFallbackFixo ? 'Qualidade de Software' : '');
+      const profession = identity.profession || String(identity.role || '').split('·')[0]?.trim() || (usandoFallbackFixo ? 'QA Analyst' : '');
+      const level = identity.level || String(identity.role || '').split('·')[1]?.trim() || (usandoFallbackFixo ? 'Pleno' : '');
       const company = identity.company || '';
 
       if (areaInput) {
@@ -1633,6 +1657,8 @@
       contact,
       links,
       repoVisibility,
+      blank: paginaEmBranco && !(identity.name || '').trim(),
+      origemFallbackFixo: origemDoFallbackFixo,
       footerSignature: currentFooterSignature(),
       preset: currentPreset(),
       density: currentDensity(),
@@ -1655,6 +1681,16 @@
     } catch {}
     if (!state) return;
 
+    usandoFallbackFixo = false;
+    paginaEmBranco = state.blank === true;
+    origemDoFallbackFixo = state.origemFallbackFixo === true;
+
+    const nomeDaConta = String(state.identity?.name || '').trim();
+    document.title = nomeDaConta ? `${nomeDaConta} · Portfólio profissional` : 'Seu site · Portfólio profissional';
+    const metaDescription = q('meta[name="description"]');
+    if (metaDescription) metaDescription.setAttribute('content', nomeDaConta ? `Portfólio profissional de ${nomeDaConta}.` : 'Portfólio profissional.');
+    try { window.parent.document.title = document.title; } catch {}
+
     if (Array.isArray(state.order)) {
       const main = q('main');
       const contact = q('#contato');
@@ -1671,6 +1707,17 @@
       });
     }
 
+    /* Conta aplicada: nenhum texto fixo da Ana sobrevive em nó sem conteúdo salvo
+       da conta; os campos salvos restauram por cima logo abaixo. */
+    qa('main > section[id]').forEach(section => {
+      getEditableNodes().filter(node => node.closest('section[id]') === section).forEach(node => {
+        if (node.querySelector?.('[data-modal-managed]')) return;
+        if (node.matches('h1,h2,h3,h4,strong')) node.textContent = 'Título da seção';
+        else if (node.matches('a')) node.textContent = 'Adicionar link';
+        else node.textContent = 'Adicione seu conteúdo.';
+      });
+    });
+
     if (state.blank === true) {
       const textosIniciais = [
         ['.hero-kicker-v72', 'Seu espaço na internet'],
@@ -1682,17 +1729,21 @@
         const node = q(selector);
         if (node) node.textContent = texto;
       });
-      movableSections().forEach(section => {
-        getEditableNodes().filter(node => node.closest('section[id]') === section).forEach(node => {
-          if (node.querySelector?.('[data-modal-managed]')) return;
-          if (node.matches('h1,h2,h3,h4,strong')) node.textContent = 'Título da seção';
-          else if (node.matches('a')) node.textContent = 'Adicionar link';
-          else node.textContent = 'Adicione seu conteúdo.';
-        });
+    }
+    if (footerEl) footerEl.hidden = state.blank === true;
+
+    if (!origemDoFallbackFixo) {
+      /* Links fixos da Ana sem data-link-key (ex.: prova no YouTube) não têm
+         editor de href: em conta de outra pessoa viram link inerte. */
+      qa('main a[href], header a[href], footer a[href]').forEach(anchor => {
+        if (anchor.dataset.linkKey) return;
+        const href = anchor.getAttribute('href') || '';
+        if (!/^https?:/i.test(href)) return;
+        anchor.href = '#';
+        anchor.removeAttribute('target');
+        anchor.setAttribute('aria-disabled','true');
+        anchor.classList.add('is-unlinked');
       });
-      if (footerEl) footerEl.hidden = true;
-    } else if (footerEl) {
-      footerEl.hidden = false;
     }
 
     if (state.identity) applyIdentity(state.identity, true);

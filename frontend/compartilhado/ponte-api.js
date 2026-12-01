@@ -27,11 +27,22 @@ window.__portfolioAuthenticateEditor = async (email, password) => {
   }
 };
 window.__portfolioApplyServerState = (state) => {
-  if(!state || typeof state!=='object') return;
-  for(let index=localStorage.length-1;index>=0;index--){
-    const key=localStorage.key(index);
-    if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))) localStorage.removeItem(key);
+  const limparResiduais = () => {
+    for(let index=localStorage.length-1;index>=0;index--){
+      const key=localStorage.key(index);
+      if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))) localStorage.removeItem(key);
+    }
+  };
+  if(!state || typeof state!=='object'){
+    // Servidor sem prototypeState = fallback fixo da Ana. Estado de página residual
+    // pode ser de outra conta: limpa e recarrega para o fallback nunca ser sobrescrito.
+    let tinhaPagina=false;
+    try{tinhaPagina=localStorage.getItem('ana_portfolio_editor_v106')!==null}catch{}
+    limparResiduais();
+    if(tinhaPagina) location.reload();
+    return;
   }
+  limparResiduais();
   Object.entries(state).forEach(([key,value])=>{
     if(typeof value==='string') localStorage.setItem(key,value);
   });

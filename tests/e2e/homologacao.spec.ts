@@ -16,7 +16,8 @@ const textoDoPortfolio = async (page: Page, url: string) => {
 }
 
 test('portfólio da Ana na homologação é idêntico ao da produção', async ({ page, baseURL }) => {
-  const emProducao = await textoDoPortfolio(page, producao)
+  // A raiz do produto é o login do Prumo; o portfólio da Ana mora em /p/ana.
+  const emProducao = await textoDoPortfolio(page, `${producao}/p/ana`)
   const emHomologacao = await textoDoPortfolio(page, `${baseURL}/p/ana`)
   expect(emHomologacao).toBe(emProducao)
 })
