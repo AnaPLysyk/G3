@@ -636,8 +636,9 @@
 
     const firstName = identity.name ? firstNameOf(identity.name) : '';
     if (heroGreeting) heroGreeting.textContent = firstName ? `Oi, eu sou ${firstName}.` : '';
-    if (ownerLabel) ownerLabel.textContent = firstName ? `ÁREA DE ${firstName.toUpperCase()}` : '';
-    if (ownerName) ownerName.textContent = identity.name;
+    /* Conta nova ainda sem nome: o cabeçalho do painel não pode ficar sem título. */
+    if (ownerLabel) ownerLabel.textContent = firstName ? `ÁREA DE ${firstName.toUpperCase()}` : 'MEU SITE';
+    if (ownerName) ownerName.textContent = identity.name || 'Seu site';
     if (contextOwner) contextOwner.textContent = firstName ? `Contextos de ${firstName}` : 'Contextos do site';
     if (ownerPhoto) {
       ownerPhoto.hidden = !identity.photo;

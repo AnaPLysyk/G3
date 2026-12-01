@@ -209,6 +209,14 @@ test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscila
   await expect(quadro(page).locator('#editorStudio')).toBeVisible()
   await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('')
   await expect(quadro(page).locator('body')).toContainText('Seu site começa vazio')
+
+  // O painel mostra título e campos sem escolha, nunca os valores da Ana.
+  await expect(quadro(page).locator('#editorOwnerNameV86')).toHaveText('Seu site')
+  for (const campo of ['#editorAreaV99', '#editorProfessionV91', '#editorLevelV91']) {
+    await expect(quadro(page).locator(campo)).toHaveValue('')
+  }
+  await expect(quadro(page).locator('#editorEmailV90')).toHaveValue('')
+  await expect(quadro(page).locator('#editorWhatsappV90')).toHaveValue('')
 })
 
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {

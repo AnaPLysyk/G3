@@ -1413,3 +1413,37 @@ body.editor-studio-open:not(.editor-preview-v156) > main a{
     font-size:.61rem!important;
   }
 }
+
+/* Painel de edição: legibilidade, abas e foco visível.
+   Fica no fim do último CSS carregado porque as regras antigas do painel
+   são redefinidas em vários arquivos com !important. */
+#editorStudio .editor-identity-fields-v86 label>span,
+#editorStudio .editor-links-group-v87 label>span,
+#editorStudio .editor-cep-box-v91 label>span{
+  font-size:.72rem!important;
+}
+body:not(.portfolio-theme-light) #editorStudio .editor-identity-fields-v86 label>span,
+body:not(.portfolio-theme-light) #editorStudio .editor-links-group-v87 label>span,
+body:not(.portfolio-theme-light) #editorStudio .editor-cep-box-v91 label>span{
+  color:#9fb2cf!important;
+}
+body.portfolio-theme-light #editorStudio .editor-identity-fields-v86 label>span,
+body.portfolio-theme-light #editorStudio .editor-links-group-v87 label>span,
+body.portfolio-theme-light #editorStudio .editor-cep-box-v91 label>span{
+  color:#4a5f7d!important;
+}
+
+#editorStudio .editor-studio-tabs-v85 button span{
+  font-size:.62rem!important;
+}
+body.portfolio-theme-light #editorStudio .editor-studio-tabs-v85 button:not(.is-active){
+  color:#3c5272!important;
+}
+body.portfolio-theme-light #editorStudio .editor-studio-tabs-v85 button:not(.is-active) span{
+  color:#4f6483!important;
+}
+
+#editorStudio :is(button,input,select,textarea,a):focus-visible{
+  outline:2px solid var(--editor-accent,#4f7cff)!important;
+  outline-offset:2px!important;
+}
