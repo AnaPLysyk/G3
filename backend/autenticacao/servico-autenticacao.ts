@@ -6,7 +6,9 @@ import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-p
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
 
 const scrypt = promisify(scryptCallback)
-const LIMITE_TENTATIVAS = 5
+// Em produção vale 5 por IP a cada 15 minutos. Testes e demonstrações locais podem aumentar
+// com AUTH_LIMITE_TENTATIVAS, para uma rodada com muitas contas não ser barrada.
+const LIMITE_TENTATIVAS = Number(process.env.AUTH_LIMITE_TENTATIVAS) > 0 ? Number(process.env.AUTH_LIMITE_TENTATIVAS) : 5
 const JANELA_TENTATIVAS_MS = 15 * 60 * 1000
 
 export class ErroAutenticacao extends Error {

@@ -233,6 +233,7 @@ Só existem dois tipos de teste:
 
 - `tests/unitario/` — roda em memória, sem rede e sem navegador: `npm run test:unit`
 - `tests/e2e/` — Playwright contra a aplicação compilada (API + front) na porta 3333: `npm run test:e2e`
+- `tests/carga/` — carga na parte pública (visitantes lendo sites e exemplos), sem dependência nova: `npm run test:carga` (ou `BASE_URL=... npm run test:carga` contra um ambiente no ar)
 
 O `npm run validate:api` continua como verificação rápida dos endpoints usada no GitHub Actions.
 

@@ -18,6 +18,7 @@
     "docs:openapi": "tsx backend/compartilhado/validacao/exportar-openapi.ts",
     "docs:openapi:check": "tsx backend/compartilhado/validacao/exportar-openapi.ts --check",
     "test:unit": "node --import tsx --test tests/unitario/*.test.mjs",
+    "test:carga": "node tests/carga/leitura-publica.mjs",
     "test:e2e": "playwright test",
     "prebuild:front": "node --test tests/unitario/editor-auth.test.mjs"
   },
