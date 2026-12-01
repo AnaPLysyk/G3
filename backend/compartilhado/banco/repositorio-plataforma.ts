@@ -169,6 +169,8 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
 
   constructor(databaseUrl: string) {
     this.pool = new Pool({ connectionString: databaseUrl, max: 5 })
+    // O Neon fecha conexões ociosas ao suspender; sem este handler o Node derruba o processo.
+    this.pool.on('error', (erro) => console.error('Conexão ociosa com o PostgreSQL encerrada:', erro.message))
   }
 
   async buscarUsuarioPorEmail(email: string) {

@@ -66,7 +66,7 @@ export class AutenticacaoService {
     }
 
     const usuario = await this.criarUsuario(nome, emailNormalizado, senha, 'usuario')
-    const endereco = `${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'portfolio'}-${usuario.id.slice(0, 8)}`
+    const endereco = `${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '') || 'portfolio'}-${usuario.id.slice(0, 8)}`
     const conteudo = criarPortfolioInicialEmBranco()
 
     await this.repositorio.criarUsuarioComPortfolio(
