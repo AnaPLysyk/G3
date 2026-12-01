@@ -72,6 +72,10 @@ interface QuadroProps {
 
 // O portfólio (e o editor) continuam sendo o protótipo aprovado, carregado em um iframe.
 function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
+  // O protótipo traz o conteúdo da Ana. No editor, o quadro só aparece depois que o conteúdo
+  // da conta chegou da API, para uma conta nova não ver o portfólio de outra pessoa piscando.
+  const [conteudoDaContaPronto, setConteudoDaContaPronto] = useState(!abrirEditor)
+
   async function aoCarregar(evento: SyntheticEvent<HTMLIFrameElement>) {
     const janela = evento.currentTarget.contentWindow as (Window & Record<string, any>) | null
     const doc = evento.currentTarget.contentDocument
@@ -88,8 +92,12 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
       doc.head.appendChild(estilo)
     }
     if (abrirEditor) {
-      await janela.__portfolioLoadFromServer?.(true)
-      janela.__portfolioAbrirEditor?.()
+      try {
+        await janela.__portfolioLoadFromServer?.(true)
+        janela.__portfolioAbrirEditor?.()
+      } finally {
+        setConteudoDaContaPronto(true)
+      }
     }
   }
 
@@ -99,6 +107,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
         className="prototype-frame"
         src={`/prototipo.html?portfolio=${encodeURIComponent(endereco)}${abrirEditor ? '&modo=editor' : ''}`}
         title="Portfólio profissional"
+        style={{ visibility: conteudoDaContaPronto ? 'visible' : 'hidden' }}
         onLoad={aoCarregar}
       />
     </main>
@@ -182,7 +191,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
 
   return (
     <>
-      <QuadroDoPortfolio endereco={meu.endereco} visitante={false} abrirEditor />
+      <QuadroDoPortfolio key={meu.endereco} endereco={meu.endereco} visitante={false} abrirEditor />
       <nav className="barra-conta" aria-label="Seu portfólio">
         <span className={meu.publicado ? 'barra-situacao publicado' : 'barra-situacao'}>
           {meu.publicado ? 'Publicado' : 'Rascunho'}

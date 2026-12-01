@@ -188,6 +188,29 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   expect(leiturasPublicas).toEqual([])
 })
 
+test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscilar', async ({ page }) => {
+  await criarContaPelaTela(page, 'Conta Vazia', `conta-vazia-${Date.now()}@teste.local`, 'senha-segura-123')
+
+  // Amostra o quadro a cada 30 ms: sempre que ele estiver visível, não pode haver conteúdo da Ana.
+  const momentosComConteudoDaAna = await page.evaluate(async () => {
+    const encontrados: string[] = []
+    const inicio = Date.now()
+    while (Date.now() - inicio < 6000) {
+      const quadro = document.querySelector<HTMLIFrameElement>('iframe.prototype-frame')
+      const visivel = !!quadro && getComputedStyle(quadro).visibility === 'visible'
+      const texto = quadro?.contentDocument?.body?.innerText ?? ''
+      if (visivel && /Ana Paula|Lysyk/i.test(texto)) encontrados.push(`${Date.now() - inicio}ms`)
+      await new Promise((resolver) => setTimeout(resolver, 30))
+    }
+    return encontrados
+  })
+
+  expect(momentosComConteudoDaAna).toEqual([])
+  await expect(quadro(page).locator('#editorStudio')).toBeVisible()
+  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('')
+  await expect(quadro(page).locator('body')).toContainText('Seu site começa vazio')
+})
+
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {
   await page.goto('/p/nao-existe-mesmo')
   await expect(page.getByRole('heading', { name: 'Portfólio não encontrado' })).toBeVisible()
