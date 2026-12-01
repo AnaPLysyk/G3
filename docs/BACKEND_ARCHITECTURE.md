@@ -147,9 +147,7 @@ Em testes locais sem banco:
 backend/site-publico/banco/repositorio-portfolio.ts
 ```
 
-mantém o documento em memória.
-
-usa memória para execução rápida.
+mantém o documento em memória para execução rápida.
 
 Na plataforma multiusuário:
 
@@ -159,8 +157,6 @@ backend/compartilhado/banco/migracoes/
 ```
 
 O repository seleciona PostgreSQL quando `DATABASE_URL` existe. As tabelas são `usuarios`, `portfolios`, `sessoes` e `midias`; conteúdo e estado visual ficam isolados por `usuario_id`.
-
-A próxima etapa troca essa implementação por PostgreSQL.
 
 A API e as regras NÃO devem precisar mudar quando o banco entrar.
 
@@ -225,9 +221,7 @@ Authorization: Bearer <token>
 PUT / POST / DELETE
 ```
 
-O login recebe somente a senha. Em desenvolvimento local, a senha é `dev123`. Nos demais ambientes, a senha e o segredo JWT vêm de configuração privada do servidor.
-
-A senha pode ser redefinida alterando `ADMIN_PASSWORD` e reiniciando o backend. Não há cadastro de usuários ou recuperação por e-mail.
+O login recebe e-mail e senha. Contas comuns são criadas por `POST /api/v1/auth/register`. Em desenvolvimento local, a administradora usa `ana@ana.com` / `dev123`. Nos demais ambientes, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e o segredo JWT vêm de configuração privada do servidor. Não há recuperação por e-mail.
 
 Nenhuma senha do editor permanece no React ou no HTML público.
 
@@ -252,11 +246,11 @@ npm run validate:api
 
 O smoke usa `Fastify.inject`, então testa as rotas reais sem navegador e sem precisar subir uma porta.
 
-Depois que contrato + smoke estiverem estáveis, entra a estrutura Playwright separando API e UI.
+Os testes E2E já rodam em `tests/e2e/` (`npm run test:e2e`).
 
-## Playwright — próxima fase, ainda não agora
+## Playwright
 
-Estrutura planejada:
+A estrutura abaixo, separando API e UI, é a organização planejada e ainda não foi criada:
 
 ```text
 playwright/

@@ -40,9 +40,7 @@ Fica em:
 backend/ (banco/ de cada módulo)
 ```
 
-Hoje é memória.
-
-Depois será PostgreSQL.
+Com `DATABASE_URL`, a persistência é PostgreSQL. Sem ela, é memória (testes locais).
 
 ## 2. Leitura pública
 
@@ -79,9 +77,9 @@ O token vem de:
 POST /api/v1/auth/login
 ```
 
-A autenticação solicita somente a senha. Não existem cadastro de usuários nem recuperação por e-mail.
+O login recebe e-mail e senha. Contas comuns são criadas por `POST /api/v1/auth/register`. Não existe recuperação por e-mail.
 
-Em desenvolvimento local, a senha padrão é `dev123`. Fora do ambiente local, a senha e o segredo JWT devem existir apenas em variáveis privadas do servidor. Redefinir a senha significa alterar `ADMIN_PASSWORD` e reiniciar o backend.
+Em desenvolvimento local, a administradora usa `ana@ana.com` / `dev123`. Fora do ambiente local, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e o segredo JWT devem existir apenas em variáveis privadas do servidor.
 
 No Render, a autenticação permanece indisponível sem `ADMIN_PASSWORD` de pelo menos 16 caracteres e `JWT_SECRET` de pelo menos 32 caracteres. As rotas públicas continuam acessíveis sem login.
 
@@ -293,9 +291,9 @@ Códigos principais:
 
 ## 14. Banco
 
-Ainda não conectar PostgreSQL.
+PostgreSQL já está conectado (`DATABASE_URL`, migrations em `backend/compartilhado/banco/migracoes/`).
 
-Gate para começar banco:
+Critérios que foram cumpridos antes de ligar o banco:
 
 1. TypeScript do backend compila;
 2. Swagger abre;
@@ -306,18 +304,15 @@ Gate para começar banco:
 7. editor visual pode ser representado pelo contrato;
 8. contrato não está mudando a cada execução.
 
-Depois disso:
-- criar modelo relacional;
-- migrations;
-- PostgreSQL;
-- repository SQL;
-- testes de integração com banco.
+Já implementado: modelo relacional, migrations, PostgreSQL e repository SQL.
+
+Pendente: testes de integração com banco.
 
 ## 15. Playwright
 
-Não entra nesta etapa.
+Os testes E2E já rodam em `tests/e2e/` (`npm run test:e2e`, executado no CI).
 
-Depois que a API estiver estável, a automação será criada separando API e UI.
+A estrutura abaixo, separando API e UI, continua sendo o destino planejado e ainda não foi criada.
 
 Estrutura planejada:
 

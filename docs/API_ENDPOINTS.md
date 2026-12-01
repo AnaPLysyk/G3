@@ -192,7 +192,7 @@ Conflito:
 
 ## Gate antes do banco
 
-A API só avança para PostgreSQL quando:
+A API avançou para PostgreSQL depois de:
 
 1. `npm run build:api` passar;
 2. `npm run validate:api` passar;
@@ -203,4 +203,4 @@ A API só avança para PostgreSQL quando:
 7. revisão retornar 409 quando desatualizada;
 8. editor/aparência/assistente persistirem em memória;
 9. erros seguirem o contrato;
-10. contrato estiver estável para iniciar Playwright.
+10. contrato estável para iniciar Playwright (já iniciado em `tests/e2e/`).

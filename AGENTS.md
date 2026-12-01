@@ -126,7 +126,7 @@ Ordem planejada:
 
 API multiusuário funcional -> PostgreSQL -> editor integrado -> testes API/UI -> homologação no Render -> regressão completa
 
-Para Playwright, manter separação clara entre API e UI:
+Para Playwright, manter separação clara entre API e UI (estrutura alvo; hoje os testes estão em `tests/e2e/`):
 
 ```text
 playwright/

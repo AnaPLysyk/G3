@@ -28,7 +28,7 @@ O cadeado permite entrar com e-mail e senha ou criar um portfólio. O editor man
 Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET` ficam somente nas variáveis privadas do servidor. Senhas de contas são armazenadas com `scrypt`, sessões expiram e podem ser revogadas no logout ou na alteração de senha.
 
 ### Backend
-Primeira base em implementação:
+Base implementada:
 
 - Fastify + TypeScript;
 - contrato OpenAPI;
@@ -37,7 +37,7 @@ Primeira base em implementação:
 - leitura pública do portfólio;
 - save autenticado com controle de revisão;
 - endpoint do assistente;
-- repositório em memória antes do PostgreSQL.
+- repositório PostgreSQL (com `DATABASE_URL`) ou em memória (testes locais).
 
 ## Stack
 
@@ -54,8 +54,8 @@ Backend:
 - OpenAPI / Swagger
 - JWT
 
-Próxima persistência:
-- PostgreSQL
+Persistência:
+- PostgreSQL (Neon), com repositório em memória nos testes
 
 ## Desenvolvimento local
 
@@ -190,9 +190,10 @@ npm run build:api
 - `docs/API_RULES.md` — regras de negócio e decisões da API
 - `/docs` — Swagger UI quando a API estiver rodando
 
-Endpoints iniciais:
+Principais endpoints (lista completa em `/docs` e `docs/openapi.yaml`):
 
 - `GET /api/v1/health`
+- `POST /api/v1/auth/register`
 - `POST /api/v1/auth/login`
 - `GET /api/v1/auth/me`
 - `POST /api/v1/auth/logout`
@@ -235,10 +236,10 @@ O `npm run validate:api` continua como verificação rápida dos endpoints usada
 ## Estratégia de evolução
 
 1. congelar o baseline visual do front;
-2. validar o contrato OpenAPI;
-3. ligar autenticação e persistência do editor à API;
+2. validar o contrato OpenAPI (feito);
+3. ligar autenticação e persistência do editor à API (feito);
 4. substituir `localStorage`;
-5. adicionar testes de API;
-6. modelar PostgreSQL e migrations;
-7. substituir o repositório em memória pelo banco;
-8. preparar deploy do front e da API.
+5. adicionar testes de API (feito);
+6. modelar PostgreSQL e migrations (feito);
+7. substituir o repositório em memória pelo banco (feito);
+8. preparar deploy do front e da API (homologação no Render em andamento).
