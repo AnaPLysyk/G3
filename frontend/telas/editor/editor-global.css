@@ -1220,4 +1220,72 @@ body.editor-studio-open::after{
   }
 }
 
+/* ===== v200 — seletor de tipo de site (primeira entrada de conta em branco) ===== */
+.escolha-modelo-v200{
+  margin:0 0 18px;
+  padding:16px;
+  border:1px solid color-mix(in srgb,var(--editor-accent) 26%,transparent);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--editor-accent) 7%,rgba(255,255,255,.015));
+}
+.escolha-modelo-v200>small{
+  display:block;
+  color:#6c83a6;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:.5rem;
+  letter-spacing:.14em;
+}
+.escolha-modelo-v200 h3{
+  margin:6px 0 7px;
+  color:#edf2f9;
+  font-size:1.05rem;
+  line-height:1.2;
+  letter-spacing:-.02em;
+}
+.escolha-modelo-v200 p{
+  margin:0 0 12px;
+  color:#8393a9;
+  font-size:.72rem;
+  line-height:1.5;
+}
+.escolha-modelo-opcoes-v200{
+  display:grid;
+  gap:8px;
+}
+.escolha-modelo-opcoes-v200 button{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  padding:11px 13px;
+  border:1px solid rgba(143,166,205,.16);
+  border-radius:10px;
+  background:rgba(255,255,255,.02);
+  text-align:left;
+  cursor:pointer;
+  transition:border-color .15s ease,background .15s ease;
+}
+.escolha-modelo-opcoes-v200 button:hover,
+.escolha-modelo-opcoes-v200 button:focus-visible{
+  border-color:color-mix(in srgb,var(--editor-accent) 60%,transparent);
+  background:color-mix(in srgb,var(--editor-accent) 10%,transparent);
+  outline:none;
+}
+.escolha-modelo-opcoes-v200 button strong{
+  color:#d9e3f1;
+  font-size:.82rem;
+}
+.escolha-modelo-opcoes-v200 button span{
+  color:#8393a9;
+  font-size:.7rem;
+  line-height:1.4;
+}
+body.portfolio-theme-light .escolha-modelo-opcoes-v200 button{
+  border-color:rgba(35,61,96,.16);
+  background:rgba(255,255,255,.66);
+}
+body.portfolio-theme-light .escolha-modelo-opcoes-v200 button span{
+  color:#50647f;
+}
+
 

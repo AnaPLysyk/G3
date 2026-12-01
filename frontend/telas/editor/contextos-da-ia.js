@@ -105,6 +105,7 @@
   /* Estado que nasceu do fallback fixo (a própria Ana) preserva os hrefs fixos;
      estado de qualquer outra conta nunca pode apontar para links dela. */
   let origemDoFallbackFixo = true;
+  let tipoDoSite = '';
 
   const safeStore = {
     get(key) {
@@ -1659,6 +1660,7 @@
       repoVisibility,
       blank: paginaEmBranco && !(identity.name || '').trim(),
       origemFallbackFixo: origemDoFallbackFixo,
+      tipo: tipoDoSite,
       footerSignature: currentFooterSignature(),
       preset: currentPreset(),
       density: currentDensity(),
@@ -1684,6 +1686,7 @@
     usandoFallbackFixo = false;
     paginaEmBranco = state.blank === true;
     origemDoFallbackFixo = state.origemFallbackFixo === true;
+    tipoDoSite = String(state.tipo || '');
 
     const nomeDaConta = String(state.identity?.name || '').trim();
     document.title = nomeDaConta ? `${nomeDaConta} · Portfólio profissional` : 'Seu site · Portfólio profissional';
@@ -1708,18 +1711,25 @@
     }
 
     /* Conta aplicada: nenhum texto fixo da Ana sobrevive em nó sem conteúdo salvo
-       da conta; os campos salvos restauram por cima logo abaixo. */
+       da conta; os campos salvos restauram por cima logo abaixo. Com um modelo
+       escolhido, os títulos de seção nascem com os rótulos daquele modelo. */
+    const modelo = window.__modelosDeSite?.[tipoDoSite];
     qa('main > section[id]').forEach(section => {
       getEditableNodes().filter(node => node.closest('section[id]') === section).forEach(node => {
         if (node.querySelector?.('[data-modal-managed]')) return;
-        if (node.matches('h1,h2,h3,h4,strong')) node.textContent = 'Título da seção';
+        if (node.matches('h1,h2,h3,h4,strong')) node.textContent = modelo?.secoes?.[section.id] || 'Título da seção';
         else if (node.matches('a')) node.textContent = 'Adicionar link';
         else node.textContent = 'Adicione seu conteúdo.';
       });
     });
 
     if (state.blank === true) {
-      const textosIniciais = [
+      const textosIniciais = modelo ? [
+        ['.hero-kicker-v72', modelo.hero.kicker],
+        ['.hero-welcome-v75 strong', modelo.hero.welcome],
+        ['.hero-intro-v75 p:first-child', modelo.hero.intro1],
+        ['.hero-intro-v75 p:last-child', modelo.hero.intro2],
+      ] : [
         ['.hero-kicker-v72', 'Seu espaço na internet'],
         ['.hero-welcome-v75 strong', 'Comece a criar seu site.'],
         ['.hero-intro-v75 p:first-child', 'Use o editor para adicionar seu conteúdo.'],
@@ -1772,6 +1782,53 @@
         node.dataset.editorLastValidHtml = html;
       }
     });
+
+    atualizarEscolhaModelo();
+  }
+
+  /* Seletor de tipo de site: aparece só na primeira entrada de uma conta em
+     branco (sem modelo escolhido) e some depois da escolha ou ao fechar o editor.
+     Visitante de /p/... nunca vê: o studio fica oculto fora do acesso de edição. */
+  function atualizarEscolhaModelo() {
+    const caixa = q('#escolhaModeloV200');
+    if (!caixa) return;
+    const deveMostrar = paginaEmBranco && !tipoDoSite && studio && !studio.hidden;
+    caixa.hidden = !deveMostrar;
+    if (!deveMostrar) return;
+    const opcoes = q('.escolha-modelo-opcoes-v200', caixa);
+    if (opcoes && !caixa.dataset.pronto) {
+      const ordem = window.__ordemModelosDeSite || [];
+      const modelos = window.__modelosDeSite || {};
+      opcoes.innerHTML = ordem.map(key => {
+        const modelo = modelos[key];
+        if (!modelo) return '';
+        return `<button type="button" data-modelo="${key}"><strong>${modelo.rotulo}</strong><span>${modelo.descricao}</span></button>`;
+      }).join('');
+      caixa.dataset.pronto = '1';
+    }
+  }
+
+  q('#escolhaModeloV200')?.addEventListener('click', event => {
+    const botao = event.target.closest('button[data-modelo]');
+    if (!botao) return;
+    const key = botao.dataset.modelo;
+    const modelo = window.__modelosDeSite?.[key];
+    if (!modelo) return;
+    tipoDoSite = key;
+    try {
+      const atual = JSON.parse(safeStore.get(PAGE_STORE) || '{}');
+      atual.tipo = key;
+      safeStore.set(PAGE_STORE, JSON.stringify(atual));
+    } catch {}
+    if (modelo.accent) setAccent(modelo.accent);
+    restoreSavedPage();
+    savePage(true);
+    atualizarEscolhaModelo();
+    status.textContent = `Modelo "${modelo.rotulo}" aplicado. Edite os textos como quiser.`;
+  });
+
+  if (studio && typeof MutationObserver === 'function') {
+    new MutationObserver(atualizarEscolhaModelo).observe(studio, { attributes: true, attributeFilter: ['hidden'] });
   }
 
   window.__portfolioSavePageV146 = savePage;
