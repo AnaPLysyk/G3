@@ -35,6 +35,15 @@ import {
   ResourceNotFoundError,
 } from '../site-publico/servico-portfolio.js'
 
+function caminhoDecodificado(url: string) {
+  const semQuery = url.split('?')[0]
+  try {
+    return decodeURIComponent(semQuery)
+  } catch {
+    return semQuery
+  }
+}
+
 export const buildApp = async (options: { repositorioPlataforma?: RepositorioPlataforma } = {}) => {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const app = Fastify({
@@ -171,9 +180,13 @@ export const buildApp = async (options: { repositorioPlataforma?: RepositorioPla
   }
 
   app.addHook('onRequest', async (request, reply) => {
+    // O roteador decodifica a URL (ex.: /%61pi/v1 vira /api/v1), então a checagem precisa
+    // olhar o mesmo caminho decodificado e sem query string, senão a rota passa sem proteção.
+    const caminho = caminhoDecodificado(request.url)
+
     if (
       !plataformaAuthConfigurada() &&
-      (request.url === '/api/v1/auth/register' || request.url === '/api/v1/auth/login')
+      (caminho === '/api/v1/auth/register' || caminho === '/api/v1/auth/login')
     ) {
       return reply.code(503).send({
         code: 'AUTH_NOT_CONFIGURED',
@@ -183,12 +196,12 @@ export const buildApp = async (options: { repositorioPlataforma?: RepositorioPla
 
     const escrita = ['POST', 'PUT', 'DELETE'].includes(request.method)
     const rotaNova =
-      request.url.startsWith('/api/v1/auth/') ||
-      request.url.startsWith('/api/v1/me/') ||
-      request.url.startsWith('/api/v1/admin/') ||
-      request.url === '/api/v1/assistant/messages' ||
-      /^\/api\/v1\/portfolios\/[^/]+\/assistant\/messages$/.test(request.url)
-    if (!escrita || rotaNova || !request.url.startsWith('/api/v1/')) return
+      caminho.startsWith('/api/v1/auth/') ||
+      caminho.startsWith('/api/v1/me/') ||
+      caminho.startsWith('/api/v1/admin/') ||
+      caminho === '/api/v1/assistant/messages' ||
+      /^\/api\/v1\/portfolios\/[^/]+\/assistant\/messages$/.test(caminho)
+    if (!escrita || rotaNova || !caminho.startsWith('/api/v1/')) return
 
     const sessao = await request.jwtVerify<DadosSessao>()
     if (sessao.papel !== 'administradora') {

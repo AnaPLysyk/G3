@@ -481,6 +481,14 @@ test('usuário comum não acessa administração nem escrita legada da Ana', asy
   assert.equal(escrita.statusCode, 403)
 })
 
+test('usuário comum não escreve na Ana usando a URL codificada nem query string', async () => {
+  // /%61pi é lido pelo roteador como /api; a proteção precisa enxergar o mesmo caminho.
+  for (const url of ['/%61pi/v1/portfolio', '/api/v1/portfolio?x=1', '/%61pi/v1/profile', '/%61pi/v1/assistant/config']) {
+    const resposta = await app.inject({ method: 'PUT', url, headers: auth(tokenA), payload: {} })
+    assert.equal(resposta.statusCode, 403, `PUT ${url} deveria ser bloqueado`)
+  }
+})
+
 test('administradora lista usuários', async () => {
   const resposta = await app.inject({ method: 'GET', url: '/api/v1/admin/users', headers: auth(tokenAdmin) })
   assert.equal(resposta.statusCode, 200)
