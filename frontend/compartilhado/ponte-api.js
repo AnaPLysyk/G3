@@ -53,6 +53,8 @@ window.__portfolioApplyServerState = (state) => {
   if(document.readyState==='complete') restore(); else addEventListener('load',restore,{once:true});
 };
 window.__portfolioLoadFromServer = async (authenticated=false) => {
+  const sequencia=(window.__portfolioLoadSequence || 0) + 1;
+  window.__portfolioLoadSequence=sequencia;
   const token=sessionStorage.getItem('portfolio_access_token');
   let address=new URLSearchParams(location.search).get('portfolio') || location.pathname.match(/^\/p\/([^/]+)/)?.[1] || '';
   if(!address){
@@ -65,6 +67,8 @@ window.__portfolioLoadFromServer = async (authenticated=false) => {
   });
   if(!response.ok) return false;
   const portfolio=await response.json();
+  // Uma resposta antiga nunca pode substituir o perfil solicitado depois dela.
+  if(sequencia!==window.__portfolioLoadSequence) return false;
   window.__portfolioCurrent=portfolio;
   window.__portfolioApplyServerState(portfolio.conteudo?.prototypeState);
   return true;
@@ -125,7 +129,11 @@ window.__portfolioLogout = async () => {
     window.__portfolioCurrent=null;
   }
 };
-window.__portfolioLoadFromServer(false).catch(()=>{});
+// No editor, o React inicia a leitura autenticada assim que o iframe termina de
+// carregar. Visitantes continuam usando apenas a leitura pública automática.
+if(new URLSearchParams(location.search).get('modo')!=='editor'){
+  window.__portfolioLoadFromServer(false).catch(()=>{});
+}
 window.__portfolioRegister = async (nome, email, password) => {
   try {
     const response = await fetch(window.__portfolioApiEndpoint('/auth/register'), {

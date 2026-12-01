@@ -11,6 +11,15 @@ export const temSessao = () => Boolean(sessionStorage.getItem('portfolio_access_
 
 const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
 
+const limparCacheDoPortfolio = () => {
+  for (let indice = localStorage.length - 1; indice >= 0; indice -= 1) {
+    const chave = localStorage.key(indice)
+    if (chave?.startsWith('ana_portfolio_') || chave?.startsWith('ana-portfolio:')) {
+      localStorage.removeItem(chave)
+    }
+  }
+}
+
 const mensagemDeErro = async (resposta: Response) => {
   const corpo = await resposta.json().catch(() => ({}))
   return corpo.message || 'Não foi possível concluir. Tente novamente.'
@@ -30,6 +39,9 @@ export async function entrar(email: string, senha: string) {
   if (resposta.status === 503) throw new Error('Serviço indisponível neste ambiente.')
   if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
   const sessao = await resposta.json()
+  // As chaves do protótipo ainda são compartilhadas pelo navegador. Remove o
+  // perfil anterior antes de montar o iframe da nova sessão.
+  limparCacheDoPortfolio()
   sessionStorage.setItem('portfolio_access_token', sessao.accessToken)
   sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
 }
@@ -54,6 +66,7 @@ export function sair() {
   if (cabecalhoAtual) fetch(api('/auth/logout'), { method: 'POST', headers: cabecalhoAtual }).catch(() => {})
   sessionStorage.removeItem('portfolio_access_token')
   sessionStorage.removeItem('portfolio_user')
+  limparCacheDoPortfolio()
 }
 
 export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {

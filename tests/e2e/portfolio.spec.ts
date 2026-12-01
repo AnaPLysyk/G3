@@ -147,6 +147,47 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   await expect(quadro(page).locator('#editorEmailV90')).toHaveValue('maria.editada@teste.local')
 })
 
+test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carrega', async ({ page }) => {
+  const instante = Date.now()
+  const senha = 'senha-segura-123'
+  await criarContaPelaTela(page, 'Conta Um', `conta-um-${instante}@teste.local`, senha)
+  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+
+  const editor = quadro(page)
+  await editor.locator('#editorIdentityNameV86').fill('PERFIL RESIDUAL DA CONTA UM')
+  await expect(editor.locator('body')).toContainText('PERFIL RESIDUAL DA CONTA UM')
+
+  await page.getByRole('button', { name: 'Sair' }).click()
+  await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
+  const chavesResiduais = await page.evaluate(() =>
+    Object.keys(localStorage).filter(
+      (chave) => chave.startsWith('ana_portfolio_') || chave.startsWith('ana-portfolio:'),
+    ),
+  )
+  expect(chavesResiduais).toEqual([])
+
+  const leiturasPublicas: string[] = []
+  page.on('request', (requisicao) => {
+    if (requisicao.url().includes('/api/v1/portfolios/')) leiturasPublicas.push(requisicao.url())
+  })
+  await page.route('**/api/v1/me/portfolio', async (rota) => {
+    await new Promise((resolver) => setTimeout(resolver, 800))
+    await rota.continue()
+  })
+
+  await page.getByRole('tab', { name: 'Criar conta' }).click()
+  await page.getByLabel('Nome completo').fill('Conta Dois')
+  await page.getByLabel('E-mail').fill(`conta-dois-${instante}@teste.local`)
+  await page.getByLabel('Senha').fill(senha)
+  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+
+  await expect(page.locator('iframe.prototype-frame')).toBeVisible()
+  await expect(quadro(page).locator('body')).not.toContainText('PERFIL RESIDUAL DA CONTA UM')
+  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('')
+  expect(leiturasPublicas).toEqual([])
+})
+
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {
   await page.goto('/p/nao-existe-mesmo')
   await expect(page.getByRole('heading', { name: 'Portfólio não encontrado' })).toBeVisible()

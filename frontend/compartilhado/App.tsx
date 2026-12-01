@@ -97,7 +97,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     <main className="prototype-shell">
       <iframe
         className="prototype-frame"
-        src={`/prototipo.html?portfolio=${encodeURIComponent(endereco)}`}
+        src={`/prototipo.html?portfolio=${encodeURIComponent(endereco)}${abrirEditor ? '&modo=editor' : ''}`}
         title="Portfólio profissional"
         onLoad={aoCarregar}
       />
