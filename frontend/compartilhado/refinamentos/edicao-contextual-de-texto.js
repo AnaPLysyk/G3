@@ -201,7 +201,7 @@
   const sizeMinus=$('#textSizeMinusV182');
   const sizePlus=$('#textSizePlusV182');
   const weight=$('#textWeightV182');
-  const alignButtons=$('[data-align-v182]');
+  const alignButtons=$$('[data-align-v182]');
   const color=$('#textColorV182');
   const width=$('#textBlockWidthV182');
   const widthOut=$('#textBlockWidthOutputV182');
