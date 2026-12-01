@@ -83,7 +83,7 @@ export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {
     const resposta = await fetch(api('/me/portfolio'), { headers: cabecalho(), cache: 'no-store' })
     if (!resposta.ok) return null
     const { endereco, publicado, emExemplos } = await resposta.json()
-    return { endereco, publicado, emExemplos: Boolean(emExemplos) }
+    return { endereco, publicado, emExemplos: emExemplos !== false }
   } catch {
     return null
   }

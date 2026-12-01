@@ -193,8 +193,8 @@ npm run build:api
 Principais endpoints (lista completa em `/docs` e `docs/openapi.yaml`):
 
 - `GET /api/v1/health`
-- `GET /api/v1/exemplos` — sites publicados que as donas escolheram mostrar (o da Ana sempre aparece)
-- `PUT /api/v1/me/exemplo` — a dona liga ou desliga a opção "Em exemplos" do próprio site
+- `GET /api/v1/exemplos` — todos os sites publicados de contas ativas, exceto os ocultados pela dona
+- `PUT /api/v1/me/exemplo` — a dona desmarca ou marca "Em exemplos" para ocultar ou mostrar o próprio site
 - `POST /api/v1/auth/register`
 - `POST /api/v1/auth/login`
 - `GET /api/v1/auth/me`
@@ -209,7 +209,7 @@ Front (telas em `frontend/telas/`, compartilhados em `frontend/compartilhado/`):
 
 - `frontend/compartilhado/App.tsx` — rotas: `/` (tela inicial ou área do usuário) e `/p/:endereco` (portfólio público)
 - `frontend/telas/login/TelaInicial.tsx` — Entrar / Criar conta; `frontend/telas/login/sessao.ts` — login e cadastro
-- `frontend/telas/exemplos/ExemplosDeSites.tsx` — página pública `/exemplos`, com os sites que as donas escolheram mostrar
+- `frontend/telas/exemplos/ExemplosDeSites.tsx` — página pública `/exemplos`, com todos os sites publicados que não foram ocultados
 - `frontend/prototipo.html` — protótipo visual aprovado (página + editor), carregado em um iframe
 - `frontend/telas/editor/`, `frontend/telas/site-publico/` — CSS e JS de cada tela, com os mesmos nomes do backend
 - `frontend/compartilhado/` — base (`base.css`, `identidade-visual.css`), ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado e login do protótipo), `refinamentos/` e `assistente/` (chat e gerenciador de IA, usados pelo editor e pelo site publicado)

@@ -59,8 +59,8 @@ export class PortfolioUsuarioService {
     return { mostrar }
   }
 
-  async listarExemplos(limite = 48): Promise<ExemploDeSite[]> {
-    const linhas = await this.repositorio.listarExemplos(limite)
+  async listarExemplos(): Promise<ExemploDeSite[]> {
+    const linhas = await this.repositorio.listarExemplos()
     return linhas.map((linha) => {
       const { nome, tipo } = dadosDoEditor(linha.estadoDoEditor)
       const titulo = (nome?.trim() || linha.nomeDoPerfil?.trim() || 'Site sem nome').slice(0, 80)

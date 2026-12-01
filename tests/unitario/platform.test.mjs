@@ -49,6 +49,7 @@ test('visitante acessa o portfólio publicado da administradora sem login', asyn
 test('conta comum nasce vazia e não herda informações da administradora', async () => {
   const resposta = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })
   assert.equal(resposta.statusCode, 200)
+  assert.equal(resposta.json().emExemplos, true)
 
   const conteudo = resposta.json().conteudo
   assert.deepEqual(conteudo.profile, {
@@ -555,23 +556,32 @@ test('corpo grande demais devolve 413 com mensagem clara e cabeçalhos de segura
   assert.equal(saude.headers['referrer-policy'], 'strict-origin-when-cross-origin')
 })
 
-test('exemplos de sites: só aparece quem publicou, é ativo e escolheu aparecer; a Ana vem primeiro', async () => {
+test('exemplos de sites: publicados aparecem por padrão e cada dona pode ocultar o próprio site', async () => {
   const listar = async () => (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json()
   const proprio = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })).json()
   const aparece = (lista) => lista.some((item) => item.endereco === proprio.endereco)
+  const apareceAna = (lista) => lista.some((item) => item.endereco === 'ana')
   const mostrar = (valor) =>
     app.inject({ method: 'PUT', url: '/api/v1/me/exemplo', headers: auth(tokenB), payload: { mostrar: valor } })
+  const mostrarAna = (valor) =>
+    app.inject({ method: 'PUT', url: '/api/v1/me/exemplo', headers: auth(tokenAdmin), payload: { mostrar: valor } })
 
-  // Dado um site publicado que não escolheu aparecer, então não está na lista.
+  // Sites publicados aparecem por padrão, e a administradora continua no topo enquanto optar por aparecer.
   assert.equal(proprio.publicado, true)
-  assert.equal(proprio.emExemplos, false)
+  assert.equal(proprio.emExemplos, true)
   let lista = await listar()
-  assert.equal(aparece(lista), false)
-  assert.equal(lista[0].destaque, true, 'a administradora aparece sempre, em primeiro')
+  assert.equal(aparece(lista), true)
+  assert.equal(apareceAna(lista), true)
+  assert.equal(lista[0].destaque, true, 'a administradora aparece primeiro quando opta por aparecer')
   assert.equal(lista[0].endereco, 'ana')
 
-  // Quando escolhe aparecer, então entra na lista só com o que é público.
+  // A conta comum e a administradora podem ocultar os próprios sites.
+  assert.equal((await mostrar(false)).statusCode, 200)
+  assert.equal(aparece(await listar()), false)
   assert.equal((await mostrar(true)).statusCode, 200)
+  assert.equal((await mostrarAna(false)).statusCode, 200)
+  assert.equal(apareceAna(await listar()), false)
+  assert.equal((await mostrarAna(true)).statusCode, 200)
   lista = await listar()
   const item = lista.find((exemplo) => exemplo.endereco === proprio.endereco)
   assert.ok(item)

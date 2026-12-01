@@ -125,6 +125,7 @@ test('usuário novo publica um site de açaí e ajusta site e fluxos do assisten
 
   // Visitante conversa com o assistente publicado.
   await visitante.reload()
+  await expect(visitante.locator('iframe.prototype-frame')).toHaveCSS('visibility', 'visible')
   await quadro(visitante).locator('#agentButton').click({ force: true })
   await expect(quadro(visitante).locator('#chatInput')).toBeVisible()
   const primeira = await perguntarNoChat(visitante, 'quanto custa o açaí de 500ml')

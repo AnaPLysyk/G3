@@ -1149,8 +1149,11 @@ body {
 /* ===== Exemplos de sites ===== */
 .exemplos {
   min-height: 100vh;
-  padding: 32px 20px 48px;
-  background: #040712;
+  padding: 40px 22px 72px;
+  background:
+    radial-gradient(900px 420px at 15% -10%, rgba(110, 168, 255, 0.14), transparent 70%),
+    radial-gradient(800px 400px at 95% 0%, rgba(169, 139, 255, 0.1), transparent 70%),
+    #040712;
   color: #f3f6fc;
   font-family: 'IBM Plex Sans', sans-serif;
 }
@@ -1158,8 +1161,8 @@ body {
 .exemplos-topo,
 .exemplos-lista,
 .exemplos-aviso,
-.exemplos-rodape {
-  width: min(960px, 100%);
+.exemplos-convite {
+  width: min(1180px, 100%);
   margin-inline: auto;
 }
 
@@ -1175,66 +1178,343 @@ body {
 }
 
 .exemplos-topo h1 {
-  margin: 14px 0 6px;
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
-  letter-spacing: -0.02em;
+  margin: 18px 0 10px;
+  font-size: clamp(2rem, 5.5vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
-.exemplos-topo p,
-.exemplos-aviso,
-.exemplos-rodape {
+.exemplos-topo h1 span {
+  background: linear-gradient(90deg, #6ea8ff, #a98bff 55%, #ff7a6b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.exemplos-topo p {
+  max-width: 620px;
+  margin: 0;
   color: #9aa8c2;
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+.exemplos-aviso {
+  color: #9aa8c2;
+}
+
+.exemplos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.exemplos-filtros input,
+.exemplos-filtros select {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(155, 176, 219, 0.25);
+  border-radius: 10px;
+  background: #0a1122;
+  color: #f3f6fc;
+  font: inherit;
+  font-size: 0.85rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.exemplos-filtros input {
+  flex: 2 1 0;
+  min-width: 0;
+}
+
+.exemplos-filtros select {
+  flex: 1 1 0;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.exemplos-filtros input:focus,
+.exemplos-filtros select:focus {
+  border-color: #6ea8ff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(110, 168, 255, 0.16);
 }
 
 .exemplos-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-  margin-block: 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 26px;
+  margin-block: 36px 32px;
   padding: 0;
   list-style: none;
 }
 
+.exemplos-lista li {
+  width: 100%;
+  max-width: 760px;
+  justify-self: center;
+  animation: exemplo-entra 0.5s ease both;
+}
+
+@keyframes exemplo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 .exemplo-cartao {
   display: grid;
-  gap: 8px;
-  min-height: 120px;
-  padding: 16px;
-  border: 1px solid rgba(155, 176, 219, 0.18);
-  border-radius: 14px;
-  background: rgba(155, 176, 219, 0.06);
+  gap: 14px;
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.exemplo-cartao:hover,
+/* Janela de navegador com a prévia do site dentro */
+.exemplo-janela {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(155, 176, 219, 0.2);
+  border-radius: 14px;
+  background: #0b1224;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.exemplo-cartao:hover .exemplo-janela,
+.exemplo-cartao:focus-visible .exemplo-janela {
+  transform: translateY(-8px) scale(1.015);
+  border-color: var(--cor);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.5),
+    0 0 0 1px var(--cor),
+    0 0 42px color-mix(in srgb, var(--cor) 38%, transparent);
+}
+
 .exemplo-cartao:focus-visible {
-  border-color: rgba(110, 168, 255, 0.7);
-  background: rgba(110, 168, 255, 0.1);
+  outline: none;
 }
 
-.exemplo-cartao strong {
-  align-self: end;
+.exemplo-barra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  background: #0f182e;
+  border-bottom: 1px solid rgba(155, 176, 219, 0.14);
+}
+
+.exemplo-barra span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(155, 176, 219, 0.3);
+}
+
+.exemplo-barra span:first-child {
+  background: #ff6b6b;
+}
+
+.exemplo-barra span:nth-child(2) {
+  background: #ffc857;
+}
+
+.exemplo-barra span:nth-child(3) {
+  background: #5bd17a;
+}
+
+.exemplo-barra em {
+  flex: 1;
+  min-width: 0;
+  margin-left: 8px;
+  padding: 3px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(155, 176, 219, 0.1);
+  color: #8fa0bf;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.66rem;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exemplo-previa {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #060b18;
+}
+
+.exemplo-previa iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: #060b18;
+  opacity: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.exemplo-previa iframe.pronta {
+  opacity: 1;
+}
+
+/* Desenho que aparece enquanto o site carrega, na cor do tipo */
+.exemplo-esqueleto {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: 0 18%;
+  background:
+    radial-gradient(circle at 25% 20%, color-mix(in srgb, var(--cor) 38%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--cor) 16%, #0a1124), #070c1b);
+  transition: opacity 0.5s ease;
+}
+
+.exemplo-esqueleto.some {
+  opacity: 0;
+}
+
+.exemplo-inicial {
+  color: color-mix(in srgb, var(--cor) 80%, #fff);
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.exemplo-esqueleto i {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor) 30%, rgba(255, 255, 255, 0.08));
+}
+
+.exemplo-esqueleto i:nth-of-type(1) {
+  width: 78%;
+}
+
+.exemplo-esqueleto i:nth-of-type(2) {
+  width: 56%;
+}
+
+.exemplo-esqueleto i:nth-of-type(3) {
+  width: 34%;
+}
+
+/* Convite que aparece ao passar o mouse */
+.exemplo-abrir {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--cor);
+  color: #06101f;
+  font-size: 0.82rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.exemplo-cartao:hover .exemplo-abrir,
+.exemplo-cartao:focus-visible .exemplo-abrir {
+  opacity: 1;
+  transform: none;
+}
+
+.exemplo-info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 4px;
+}
+
+.exemplo-info strong {
   font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
 
 .exemplo-tipo {
-  color: #6ea8ff;
+  flex: none;
+  color: var(--cor);
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.exemplo-ver {
-  color: #9aa8c2;
-  font-size: 0.8rem;
+.exemplos-convite {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 26px 28px;
+  border: 1px solid rgba(155, 176, 219, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgba(110, 168, 255, 0.12), rgba(169, 139, 255, 0.1));
 }
 
-.exemplos-rodape {
-  font-size: 0.85rem;
+.exemplos-convite h2 {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+}
+
+.exemplos-convite p {
+  max-width: 520px;
+  margin: 0;
+  color: #b3c0da;
+  line-height: 1.5;
+}
+
+.exemplos-convite a {
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: #6ea8ff;
+  color: #06101f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.exemplos-convite a:hover,
+.exemplos-convite a:focus-visible {
+  background: #93bdff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exemplos-lista li {
+    animation: none;
+  }
+
+  .exemplo-janela,
+  .exemplo-abrir,
+  .exemplo-previa iframe,
+  .exemplo-esqueleto {
+    transition: none;
+  }
+
+  .exemplo-cartao:hover .exemplo-janela,
+  .exemplo-cartao:focus-visible .exemplo-janela {
+    transform: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .exemplos-filtros input,
+  .exemplos-filtros select {
+    flex-basis: 100%;
+  }
 }
 
 /* Opção "Em exemplos" na barra do editor */

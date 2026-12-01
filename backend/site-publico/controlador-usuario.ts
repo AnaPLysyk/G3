@@ -60,7 +60,7 @@ export const registerPortfolioUsuarioRoutes = async (
         tags: ['Portfolio'],
         summary: 'Lista os sites de exemplo',
         description: publicDoc(
-          'Mostra só sites publicados, de contas ativas, cujas donas escolheram aparecer em exemplos. O site da administradora aparece sempre, primeiro. Cada item traz apenas o endereço, o título e o tipo.',
+          'Mostra todos os sites publicados de contas ativas, exceto os que a dona ocultou. A opção começa ligada para contas novas e existentes; o site da administradora fica primeiro enquanto estiver visível. Cada item traz apenas o endereço, o título e o tipo.',
         ),
         response: {
           200: {
@@ -93,7 +93,7 @@ export const registerPortfolioUsuarioRoutes = async (
         tags: ['Portfolio'],
         summary: 'Escolhe se o próprio site aparece na página de exemplos',
         description: privateDoc(
-          'Começa desligado. O site só aparece na lista quando está publicado e a opção está ligada. Não altera o conteúdo nem a revisão do site.',
+          'A opção começa ligada para contas novas e existentes. Sites publicados aparecem automaticamente; desmarque para ocultar o seu. Não altera o conteúdo nem a revisão do site.',
         ),
         security: secured,
         body: {

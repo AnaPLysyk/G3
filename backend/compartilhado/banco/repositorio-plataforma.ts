@@ -26,8 +26,8 @@ export interface RepositorioPlataforma {
     publicado: boolean,
   ): Promise<PortfolioUsuario>
   definirEmExemplos(usuarioId: string, valor: boolean): Promise<void>
-  /** Sites publicados de contas ativas que escolheram aparecer (a administradora sempre aparece). */
-  listarExemplos(limite: number): Promise<LinhaDeExemplo[]>
+  /** Todos os sites publicados de contas ativas, exceto os que a dona ocultou. */
+  listarExemplos(): Promise<LinhaDeExemplo[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
   sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
   encerrarSessao(sessaoId: string, usuarioId: string): Promise<void>
@@ -122,13 +122,13 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     this.portfolios.set(usuarioId, { ...atual, emExemplos: valor })
   }
 
-  async listarExemplos(limite: number) {
+  async listarExemplos(): Promise<LinhaDeExemplo[]> {
     const linhas: LinhaDeExemplo[] = []
     for (const portfolio of this.portfolios.values()) {
       const usuario = this.usuarios.get(portfolio.usuarioId)
       const ehAdministradora = usuario?.papel === 'administradora'
       if (!usuario || usuario.status !== 'ativo' || !portfolio.publicado) continue
-      if (!portfolio.emExemplos && !ehAdministradora) continue
+      if (!portfolio.emExemplos) continue
       linhas.push({
         endereco: portfolio.endereco,
         atualizadoEm: portfolio.atualizadoEm,
@@ -139,7 +139,6 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     }
     return linhas
       .sort((a, b) => Number(b.ehAdministradora) - Number(a.ehAdministradora) || b.atualizadoEm.localeCompare(a.atualizadoEm))
-      .slice(0, limite)
   }
 
   async criarSessao(sessao: SessaoUsuario) {
@@ -229,9 +228,18 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
         [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.papel, usuario.status, usuario.criadoEm],
       )
       await client.query(
-        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, publicado, revisao, atualizado_em)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [portfolio.id, portfolio.usuarioId, portfolio.endereco, portfolio.conteudo, portfolio.publicado, portfolio.revisao, portfolio.atualizadoEm],
+        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, publicado, em_exemplos, revisao, atualizado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          portfolio.id,
+          portfolio.usuarioId,
+          portfolio.endereco,
+          portfolio.conteudo,
+          portfolio.publicado,
+          portfolio.emExemplos,
+          portfolio.revisao,
+          portfolio.atualizadoEm,
+        ],
       )
       await client.query('COMMIT')
     } catch (error: any) {
@@ -296,7 +304,7 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     if (result.rowCount === 0) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
   }
 
-  async listarExemplos(limite: number) {
+  async listarExemplos(): Promise<LinhaDeExemplo[]> {
     const result = await this.pool.query(
       `SELECT p.endereco,
               p.atualizado_em,
@@ -305,10 +313,9 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
               p.conteudo->'prototypeState'->>'ana_portfolio_editor_v106' AS estado_do_editor
          FROM portfolios p
          JOIN usuarios u ON u.id = p.usuario_id
-        WHERE p.publicado AND u.status = 'ativo' AND (p.em_exemplos OR u.papel = 'administradora')
+        WHERE p.publicado AND u.status = 'ativo' AND p.em_exemplos
         ORDER BY (u.papel = 'administradora') DESC, p.atualizado_em DESC
-        LIMIT $1`,
-      [limite],
+      `,
     )
     return result.rows.map((linha): LinhaDeExemplo => ({
       endereco: linha.endereco,
@@ -371,7 +378,7 @@ export const criarPortfolioInicial = (
   endereco,
   conteudo: copiar(conteudo),
   publicado,
-  emExemplos: false,
+  emExemplos: true,
   revisao: 1,
   atualizadoEm: new Date().toISOString(),
 })

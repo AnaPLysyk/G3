@@ -37,6 +37,8 @@ Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`.
 | GET | `/portfolios/:endereco` | Não | Ler somente portfólio publicado |
 | GET | `/me/portfolio` | Sim | Ler o próprio portfólio |
 | PUT | `/me/portfolio` | Sim | Salvar/publicar o próprio portfólio |
+| GET | `/exemplos` | Não | Listar sites publicados; aparecem por padrão até a dona ocultar |
+| PUT | `/me/exemplo` | Sim | Mostrar ou ocultar o próprio site em `/exemplos` |
 | GET | `/admin/users` | Administradora | Listar contas |
 | PUT | `/admin/users/:id/status` | Administradora | Bloquear/desbloquear conta comum |
 

@@ -34,7 +34,9 @@ export default function TelaInicial({ aoEntrar }: Props) {
     }
     return window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro'
   })
-  const [modo, setModo] = useState<'entrar' | 'criar'>('entrar')
+  const [modo, setModo] = useState<'entrar' | 'criar'>(() =>
+    new URLSearchParams(window.location.search).get('criar') === 'conta' ? 'criar' : 'entrar',
+  )
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -45,6 +47,9 @@ export default function TelaInicial({ aoEntrar }: Props) {
   // A aba inicial é do Prumo; cada site publicado define o próprio título ao carregar.
   useEffect(() => {
     document.title = 'Prumo | G3'
+    if (new URLSearchParams(window.location.search).get('criar') === 'conta') {
+      document.querySelector('.inicio-acesso')?.scrollIntoView({ block: 'center' })
+    }
   }, [])
 
   const criando = modo === 'criar'

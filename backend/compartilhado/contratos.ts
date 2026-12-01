@@ -27,8 +27,8 @@ export interface PortfolioUsuario {
   endereco: string
   conteudo: PortfolioDocument
   publicado: boolean
-  // A dona escolhe se o site aparece na página de exemplos. Fica fora do conteúdo editável
-  // de propósito: salvar o site pelo editor nunca desfaz essa escolha.
+  // Começa ativado e fica fora do conteúdo editável: a dona pode ocultar o site,
+  // e salvar pelo editor nunca desfaz essa escolha.
   emExemplos: boolean
   revisao: number
   atualizadoEm: string

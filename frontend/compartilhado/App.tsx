@@ -74,9 +74,9 @@ interface QuadroProps {
 
 // O portfólio (e o editor) continuam sendo o protótipo aprovado, carregado em um iframe.
 function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
-  // O protótipo traz o conteúdo da Ana. No editor, o quadro só aparece depois que o conteúdo
-  // da conta chegou da API, para uma conta nova não ver o portfólio de outra pessoa piscando.
-  const [conteudoDaContaPronto, setConteudoDaContaPronto] = useState(!abrirEditor)
+  // O protótipo traz o conteúdo da Ana. O quadro só aparece depois de carregar o conteúdo
+  // solicitado, para não exibir dados ou preferências de outra conta durante a troca.
+  const [conteudoDaContaPronto, setConteudoDaContaPronto] = useState(false)
 
   async function aoCarregar(evento: SyntheticEvent<HTMLIFrameElement>) {
     const quadro = evento.currentTarget
@@ -94,12 +94,13 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
       estilo.textContent = '#portfolioLock,#editorLogin,#editorBackdrop,[data-sem-conteudo]{display:none!important}'
       doc.head.appendChild(estilo)
     }
-    if (abrirEditor) {
+    if (visitante || abrirEditor) {
       try {
-        await janela.__portfolioLoadFromServer?.(true)
+        await janela.__portfolioLoadFromServer?.(abrirEditor)
+        if (visitante) janela.dispatchEvent(new janela.CustomEvent('portfolio:assistant-state'))
         // Se a pessoa clicou em Sair enquanto o conteúdo carregava, o quadro já saiu da página.
         // Abrir o editor agora escreveria dados da conta no armazenamento depois do logout.
-        if (quadro.isConnected) janela.__portfolioAbrirEditor?.()
+        if (abrirEditor && quadro.isConnected) janela.__portfolioAbrirEditor?.()
       } finally {
         setConteudoDaContaPronto(true)
       }
@@ -158,7 +159,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         setMeu((atual) => ({
           endereco: portfolio.endereco,
           publicado: portfolio.publicado,
-          emExemplos: typeof portfolio.emExemplos === 'boolean' ? portfolio.emExemplos : atual?.emExemplos ?? false,
+          emExemplos: typeof portfolio.emExemplos === 'boolean' ? portfolio.emExemplos : atual?.emExemplos ?? true,
         }))
       }
     }
@@ -227,7 +228,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         <a href={`/p/${meu.endereco}`} target="_blank" rel="noreferrer">
           Visitar
         </a>
-        <label className="barra-exemplos" title="Mostrar este site na página de exemplos de sites">
+        <label className="barra-exemplos" title="Seu site aparece automaticamente em Exemplos; desmarque para ocultá-lo">
           <input type="checkbox" checked={meu.emExemplos} onChange={alternarEmExemplos} />
           Em exemplos
         </label>

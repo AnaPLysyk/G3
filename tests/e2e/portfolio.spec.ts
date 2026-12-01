@@ -57,16 +57,111 @@ test('senha inválida mostra erro e continua na tela inicial', async ({ page }) 
   await expect(page.locator('iframe.prototype-frame')).toHaveCount(0)
 })
 
-test('o portfólio da Ana abre pelo link público, sem cadeado nem login', async ({ page }) => {
+test('o portfólio da Ana abre pelo link público sem piscar o robô nem mostrar login', async ({ page }) => {
+  let segurarCarregamento = false
+  let liberarResposta!: () => void
+  let avisarCargaRetida!: () => void
+  const respostaLiberada = new Promise<void>((resolve) => {
+    liberarResposta = resolve
+  })
+  const cargaRetida = new Promise<void>((resolve) => {
+    avisarCargaRetida = resolve
+  })
+
+  await page.route('**/api/v1/portfolios/ana', async (route) => {
+    if (
+      segurarCarregamento &&
+      page.url().endsWith('/p/ana') &&
+      route.request().frame() !== page.mainFrame()
+    ) {
+      const resposta = await route.fetch()
+      avisarCargaRetida()
+      await respostaLiberada
+      await route.fulfill({ response: resposta })
+      return
+    }
+    await route.continue()
+  })
+
   await page.goto('/')
   await page.getByRole('link', { name: 'Ver exemplos de sites' }).click()
   await expect(page).toHaveURL(/\/exemplos$/)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.exemplo-cartao').first().locator('.exemplo-previa iframe.pronta')).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   // O site da Ana é o primeiro exemplo e abre pelo link público.
+  segurarCarregamento = true
+  const navegacao = page.waitForURL(/\/p\/ana$/)
   await page.locator('.exemplo-cartao').first().click()
-  await expect(page).toHaveURL(/\/p\/ana$/)
+  await navegacao
+  await cargaRetida
+  try {
+    await expect(page.locator('iframe.prototype-frame')).toHaveCSS('visibility', 'hidden')
+  } finally {
+    liberarResposta()
+  }
   await expect(quadro(page).locator('body')).toContainText('Ana Paula')
   await expect(quadro(page).locator('#portfolioLock')).toBeHidden()
   await expect(quadro(page).locator('#editorLogin')).toBeHidden()
+  await expect(quadro(page).locator('.agent-stage')).toBeHidden()
+})
+
+test('página de exemplos funciona no desktop e mobile e leva ao cadastro', async ({ page }) => {
+  await page.goto('/exemplos')
+  await expect(page.locator('.exemplo-cartao').first()).toBeVisible()
+  const busca = page.getByRole('searchbox', { name: 'Buscar exemplos por nome ou endereço' })
+  const seletor = page.getByRole('combobox', { name: 'Filtrar exemplos por tipo' })
+  await busca.fill('ana')
+  await expect(page.locator('.exemplo-cartao')).toHaveCount(1)
+  await busca.fill('nenhum-exemplo-com-este-nome')
+  await expect(page.getByRole('status')).toHaveText('Nenhum exemplo encontrado.')
+  await busca.fill('')
+
+  if ((await seletor.locator('option').count()) > 1) {
+    const tipoDisponivel = await seletor.locator('option').nth(1).getAttribute('value')
+    if (tipoDisponivel) {
+      await seletor.selectOption(tipoDisponivel)
+      await expect(seletor).toHaveValue(tipoDisponivel)
+      await expect(page.locator('.exemplo-cartao').first()).toBeVisible()
+      await seletor.selectOption('todos')
+    }
+  }
+
+  for (const largura of [1440, 390, 320]) {
+    await page.setViewportSize({ width: largura, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largura)
+    if (largura === 1440) {
+      const ocupacaoDosFiltros = await page.evaluate(() => {
+        const filtros = document.querySelector('.exemplos-filtros')!
+        const busca = filtros.querySelector('input')!
+        const seletor = filtros.querySelector('select')!
+        const espacamento = parseFloat(getComputedStyle(filtros).columnGap)
+        return (busca.getBoundingClientRect().width + seletor.getBoundingClientRect().width + espacamento) /
+          filtros.getBoundingClientRect().width
+      })
+      expect(ocupacaoDosFiltros).toBeGreaterThan(0.98)
+    }
+    if (largura === 1440 && (await page.locator('.exemplo-cartao').count()) === 1) {
+      const proporcaoDoCartao = await page.evaluate(() => {
+        const lista = document.querySelector('.exemplos-lista')!
+        const cartao = document.querySelector('.exemplo-cartao')!
+        return cartao.getBoundingClientRect().width / lista.getBoundingClientRect().width
+      })
+      expect(proporcaoDoCartao).toBeGreaterThan(0.55)
+    }
+    if (largura === 390) {
+      expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeGreaterThan(844)
+      await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight))
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    }
+  }
+
+  await page.getByRole('link', { name: 'Criar meu site' }).click()
+  await expect(page).toHaveURL(/\/\?criar=conta$/)
+  await expect(page.getByRole('tab', { name: 'Criar conta' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByLabel('Nome completo')).toBeVisible()
 })
 
 test('a Ana entra, cai no editor com o portfólio publicado e consegue compartilhar', async ({ page, request, browser }) => {
@@ -142,15 +237,20 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   await expect(pagina.locator('a[href="https://github.com/maria-editada"]').first()).toBeAttached()
   await expect(pagina.locator('#portfolioLock')).toBeHidden()
 
-  // Exemplos de sites: o site publicado só aparece depois que a Maria marca a opção.
+  // Exemplos de sites: o site publicado aparece por padrão e sai quando a Maria desmarca a opção.
   const enderecoDaMaria = new URL(link).pathname
   const cartaoDaMaria = (pagina: Page) => pagina.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)
   await visitante.goto('/exemplos')
   await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
-  await expect(cartaoDaMaria(visitante)).toHaveCount(0)
+  await expect(cartaoDaMaria(visitante)).toContainText('Maria Editada')
 
   const emExemplos = page.getByLabel('Em exemplos')
-  await expect(emExemplos).not.toBeChecked()
+  await expect(emExemplos).toBeChecked()
+  await emExemplos.uncheck()
+  await expect(page.getByRole('status')).toContainText('saiu de Exemplos')
+  await visitante.reload()
+  await expect(cartaoDaMaria(visitante)).toHaveCount(0)
+
   await emExemplos.check()
   await expect(page.getByRole('status')).toContainText('aparece em Exemplos')
   await visitante.reload()

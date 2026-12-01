@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buscarExemplos, type ExemploDeSite } from '../login/sessao'
 
 const rotuloDoTipo: Record<string, string> = {
@@ -9,14 +9,120 @@ const rotuloDoTipo: Record<string, string> = {
   projeto: 'Projeto',
 }
 
-// Página pública com os sites que as donas escolheram mostrar. O da Ana vem sempre primeiro.
+// Cada tipo de site tem uma cor, usada no brilho do cartão e na prévia enquanto o site carrega.
+const corDoTipo: Record<string, string> = {
+  portfolio: '#ff7a6b',
+  produto: '#3ddcc0',
+  cardapio: '#ff8a3d',
+  apresentacao: '#a98bff',
+  projeto: '#5bd17a',
+}
+const corPadrao = '#6ea8ff'
+
+// A prévia é o próprio site aberto numa janela de 1280 px e reduzido para caber no cartão.
+const LARGURA_DA_PREVIA = 1280
+const ALTURA_DA_PREVIA = 800
+// Só os primeiros cartões carregam a prévia ao vivo; os demais mostram o desenho até o mouse chegar.
+const PREVIAS_AO_VIVO = 12
+
+const comCor = (cor: string) => ({ '--cor': cor }) as CSSProperties
+
+function PreviaDoSite({
+  exemplo,
+  carregarAutomaticamente,
+  cor,
+}: {
+  exemplo: ExemploDeSite
+  carregarAutomaticamente: boolean
+  cor: string
+}) {
+  const caixa = useRef<HTMLDivElement>(null)
+  const [escala, setEscala] = useState(0.3)
+  const [visivel, setVisivel] = useState(false)
+  const [pronta, setPronta] = useState(false)
+  const [ativada, setAtivada] = useState(false)
+
+  useEffect(() => {
+    const elemento = caixa.current
+    if (!elemento) return
+    const medir = () => setEscala(elemento.clientWidth / LARGURA_DA_PREVIA)
+    medir()
+    const aoMudarTamanho = new ResizeObserver(medir)
+    aoMudarTamanho.observe(elemento)
+    // Só abre o site quando o cartão chega perto da tela, para a página não carregar tudo de uma vez.
+    const aoAparecer = new IntersectionObserver(
+      ([entrada]) => {
+        if (!entrada.isIntersecting) return
+        setVisivel(true)
+        if (carregarAutomaticamente) setAtivada(true)
+        aoAparecer.disconnect()
+      },
+      { rootMargin: '200px' },
+    )
+    aoAparecer.observe(elemento)
+    return () => {
+      aoMudarTamanho.disconnect()
+      aoAparecer.disconnect()
+    }
+  }, [carregarAutomaticamente])
+
+  return (
+    <div
+      className="exemplo-previa"
+      ref={caixa}
+      style={comCor(cor)}
+      onMouseEnter={() => setAtivada(true)}
+    >
+      <div className={pronta ? 'exemplo-esqueleto some' : 'exemplo-esqueleto'} aria-hidden="true">
+        <span className="exemplo-inicial">{exemplo.titulo.trim().charAt(0).toUpperCase()}</span>
+        <i />
+        <i />
+        <i />
+      </div>
+      {ativada && visivel && (
+        <iframe
+          src={`/p/${encodeURIComponent(exemplo.endereco)}`}
+          title={`Prévia do site ${exemplo.titulo}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          // O site abre dentro de outro quadro, então damos um tempo antes de mostrar.
+          onLoad={() => window.setTimeout(() => setPronta(true), 2200)}
+          className={pronta ? 'pronta' : ''}
+          style={{ width: LARGURA_DA_PREVIA, height: ALTURA_DA_PREVIA, transform: `scale(${escala})` }}
+        />
+      )}
+    </div>
+  )
+}
+
+// Página pública com todos os sites publicados, exceto os que as donas ocultaram.
 export default function ExemplosDeSites() {
   const [exemplos, setExemplos] = useState<ExemploDeSite[] | null>(null)
+  const [filtro, setFiltro] = useState('todos')
+  const [busca, setBusca] = useState('')
 
   useEffect(() => {
     document.title = 'Exemplos de sites | Prumo'
+    const overflowAnterior = document.body.style.overflow
+    document.body.style.overflow = 'auto'
     buscarExemplos().then(setExemplos)
+    return () => {
+      document.body.style.overflow = overflowAnterior
+    }
   }, [])
+
+  const tiposPresentes = Array.from(new Set((exemplos ?? []).map((exemplo) => exemplo.tipo).filter(Boolean))) as string[]
+  const temDestaques = (exemplos ?? []).some((exemplo) => exemplo.destaque)
+  const termoBusca = busca.trim().toLocaleLowerCase('pt-BR')
+  const visiveis = (exemplos ?? []).filter((exemplo) => {
+    const textoDoExemplo = [exemplo.titulo, exemplo.endereco, exemplo.tipo]
+      .filter(Boolean)
+      .join(' ')
+      .toLocaleLowerCase('pt-BR')
+    const correspondeAoFiltro =
+      filtro === 'todos' || (filtro === 'destaques' ? exemplo.destaque : exemplo.tipo === filtro)
+    return correspondeAoFiltro && textoDoExemplo.includes(termoBusca)
+  })
 
   return (
     <main className="exemplos">
@@ -24,8 +130,35 @@ export default function ExemplosDeSites() {
         <a className="exemplos-voltar" href="/">
           ← Prumo
         </a>
-        <h1>Exemplos de sites</h1>
-        <p>Sites feitos por pessoas no Prumo. Toque em um para ver como ficou.</p>
+        <h1>
+          Sites feitos no <span>Prumo</span>
+        </h1>
+        <p>Portfólios, cardápios, produtos e apresentações publicados por pessoas como você. Escolha um e veja ao vivo.</p>
+
+        {exemplos && (
+          <div className="exemplos-filtros">
+            <input
+              type="search"
+              aria-label="Buscar exemplos por nome ou endereço"
+              placeholder="Buscar por nome ou endereço"
+              value={busca}
+              onChange={(evento) => setBusca(evento.target.value)}
+            />
+            <select
+              aria-label="Filtrar exemplos por tipo"
+              value={filtro}
+              onChange={(evento) => setFiltro(evento.target.value)}
+            >
+              <option value="todos">Todos os tipos</option>
+              {temDestaques && <option value="destaques">Sites da equipe</option>}
+              {tiposPresentes.map((tipo) => (
+                <option key={tipo} value={tipo}>
+                  {rotuloDoTipo[tipo] ?? tipo}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </header>
 
       {exemplos === null ? (
@@ -33,24 +166,62 @@ export default function ExemplosDeSites() {
           Carregando exemplos…
         </p>
       ) : (
-        <ul className="exemplos-lista">
-          {exemplos.map((exemplo) => (
-            <li key={exemplo.endereco}>
-              <a className="exemplo-cartao" href={`/p/${encodeURIComponent(exemplo.endereco)}`}>
-                <span className="exemplo-tipo">
-                  {exemplo.destaque ? 'Site da equipe' : (exemplo.tipo && rotuloDoTipo[exemplo.tipo]) || 'Site'}
-                </span>
-                <strong>{exemplo.titulo}</strong>
-                <span className="exemplo-ver">Ver site ↗</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        visiveis.length === 0 ? (
+          <p className="exemplos-aviso" role="status">
+            Nenhum exemplo encontrado.
+          </p>
+        ) : (
+          <ul className="exemplos-lista">
+            {visiveis.map((exemplo, indice) => {
+              const cor = (exemplo.tipo && corDoTipo[exemplo.tipo]) || corPadrao
+              return (
+                <li key={exemplo.endereco} style={{ animationDelay: `${Math.min(indice, 8) * 60}ms` }}>
+                  <a
+                    className="exemplo-cartao"
+                    href={`/p/${encodeURIComponent(exemplo.endereco)}`}
+                    style={comCor(cor)}
+                    aria-label={`Abrir o site ${exemplo.titulo}`}
+                  >
+                    <div className="exemplo-janela">
+                      <div className="exemplo-barra" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                        <em>{`${window.location.host}/p/${exemplo.endereco}`}</em>
+                      </div>
+                      <PreviaDoSite
+                        exemplo={exemplo}
+                        carregarAutomaticamente={indice < PREVIAS_AO_VIVO}
+                        cor={cor}
+                      />
+                      <span className="exemplo-abrir" aria-hidden="true">
+                        Abrir site ↗
+                      </span>
+                    </div>
+                    <div className="exemplo-info">
+                      <strong>{exemplo.titulo}</strong>
+                      <span className="exemplo-tipo">
+                        {exemplo.destaque ? 'Site da equipe' : (exemplo.tipo && rotuloDoTipo[exemplo.tipo]) || 'Site'}
+                      </span>
+                    </div>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        )
       )}
 
-      <p className="exemplos-rodape">
-        Quer aparecer aqui? Crie o seu site, publique e marque <strong>Em exemplos</strong> na barra do editor.
-      </p>
+      <section className="exemplos-convite">
+        <div>
+          <h2>Quer ver o seu aqui?</h2>
+          <p>
+            Publique seu site para ele aparecer automaticamente. Você pode ocultá-lo desmarcando <strong>Em exemplos</strong>{' '}
+            na barra da sua conta.
+          </p>
+        </div>
+        <a href="/?criar=conta">Criar meu site</a>
+      </section>
     </main>
   )
 }
