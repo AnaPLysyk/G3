@@ -77,8 +77,9 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
   const [conteudoDaContaPronto, setConteudoDaContaPronto] = useState(!abrirEditor)
 
   async function aoCarregar(evento: SyntheticEvent<HTMLIFrameElement>) {
-    const janela = evento.currentTarget.contentWindow as (Window & Record<string, any>) | null
-    const doc = evento.currentTarget.contentDocument
+    const quadro = evento.currentTarget
+    const janela = quadro.contentWindow as (Window & Record<string, any>) | null
+    const doc = quadro.contentDocument
     if (!janela || !doc) return
 
     arquivosDoPrototipo.forEach(([tipo, id, src]) => carregarArquivo(doc, tipo, id, src))
@@ -94,7 +95,9 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     if (abrirEditor) {
       try {
         await janela.__portfolioLoadFromServer?.(true)
-        janela.__portfolioAbrirEditor?.()
+        // Se a pessoa clicou em Sair enquanto o conteúdo carregava, o quadro já saiu da página.
+        // Abrir o editor agora escreveria dados da conta no armazenamento depois do logout.
+        if (quadro.isConnected) janela.__portfolioAbrirEditor?.()
       } finally {
         setConteudoDaContaPronto(true)
       }
