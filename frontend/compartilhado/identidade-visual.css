@@ -1145,3 +1145,115 @@ body {
   font-size: 0.85rem;
   word-break: break-all;
 }
+
+/* ===== Exemplos de sites ===== */
+.exemplos {
+  min-height: 100vh;
+  padding: 32px 20px 48px;
+  background: #040712;
+  color: #f3f6fc;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+.exemplos-topo,
+.exemplos-lista,
+.exemplos-aviso,
+.exemplos-rodape {
+  width: min(960px, 100%);
+  margin-inline: auto;
+}
+
+.exemplos-voltar {
+  color: #9aa8c2;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.exemplos-voltar:hover,
+.exemplos-voltar:focus-visible {
+  color: #6ea8ff;
+}
+
+.exemplos-topo h1 {
+  margin: 14px 0 6px;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+
+.exemplos-topo p,
+.exemplos-aviso,
+.exemplos-rodape {
+  color: #9aa8c2;
+}
+
+.exemplos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-block: 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.exemplo-cartao {
+  display: grid;
+  gap: 8px;
+  min-height: 120px;
+  padding: 16px;
+  border: 1px solid rgba(155, 176, 219, 0.18);
+  border-radius: 14px;
+  background: rgba(155, 176, 219, 0.06);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.exemplo-cartao:hover,
+.exemplo-cartao:focus-visible {
+  border-color: rgba(110, 168, 255, 0.7);
+  background: rgba(110, 168, 255, 0.1);
+}
+
+.exemplo-cartao strong {
+  align-self: end;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.exemplo-tipo {
+  color: #6ea8ff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.exemplo-ver {
+  color: #9aa8c2;
+  font-size: 0.8rem;
+}
+
+.exemplos-rodape {
+  font-size: 0.85rem;
+}
+
+/* Opção "Em exemplos" na barra do editor */
+.barra-exemplos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  color: #dbe6ff;
+  cursor: pointer;
+}
+
+.barra-exemplos:hover {
+  background: rgba(110, 168, 255, 0.16);
+}
+
+.barra-exemplos input {
+  width: 15px;
+  height: 15px;
+  accent-color: #6ea8ff;
+}

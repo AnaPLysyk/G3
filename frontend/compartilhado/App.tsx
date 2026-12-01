@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
+import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
 import {
   buscarMeuPortfolio,
+  definirEmExemplos,
   portfolioPublicadoExiste,
   sair,
   temSessao,
@@ -153,7 +155,11 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       if (evento.origin !== window.location.origin || evento.data?.tipo !== 'portfolio-publicado') return
       const portfolio = evento.data.portfolio
       if (typeof portfolio?.endereco === 'string' && typeof portfolio?.publicado === 'boolean') {
-        setMeu({ endereco: portfolio.endereco, publicado: portfolio.publicado })
+        setMeu((atual) => ({
+          endereco: portfolio.endereco,
+          publicado: portfolio.publicado,
+          emExemplos: typeof portfolio.emExemplos === 'boolean' ? portfolio.emExemplos : atual?.emExemplos ?? false,
+        }))
       }
     }
     window.addEventListener('message', atualizarAposPublicacao)
@@ -185,6 +191,22 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     }
   }
 
+  async function alternarEmExemplos() {
+    if (!meu) return
+    const mostrar = !meu.emExemplos
+    setMeu({ ...meu, emExemplos: mostrar })
+    if (!(await definirEmExemplos(mostrar))) {
+      setMeu({ ...meu, emExemplos: !mostrar })
+      return mostrarAviso('Não foi possível mudar essa opção agora. Tente de novo.')
+    }
+    if (!mostrar) return mostrarAviso('Seu site saiu de Exemplos de sites.')
+    mostrarAviso(
+      meu.publicado
+        ? 'Seu site aparece em Exemplos de sites.'
+        : 'Marcado. Seu site aparece em Exemplos assim que for publicado.',
+    )
+  }
+
   function sairDaConta() {
     sair()
     aoSair()
@@ -205,6 +227,10 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         <a href={`/p/${meu.endereco}`} target="_blank" rel="noreferrer">
           Visitar
         </a>
+        <label className="barra-exemplos" title="Mostrar este site na página de exemplos de sites">
+          <input type="checkbox" checked={meu.emExemplos} onChange={alternarEmExemplos} />
+          Em exemplos
+        </label>
         <button type="button" onClick={sairDaConta}>
           Sair
         </button>
@@ -222,6 +248,7 @@ export default function App() {
   const [logada, setLogada] = useState(temSessao())
   const endereco = window.location.pathname.match(/^\/p\/([^/]+)/)?.[1]
 
+  if (window.location.pathname.replace(/\/$/, '') === '/exemplos') return <ExemplosDeSites />
   if (endereco) return <PortfolioPublico endereco={decodeURIComponent(endereco)} />
   if (!logada) return <TelaInicial aoEntrar={() => setLogada(true)} />
   return <AreaDoUsuario aoSair={() => setLogada(false)} />

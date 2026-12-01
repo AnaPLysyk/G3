@@ -174,6 +174,7 @@ Esta organização é obrigatória para toda implementação futura: arquivo nov
 Frontend organizado por telas, dentro de `frontend/telas/`:
 
 - `frontend/telas/login/` — tela inicial, Entrar/Criar conta e sessão (`TelaInicial.tsx`, `sessao.ts`);
+- `frontend/telas/exemplos/` — página pública "Exemplos de sites" (`ExemplosDeSites.tsx`), com os sites que as donas escolheram mostrar;
 - `frontend/telas/editor/` — CSS e JS do editor de páginas;
 - `frontend/telas/site-publico/` — CSS e JS do portfólio publicado;
 - `frontend/compartilhado/` — o que é usado por mais de uma tela: `App.tsx`, identidade visual, base, ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado/login do protótipo), `refinamentos/` e `assistente/` (chat conversacional, gerenciador de IA e conhecimento, usados pelo editor e pelo site publicado);
@@ -197,6 +198,7 @@ Onde procurar cada problema:
 | Edição de páginas | `frontend/telas/editor/` |
 | Salvamento | `backend/editor/` |
 | Site publicado | `frontend/telas/site-publico/` |
+| Exemplos de sites (lista e opção "Em exemplos") | `frontend/telas/exemplos/` e `backend/site-publico/` |
 | Publicação | `backend/site-publico/` |
 | Respostas da IA | `backend/assistente/` |
 | Identidade visual | `frontend/compartilhado/` |

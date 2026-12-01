@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import type {
+  LinhaDeExemplo,
   PortfolioUsuario,
   SessaoUsuario,
   StatusUsuario,
@@ -24,6 +25,9 @@ export interface RepositorioPlataforma {
     conteudo: PortfolioDocument,
     publicado: boolean,
   ): Promise<PortfolioUsuario>
+  definirEmExemplos(usuarioId: string, valor: boolean): Promise<void>
+  /** Sites publicados de contas ativas que escolheram aparecer (a administradora sempre aparece). */
+  listarExemplos(limite: number): Promise<LinhaDeExemplo[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
   sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
   encerrarSessao(sessaoId: string, usuarioId: string): Promise<void>
@@ -112,6 +116,32 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     return copiar(salvo)
   }
 
+  async definirEmExemplos(usuarioId: string, valor: boolean) {
+    const atual = this.portfolios.get(usuarioId)
+    if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
+    this.portfolios.set(usuarioId, { ...atual, emExemplos: valor })
+  }
+
+  async listarExemplos(limite: number) {
+    const linhas: LinhaDeExemplo[] = []
+    for (const portfolio of this.portfolios.values()) {
+      const usuario = this.usuarios.get(portfolio.usuarioId)
+      const ehAdministradora = usuario?.papel === 'administradora'
+      if (!usuario || usuario.status !== 'ativo' || !portfolio.publicado) continue
+      if (!portfolio.emExemplos && !ehAdministradora) continue
+      linhas.push({
+        endereco: portfolio.endereco,
+        atualizadoEm: portfolio.atualizadoEm,
+        ehAdministradora,
+        nomeDoPerfil: portfolio.conteudo.profile?.name,
+        estadoDoEditor: portfolio.conteudo.prototypeState?.ana_portfolio_editor_v106,
+      })
+    }
+    return linhas
+      .sort((a, b) => Number(b.ehAdministradora) - Number(a.ehAdministradora) || b.atualizadoEm.localeCompare(a.atualizadoEm))
+      .slice(0, limite)
+  }
+
   async criarSessao(sessao: SessaoUsuario) {
     this.sessoes.set(sessao.id, copiar(sessao))
   }
@@ -160,6 +190,7 @@ const mapearPortfolio = (linha: any): PortfolioUsuario => ({
   endereco: linha.endereco,
   conteudo: linha.conteudo,
   publicado: linha.publicado,
+  emExemplos: Boolean(linha.em_exemplos),
   revisao: linha.revisao,
   atualizadoEm: linha.atualizado_em.toISOString(),
 })
@@ -256,6 +287,38 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     throw new Error('CONFLITO_REVISAO')
   }
 
+  async definirEmExemplos(usuarioId: string, valor: boolean) {
+    // Não mexe em revisao nem em conteudo: é uma escolha da dona, separada da edição do site.
+    const result = await this.pool.query(
+      'UPDATE portfolios SET em_exemplos = $2 WHERE usuario_id = $1',
+      [usuarioId, valor],
+    )
+    if (result.rowCount === 0) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
+  }
+
+  async listarExemplos(limite: number) {
+    const result = await this.pool.query(
+      `SELECT p.endereco,
+              p.atualizado_em,
+              (u.papel = 'administradora') AS eh_administradora,
+              p.conteudo->'profile'->>'name' AS nome_do_perfil,
+              p.conteudo->'prototypeState'->>'ana_portfolio_editor_v106' AS estado_do_editor
+         FROM portfolios p
+         JOIN usuarios u ON u.id = p.usuario_id
+        WHERE p.publicado AND u.status = 'ativo' AND (p.em_exemplos OR u.papel = 'administradora')
+        ORDER BY (u.papel = 'administradora') DESC, p.atualizado_em DESC
+        LIMIT $1`,
+      [limite],
+    )
+    return result.rows.map((linha): LinhaDeExemplo => ({
+      endereco: linha.endereco,
+      atualizadoEm: linha.atualizado_em.toISOString(),
+      ehAdministradora: linha.eh_administradora,
+      nomeDoPerfil: linha.nome_do_perfil ?? undefined,
+      estadoDoEditor: linha.estado_do_editor ?? undefined,
+    }))
+  }
+
   async criarSessao(sessao: SessaoUsuario) {
     await this.pool.query(
       `INSERT INTO sessoes (id, usuario_id, token_hash, expiracao)
@@ -308,6 +371,7 @@ export const criarPortfolioInicial = (
   endereco,
   conteudo: copiar(conteudo),
   publicado,
+  emExemplos: false,
   revisao: 1,
   atualizadoEm: new Date().toISOString(),
 })

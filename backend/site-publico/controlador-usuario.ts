@@ -54,6 +54,82 @@ export const registerPortfolioUsuarioRoutes = async (
   )
 
   app.get(
+    '/api/v1/exemplos',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Lista os sites de exemplo',
+        description: publicDoc(
+          'Mostra só sites publicados, de contas ativas, cujas donas escolheram aparecer em exemplos. O site da administradora aparece sempre, primeiro. Cada item traz apenas o endereço, o título e o tipo.',
+        ),
+        response: {
+          200: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['endereco', 'titulo', 'tipo', 'destaque', 'atualizadoEm'],
+              properties: {
+                endereco: { type: 'string', examples: ['ana'] },
+                titulo: { type: 'string', examples: ['Café Grão de Ouro'] },
+                tipo: {
+                  type: ['string', 'null'],
+                  enum: ['portfolio', 'produto', 'cardapio', 'apresentacao', 'projeto', null],
+                },
+                destaque: { type: 'boolean', description: 'Verdadeiro para o site da administradora.' },
+                atualizadoEm: { type: 'string', format: 'date-time' },
+              },
+            },
+          },
+        },
+      },
+    },
+    async () => portfolios.listarExemplos(),
+  )
+
+  app.put<{ Body: { mostrar: boolean } }>(
+    '/api/v1/me/exemplo',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Escolhe se o próprio site aparece na página de exemplos',
+        description: privateDoc(
+          'Começa desligado. O site só aparece na lista quando está publicado e a opção está ligada. Não altera o conteúdo nem a revisão do site.',
+        ),
+        security: secured,
+        body: {
+          type: 'object',
+          required: ['mostrar'],
+          additionalProperties: false,
+          properties: {
+            mostrar: { type: 'boolean', description: 'Verdadeiro para aparecer em exemplos.', examples: [true] },
+          },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['mostrar'],
+            properties: { mostrar: { type: 'boolean' } },
+          },
+          400: err400,
+          401: err401,
+          404: { $ref: 'ErrorResponse#' },
+        },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        return await portfolios.definirEmExemplos(sessao.usuarioId, request.body.mostrar)
+      } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario) {
+          return reply.code(404).send({ code: erro.codigo, message: 'Portfólio não encontrado.' })
+        }
+        throw erro
+      }
+    },
+  )
+
+  app.get(
     '/api/v1/me/portfolio',
     {
       schema: {

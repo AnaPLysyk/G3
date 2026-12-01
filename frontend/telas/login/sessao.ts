@@ -5,6 +5,15 @@ const api = (caminho: string) => `${emLocalhost ? 'http://127.0.0.1:3333' : ''}/
 export interface MeuPortfolio {
   endereco: string
   publicado: boolean
+  emExemplos: boolean
+}
+
+export interface ExemploDeSite {
+  endereco: string
+  titulo: string
+  tipo: string | null
+  destaque: boolean
+  atualizadoEm: string
 }
 
 export const temSessao = () => Boolean(sessionStorage.getItem('portfolio_access_token'))
@@ -73,10 +82,38 @@ export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {
   try {
     const resposta = await fetch(api('/me/portfolio'), { headers: cabecalho(), cache: 'no-store' })
     if (!resposta.ok) return null
-    const { endereco, publicado } = await resposta.json()
-    return { endereco, publicado }
+    const { endereco, publicado, emExemplos } = await resposta.json()
+    return { endereco, publicado, emExemplos: Boolean(emExemplos) }
   } catch {
     return null
+  }
+}
+
+// Liga ou desliga a presença do próprio site na página de exemplos. Devolve false se falhar.
+export async function definirEmExemplos(mostrar: boolean) {
+  try {
+    const resposta = await fetch(api('/me/exemplo'), {
+      method: 'PUT',
+      headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mostrar }),
+    })
+    return resposta.ok
+  } catch {
+    return false
+  }
+}
+
+// Sem API (site estático), a página de exemplos mostra só o site da Ana, que vive no protótipo.
+export async function buscarExemplos(): Promise<ExemploDeSite[]> {
+  const soAna: ExemploDeSite[] = [
+    { endereco: 'ana', titulo: 'Ana Paula Lysyk', tipo: 'portfolio', destaque: true, atualizadoEm: '' },
+  ]
+  try {
+    const resposta = await fetch(api('/exemplos'), { cache: 'no-store' })
+    if (!resposta.ok || !resposta.headers.get('content-type')?.includes('json')) return soAna
+    return await resposta.json()
+  } catch {
+    return soAna
   }
 }
 

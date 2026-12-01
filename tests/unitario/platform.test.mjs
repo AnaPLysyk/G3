@@ -555,6 +555,75 @@ test('corpo grande demais devolve 413 com mensagem clara e cabeçalhos de segura
   assert.equal(saude.headers['referrer-policy'], 'strict-origin-when-cross-origin')
 })
 
+test('exemplos de sites: só aparece quem publicou, é ativo e escolheu aparecer; a Ana vem primeiro', async () => {
+  const listar = async () => (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json()
+  const proprio = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })).json()
+  const aparece = (lista) => lista.some((item) => item.endereco === proprio.endereco)
+  const mostrar = (valor) =>
+    app.inject({ method: 'PUT', url: '/api/v1/me/exemplo', headers: auth(tokenB), payload: { mostrar: valor } })
+
+  // Dado um site publicado que não escolheu aparecer, então não está na lista.
+  assert.equal(proprio.publicado, true)
+  assert.equal(proprio.emExemplos, false)
+  let lista = await listar()
+  assert.equal(aparece(lista), false)
+  assert.equal(lista[0].destaque, true, 'a administradora aparece sempre, em primeiro')
+  assert.equal(lista[0].endereco, 'ana')
+
+  // Quando escolhe aparecer, então entra na lista só com o que é público.
+  assert.equal((await mostrar(true)).statusCode, 200)
+  lista = await listar()
+  const item = lista.find((exemplo) => exemplo.endereco === proprio.endereco)
+  assert.ok(item)
+  assert.deepEqual(Object.keys(item).sort(), ['atualizadoEm', 'destaque', 'endereco', 'tipo', 'titulo'])
+  assert.equal(item.destaque, false)
+
+  // A escolha não é desfeita ao salvar o site pelo editor, nem muda a revisão.
+  const antes = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })).json()
+  assert.equal(antes.emExemplos, true)
+  const salvo = await app.inject({
+    method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
+    payload: { revisaoEsperada: antes.revisao, conteudo: antes.conteudo, publicado: true },
+  })
+  assert.equal(salvo.statusCode, 200)
+  assert.equal(salvo.json().emExemplos, true)
+  assert.equal(aparece(await listar()), true)
+
+  // Rascunho nunca aparece, mesmo com a escolha ligada.
+  const rascunho = await app.inject({
+    method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
+    payload: { revisaoEsperada: salvo.json().revisao, conteudo: salvo.json().conteudo, publicado: false },
+  })
+  assert.equal(rascunho.statusCode, 200)
+  assert.equal(aparece(await listar()), false)
+  const republicado = await app.inject({
+    method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
+    payload: { revisaoEsperada: rascunho.json().revisao, conteudo: rascunho.json().conteudo, publicado: true },
+  })
+  assert.equal(aparece(await listar()), true)
+  assert.equal(republicado.statusCode, 200)
+
+  // Conta bloqueada some da lista na hora; ao desbloquear, volta.
+  const alterarStatus = (status) =>
+    app.inject({
+      method: 'PUT', url: `/api/v1/admin/users/${proprio.usuarioId}/status`,
+      headers: auth(tokenAdmin), payload: { status },
+    })
+  assert.equal((await alterarStatus('bloqueado')).statusCode, 204)
+  assert.equal(aparece(await listar()), false)
+  assert.equal((await alterarStatus('ativo')).statusCode, 204)
+  assert.equal(aparece(await listar()), true)
+  tokenB = (await login('b@teste.local', 'senha-segura-b')).json().accessToken // o bloqueio encerrou as sessões
+
+  // Quando desliga, sai da lista. Sem login, não dá para mexer na escolha.
+  assert.equal((await mostrar(false)).statusCode, 200)
+  assert.equal(aparece(await listar()), false)
+  const semLogin = await app.inject({ method: 'PUT', url: '/api/v1/me/exemplo', payload: { mostrar: true } })
+  assert.equal(semLogin.statusCode, 401)
+  const invalido = await mostrar('sim')
+  assert.equal(invalido.statusCode, 400)
+})
+
 test('administradora lista usuários', async () => {
   const resposta = await app.inject({ method: 'GET', url: '/api/v1/admin/users', headers: auth(tokenAdmin) })
   assert.equal(resposta.statusCode, 200)

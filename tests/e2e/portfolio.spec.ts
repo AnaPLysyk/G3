@@ -59,7 +59,10 @@ test('senha inválida mostra erro e continua na tela inicial', async ({ page }) 
 
 test('o portfólio da Ana abre pelo link público, sem cadeado nem login', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Veja um site publicado no Prumo' }).click()
+  await page.getByRole('link', { name: 'Ver exemplos de sites' }).click()
+  await expect(page).toHaveURL(/\/exemplos$/)
+  // O site da Ana é o primeiro exemplo e abre pelo link público.
+  await page.locator('.exemplo-cartao').first().click()
   await expect(page).toHaveURL(/\/p\/ana$/)
   await expect(quadro(page).locator('body')).toContainText('Ana Paula')
   await expect(quadro(page).locator('#portfolioLock')).toBeHidden()
@@ -138,6 +141,26 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   await expect(pagina.locator('body')).not.toContainText('Ana Paula')
   await expect(pagina.locator('a[href="https://github.com/maria-editada"]').first()).toBeAttached()
   await expect(pagina.locator('#portfolioLock')).toBeHidden()
+
+  // Exemplos de sites: o site publicado só aparece depois que a Maria marca a opção.
+  const enderecoDaMaria = new URL(link).pathname
+  const cartaoDaMaria = (pagina: Page) => pagina.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)
+  await visitante.goto('/exemplos')
+  await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
+  await expect(cartaoDaMaria(visitante)).toHaveCount(0)
+
+  const emExemplos = page.getByLabel('Em exemplos')
+  await expect(emExemplos).not.toBeChecked()
+  await emExemplos.check()
+  await expect(page.getByRole('status')).toContainText('aparece em Exemplos')
+  await visitante.reload()
+  await expect(cartaoDaMaria(visitante)).toContainText('Maria Editada')
+  await expect(visitante.locator('.exemplo-cartao').first()).toContainText('Site da equipe')
+
+  await emExemplos.uncheck()
+  await visitante.reload()
+  await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
+  await expect(cartaoDaMaria(visitante)).toHaveCount(0)
 
   // Sair e entrar de novo: o editor devolve o que foi salvo.
   await page.getByRole('button', { name: 'Sair' }).click()

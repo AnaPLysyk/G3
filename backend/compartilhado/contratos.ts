@@ -27,8 +27,20 @@ export interface PortfolioUsuario {
   endereco: string
   conteudo: PortfolioDocument
   publicado: boolean
+  // A dona escolhe se o site aparece na página de exemplos. Fica fora do conteúdo editável
+  // de propósito: salvar o site pelo editor nunca desfaz essa escolha.
+  emExemplos: boolean
   revisao: number
   atualizadoEm: string
+}
+
+// O mínimo que a página de exemplos precisa de cada site: nada de conteúdo completo.
+export interface LinhaDeExemplo {
+  endereco: string
+  atualizadoEm: string
+  ehAdministradora: boolean
+  nomeDoPerfil?: string
+  estadoDoEditor?: string
 }
 
 export interface SessaoUsuario {

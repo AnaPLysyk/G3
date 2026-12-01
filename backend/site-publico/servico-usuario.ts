@@ -20,8 +20,59 @@ export class ErroPortfolioUsuario extends Error {
   }
 }
 
+const TIPOS_DE_SITE = ['portfolio', 'produto', 'cardapio', 'apresentacao', 'projeto']
+
+export interface ExemploDeSite {
+  endereco: string
+  titulo: string
+  tipo: string | null
+  destaque: boolean
+  atualizadoEm: string
+}
+
+// O título do exemplo é o nome que a dona deu ao próprio site, não o nome do cadastro.
+function dadosDoEditor(estadoDoEditor?: string): { nome?: string; tipo?: string } {
+  if (!estadoDoEditor) return {}
+  try {
+    const estado = JSON.parse(estadoDoEditor)
+    return {
+      nome: typeof estado?.identity?.name === 'string' ? estado.identity.name : undefined,
+      tipo: typeof estado?.tipo === 'string' ? estado.tipo : undefined,
+    }
+  } catch {
+    return {}
+  }
+}
+
 export class PortfolioUsuarioService {
   constructor(private readonly repositorio: RepositorioPlataforma) {}
+
+  async definirEmExemplos(usuarioId: string, mostrar: boolean) {
+    try {
+      await this.repositorio.definirEmExemplos(usuarioId, mostrar)
+    } catch (error: any) {
+      if (error.message === 'PORTFOLIO_NAO_ENCONTRADO') {
+        throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
+      }
+      throw error
+    }
+    return { mostrar }
+  }
+
+  async listarExemplos(limite = 48): Promise<ExemploDeSite[]> {
+    const linhas = await this.repositorio.listarExemplos(limite)
+    return linhas.map((linha) => {
+      const { nome, tipo } = dadosDoEditor(linha.estadoDoEditor)
+      const titulo = (nome?.trim() || linha.nomeDoPerfil?.trim() || 'Site sem nome').slice(0, 80)
+      return {
+        endereco: linha.endereco,
+        titulo,
+        tipo: tipo && TIPOS_DE_SITE.includes(tipo) ? tipo : null,
+        destaque: linha.ehAdministradora,
+        atualizadoEm: linha.atualizadoEm,
+      }
+    })
+  }
 
   async buscarPublicado(endereco: string) {
     const portfolio = await this.repositorio.buscarPortfolioPublicado(endereco)

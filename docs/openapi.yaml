@@ -2235,6 +2235,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+  /api/v1/exemplos:
+    get:
+      summary: Lista os sites de exemplo
+      tags:
+        - Portfolio
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Mostra só sites publicados, de contas ativas, cujas donas escolheram
+        aparecer em exemplos. O site da administradora aparece sempre, primeiro.
+        Cada item traz apenas o endereço, o título e o tipo.
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - endereco
+                    - titulo
+                    - tipo
+                    - destaque
+                    - atualizadoEm
+                  properties:
+                    endereco:
+                      type: string
+                      example: ana
+                    titulo:
+                      type: string
+                      example: Café Grão de Ouro
+                    tipo:
+                      type: string
+                      enum:
+                        - portfolio
+                        - produto
+                        - cardapio
+                        - apresentacao
+                        - projeto
+                        - null
+                      nullable: true
+                    destaque:
+                      type: boolean
+                      description: Verdadeiro para o site da administradora.
+                    atualizadoEm:
+                      type: string
+                      format: date-time
+  /api/v1/me/exemplo:
+    put:
+      summary: Escolhe se o próprio site aparece na página de exemplos
+      tags:
+        - Portfolio
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Começa desligado. O site só aparece na lista quando está publicado e a
+        opção está ligada. Não altera o conteúdo nem a revisão do site.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - mostrar
+              additionalProperties: false
+              properties:
+                mostrar:
+                  type: boolean
+                  description: Verdadeiro para aparecer em exemplos.
+                  example: true
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - mostrar
+                properties:
+                  mostrar:
+                    type: boolean
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "404":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/me/portfolio:
     get:
       summary: Retorna o portfólio da conta autenticada

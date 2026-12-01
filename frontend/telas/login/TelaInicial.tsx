@@ -231,7 +231,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </button>
 
           <p className="inicio-rodape">
-            <a href="/p/ana">Veja um site publicado no Prumo</a>
+            <a href="/exemplos">Ver exemplos de sites</a>
           </p>
         </form>
       </section>
