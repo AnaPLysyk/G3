@@ -106,6 +106,9 @@
      estado de qualquer outra conta nunca pode apontar para links dela. */
   let origemDoFallbackFixo = true;
   let tipoDoSite = '';
+  /* Conta nova monta o site adicionando blocos: depois que a composição começa,
+     recarregar nunca pode esvaziar o canvas de novo. */
+  let composicaoIniciada = false;
 
   const safeStore = {
     get(key) {
@@ -636,10 +639,16 @@
     if (ownerLabel) ownerLabel.textContent = firstName ? `ÁREA DE ${firstName.toUpperCase()}` : '';
     if (ownerName) ownerName.textContent = identity.name;
     if (contextOwner) contextOwner.textContent = firstName ? `Contextos de ${firstName}` : 'Contextos do site';
-    if (ownerPhoto) ownerPhoto.hidden = !identity.photo;
-    if (ownerPhoto && identity.photo) ownerPhoto.src = identity.photo;
-    if (identityPhoto) identityPhoto.hidden = !identity.photo;
-    if (identityPhoto && identity.photo) identityPhoto.src = identity.photo;
+    if (ownerPhoto) {
+      ownerPhoto.hidden = !identity.photo;
+      if (identity.photo) ownerPhoto.src = identity.photo;
+      else ownerPhoto.removeAttribute('src');
+    }
+    if (identityPhoto) {
+      identityPhoto.hidden = !identity.photo;
+      if (identity.photo) identityPhoto.src = identity.photo;
+      else identityPhoto.removeAttribute('src');
+    }
 
     const footerText = q('#portfolioFooterText');
     const footerProfession = identity.profession || String(identity.role || '').split('·')[0]?.trim() || (usandoFallbackFixo ? 'QA Analyst' : '');
@@ -900,6 +909,7 @@
     setLockVisual(true);
     applyIdentity(currentIdentity());
     renderModuleList();
+    atualizarChromeCanvas();
     status.textContent = 'Tudo pronto para editar.';
   }
 
@@ -910,6 +920,7 @@
     editorUnlocked = false;
     setTextMode(false);
     setLockVisual(false);
+    atualizarChromeCanvas();
   }
 
   function unlockEditor() {
@@ -1391,8 +1402,82 @@
     return qa('main > section[id]').filter(section => moduleMeta[section.id]);
   }
 
+  /* Conta nova (que não nasceu do fallback fixo da Ana) monta o site por blocos:
+     a capa #inicio entra na biblioteca junto com as cinco seções. */
+  function contaDeModelo() {
+    return !usandoFallbackFixo && !origemDoFallbackFixo;
+  }
+
+  function blocosDoCanvas() {
+    return qa('main > section[id]').filter(section => moduleMeta[section.id] || (contaDeModelo() && section.id === 'inicio'));
+  }
+
+  function rotuloDoBloco(id) {
+    if (id === 'inicio') return 'Capa';
+    return window.__modelosDeSite?.[tipoDoSite]?.secoes?.[id] || moduleMeta[id]?.title || id;
+  }
+
+  function descricaoDoBloco(id) {
+    if (id === 'inicio') return 'Abertura do site com a sua mensagem principal';
+    return moduleMeta[id]?.description || '';
+  }
+
+  /* Aviso neutro de canvas vazio: fica fora de main para não virar campo editável
+     nem entrar no conteúdo salvo da conta. */
+  function garantirAvisoCanvasVazio() {
+    let aviso = document.getElementById('canvasEmptyStateV201');
+    if (aviso) return aviso;
+    const main = q('main');
+    if (!main) return null;
+    aviso = document.createElement('div');
+    aviso.id = 'canvasEmptyStateV201';
+    aviso.className = 'canvas-empty-state-v201';
+    aviso.innerHTML = '<strong></strong><p></p>';
+    main.insertAdjacentElement('afterend', aviso);
+    return aviso;
+  }
+
+  function atualizarChromeCanvas() {
+    const nav = q('.nav-links');
+    const stage = q('.agent-stage');
+    const aviso = garantirAvisoCanvasVazio();
+    if (!contaDeModelo()) {
+      nav?.classList.remove('canvas-chrome-off-v201');
+      stage?.classList.remove('canvas-chrome-off-v201');
+      document.getElementById('inicio')?.classList.remove('canvas-hero-shell-v201');
+      q('.hero-copy')?.classList.remove('canvas-chrome-off-v201');
+      aviso?.classList.remove('is-visible');
+      return;
+    }
+    const ativos = blocosDoCanvas().filter(section => !section.classList.contains('module-disabled-preview'));
+    const secoesAtivas = ativos.filter(section => section.id !== 'inicio');
+    const vazio = ativos.length === 0;
+    /* O assistente mora dentro da capa: com a capa desligada e blocos ativos,
+       #inicio vira um shell invisível (só o .hero-copy some) para o palco seguir
+       visível. Com o canvas vazio, a seção inteira fica oculta. */
+    const inicio = document.getElementById('inicio');
+    if (inicio) {
+      const shell = !vazio && inicio.classList.contains('module-disabled-preview');
+      inicio.classList.toggle('canvas-hero-shell-v201', shell);
+      q('.hero-copy', inicio)?.classList.toggle('canvas-chrome-off-v201', shell);
+    }
+    stage?.classList.toggle('canvas-chrome-off-v201', vazio);
+    if (nav) {
+      nav.classList.toggle('canvas-chrome-off-v201', vazio || secoesAtivas.length === 0);
+      if (!vazio) nav.innerHTML = secoesAtivas.map(section => `<a href="#${section.id}">${rotuloDoBloco(section.id)}</a>`).join('');
+    }
+    if (aviso) {
+      const editando = studio && !studio.hidden;
+      q('strong', aviso).textContent = editando ? 'Seu site começa vazio.' : 'Site em construção.';
+      q('p', aviso).textContent = editando
+        ? 'Adicione blocos ao lado para montar.'
+        : 'Em breve, novos conteúdos por aqui.';
+      aviso.classList.toggle('is-visible', vazio);
+    }
+  }
+
   function moveSection(section, direction) {
-    const sections = movableSections();
+    const sections = blocosDoCanvas();
     const index = sections.indexOf(section);
     if (index < 0) return;
 
@@ -1404,6 +1489,7 @@
     }
 
     renderModuleList();
+    atualizarChromeCanvas();
     scheduleEditorAutosave();
     status.textContent = 'Mudei a ordem das seções.';
   }
@@ -1412,33 +1498,49 @@
     if (!moduleList) return;
     moduleList.innerHTML = '';
 
-    movableSections().forEach((section, index, arr) => {
+    const painel = q('.editor-modules-v85');
+    if (painel) {
+      const novo = contaDeModelo();
+      const small = q('.editor-section-title-v85 small', painel);
+      const titulo = q('.editor-section-title-v85 h3', painel);
+      const dica = q(':scope > p', painel);
+      if (small) small.textContent = novo ? 'BLOCOS' : 'SEÇÕES';
+      if (titulo) titulo.textContent = novo ? 'Blocos do site' : 'Ordem do portfólio';
+      if (dica) dica.textContent = novo
+        ? 'Adicione, remova e reordene os blocos do seu site.'
+        : 'Posso mudar a ordem ou ocultar uma parte sem apagar o conteúdo.';
+    }
+
+    blocosDoCanvas().forEach((section, index, arr) => {
       const row = document.createElement('div');
       row.className = 'editor-module-row';
-      const meta = moduleMeta[section.id];
+      const rotulo = rotuloDoBloco(section.id);
+      const descricao = descricaoDoBloco(section.id);
       const enabled = !section.classList.contains('module-disabled-preview');
       row.classList.toggle('is-module-disabled', !enabled);
       row.innerHTML = `
         <span class="editor-module-order">${String(index + 1).padStart(2,'0')}</span>
         <div class="editor-module-copy">
-          <strong>${meta.title}</strong>
-          <small>${meta.description}</small>
+          <strong>${rotulo}</strong>
+          <small>${descricao}</small>
         </div>
         <div class="editor-module-controls">
-          <button class="editor-module-visibility" type="button" aria-label="${enabled ? 'Ocultar' : 'Exibir'} ${meta.title}" title="${enabled ? 'Desativar módulo' : 'Ativar módulo'}">${enabled ? '●' : '○'}</button>
-          <button type="button" aria-label="Mover ${meta.title} para cima" ${index === 0 ? 'disabled' : ''}>↑</button>
-          <button type="button" aria-label="Mover ${meta.title} para baixo" ${index === arr.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="editor-module-visibility" type="button" aria-label="${enabled ? 'Ocultar' : 'Exibir'} ${rotulo}" title="${enabled ? 'Desativar módulo' : 'Ativar módulo'}">${enabled ? '●' : '○'}</button>
+          <button type="button" aria-label="Mover ${rotulo} para cima" ${index === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" aria-label="Mover ${rotulo} para baixo" ${index === arr.length - 1 ? 'disabled' : ''}>↓</button>
         </div>
       `;
       const [visibility, up, down] = row.querySelectorAll('button');
       visibility.addEventListener('click', () => {
         section.classList.toggle('module-disabled-preview');
+        if (!section.classList.contains('module-disabled-preview')) composicaoIniciada = true;
         renderModuleList();
+        atualizarChromeCanvas();
         syncVisiblePortfolioContext();
         scheduleEditorAutosave();
         status.textContent = section.classList.contains('module-disabled-preview')
-          ? `${meta.title} ficou oculto na prévia.`
-          : `${meta.title} voltou para a prévia.`;
+          ? `${rotulo} ficou oculto na prévia.`
+          : `${rotulo} voltou para a prévia.`;
       });
       up.addEventListener('click', () => moveSection(section, -1));
       down.addEventListener('click', () => moveSection(section, 1));
@@ -1639,12 +1741,13 @@
         style: el.getAttribute('style') || ''
       }));
 
-    const order = movableSections().map(section => section.id);
+    const order = blocosDoCanvas().map(section => section.id);
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--editor-accent').trim() || '#6ea8ff';
 
     const modules = Object.fromEntries(
-      movableSections().map(section => [section.id, !section.classList.contains('module-disabled-preview')])
+      blocosDoCanvas().map(section => [section.id, !section.classList.contains('module-disabled-preview')])
     );
+    if (contaDeModelo() && Object.values(modules).some(Boolean)) composicaoIniciada = true;
     const identity = currentIdentity();
     const contact = currentContact();
     const links = currentLinks();
@@ -1661,6 +1764,7 @@
       blank: paginaEmBranco && !(identity.name || '').trim(),
       origemFallbackFixo: origemDoFallbackFixo,
       tipo: tipoDoSite,
+      ...(contaDeModelo() ? { canvas: composicaoIniciada } : {}),
       footerSignature: currentFooterSignature(),
       preset: currentPreset(),
       density: currentDensity(),
@@ -1687,6 +1791,7 @@
     paginaEmBranco = state.blank === true;
     origemDoFallbackFixo = state.origemFallbackFixo === true;
     tipoDoSite = String(state.tipo || '');
+    composicaoIniciada = state.canvas === true;
 
     const nomeDaConta = String(state.identity?.name || '').trim();
     document.title = nomeDaConta ? `${nomeDaConta} · Portfólio profissional` : 'Seu site · Portfólio profissional';
@@ -1708,6 +1813,16 @@
         const section = document.getElementById(id);
         if (section) section.classList.toggle('module-disabled-preview', enabled === false);
       });
+    }
+
+    /* Conta nova intocada (em branco, sem campos, sem nome e sem composição
+       iniciada) começa com o canvas vazio: nenhum bloco ativo, capa oculta. */
+    const estadoIntocado = state.blank === true
+      && !state.canvas
+      && !(state.fields || []).length
+      && !String(state.identity?.name || '').trim();
+    if (contaDeModelo() && estadoIntocado) {
+      blocosDoCanvas().forEach(section => section.classList.add('module-disabled-preview'));
     }
 
     /* Conta aplicada: nenhum texto fixo da Ana sobrevive em nó sem conteúdo salvo
@@ -1784,6 +1899,8 @@
     });
 
     atualizarEscolhaModelo();
+    renderModuleList();
+    atualizarChromeCanvas();
   }
 
   /* Seletor de tipo de site: aparece só na primeira entrada de uma conta em
@@ -1824,11 +1941,14 @@
     restoreSavedPage();
     savePage(true);
     atualizarEscolhaModelo();
-    status.textContent = `Modelo "${modelo.rotulo}" aplicado. Edite os textos como quiser.`;
+    status.textContent = `Modelo "${modelo.rotulo}" aplicado. Adicione blocos para montar seu site.`;
   });
 
   if (studio && typeof MutationObserver === 'function') {
-    new MutationObserver(atualizarEscolhaModelo).observe(studio, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => {
+      atualizarEscolhaModelo();
+      atualizarChromeCanvas();
+    }).observe(studio, { attributes: true, attributeFilter: ['hidden'] });
   }
 
   window.__portfolioSavePageV146 = savePage;

@@ -20,6 +20,62 @@ body.editor-context-open .portfolio-lock{
 .module-disabled-preview{
   display:none!important;
 }
+/* Canvas vazio de conta nova: chrome desligado vence qualquer display de media
+   query; o aviso neutro fica fora de main e não vira campo editável. */
+.canvas-chrome-off-v201{
+  display:none!important;
+}
+/* As regras display:grid!important do studio aberto (editor-responsividade.css,
+   robo-e-cta-independentes.css) têm especificidade maior: o off precisa vencê-las. */
+body.editor-studio-open .agent-stage.canvas-chrome-off-v201,
+body.editor-studio-open:not(.editor-preview-v156) .agent-stage.canvas-chrome-off-v201,
+body.editor-studio-open .nav-links.canvas-chrome-off-v201{
+  display:none!important;
+}
+/* Capa desligada com blocos ativos: #inicio segue no DOM como shell invisível
+   porque o palco do assistente é filho dele; só o conteúdo da capa some. */
+section#inicio.canvas-hero-shell-v201{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0!important;
+  gap:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.canvas-empty-state-v201{
+  display:none;
+}
+.canvas-empty-state-v201.is-visible{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:46vh;
+  max-width:640px;
+  margin:24px auto;
+  padding:48px 24px;
+  text-align:center;
+  border:1px dashed color-mix(in srgb,currentColor 28%,transparent);
+  border-radius:16px;
+  opacity:.85;
+}
+.canvas-empty-state-v201 strong{
+  font-size:1.25rem;
+}
+.canvas-empty-state-v201 p{
+  margin:0;
+  opacity:.75;
+}
+/* display:block!important do wrap (toolbar-so-icones.css) não pode ressuscitar
+   a foto escondida: sem foto da conta, o cabeçalho do editor fica sem rosto. */
+.editor-owner-photo-wrap-v163 .editor-owner-photo-v86[hidden],
+#editorIdentityPhotoV86[hidden]{
+  display:none!important;
+}
 
 .editor-owner-photo-v86{
   width:40px;

@@ -112,8 +112,10 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   await editor.getByText('02 Aparência').click()
   await editor.locator('.system-swatch-v178[data-system-color-v178="#9b8cff"]').click()
 
-  // Edita um texto direto na página.
+  // Edita um texto direto na página. O site nasce vazio: primeiro adiciona o
+  // bloco pela biblioteca, depois edita o texto dele.
   await editor.getByText('01 Conteúdo').click()
+  await editor.locator('.editor-module-visibility[aria-label="Exibir Contato"]').click()
   await editor.locator('#editorTextToggleV82').click()
   await editor.locator('main h2[contenteditable="true"]').first().fill('Título escrito pela Maria')
 

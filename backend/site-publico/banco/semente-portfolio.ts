@@ -307,11 +307,12 @@ export const criarPortfolioInicialEmBranco = (): PortfolioDocument => ({
       fields: [],
       order: ['sobre', 'competencias', 'projetos', 'experiencia', 'contato'],
       modules: {
-        sobre: true,
-        competencias: true,
-        projetos: true,
-        experiencia: true,
-        contato: true,
+        inicio: false,
+        sobre: false,
+        competencias: false,
+        projetos: false,
+        experiencia: false,
+        contato: false,
       },
       identity: {
         name: '',

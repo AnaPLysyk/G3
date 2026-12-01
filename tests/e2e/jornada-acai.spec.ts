@@ -50,9 +50,11 @@ test('usuário novo publica um site de açaí e ajusta site e fluxos do assisten
   await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
 
   // O site nasce como açaí: identidade, contato e texto da página editáveis.
+  // O canvas começa vazio; o bloco de contato precisa ser adicionado antes.
   await editor.locator('#editorIdentityNameV86').fill('Açaí do Porto')
   await editor.locator('#editorEmailV90').fill('contato@acaidoporto.teste')
   await editor.locator('#editorWhatsappV90').fill('51 99999-0000')
+  await editor.locator('.editor-module-visibility[aria-label="Exibir Contato"]').click()
   await editor.locator('#editorTextToggleV82').click()
   await editor.locator('#contato h2[contenteditable="true"]').fill('Açaí cremoso, direto do porto.')
   await editor.locator('#editorSaveV82').click()
