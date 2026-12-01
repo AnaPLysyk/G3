@@ -508,6 +508,38 @@ test('links aceitam só http e https; javascript: e data: são recusados', async
   }
 })
 
+test('HTML malicioso gravado no estado visual é limpo ao salvar e ao ler, inclusive para o visitante', async () => {
+  const atual = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })
+  const estadoMalicioso = {
+    ana_portfolio_editor_v106: JSON.stringify({
+      fields: [{ key: 'sobre:h2:1', html: 'Oi <img src=x onerror=alert(1)><b>você</b>', style: 'color: red; position: fixed' }],
+      links: { github: 'javascript:alert(1)' },
+    }),
+  }
+  const salvo = await app.inject({
+    method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
+    payload: {
+      revisaoEsperada: atual.json().revisao,
+      conteudo: { ...atual.json().conteudo, prototypeState: estadoMalicioso },
+      publicado: true,
+    },
+  })
+  assert.equal(salvo.statusCode, 200)
+
+  const lerEditor = (resposta) => JSON.parse(resposta.json().conteudo.prototypeState.ana_portfolio_editor_v106)
+  for (const resposta of [
+    salvo,
+    await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) }),
+    await app.inject({ method: 'GET', url: `/api/v1/portfolios/${atual.json().endereco}` }),
+  ]) {
+    assert.equal(resposta.statusCode, 200)
+    const editor = lerEditor(resposta)
+    assert.equal(editor.fields[0].html, 'Oi <b>você</b>')
+    assert.equal(editor.fields[0].style, 'color: red')
+    assert.equal(editor.links.github, '')
+  }
+})
+
 test('corpo grande demais devolve 413 com mensagem clara e cabeçalhos de segurança saem em toda resposta', async () => {
   const grande = await app.inject({
     method: 'POST', url: '/api/v1/auth/login',
