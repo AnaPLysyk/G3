@@ -1475,3 +1475,48 @@ body.portfolio-theme-light #editorStudio #editorSaveV82 svg{
   color:#fff!important;
   stroke:#fff!important;
 }
+
+/* Seletor de tipo de site: mais leve. Sem cartão dentro de cartão; os modelos
+   viram blocos lado a lado, com a descrição em até duas linhas. */
+#editorStudio .escolha-modelo-v200{
+  margin:0 0 20px!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  border-radius:0!important;
+}
+#editorStudio .escolha-modelo-v200 h3{
+  font-size:1rem!important;
+}
+#editorStudio .escolha-modelo-v200 p{
+  margin:0 0 14px!important;
+}
+#editorStudio .escolha-modelo-opcoes-v200{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+#editorStudio .escolha-modelo-opcoes-v200 button:last-child:nth-child(odd){
+  grid-column:1 / -1;
+}
+#editorStudio .escolha-modelo-opcoes-v200 button{
+  gap:4px!important;
+  padding:11px 12px!important;
+  border:1px solid transparent!important;
+  border-radius:10px!important;
+  background:rgba(143,166,205,.08)!important;
+}
+#editorStudio .escolha-modelo-opcoes-v200 button span{
+  display:-webkit-box!important;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  font-size:.68rem!important;
+}
+#editorStudio .escolha-modelo-opcoes-v200 button:hover,
+#editorStudio .escolha-modelo-opcoes-v200 button:focus-visible{
+  border-color:color-mix(in srgb,var(--editor-accent,#4f7cff) 70%,transparent)!important;
+  background:color-mix(in srgb,var(--editor-accent,#4f7cff) 14%,transparent)!important;
+}
+body.portfolio-theme-light #editorStudio .escolha-modelo-opcoes-v200 button{
+  background:rgba(35,61,96,.06)!important;
+}
