@@ -1447,3 +1447,31 @@ body.portfolio-theme-light #editorStudio .editor-studio-tabs-v85 button:not(.is-
   outline:2px solid var(--editor-accent,#4f7cff)!important;
   outline-offset:2px!important;
 }
+
+/* Rodapé do painel: Cancelar e Salvar com texto, para não depender só do ícone. */
+#editorStudio .editor-footer-cancel-v100,
+#editorStudio #editorSaveV82{
+  display:inline-flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:auto!important;
+  height:42px!important;
+  gap:8px!important;
+  padding:0 18px!important;
+  border-radius:21px!important;
+}
+#editorStudio .editor-footer-rotulo{
+  font-size:.82rem!important;
+  font-weight:600!important;
+  line-height:1!important;
+}
+body.portfolio-theme-light #editorStudio #editorSaveV82{
+  background:#2f5fd0!important;
+  color:#fff!important;
+}
+body.portfolio-theme-light #editorStudio #editorSaveV82 .editor-footer-rotulo,
+body.portfolio-theme-light #editorStudio #editorSaveV82 svg{
+  color:#fff!important;
+  stroke:#fff!important;
+}
