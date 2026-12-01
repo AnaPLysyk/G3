@@ -136,7 +136,10 @@ export function sanitizarHtml(entrada: string): string {
 }
 
 function sanitizarUrlDeLink(valor: unknown) {
-  return typeof valor === 'string' && /^https?:\/\/\S+$/i.test(valor.trim()) ? valor.trim() : ''
+  if (typeof valor !== 'string' || !/^https?:\/\/\S+$/i.test(valor.trim())) return ''
+  // Versões antigas do editor salvavam o endereço da própria página quando o link estava vazio.
+  if (/\/prototipo\.html\/?$/i.test(valor.trim().split(/[?#]/)[0])) return ''
+  return valor.trim()
 }
 
 function sanitizarEstadoDoEditor(bruto: string) {

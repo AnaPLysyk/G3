@@ -91,7 +91,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
 
     if (visitante) {
       const estilo = doc.createElement('style')
-      estilo.textContent = '#portfolioLock,#editorLogin,#editorBackdrop{display:none!important}'
+      estilo.textContent = '#portfolioLock,#editorLogin,#editorBackdrop,[data-sem-conteudo]{display:none!important}'
       doc.head.appendChild(estilo)
     }
     if (abrirEditor) {

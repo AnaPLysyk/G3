@@ -120,7 +120,7 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   await editor.getByText('01 Conteúdo').click()
   await editor.locator('.editor-module-visibility[aria-label="Exibir Contato"]').click()
   await editor.locator('#editorTextToggleV82').click()
-  await editor.locator('main h2[contenteditable="true"]').first().fill('Título escrito pela Maria')
+  await editor.locator('#contato h2[contenteditable="true"]').fill('Título escrito pela Maria')
 
   // Salvar publica.
   await editor.locator('#editorSaveV82').click()
@@ -264,6 +264,48 @@ test('escolher um modelo já monta o site com as seções dele, sem precisar ati
   await expect(menu).toContainText('Itens do cardápio')
   await expect(menu).toContainText('Categorias')
   await expect(menu).not.toContainText('Competências')
+})
+
+test('site de modelo publicado: sem dados da Ana, sem placeholders e com a ordem preservada', async ({ page, browser }) => {
+  // Entra na conta já criada (o cadastro é limitado por IP), escolhe o Cardápio e publica.
+  await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
+  const editor = quadro(page)
+  await expect(editor.locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await editor.locator('#escolhaModeloV200 button[data-modelo="cardapio"]').click()
+  await editor.locator('#editorIdentityNameV86').fill('Café Grão de Ouro')
+  await editor.locator('#editorSaveV82').click()
+  await editor.locator('#editorConfirmSaveV146').click()
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  const link = await linkMostrado(page)
+
+  const ordemDasSecoes = (quadroDaPagina: ReturnType<typeof quadro>) =>
+    quadroDaPagina.locator('main').evaluate((main) =>
+      [...main.children].filter((filho) => filho.matches('section[id]')).map((secao) => secao.id),
+    )
+  const salva = await ordemDasSecoes(editor)
+  expect(salva[0]).toBe('inicio')
+
+  // Sair e entrar de novo: a ordem é a mesma, a Capa continua primeiro.
+  await page.getByRole('button', { name: 'Sair' }).click()
+  await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
+  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('Café Grão de Ouro')
+  expect(await ordemDasSecoes(quadro(page))).toEqual(salva)
+
+  // O visitante vê o mesmo nome e a mesma ordem, e nada da Ana nem texto de preenchimento.
+  const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
+  const pagina = quadro(visitante)
+  await expect(pagina.locator('body')).toContainText('Café Grão de Ouro', { timeout: 20_000 })
+  expect(await ordemDasSecoes(pagina)).toEqual(salva)
+  const textoDoVisitante = (await pagina.locator('body').innerText()).toLowerCase()
+  for (const proibido of [
+    'analista de testes', 'qa web', 'prototipo.html', 'adicione seu conteúdo', 'adicionar link',
+    'sobre mim', 'no meu dia a dia', 'portfólio profissional',
+  ]) {
+    expect(textoDoVisitante, `o visitante não deve ver "${proibido}"`).not.toContain(proibido)
+  }
 })
 
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {

@@ -293,11 +293,11 @@
 
   function currentLinks() {
     return {
-      linkedin: cleanUrl(linkLinkedInInput?.value || q('[data-link-key="linkedin"]')?.href || ''),
-      github: cleanUrl(linkGitHubInput?.value || q('[data-link-key="github"]')?.href || ''),
-      'repo-quality-control': cleanUrl(linkQualityInput?.value || q('[data-link-key="repo-quality-control"]')?.href || ''),
-      'repo-smart': cleanUrl(linkSmartInput?.value || q('[data-link-key="repo-smart"]')?.href || ''),
-      'repo-orchestrator': cleanUrl(linkOrchestratorInput?.value || q('[data-link-key="repo-orchestrator"]')?.href || ''),
+      linkedin: cleanUrl(linkLinkedInInput?.value || q('[data-link-key="linkedin"]')?.getAttribute('href') || ''),
+      github: cleanUrl(linkGitHubInput?.value || q('[data-link-key="github"]')?.getAttribute('href') || ''),
+      'repo-quality-control': cleanUrl(linkQualityInput?.value || q('[data-link-key="repo-quality-control"]')?.getAttribute('href') || ''),
+      'repo-smart': cleanUrl(linkSmartInput?.value || q('[data-link-key="repo-smart"]')?.getAttribute('href') || ''),
+      'repo-orchestrator': cleanUrl(linkOrchestratorInput?.value || q('[data-link-key="repo-orchestrator"]')?.getAttribute('href') || ''),
       'repo-g30': cleanUrl(linkG30Input?.value || '')
     };
   }
@@ -635,7 +635,8 @@
     });
 
     const firstName = identity.name ? firstNameOf(identity.name) : '';
-    if (heroGreeting) heroGreeting.textContent = firstName ? `Oi, eu sou ${firstName}.` : '';
+    const saudacaoPessoal = !contaDeModelo() || !tipoDoSite || tipoDoSite === 'portfolio' || tipoDoSite === 'apresentacao';
+    if (heroGreeting) heroGreeting.textContent = !firstName ? '' : saudacaoPessoal ? `Oi, eu sou ${firstName}.` : identity.name;
     /* Conta nova ainda sem nome: o cabeçalho do painel não pode ficar sem título. */
     if (ownerLabel) ownerLabel.textContent = firstName ? `ÁREA DE ${firstName.toUpperCase()}` : 'MEU SITE';
     if (ownerName) ownerName.textContent = identity.name || 'Seu site';
@@ -655,7 +656,7 @@
     const footerProfession = identity.profession || String(identity.role || '').split('·')[0]?.trim() || (usandoFallbackFixo ? 'QA Analyst' : '');
     const footerLevel = identity.level || String(identity.role || '').split('·')[1]?.trim() || '';
     if (footerText) {
-      footerText.textContent = [identity.name, footerProfession, footerLevel, 'portfólio profissional']
+      footerText.textContent = [identity.name, footerProfession, footerLevel, contaDeModelo() ? '' : 'portfólio profissional']
         .filter(Boolean)
         .join(' · ');
     }
@@ -1465,7 +1466,7 @@
     stage?.classList.toggle('canvas-chrome-off-v201', vazio);
     if (nav) {
       nav.classList.toggle('canvas-chrome-off-v201', vazio || secoesAtivas.length === 0);
-      if (!vazio) nav.innerHTML = secoesAtivas.map(section => `<a href="#${section.id}">${rotuloDoBloco(section.id)}</a>`).join('');
+      if (!vazio) nav.innerHTML = secoesAtivas.map(section => `<a href="#${section.id}"${section.dataset.semConteudo ? ' data-sem-conteudo="1"' : ''}>${rotuloDoBloco(section.id)}</a>`).join('');
     }
     if (aviso) {
       const editando = studio && !studio.hidden;
@@ -1781,6 +1782,26 @@
     if (!silent) status.textContent = 'Pronto. Salvei essa versão neste navegador.';
   }
 
+  /* Reaplica a ordem salva sem mover o que não está na lista. As seções listadas trocam de
+     lugar entre si, ocupando os mesmos lugares que já ocupavam. Rodar duas vezes dá o mesmo
+     resultado (antes, inserir sempre depois do #contato invertia a ordem a cada restauração). */
+  function aplicarOrdemDasSecoes(ids) {
+    const main = q('main');
+    if (!main) return;
+    const desejada = ids.map(id => document.getElementById(id)).filter(section => section && section.parentElement === main);
+    const lugares = [...main.children].filter(filho => desejada.includes(filho));
+    if (lugares.length !== desejada.length) return;
+    const marcas = lugares.map(lugar => {
+      const marca = document.createComment('');
+      main.insertBefore(marca, lugar);
+      return marca;
+    });
+    marcas.forEach((marca, indice) => {
+      main.insertBefore(desejada[indice], marca);
+      marca.remove();
+    });
+  }
+
   function restoreSavedPage() {
     let state = null;
     try {
@@ -1800,14 +1821,7 @@
     if (metaDescription) metaDescription.setAttribute('content', nomeDaConta ? `Portfólio profissional de ${nomeDaConta}.` : 'Portfólio profissional.');
     try { window.parent.document.title = document.title; } catch {}
 
-    if (Array.isArray(state.order)) {
-      const main = q('main');
-      const contact = q('#contato');
-      state.order.forEach(id => {
-        const section = document.getElementById(id);
-        if (main && section) main.insertBefore(section, contact?.nextSibling || null);
-      });
-    }
+    if (Array.isArray(state.order)) aplicarOrdemDasSecoes(state.order);
 
     if (state.modules) {
       Object.entries(state.modules).forEach(([id, enabled]) => {
@@ -1839,7 +1853,14 @@
       });
     });
 
-    if (state.blank === true) {
+    /* Rótulos fixos do protótipo estão em div, fora dos nós editáveis, e seriam do portfólio
+       da Ana em qualquer conta. Ficam com o nome da seção do modelo ou vazios. */
+    if (contaDeModelo()) {
+      qa('main .about-v52-kicker').forEach(no => { no.textContent = modelo?.secoes?.sobre || 'Sobre'; });
+      qa('main .about-v52-section-label').forEach(no => { no.textContent = ''; });
+    }
+
+    if (contaDeModelo()) {
       const textosIniciais = modelo ? [
         ['.hero-kicker-v72', modelo.hero.kicker],
         ['.hero-welcome-v75 strong', modelo.hero.welcome],
@@ -1899,9 +1920,43 @@
       }
     });
 
+    marcarSemConteudo();
     atualizarEscolhaModelo();
     renderModuleList();
     atualizarChromeCanvas();
+  }
+
+  /* O visitante nunca vê texto de preenchimento. Aqui só se marca; quem esconde é o estilo que
+     o App.tsx injeta apenas no site publicado, então o editor continua mostrando os avisos. */
+  function marcarSemConteudo() {
+    const placeholders = ['Adicione seu conteúdo.', 'Adicionar link', 'Título da seção'];
+    const rotulos = Object.values(window.__modelosDeSite?.[tipoDoSite]?.secoes || {});
+    const ehPlaceholder = no => {
+      const texto = no.textContent.trim();
+      return placeholders.includes(texto) || rotulos.includes(texto);
+    };
+    qa('[data-sem-conteudo]').forEach(no => no.removeAttribute('data-sem-conteudo'));
+    if (!contaDeModelo()) return;
+    const editaveis = getEditableNodes();
+    const ehTudoPlaceholder = el => {
+      const folhas = editaveis.filter(no => el.contains(no));
+      return folhas.length > 0 && folhas.every(ehPlaceholder);
+    };
+    qa('main > section[id]').forEach(section => {
+      if (section.id === 'inicio') return;
+      if (ehTudoPlaceholder(section)) {
+        section.dataset.semConteudo = '1';
+        qa(`.nav-links a[href="#${section.id}"]`).forEach(link => { link.dataset.semConteudo = '1'; });
+        return;
+      }
+      editaveis.filter(no => section.contains(no) && ehPlaceholder(no)).forEach(no => {
+        let alvo = no;
+        while (alvo.parentElement && alvo.parentElement !== section && ehTudoPlaceholder(alvo.parentElement)) {
+          alvo = alvo.parentElement;
+        }
+        alvo.dataset.semConteudo = '1';
+      });
+    });
   }
 
   /* Seletor de tipo de site: aparece só na primeira entrada de uma conta em
