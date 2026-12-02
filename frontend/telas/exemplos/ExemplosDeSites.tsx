@@ -95,15 +95,21 @@ function PreviaDoSite({
   )
 }
 
-// Um cartão por dono. Quem tem mais de um site publicado ganha setas para passar de um site ao outro.
+// Um cartão por dono. Quem tem mais de um site publicado ganha setas (ao passar o mouse) e um contador.
 function GrupoDeExemplos({ sites, carregarAutomaticamente }: { sites: ExemploDeSite[]; carregarAutomaticamente: boolean }) {
   const [posicao, setPosicao] = useState(0)
   const atual = Math.min(posicao, sites.length - 1)
   const exemplo = sites[atual]
   const cor = (exemplo.tipo && corDoTipo[exemplo.tipo]) || corPadrao
 
+  const anterior = () => setPosicao((atual - 1 + sites.length) % sites.length)
+  const proximo = () => setPosicao((atual + 1) % sites.length)
+
   return (
-    <>
+    <div
+      className="exemplo-grupo"
+      {...(sites.length > 1 ? { role: 'group', 'aria-label': 'Outros sites desta pessoa' } : {})}
+    >
       <a
         key={exemplo.endereco}
         className="exemplo-cartao"
@@ -131,17 +137,13 @@ function GrupoDeExemplos({ sites, carregarAutomaticamente }: { sites: ExemploDeS
         </div>
       </a>
       {sites.length > 1 && (
-        <div className="exemplo-carrossel" role="group" aria-label="Outros sites desta pessoa">
-          <button type="button" aria-label="Site anterior" onClick={() => setPosicao((atual - 1 + sites.length) % sites.length)}>
-            ‹
-          </button>
-          <span>{atual + 1} / {sites.length}</span>
-          <button type="button" aria-label="Próximo site" onClick={() => setPosicao((atual + 1) % sites.length)}>
-            ›
-          </button>
-        </div>
+        <>
+          <span className="exemplo-contador">{atual + 1} / {sites.length}</span>
+          <button type="button" className="exemplo-seta exemplo-seta-anterior" aria-label="Site anterior" onClick={anterior}>‹</button>
+          <button type="button" className="exemplo-seta exemplo-seta-proxima" aria-label="Próximo site" onClick={proximo}>›</button>
+        </>
       )}
-    </>
+    </div>
   )
 }
 

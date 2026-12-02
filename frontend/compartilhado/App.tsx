@@ -15,10 +15,12 @@ import {
   iniciarVinculacaoGoogle,
   limparSessaoLocal,
   listarSessoes,
+  buscarExemplos,
   portfolioPublicadoExiste,
   revogarSessao,
   sair,
   temSessao,
+  type ExemploDeSite,
   type MeuPortfolio,
   type MinhaConta,
   type ResumoDeSite,
@@ -140,6 +142,32 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
   )
 }
 
+// Quem publicou mais de um site (e deixou "Em exemplos" ligado) mostra setas para passar de um ao outro.
+// Dentro das prévias da galeria (iframe) as setas não aparecem.
+function SetasEntreSites({ endereco }: { endereco: string }) {
+  const [sites, setSites] = useState<ExemploDeSite[]>([])
+
+  useEffect(() => {
+    if (window.self !== window.top) return
+    buscarExemplos().then((lista) => {
+      const atual = lista.find((item) => item.endereco === endereco)
+      setSites(atual ? lista.filter((item) => item.dono === atual.dono) : [])
+    })
+  }, [endereco])
+
+  const posicao = sites.findIndex((item) => item.endereco === endereco)
+  if (sites.length < 2 || posicao < 0) return null
+  const anterior = sites[(posicao - 1 + sites.length) % sites.length]
+  const proximo = sites[(posicao + 1) % sites.length]
+  return (
+    <nav className="setas-entre-sites" aria-label="Outros sites desta pessoa">
+      <a href={`/p/${encodeURIComponent(anterior.endereco)}`} aria-label={`Site anterior: ${anterior.titulo}`} title={anterior.titulo}>‹</a>
+      <span>{posicao + 1} / {sites.length}</span>
+      <a href={`/p/${encodeURIComponent(proximo.endereco)}`} aria-label={`Próximo site: ${proximo.titulo}`} title={proximo.titulo}>›</a>
+    </nav>
+  )
+}
+
 function PortfolioPublico({ endereco }: { endereco: string }) {
   const [situacao, setSituacao] = useState<'consultando' | 'existe' | 'nao-existe' | 'sem-api'>('consultando')
 
@@ -158,7 +186,12 @@ function PortfolioPublico({ endereco }: { endereco: string }) {
       </main>
     )
   }
-  return <QuadroDoPortfolio endereco={endereco} visitante abrirEditor={false} />
+  return (
+    <>
+      <QuadroDoPortfolio endereco={endereco} visitante abrirEditor={false} />
+      <SetasEntreSites endereco={endereco} />
+    </>
+  )
 }
 
 function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
