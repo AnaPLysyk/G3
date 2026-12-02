@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { randomBytes } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
@@ -29,6 +29,7 @@ import { registerUsuarioRoutes } from '../administracao/controlador-usuarios.js'
 import { AutenticacaoService } from '../autenticacao/servico-autenticacao.js'
 import type { DependenciasRotasAutenticacao } from '../autenticacao/controlador.js'
 import { ErroPortfolioUsuario } from '../site-publico/servico-usuario.js'
+import { aplicarMetadadosNoHtml, metadadosDoSite } from '../site-publico/metadados-da-pagina.js'
 import {
   InvalidOrderError,
   InvalidResourceIdError,
@@ -334,6 +335,31 @@ export const buildApp = async (options: {
   const distPath = fileURLToPath(new URL('../../dist', import.meta.url))
   if (existsSync(join(distPath, 'index.html'))) {
     await app.register(fastifyStatic, { root: distPath, wildcard: false })
+
+    // Cada site publicado sai com o próprio título, descrição e Open Graph no HTML.
+    // O portfólio da Ana ('ana') mantém o HTML original.
+    const htmlBase = readFileSync(join(distPath, 'index.html'), 'utf-8')
+    app.get<{ Params: { endereco: string } }>('/p/:endereco', {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Página HTML de um site publicado',
+        description:
+          '🔓 Não exige login. Devolve a página do site com título, descrição, Open Graph e URL canônica do próprio site, para buscadores e prévias de compartilhamento. Endereço inexistente ou não publicado recebe metadados neutros com `noindex`. O conteúdo do site é carregado depois por `GET /api/v1/portfolios/{endereco}`.',
+        params: {
+          type: 'object',
+          required: ['endereco'],
+          properties: { endereco: { type: 'string', minLength: 1, maxLength: 80, description: 'Endereço público do site, por exemplo `ana`.' } },
+        },
+        response: { 200: { description: 'Página HTML.', type: 'string' } },
+      },
+    }, async (request, reply) => {
+      const endereco = request.params.endereco
+      if (endereco === 'ana') return reply.type('text/html; charset=utf-8').send(htmlBase)
+      const portfolio = await repositorioPlataforma.buscarPortfolioPublicado(endereco)
+      const origem = `${request.protocol}://${request.hostname}`
+      const metadados = metadadosDoSite(portfolio?.conteudo, endereco, origem)
+      return reply.type('text/html; charset=utf-8').send(aplicarMetadadosNoHtml(htmlBase, metadados))
+    })
     app.setNotFoundHandler((request, reply) => {
       if (request.url.startsWith('/api/')) {
         return reply.code(404).send({ code: 'NOT_FOUND', message: 'Endpoint não encontrado.' })
