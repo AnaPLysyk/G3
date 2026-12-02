@@ -28,13 +28,14 @@ export function criarSiteG3Institucional(): WebsiteDocument {
     fimDoDegrade: '#050a0b',
     corDoTexto: '#b6c9c7',
     corDosTitulos: '#e8f2f1',
-    corDeDestaque: '#7de0d1',
+    corDeDestaque: '#b2d8d6',
     corDoBotao: '#005862',
-    corDoLink: '#8ad7d1',
+    corDoLink: '#e8f2f1',
     corDaBorda: '#2a4448',
     corDoCard: '#0b2224',
-    fonte: 'sans',
-    fonteDosTitulos: 'sans',
+    // Arial (Helvetica nos outros sistemas), como o protótipo.
+    fonte: 'helvetica',
+    fonteDosTitulos: 'helvetica',
     composicao: 'minimalista' as const,
     varianteDoCabecalho: 'transparente' as const,
     pesoDosTitulos: 500,
@@ -61,10 +62,10 @@ export function criarSiteG3Institucional(): WebsiteDocument {
       secoes: [
         secao('g3-abertura', 'G3 / Engenharia de software', [
           componente('marca-animada', { titulo: 'G3, marca em titânio verde-petróleo', midia: LOGOTIPO_G3 }),
-          componente('titulo', { titulo: 'Desenvolvemos software.', estilo: { tamanhoDoTexto: 100 } }),
+          componente('titulo', { titulo: 'Desenvolvemos\nsoftware.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Produtos próprios para qualidade de software, automação de testes e criação de sites.' }),
           componente('link', { titulo: 'Conheça o Prumo ↘', link: '#g3-produtos' }),
-        ], { alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 110 } }, false),
+        ], { alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 70 } }, false),
         secao('g3-empresa', 'Empresa', [
           componente('titulo', { titulo: 'Uma empresa de tecnologia. Dois produtos em evolução.', estilo: { tamanhoDoTexto: 85 } }),
           componente('texto', { titulo: '', texto: 'A G3 desenvolve o Prumo QA e o Prumo G3: ferramentas para testar, automatizar e criar na web.' }),

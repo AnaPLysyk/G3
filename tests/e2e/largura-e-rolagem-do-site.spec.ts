@@ -49,7 +49,7 @@ test('rolagem para o lado: roda do mouse, setas do teclado e pontos passam de um
   await page.mouse.move(700, 450)
   await page.mouse.wheel(0, 300)
   await expect.poll(async () => (await posicao()).esquerda).toBe(1440)
-  await expect(page.getByRole('button', { name: /Ir para 01 \/ A empresa/ })).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('button', { name: /Ir para Empresa/ })).toHaveAttribute('aria-current', 'true')
 
   await page.keyboard.press('ArrowRight')
   await expect.poll(async () => (await posicao()).esquerda).toBe(2880)
@@ -62,8 +62,8 @@ test('rolagem para o lado: roda do mouse, setas do teclado e pontos passam de um
   expect((await posicao()).topo).toBe(0)
 
   // O menu do cabeçalho também leva à seção (a abertura e o fechamento não aparecem nele).
-  await expect(page.locator('.site-renderer__topo nav a')).toHaveText(['01 / A empresa', '02 / Produtos', '03 / Tecnologia'])
-  await page.locator('.site-renderer__topo nav').getByRole('link', { name: '03 / Tecnologia' }).click()
+  await expect(page.locator('.site-renderer__topo nav a')).toHaveText(['Empresa', 'Produtos', 'Tecnologia', 'Conheça a G3 ↗'])
+  await page.locator('.site-renderer__topo nav').getByRole('link', { name: 'Tecnologia' }).click()
   await expect.poll(async () => (await posicao()).esquerda).toBe(4320)
 })
 
