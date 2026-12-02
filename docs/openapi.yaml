@@ -1486,6 +1486,11 @@ components:
               type: string
               maxLength: 700000
               description: "Logotipo: endereço https ou imagem importada."
+            icone:
+              type: string
+              maxLength: 700000
+              description: "Ícone da aba do navegador: endereço https ou imagem importada. Sem
+                ele, a aba usa o logotipo."
             whatsapp:
               type: string
               maxLength: 30

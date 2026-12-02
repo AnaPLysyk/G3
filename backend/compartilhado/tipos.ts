@@ -406,6 +406,8 @@ export interface WebsiteDocument {
   versao: 1
   nome: string
   logo?: string
+  // Ícone da aba do navegador; se ausente, a aba usa o logo.
+  icone?: string
   whatsapp?: string
   tipo: TipoDeSite
   segmento: string

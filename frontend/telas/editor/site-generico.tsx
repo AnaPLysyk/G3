@@ -49,7 +49,7 @@ function SiteGenerico() {
       document.title = modoEdicao ? `Editor · ${titulo}` : titulo
       document.querySelector('meta[name="description"]')?.setAttribute('content', titulo)
       // O site publicado mostra a marca de quem o criou (logotipo ou foto), nunca a do Prumo.
-      const marca = website.logo
+      const marca = website.icone || website.logo
       if (marca && /^(https:\/\/[^\s"'<>]+|data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+)$/i.test(marca) && !modoEdicao) {
         for (const alvo of [document, window.parent.document]) {
           try {

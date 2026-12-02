@@ -370,6 +370,8 @@ export interface WebsiteDocument {
   nome: string
   // Logotipo (https ou imagem importada) e número do WhatsApp: aparecem no topo e como botão flutuante.
   logo?: string
+  // Ícone da aba do navegador; se ausente, a aba usa o logo.
+  icone?: string
   whatsapp?: string
   // Texto pequeno ao lado do logotipo, no cabeçalho.
   legenda?: string

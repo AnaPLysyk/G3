@@ -945,6 +945,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
           versao: { type: 'integer', const: 1 },
           nome: { type: 'string', maxLength: 120 },
           logo: { type: 'string', maxLength: 700000, description: 'Logotipo: endereço https ou imagem importada.' },
+          icone: { type: 'string', maxLength: 700000, description: 'Ícone da aba do navegador: endereço https ou imagem importada. Sem ele, a aba usa o logotipo.' },
           whatsapp: { type: 'string', maxLength: 30, description: 'Número com DDD; vira o botão flutuante do WhatsApp.' },
           legenda: { type: 'string', maxLength: 80, description: 'Texto pequeno ao lado do logotipo.' },
           chamada: { type: 'object', additionalProperties: false, required: ['texto', 'link'], properties: { texto: { type: 'string', maxLength: 60 }, link: { type: 'string', maxLength: 2048 } } },

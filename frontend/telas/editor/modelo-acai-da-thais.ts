@@ -85,6 +85,7 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
   return {
     versao: 1,
     nome: dados.nome,
+    icone: ACAI_300,
     tipo: 'cardapio',
     segmento: 'acai',
     paginas: [{
