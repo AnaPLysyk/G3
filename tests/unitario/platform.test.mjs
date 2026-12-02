@@ -993,3 +993,19 @@ test('semeadura no modo banco publica o site G3 já verificado, sem e-mail, e é
   assert.equal((await login(primeira[0].email, senha)).statusCode, 200)
   await assert.rejects(() => semearExemplosNoRepositorio(repositorio, { senha, chaves: ['nao-existe'] }), /desconhecido/)
 })
+
+test('aplicar o G3 numa conta existente publica só em site vazio e exige --substituir para trocar conteúdo', async () => {
+  const { aplicarG3NaConta } = await import('../../backend/site-publico/banco/semear-exemplos.ts')
+  const [email, senha] = [`prumo-${Date.now()}@teste.local`, 'senha-segura-p']
+  await criarContaConfirmada({ nome: 'Dona Do G3', email, password: senha })
+
+  const endereco = await aplicarG3NaConta(repositorio, email)
+  const publico = (await app.inject({ method: 'GET', url: `/api/v1/portfolios/${endereco}` })).json()
+  assert.equal(publico.conteudo.website.tipo, 'institucional')
+  assert.equal((await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json().some((item) => item.endereco === endereco), true)
+
+  // Agora o site tem conteúdo: sem --substituir, nada é sobrescrito.
+  await assert.rejects(() => aplicarG3NaConta(repositorio, email), /--substituir/)
+  assert.equal(await aplicarG3NaConta(repositorio, email, { substituir: true }), endereco)
+  await assert.rejects(() => aplicarG3NaConta(repositorio, 'nao-existe@teste.local'), /Não existe conta/)
+})

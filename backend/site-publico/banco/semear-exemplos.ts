@@ -11,6 +11,10 @@
 // nenhuma rota nova na API. Além dos nove exemplos, publica o site oficial "Prumo G3".
 //
 //   DATABASE_URL_UNPOOLED=<url> EXEMPLOS_SENHA=<senha> npm run seed:exemplos -- --banco [g3 acai ...]
+//
+// Para colocar o G3 numa conta que já existe (por exemplo, a do próprio Prumo G3), sem senha de exemplo:
+//
+//   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --g3-na-conta=prumog3@gmail.com [--substituir]
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { criarHashSenha } from '../../autenticacao/servico-autenticacao.ts'
@@ -164,6 +168,35 @@ export async function semearExemplosNoRepositorio(
   return semeados
 }
 
+// O site principal da conta está vazio? (nunca foi montado: sem website ou só páginas sem seções)
+function siteEstaVazio(conteudo: { website?: { paginas?: Array<{ secoes?: unknown[] }> } }) {
+  return !conteudo.website || (conteudo.website.paginas ?? []).every((pagina) => !pagina.secoes?.length)
+}
+
+// Aplica o modelo G3 ao site principal de uma conta existente e o publica. Só sobrescreve um site que já tenha
+// conteúdo se pedirem "substituir", para ninguém perder o que montou sem querer.
+export async function aplicarG3NaConta(
+  repositorio: RepositorioPlataforma,
+  email: string,
+  { substituir = false }: { substituir?: boolean } = {},
+) {
+  const usuario = await repositorio.buscarUsuarioPorEmail(email.trim().toLowerCase())
+  if (!usuario) throw new Error(`Não existe conta com o e-mail ${email} neste banco.`)
+  const atual = await repositorio.buscarPortfolioPorUsuario(usuario.id)
+  if (!atual) throw new Error(`A conta ${email} não tem site.`)
+  if (!substituir && !siteEstaVazio(atual.conteudo)) {
+    throw new Error(`O site ${atual.endereco} já tem conteúdo. Para trocá-lo pelo G3, rode de novo com --substituir.`)
+  }
+  const salvo = await repositorio.salvarPortfolio(
+    usuario.id,
+    atual.revisao,
+    { ...atual.conteudo, website: SITE_G3.documento() },
+    'publicar',
+  )
+  await repositorio.definirEmExemplos(usuario.id, true)
+  return salvo.endereco
+}
+
 async function executarModoBanco(chaves: string[]) {
   const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
   const senha = process.env.EXEMPLOS_SENHA
@@ -182,8 +215,32 @@ async function executarModoBanco(chaves: string[]) {
   }
 }
 
+async function executarG3NaConta(email: string, substituir: boolean) {
+  const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
+  if (!urlDoBanco) {
+    console.error('Defina DATABASE_URL_UNPOOLED (ou DATABASE_URL).')
+    process.exit(1)
+  }
+  console.log(`Gravando no banco ${new URL(urlDoBanco).host} ...`)
+  const repositorio = new RepositorioPlataformaPostgres(urlDoBanco)
+  try {
+    const endereco = await aplicarG3NaConta(repositorio, email, { substituir })
+    console.log(`G3 publicado na conta ${email}: /p/${endereco} (também em /exemplos)`)
+  } finally {
+    await repositorio.fechar()
+  }
+}
+
 function executarPelaLinhaDeComando() {
   const argumentos = process.argv.slice(2)
+  const contaDoG3 = argumentos.find((argumento) => argumento.startsWith('--g3-na-conta='))
+  if (contaDoG3) {
+    executarG3NaConta(contaDoG3.split('=')[1], argumentos.includes('--substituir')).catch((erro: unknown) => {
+      console.error(erro instanceof Error ? erro.message : erro)
+      process.exit(1)
+    })
+    return
+  }
   if (argumentos.includes('--banco')) {
     executarModoBanco(argumentos.filter((argumento) => !argumento.startsWith('--'))).catch((erro: unknown) => {
       console.error(erro instanceof Error ? erro.message : erro)

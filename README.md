@@ -191,6 +191,14 @@ DATABASE_URL_UNPOOLED='<url do Neon de homologação>' EXEMPLOS_SENHA='<senha>' 
 DATABASE_URL_UNPOOLED='<url do Neon de homologação>' EXEMPLOS_SENHA='<senha>' npm run seed:exemplos -- --banco g3
 ```
 
+Para colocar o G3 numa conta que já existe (a do próprio Prumo G3, por exemplo), sem senha de exemplo:
+
+```bash
+DATABASE_URL_UNPOOLED='<url do Neon de homologação>' npm run seed:exemplos -- --g3-na-conta=prumog3@gmail.com
+```
+
+Ele publica o G3 no site principal da conta e o deixa visível em `/exemplos`. Se esse site já tiver conteúdo, o comando recusa; para trocá-lo pelo G3, acrescente `--substituir`.
+
 O comando é idempotente: reexecutar atualiza os mesmos nove sites e não toca em outras contas. Se a API limitar cadastros (429), aguarde 15 minutos ou aumente `AUTH_LIMITE_TENTATIVAS` no servidor; as contas já criadas são reaproveitadas. As definições ficam em `backend/site-publico/banco/exemplos-de-sites.ts` e o script em `semear-exemplos.ts` (rodam com `tsx`, fora do build do servidor). O teste `tests/e2e/exemplos-galeria.spec.ts` semeia, confere a galeria, abre cada site e o editor da dona.
 
 ## Render Web Service (homologação)
