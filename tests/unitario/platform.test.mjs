@@ -974,3 +974,22 @@ test('exemplos: os sites publicados da mesma conta compartilham o dono e sites d
   assert.equal(depois.includes(primeiro.endereco), true)
   assert.equal(depois.includes(segundo.endereco), false)
 })
+
+test('semeadura no modo banco publica o site G3 já verificado, sem e-mail, e é idempotente', async () => {
+  const { semearExemplosNoRepositorio } = await import('../../backend/site-publico/banco/semear-exemplos.ts')
+  const senha = 'senha-demonstrativa-123'
+  const primeira = await semearExemplosNoRepositorio(repositorio, { senha, chaves: ['g3'] })
+  const segunda = await semearExemplosNoRepositorio(repositorio, { senha, chaves: ['g3'] })
+  assert.equal(primeira.length, 1)
+  assert.equal(segunda[0].endereco, primeira[0].endereco, 'reexecutar atualiza a mesma conta')
+
+  const publico = await app.inject({ method: 'GET', url: `/api/v1/portfolios/${primeira[0].endereco}` })
+  assert.equal(publico.statusCode, 200)
+  assert.equal(publico.json().conteudo.website.tipo, 'institucional')
+  const galeria = (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json()
+  assert.equal(galeria.filter((item) => item.endereco === primeira[0].endereco).length, 1)
+
+  // A conta já nasce verificada: dá para entrar com a senha, sem código por e-mail.
+  assert.equal((await login(primeira[0].email, senha)).statusCode, 200)
+  await assert.rejects(() => semearExemplosNoRepositorio(repositorio, { senha, chaves: ['nao-existe'] }), /desconhecido/)
+})
