@@ -450,15 +450,11 @@ test('exemplos: quem tem dois sites publicados aparece num carrossel e ocultar u
   await expect(cartaoDaCarla).toContainText('2 / 2')
   expect(await cartaoDaCarla.locator('.exemplo-info strong').innerText()).not.toBe(primeiro)
 
-  // Abrindo o site, a página pública também mostra as setas para o outro site da mesma pessoa.
+  // O link compartilhado mostra só o site dele: nada de setas para os outros sites da mesma pessoa.
   const enderecoAberto = await cartaoDaCarla.locator('a.exemplo-cartao').getAttribute('href')
   await visitante.goto(enderecoAberto!)
-  const setas = visitante.getByRole('navigation', { name: 'Outros sites desta pessoa' })
-  await expect(setas).toBeVisible()
-  await expect(setas).toContainText('/ 2')
-  await setas.getByRole('link', { name: /Próximo site/ }).click()
-  await expect(visitante).not.toHaveURL(new RegExp(`${enderecoAberto}$`))
-  await expect(setas).toBeVisible()
+  await expect(visitante.locator('.prototype-frame')).toBeVisible()
+  await expect(visitante.getByRole('navigation', { name: 'Outros sites desta pessoa' })).toHaveCount(0)
 
   // Ocultar o site aberto (Carla Dois) deixa só um: o carrossel some.
   await page.getByLabel('Em exemplos').uncheck()

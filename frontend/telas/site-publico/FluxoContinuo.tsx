@@ -65,9 +65,118 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const onda = suave(corte + 19, corte + 194, a)
       const centro = (W / 2) / sx - m.dx + (a - 105) * Math.tan(m.angulo)
       const deriva = onda * (3.2 * Math.sin(percurso * 0.009 - tempo * 1.3) + 1.5 * Math.sin(percurso * 0.025 - tempo * 2))
-      const afinar = 1 - 0.16 * suave(corte + 80, corte + 1200, a)
-      const pescoco = 44 * afinar + 3.5 * Math.sin(percurso * 0.019 - tempo * 2) + 1.6 * Math.sin(percurso * 0.043 - tempo * 2.7)
+      const afinar = 1 - 0.3 * suave(corte + 80, corte + 1800, a)
+      // Líquido grosso não vira fio: a largura nunca fica menor que uma fração da tela (em unidades da foto).
+      const minimo = Math.min(W * 0.14, 76) / sx
+      // Ondas de espessura que descem com a corrente: a fita incha e afina devagar, como líquido de verdade.
+      const pulsos = 1 + 0.07 * Math.sin(percurso * 0.011 - tempo * 2.1) + 0.04 * Math.sin(percurso * 0.029 - tempo * 3.3)
+      const pescoco = Math.max(44 * afinar * pulsos, minimo * pulsos) + 1.2 * Math.sin(percurso * 0.043 - tempo * 2.7)
       return { c: centroOriginal * (1 - f) + (centro + deriva) * f, w: larguraOriginal * (1 - f) + pescoco * f }
+    }
+
+    // Textura repetível na vertical: o fim se mistura com o começo, então não há emenda quando ela corre sem parar.
+    let ciclica: HTMLCanvasElement | null = null
+    let alturaDoCiclo = 0
+    function prepararTextura() {
+      const tw = textura.naturalWidth, th = textura.naturalHeight
+      const sobra = Math.floor(th * 0.35)
+      alturaDoCiclo = th - sobra
+      const una = document.createElement('canvas'); una.width = tw; una.height = alturaDoCiclo
+      const gu = una.getContext('2d')!
+      gu.drawImage(textura, 0, 0, tw, alturaDoCiclo, 0, 0, tw, alturaDoCiclo)
+      const ponta = document.createElement('canvas'); ponta.width = tw; ponta.height = sobra
+      const gp = ponta.getContext('2d')!
+      gp.drawImage(textura, 0, alturaDoCiclo, tw, sobra, 0, 0, tw, sobra)
+      gp.globalCompositeOperation = 'destination-in'
+      const degrade = gp.createLinearGradient(0, 0, 0, sobra)
+      degrade.addColorStop(0, 'rgba(0,0,0,1)'); degrade.addColorStop(1, 'rgba(0,0,0,0)')
+      gp.fillStyle = degrade; gp.fillRect(0, 0, tw, sobra)
+      gu.drawImage(ponta, 0, 0)
+      const dupla = document.createElement('canvas'); dupla.width = tw; dupla.height = alturaDoCiclo * 2
+      const gd = dupla.getContext('2d')!
+      gd.drawImage(una, 0, 0); gd.drawImage(una, 0, alturaDoCiclo)
+      ciclica = dupla
+    }
+
+    // Do fim da zona da foto para baixo: uma única fita recortada (sem fatias), com a textura correndo por dentro,
+    // brilhos que descem e borda escura para dar volume. Entra com transparência crescente sobre a foto.
+    const ENTRADA = 0, ENTRADA_FIM = 40
+    function pintarFita(yA: number, yB: number, tempo: number, sx: number, m: ReturnType<typeof movimento>) {
+      if (!ciclica || yB - yA < 8) return
+      const passo = 6
+      const Y: number[] = [], C: number[] = [], Lg: number[] = [], Rg: number[] = []
+      for (let a = yA; a <= yB + passo; a += passo) {
+        const g = geometria(a, sx, tempo, m)
+        Y.push(a); C.push(g.c); Lg.push(g.c - g.w / 2); Rg.push(g.c + g.w / 2)
+      }
+      const n = Y.length
+      const caminho = new Path2D()
+      caminho.moveTo(Lg[0], Y[0])
+      for (let i = 1; i < n; i++) caminho.lineTo(Lg[i], Y[i])
+      for (let i = n - 1; i >= 0; i--) caminho.lineTo(Rg[i], Y[i])
+      caminho.closePath()
+      const entrada = (y: number) => suave(corte + ENTRADA, corte + ENTRADA_FIM, y)
+      const larguraBase = Math.max(...Rg.map((r, i) => r - Lg[i])) * 1.1
+      ctx!.save()
+      ctx!.clip(caminho)
+      // Textura em blocos curtos que seguem o centro da fita: sem fatias de 1 pixel e sem degraus visíveis.
+      const bloco = 24, ksv = 1.15
+      const centroEm = (y: number) => {
+        const posicao = Math.max(0, Math.min(n - 1.001, (y - yA) / passo))
+        const i = Math.floor(posicao)
+        return C[i] + (C[i + 1] - C[i]) * (posicao - i)
+      }
+      for (let y = yA; y < yB; ) {
+        const h = y < corte + ENTRADA_FIM ? 4 : bloco
+        const origem = ((((y * ksv - tempo * 64) % alturaDoCiclo) + alturaDoCiclo) % alturaDoCiclo)
+        // Cada bloco é inclinado para acompanhar a curva da fita: sem degraus de lado nas descidas diagonais.
+        const inclinacao = (centroEm(y + h) - centroEm(y)) / h
+        ctx!.save()
+        ctx!.translate(centroEm(y), y)
+        ctx!.transform(1, 0, inclinacao, 1, 0, 0)
+        ctx!.globalAlpha = entrada(y + h / 2)
+        ctx!.fillStyle = '#3a0820'
+        ctx!.fillRect(-larguraBase / 2, 0, larguraBase, h + 0.6)
+        ctx!.drawImage(ciclica, 0, origem, ciclica.width, h * ksv + 0.7, -larguraBase / 2, 0, larguraBase, h + 0.6)
+        ctx!.restore()
+        y += h
+      }
+      ctx!.globalAlpha = 1
+      // Degradê vertical com a mesma entrada suave; os stops fazem os brilhos correrem para baixo.
+      const faixa = (corrente: (y: number) => number, rgb: string) => {
+        const g = ctx!.createLinearGradient(0, yA, 0, yB)
+        const total = yB - yA
+        const paradas = Math.max(2, Math.ceil(total / 60))
+        for (let i = 0; i <= paradas; i++) {
+          const y = yA + (total * i) / paradas
+          g.addColorStop(i / paradas, `rgba(${rgb},${(corrente(y) * entrada(y)).toFixed(3)})`)
+        }
+        return g
+      }
+      const linha = (xs: number[], deslocamento: (i: number) => number) => {
+        ctx!.beginPath()
+        for (let i = 0; i < n; i++) { const x = xs[i] + deslocamento(i); if (i) ctx!.lineTo(x, Y[i]); else ctx!.moveTo(x, Y[i]) }
+      }
+      ctx!.lineJoin = 'round'
+      ctx!.lineCap = 'round'
+      // Borda escura: o centro parece mais cheio que as pontas.
+      ctx!.strokeStyle = faixa(() => 0.62, '20,0,10'); ctx!.lineWidth = 9
+      linha(Lg, () => 0); ctx!.stroke()
+      linha(Rg, () => 0); ctx!.stroke()
+      // Brilho de luz da esquerda na borda.
+      ctx!.strokeStyle = faixa((y) => 0.1 + 0.1 * Math.sin(y * 0.02 - tempo * 2.6), '255,175,205'); ctx!.lineWidth = 1.6
+      linha(Lg, () => 3.2); ctx!.stroke()
+      // Dois reflexos longos dentro da fita, cuja intensidade desce com a corrente.
+      for (let k = 0; k < 2; k++) {
+        const lado = k ? 0.2 : -0.22
+        const alfa = (y: number) => Math.max(0, 0.5 + 0.5 * Math.sin(y * 0.016 - tempo * (2.9 + k * 0.6) + k * 1.9))
+        const desloc = (i: number) => (Rg[i] - Lg[i]) * (lado + 0.07 * Math.sin(Y[i] * 0.011 + tempo * 0.6 + k * 2))
+        ctx!.strokeStyle = faixa((y) => 0.07 * alfa(y), '255,190,215'); ctx!.lineWidth = 9
+        linha(C, desloc); ctx!.stroke()
+        ctx!.strokeStyle = faixa((y) => 0.26 * alfa(y), '255,205,225'); ctx!.lineWidth = 2.2
+        linha(C, desloc); ctx!.stroke()
+      }
+      ctx!.restore()
     }
 
     function gota(x: number, y: number, rx: number, ry: number, angulo: number, alpha: number) {
@@ -187,32 +296,23 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const passoGrosso = grossura * passo
       const minY = Math.max(corte, Math.floor((rolagem - topo) / sx - 35))
       const maxY = (rolagem + H - topo) / sx + 35
-      for (let a = minY; a < maxY; a += a < corte + 70 ? passo : passoGrosso) {
-        const fatia = a < corte + 70 ? passo : passoGrosso
+      const fimDaFoto = corte + 42
+      for (let a = minY; a < Math.min(maxY, fimDaFoto); a += a < corte + 42 ? passo : passoGrosso) {
+        const fatia = a < corte + 42 ? passo : passoGrosso
         const g = geometria(a, sx, tempo, m)
         const x = g.c - g.w / 2
-        const mistura = suave(corte + 2, corte + 66, a)
+        const mistura = suave(corte, corte + 38, a)
         const origemY = Math.min(corte + 3, a)
         const b = limitesDe(origemY)
         const larguraDaFatia = b.direita - b.esquerda + 2
-        // Primeiro a mesma fatia da foto (mantém a continuidade), depois a textura em movimento por cima.
+        // Só a fatia da foto, esmaecendo: a fita (pintarFita) assume o líquido a partir daqui.
         if (mistura < 0.999) {
           ctx!.globalAlpha = 1 - mistura
           ctx!.drawImage(foto, (b.esquerda - 1) * iw, origemY * ih, larguraDaFatia * iw, Math.max(0.8, passo * ih), x, a, g.w, fatia + 0.06)
         }
-        // Duas janelas da textura defasadas pela metade do ciclo, cada uma com peso zero no próprio ponto de reinício:
-        // a soma dos pesos é sempre 1, então não aparece emenda nem repetição visível.
-        const ciclo = 280
-        const fase = (((a * 1.15 - tempo * 64) % ciclo) + ciclo) % ciclo
-        const peso = Math.sin((Math.PI * fase) / ciclo) ** 2
-        ctx!.globalCompositeOperation = 'lighter'
-        ctx!.globalAlpha = mistura * peso
-        ctx!.drawImage(textura, 0, 45 + fase, 160, fatia > passo ? 1.6 : 1.15, x, a, g.w, fatia + 0.06)
-        ctx!.globalAlpha = mistura * (1 - peso)
-        ctx!.drawImage(textura, 0, 45 + ((fase + ciclo / 2) % ciclo), 160, fatia > passo ? 1.6 : 1.15, x, a, g.w, fatia + 0.06)
-        ctx!.globalCompositeOperation = 'source-over'
       }
       ctx!.globalAlpha = 1
+      pintarFita(Math.max(minY, corte + ENTRADA), maxY, tempo, sx, m)
       if (config.gotas) {
         for (let i = 0; i < 18; i++) {
           const idade = (tempo * 0.27 + i * 0.193) % 1
@@ -256,7 +356,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       quadro = requestAnimationFrame(laco)
     }
 
-    const aoCarregar = () => { carregadas += 1; if (carregadas === 2) { try { prepararMovimento() } catch { camada = null } medir(); quadro = requestAnimationFrame(laco) } }
+    const aoCarregar = () => { carregadas += 1; if (carregadas === 2) { try { prepararMovimento() } catch { camada = null }; try { prepararTextura() } catch { ciclica = null } medir(); quadro = requestAnimationFrame(laco) } }
     foto.onload = aoCarregar
     textura.onload = aoCarregar
     foto.src = imagem
