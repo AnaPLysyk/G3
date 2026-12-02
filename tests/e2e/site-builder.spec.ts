@@ -718,6 +718,7 @@ test('posição livre e tamanho: arrastar, redimensionar, teclado e resultado ig
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   const botao = await selecionarNaPrevia(page, '.site-componente--botao')
+  await escreverNaPrevia(botao.locator('.site-editavel'), 'Ver produto')
   await page.getByRole('button', { name: 'Mover livremente' }).click()
   const alca = page.getByRole('button', { name: 'Arrastar para posicionar livremente' })
   const origem = (await alca.boundingBox())!
@@ -782,8 +783,13 @@ test('opções de design: variações de bloco, tipografia, fundo e paletas pers
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
   await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: 'Cardápio', exact: true }).click()
+  await escreverNaPrevia(
+    page.locator('.site-renderer__secao--hero .site-componente--titulo .site-editavel').first(),
+    'Cardápio da casa',
+  )
   await page.getByRole('button', { name: /Aparência/ }).click()
   const raiz = page.locator('.site-renderer')
+  await page.getByRole('group', { name: 'Aplicar em' }).getByRole('button', { name: 'Site inteiro' }).click()
 
   await abrirGrupo(page, 'Layout')
   await grupoDeOpcoes(page, 'Hero (abertura)').getByRole('button', { name: 'Fundo cheio' }).click()
