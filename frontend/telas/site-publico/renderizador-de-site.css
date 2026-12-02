@@ -2442,4 +2442,6 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--titulo { max-width: none; margin: 0; text-wrap: wrap; }
 .site-renderer:has(#g3-abertura) .site-renderer__topo nav { gap: 0 clamp(10px, 2.2vw, 32px); min-width: 0; }
 /* Na moldura estreita da edição a chamada do cabeçalho não cabe ao lado do menu. */
-.site-renderer--edicao:has(#g3-abertura) .site-renderer__topo nav a:nth-child(4) { display: none; }
+@media (max-width: 1400px) { .site-renderer--edicao:has(#g3-abertura) .site-renderer__topo nav a:nth-child(4) { display: none; } }
+/* Edição = publicação: o título vazio da lista do G3 não ocupa linha (o modelo não usa esse título). */
+.site-renderer--edicao:has(#g3-abertura) #g3-tecnologia .site-componente--lista > h3 { display: none; }

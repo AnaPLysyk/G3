@@ -102,3 +102,41 @@ for (let posicao = 0; posicao < QUANTIDADE_DE_MODELOS; posicao += 1) {
     expect(divergencias, divergencias.join('\n')).toEqual([])
   })
 }
+
+// O modelo G3 Institucional tem botão próprio (fora dos nove) e é o mais sensível: marca animada, fragmentos e CSS por seção.
+test('prévia da publicação e site publicado são iguais — G3 Institucional', async ({ browser }) => {
+  const dono = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  const pagina = await dono.newPage()
+  await criarConta(pagina, 'Fidelidade G3')
+  await pagina.getByRole('button', { name: /G3 Institucional/ }).click()
+  await pagina.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(pagina.getByRole('status').filter({ hasText: 'salvas e publicadas' })).toBeVisible({ timeout: 20_000 })
+  const endereco = await pagina.evaluate(async () => {
+    const resposta = await fetch('/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` } })
+    return (await resposta.json()).endereco as string
+  })
+  await pagina.getByRole('button', { name: 'Ver prévia da publicação' }).click()
+  const visitante = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  const paginaPublica = await visitante.newPage()
+  const divergencias: string[] = []
+  for (const tela of TELAS) {
+    await pagina.setViewportSize(tela)
+    await paginaPublica.setViewportSize(tela)
+    await paginaPublica.goto(`/p/${endereco}`)
+    const publicado = paginaPublica.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+    await expect(publicado).toBeVisible({ timeout: 20_000 })
+    const previa = pagina.locator('.site-editor__moldura .site-renderer')
+    await expect(previa).toBeVisible()
+    await pagina.waitForTimeout(400)
+    const daPrevia = await fotografar(previa)
+    const doPublicado = await fotografar(publicado)
+    const falhas = daPrevia.map((linha, i) => ({ i, linha })).filter(({ linha, i }) => linha !== (doPublicado[i] ?? '<ausente>'))
+    if (daPrevia.length !== doPublicado.length) divergencias.push(`G3 @ ${tela.nome}: ${daPrevia.length} elementos na prévia × ${doPublicado.length} no publicado`)
+    else if (falhas.length) divergencias.push(`G3 @ ${tela.nome}: ${falhas.length} diferença(s). Ex.: prévia=${falhas[0].linha.slice(0, 300)} | publicado=${(doPublicado[falhas[0].i] ?? '').slice(0, 300)}`)
+    await pagina.screenshot({ path: `test-results/evidencias/fidelidade-g3-${tela.nome}-previa.png` })
+    await paginaPublica.screenshot({ path: `test-results/evidencias/fidelidade-g3-${tela.nome}-publicado.png` })
+  }
+  await dono.close()
+  await visitante.close()
+  expect(divergencias, divergencias.join('\n')).toEqual([])
+})

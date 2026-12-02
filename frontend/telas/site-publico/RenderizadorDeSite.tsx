@@ -575,7 +575,8 @@ function renderizarComponente({
     if (!media && !modoEdicao) return null
     if (!media) return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Logotipo ainda não configurado" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar o logotipo</div>
     // No modo edição a imagem fica estática: clicar nela troca o arquivo, como nas outras imagens.
-    if (modoEdicao) return <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={textoAlternativo(componente)} /></figure>
+    // Mesma estrutura do site publicado (.site-marca), só que parada: assim a posição e o tamanho coincidem.
+    if (modoEdicao) return <figure className={classe} style={estilo} onClick={selecionar}><div className="site-marca"><img className="site-marca__imagem" src={media} alt={textoAlternativo(componente)} /></div></figure>
     return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={componente.marca} semMovimento={aparencia.movimento === 'nenhum'} controlesFora={secaoId === 'g3-abertura'} /></div>
   }
   if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {

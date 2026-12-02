@@ -180,7 +180,7 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
 
   const lerAreasProtegidas = () => {
     protegidas = config.protegerConteudo
-      ? Array.from(area.querySelectorAll(SELETOR_PROTEGIDO)).filter((el) => !el.closest('.site-marca')).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+      ? Array.from(area.querySelectorAll(SELETOR_PROTEGIDO)).filter((el) => !el.closest('.site-marca') && !el.querySelector('.site-marca')).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
       : []
   }
 
