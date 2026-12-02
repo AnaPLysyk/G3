@@ -1,0 +1,305 @@
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { criarSiteAcaiDaThais } from '../../frontend/telas/editor/modelo-acai-da-thais.ts'
+import { configDoWhatsappPadrao } from '../../frontend/compartilhado/pedido.ts'
+import { criarSite } from '../../frontend/compartilhado/modelo-site.ts'
+
+// Cardápio com pedido + WhatsApp: múltiplos sites por conta, validação do número, pedido do visitante,
+// mensagem do WhatsApp idêntica ao pedido e isolamento entre visitantes e entre sites.
+// Nenhuma mensagem é enviada: o teste só lê o link gerado (wa.me), sem abrir o WhatsApp.
+test.use({ viewport: { width: 1440, height: 900 } })
+test.setTimeout(120_000)
+
+const NUMERO_A = '5511999990001'
+const NUMERO_B = '5521988880002'
+
+async function criarConta(request: APIRequestContext, nome: string) {
+  const email = `${nome.toLowerCase().replace(/\W+/g, '-')}-${Date.now()}@teste.local`
+  const cadastro = await request.post('/api/v1/auth/register', { data: { nome, email, password: 'senha-segura-123' } })
+  expect(cadastro.status()).toBe(202)
+  const confirmacao = await request.post('/api/v1/auth/register/verify', { data: { email, codigo: '123456' } })
+  expect(confirmacao.status()).toBe(200)
+  return { email, token: String((await confirmacao.json()).accessToken) }
+}
+
+// A API limita o envio de códigos de e-mail (40 por hora no servidor de teste, para toda a suíte):
+// por isso os testes deste arquivo compartilham uma conta e só o teste do limite de sites usa outra.
+let contaCompartilhada: Promise<{ email: string; token: string }> | null = null
+const contaDoArquivo = (request: APIRequestContext) => (contaCompartilhada ??= criarConta(request, 'Açai QA'))
+
+async function enderecosDaConta(request: APIRequestContext, token: string) {
+  const lista = await (await request.get('/api/v1/me/portfolios', { headers: { Authorization: `Bearer ${token}` } })).json() as Array<{ endereco: string }>
+  const primeiro = lista[0].endereco
+  const segundo = lista[1]?.endereco ?? String((await (await request.post('/api/v1/me/portfolios', { headers: { Authorization: `Bearer ${token}` } })).json()).endereco)
+  return { primeiro, segundo }
+}
+
+const cabecalho = (token: string) => ({ Authorization: `Bearer ${token}` })
+
+function siteComWhatsapp(numero: string | null, nome = 'Açaí da Thaís') {
+  const site = criarSiteAcaiDaThais()
+  site.nome = nome
+  if (numero !== null) {
+    site.paginas[0].secoes[1].componentes.push({
+      id: 'whatsapp-da-loja', tipo: 'whatsapp', titulo: 'WhatsApp', texto: '', link: '', midia: '', itens: [], preco: '',
+      whatsapp: configDoWhatsappPadrao(numero),
+    })
+  }
+  return site
+}
+
+async function publicar(request: APIRequestContext, token: string, endereco: string, website: unknown) {
+  const atual = await request.get(`/api/v1/me/portfolio?endereco=${endereco}`, { headers: cabecalho(token) })
+  const dados = await atual.json()
+  const salvo = await request.put(`/api/v1/me/portfolio?endereco=${endereco}`, {
+    headers: cabecalho(token),
+    data: { revisaoEsperada: dados.revisao, conteudo: { ...dados.conteudo, website }, publicado: true },
+  })
+  // Fora da galeria /exemplos: outros testes contam os cartões dela e não podem ver estes sites.
+  if (salvo.status() === 200) await request.put(`/api/v1/me/exemplo?endereco=${endereco}`, { headers: cabecalho(token), data: { mostrar: false } })
+  return salvo
+}
+
+async function abrirSite(browser: Browser, endereco: string) {
+  const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 } })
+  const pagina = await contexto.newPage()
+  await pagina.goto(`/p/${endereco}`)
+  const site = pagina.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+  await expect(site.locator('.cardapio__produto').first()).toBeVisible({ timeout: 20_000 })
+  return { pagina, site }
+}
+
+test('uma conta pode ter até 5 sites e o WhatsApp ativo exige número válido', async ({ request }) => {
+  const { token } = await criarConta(request, 'Limite de Sites')
+  const primeiro = await (await request.get('/api/v1/me/portfolio', { headers: cabecalho(token) })).json()
+  const enderecos = [String(primeiro.endereco)]
+  for (let i = 0; i < 4; i += 1) {
+    const novo = await request.post('/api/v1/me/portfolios', { headers: cabecalho(token) })
+    expect(novo.status()).toBe(201)
+    enderecos.push(String((await novo.json()).endereco))
+  }
+  expect((await request.post('/api/v1/me/portfolios', { headers: cabecalho(token) })).status()).toBe(409)
+  expect(new Set(enderecos).size).toBe(5)
+
+  // WhatsApp ativo sem número, ou com número fora do padrão, é recusado pelo servidor.
+  for (const ruim of ['', '123', '11999998888', 'abc']) {
+    const resposta = await publicar(request, token, enderecos[1], siteComWhatsapp(ruim))
+    expect(resposta.status(), `número "${ruim}"`).toBe(400)
+  }
+  expect((await publicar(request, token, enderecos[1], siteComWhatsapp(NUMERO_A))).status()).toBe(200)
+  // Sem componente de WhatsApp o site também é aceito (o número é opcional até o componente existir).
+  expect((await publicar(request, token, enderecos[2], siteComWhatsapp(null))).status()).toBe(200)
+
+  // Cada site guarda o próprio conteúdo: o site 2 tem WhatsApp, o 3 não, e o primeiro continua intacto.
+  const lerWhatsapp = async (endereco: string) => {
+    const dados = await (await request.get(`/api/v1/me/portfolio?endereco=${endereco}`, { headers: cabecalho(token) })).json()
+    const componentes = (dados.conteudo.website?.paginas?.[0]?.secoes ?? []).flatMap((s: { componentes: unknown[] }) => s.componentes) as Array<{ tipo: string; whatsapp?: { numero: string } }>
+    return componentes.find((c) => c.tipo === 'whatsapp')?.whatsapp?.numero ?? null
+  }
+  expect(await lerWhatsapp(enderecos[1])).toBe(NUMERO_A)
+  expect(await lerWhatsapp(enderecos[2])).toBeNull()
+  expect(await lerWhatsapp(enderecos[0])).toBeNull()
+})
+
+test('visitante monta o pedido, confere os valores e o WhatsApp leva a mensagem exata; visitantes e sites não se misturam', async ({ request, browser }) => {
+  const { token } = await contaDoArquivo(request)
+  const { primeiro, segundo } = await enderecosDaConta(request, token)
+  expect((await publicar(request, token, primeiro, siteComWhatsapp(NUMERO_A, 'Loja A'))).status()).toBe(200)
+  expect((await publicar(request, token, segundo, siteComWhatsapp(NUMERO_B, 'Loja B'))).status()).toBe(200)
+
+  const a1 = await abrirSite(browser, primeiro)
+  const a2 = await abrirSite(browser, primeiro)
+  const b = await abrirSite(browser, segundo)
+
+  // Pedido vazio: nada de resumo, nada de botão do WhatsApp, nada de "dock".
+  await expect(a1.site.locator('.cardapio__vazio')).toBeVisible()
+  await expect(a1.site.locator('a.site-whatsapp')).toHaveCount(0)
+  await expect(a1.site.locator('.cardapio__doca')).toHaveCount(0)
+
+  // Visitante 1 monta: 2 × açaí 500 ml com morango + sorvete 300 ml, observação com acentos e símbolos.
+  await a1.site.locator('[data-adicionar="acai-500"]').click()
+  await a1.site.locator('[data-adicionar="acai-500"]').click()
+  await a1.site.getByRole('button', { name: 'Sorvetes' }).click()
+  await a1.site.locator('[data-adicionar="sorvete-300"]').click()
+  await a1.site.getByRole('button', { name: 'Açaí', exact: true }).click()
+  // Dois copos iguais, complementos diferentes: o primeiro leva morango; depois sobe a quantidade do primeiro.
+  const copos = a1.site.locator('[data-item]')
+  await expect(copos).toHaveCount(3)
+  await copos.nth(0).getByLabel('Morango').check()
+  await copos.nth(0).getByRole('button', { name: 'Aumentar quantidade' }).click()
+  await copos.nth(1).getByRole('button', { name: 'Remover' }).click()
+  await a1.site.locator('textarea').fill('Sem banana, por favor. Ação & coração 100%?')
+  await expect(a1.site.locator('[data-total]')).toHaveText('R$ 48,00')
+
+  const esperado = [
+    'Oi, tudo bem? Eu gostaria de fazer um pedido com essas opções:',
+    '',
+    '1) Açaí 500 ml',
+    'Quantidade: 2',
+    'Adicionais por copo: Morango',
+    'Subtotal: R$ 38,00',
+    '',
+    '2) Sorvete 300 ml',
+    'Quantidade: 1',
+    'Adicionais por copo: Nenhum',
+    'Subtotal: R$ 10,00',
+    '',
+    'Observações: Sem banana, por favor. Ação & coração 100%?',
+    '',
+    'Total estimado: R$ 48,00',
+  ].join('\n')
+  const href = (await a1.site.locator('a.site-whatsapp').getAttribute('href')) ?? ''
+  expect(href.startsWith(`https://wa.me/${NUMERO_A}?text=`)).toBe(true)
+  expect(decodeURIComponent(href.split('?text=')[1])).toBe(esperado)
+  await a1.pagina.screenshot({ path: 'test-results/evidencias/acai-pedido-desktop.png' })
+
+  // Isolamento: o visitante 2 (mesmo site) e o site B continuam sem pedido, e B aponta para o outro número.
+  await expect(a2.site.locator('.cardapio__vazio')).toBeVisible()
+  await expect(b.site.locator('.cardapio__vazio')).toBeVisible()
+  await b.site.locator('[data-adicionar="acai-300"]').click()
+  const hrefB = (await b.site.locator('a.site-whatsapp').getAttribute('href')) ?? ''
+  expect(hrefB.startsWith(`https://wa.me/${NUMERO_B}?text=`)).toBe(true)
+  expect(decodeURIComponent(hrefB.split('?text=')[1])).toContain('1) Açaí 300 ml')
+  await expect(a2.site.locator('.cardapio__vazio')).toBeVisible()
+
+  // Remover tudo esconde o resumo e o botão.
+  await copos.nth(0).getByRole('button', { name: 'Remover' }).click()
+  await a1.site.locator('[data-item]').getByRole('button', { name: 'Remover' }).click()
+  await expect(a1.site.locator('[data-item]')).toHaveCount(0)
+  await expect(a1.site.locator('a.site-whatsapp')).toHaveCount(0)
+  await expect(a1.site.locator('.cardapio__vazio')).toBeVisible()
+
+  // O conteúdo publicado não mudou com o pedido do visitante.
+  const publicado = await (await request.get(`/api/v1/portfolios/${primeiro}`)).json()
+  expect(JSON.stringify(publicado)).not.toContain('Sem banana')
+  for (const item of [a1, a2, b]) await item.pagina.context().close()
+})
+
+// Abre o editor real já autenticado, com o primeiro site da conta em branco.
+async function abrirEditorDaConta(page: Page, request: APIRequestContext) {
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  expect((await publicar(request, token, primeiro, criarSite('branco'))).status()).toBe(200)
+  await page.goto('/')
+  await page.evaluate((valor) => sessionStorage.setItem('portfolio_access_token', valor), token)
+  await page.reload()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+}
+
+test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, salvo no servidor e editável depois', async ({ page, browser, request }) => {
+  await abrirEditorDaConta(page, request)
+  const editor = page.locator('.site-editor')
+
+  await page.getByRole('button', { name: '+ Seção' }).click()
+  await page.getByRole('button', { name: '+ Elemento' }).click()
+  const biblioteca = page.getByRole('group', { name: 'Biblioteca de elementos' })
+
+  // Cardápio: adiciona, cria produto e complemento pelo painel.
+  await biblioteca.getByRole('button', { name: 'Comercial', exact: true }).click()
+  await biblioteca.getByRole('button', { name: /Cardápio com pedido/ }).click()
+  await editor.locator('[data-novo-produto]').click()
+  await editor.locator('[data-produto-editor] summary').first().click()
+  await editor.getByLabel('Nome', { exact: true }).fill('Açaí')
+  await editor.getByRole('textbox', { name: 'Tamanho' }).fill('500 ml')
+  await editor.getByLabel('Preço (R$)').first().fill('16,00')
+  await editor.getByLabel('Preço (R$)').first().blur()
+  await editor.getByText('Complementos (0)').click()
+  await editor.getByRole('button', { name: '+ Complemento' }).click()
+
+  // WhatsApp: sem número válido não dá para adicionar.
+  await page.getByRole('button', { name: '← Seção' }).click()
+  await page.getByRole('button', { name: '+ Elemento' }).click()
+  await biblioteca.getByRole('button', { name: 'Contato', exact: true }).click()
+  await biblioteca.getByRole('button', { name: /WhatsApp/ }).click()
+  const formulario = page.getByRole('form', { name: 'Configurar WhatsApp' })
+  const adicionar = formulario.getByRole('button', { name: 'Adicionar componente' })
+  await expect(adicionar).toBeDisabled()
+  await formulario.getByLabel(/Número comercial/).fill('11999998888')
+  await expect(formulario.getByRole('status')).toContainText('55')
+  await expect(adicionar).toBeDisabled()
+  await formulario.getByLabel(/Número comercial/).fill('+55 (11) 99999-0003')
+  await expect(adicionar).toBeEnabled()
+  await adicionar.click()
+
+  // Painel do componente: número salvo; número inválido não substitui o anterior.
+  const numero = editor.getByLabel(/Número comercial/)
+  await expect(numero).toHaveValue('5511999990003')
+  await numero.fill('123')
+  await expect(editor.getByText('O número anterior continua valendo')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeVisible()
+
+  // Reabre e altera o destinatário pelo editor; republica na mesma URL.
+  await page.reload()
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+  await editor.locator('[data-tipo-elemento="whatsapp"], .site-whatsapp').first().click({ force: true })
+  const campo = editor.getByLabel(/Número comercial/)
+  await expect(campo).toHaveValue('5511999990003')
+  await campo.fill('+55 21 98888-0004')
+  await expect(editor.getByText('Salvo no site: +5521988880004')).toBeVisible()
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeVisible()
+
+  // O visitante vê o produto criado e, ao pedir, o WhatsApp aponta para o número novo.
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  const link = ((await page.locator('.barra-aviso').innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
+  const visitante = await abrirSite(browser, new URL(link).pathname.replace('/p/', ''))
+  await visitante.site.locator('[data-adicionar]').first().click()
+  const href = (await visitante.site.locator('a.site-whatsapp').getAttribute('href')) ?? ''
+  expect(href.startsWith('https://wa.me/5521988880004?text=')).toBe(true)
+  expect(decodeURIComponent(href.split('?text=')[1])).toContain('1) Açaí 500 ml')
+  expect(decodeURIComponent(href.split('?text=')[1])).toContain('Total estimado: R$ 16,00')
+  await visitante.pagina.screenshot({ path: 'test-results/evidencias/acai-editor-publicado.png' })
+})
+
+test('site publicado não tem rolagem horizontal nas larguras principais e a cascata não bloqueia cliques', async ({ request, browser }) => {
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  expect((await publicar(request, token, primeiro, siteComWhatsapp(NUMERO_A))).status()).toBe(200)
+  const erros: string[] = []
+  for (const largura of [320, 375, 390, 768, 1024, 1366, 1440, 1920]) {
+    const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: largura, height: largura < 800 ? 800 : 900 } })
+    const pagina = await contexto.newPage()
+    pagina.on('pageerror', (erro) => erros.push(erro.message))
+    await pagina.goto(`/p/${primeiro}`)
+    const site = pagina.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+    await expect(site.locator('.cardapio__produto').first()).toBeVisible({ timeout: 20_000 })
+    // O quadro do site é rolado por dentro: confere o quadro e a página.
+    const quadro = pagina.frames().find((f) => f !== pagina.mainFrame())!
+    const sobra = await quadro.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const sobraPagina = await pagina.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(sobra, `quadro em ${largura}px`).toBeLessThanOrEqual(0)
+    expect(sobraPagina, `página em ${largura}px`).toBeLessThanOrEqual(0)
+    // A camada de movimento é canvas e não captura cliques: o botão do cardápio continua clicável.
+    await expect(site.locator('canvas.site-fluxo-cascata')).toHaveCount(1)
+    await site.locator('[data-adicionar="acai-300"]').click()
+    await expect(site.locator('[data-total]')).toHaveText('R$ 12,00')
+    if ([320, 390, 1440].includes(largura)) await pagina.screenshot({ path: `test-results/evidencias/acai-${largura}.png` })
+    await contexto.close()
+  }
+  expect(erros).toEqual([])
+})
+
+test('com "reduzir movimento" a cascata fica parada e o visitante pode pausar o movimento', async ({ request, browser }) => {
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  expect((await publicar(request, token, primeiro, siteComWhatsapp(NUMERO_A))).status()).toBe(200)
+
+  const normal = await abrirSite(browser, primeiro)
+  const botao = normal.site.getByRole('button', { name: /movimento/i })
+  await expect(botao).toHaveText('Pausar movimento')
+  await botao.click()
+  await expect(botao).toHaveText('Ativar movimento')
+  await expect(botao).toHaveAttribute('aria-pressed', 'true')
+  await normal.pagina.context().close()
+
+  const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL, reducedMotion: 'reduce' })
+  const pagina = await contexto.newPage()
+  await pagina.goto(`/p/${primeiro}`)
+  const site = pagina.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+  await expect(site.locator('.cardapio__produto').first()).toBeVisible({ timeout: 20_000 })
+  await expect(site.locator('canvas.site-fluxo-cascata')).toHaveCount(1)
+  // Sem animação o botão de pausa não é necessário.
+  await expect(site.getByRole('button', { name: /movimento/i })).toHaveCount(0)
+  await contexto.close()
+})

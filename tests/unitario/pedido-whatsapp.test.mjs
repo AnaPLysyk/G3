@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  PEDIDO_VAZIO,
+  adicionarAoPedido,
+  alternarComplemento,
+  configDoWhatsappPadrao,
+  formatarReais,
+  montarLinkWhatsapp,
+  montarMensagem,
+  mudarQuantidade,
+  pedidoValido,
+  reaisParaCentavos,
+  removerDoPedido,
+  totalDoPedido,
+  validarNumeroWhatsapp,
+} from '../../frontend/compartilhado/pedido.ts'
+import { criarSiteAcaiDaThais } from '../../frontend/telas/editor/modelo-acai-da-thais.ts'
+
+const cardapio = criarSiteAcaiDaThais().paginas[0].secoes[1].componentes[0].cardapio
+const produto = (id) => cardapio.produtos.find((p) => p.id === id)
+
+test('valores em centavos são formatados em reais sem erro de precisão', () => {
+  assert.equal(formatarReais(1600), 'R$ 16,00')
+  assert.equal(formatarReais(5), 'R$ 0,05')
+  assert.equal(formatarReais(123456), 'R$ 1.234,56')
+  assert.equal(reaisParaCentavos('R$ 12,50'), 1250)
+  assert.equal(reaisParaCentavos('0,10') + reaisParaCentavos('0,20'), 30)
+  assert.equal(reaisParaCentavos('abc'), 0)
+})
+
+test('cálculo do pedido: copos iguais com complementos diferentes, quantidades e total', () => {
+  let pedido = adicionarAoPedido(PEDIDO_VAZIO, produto('acai-500'), 1)
+  pedido = adicionarAoPedido(pedido, produto('acai-500'), 2)
+  pedido = adicionarAoPedido(pedido, produto('sorvete-300'), 3)
+  pedido = alternarComplemento(pedido, 1, 'morango', true)
+  pedido = mudarQuantidade(pedido, cardapio, 1, 1) // 2 copos de açaí 500 com morango
+  assert.equal(pedido.itens[0].quantidade, 2)
+  assert.deepEqual(pedido.itens[1].complementoIds, [])
+  // 2 × (16 + 3) + 1 × 16 + 1 × 10 = 64
+  assert.equal(totalDoPedido(cardapio, pedido), 6400)
+  // quantidade nunca fica abaixo de 1 nem passa do máximo do produto
+  assert.equal(mudarQuantidade(pedido, cardapio, 3, -5).itens[2].quantidade, 1)
+  assert.equal(mudarQuantidade(pedido, cardapio, 3, 500).itens[2].quantidade, 99)
+  // remover tudo esvazia o pedido
+  const vazio = [1, 2, 3].reduce((atual, id) => removerDoPedido(atual, id), pedido)
+  assert.equal(vazio.itens.length, 0)
+  assert.equal(totalDoPedido(cardapio, vazio), 0)
+})
+
+test('produto indisponível não entra no pedido e some se ficar indisponível depois', () => {
+  const sem = { ...cardapio, produtos: cardapio.produtos.map((p) => (p.id === 'acai-300' ? { ...p, disponivel: false } : p)) }
+  assert.equal(adicionarAoPedido(PEDIDO_VAZIO, sem.produtos[0], 1).itens.length, 0)
+  const pedido = adicionarAoPedido(PEDIDO_VAZIO, produto('acai-300'), 1)
+  assert.equal(pedidoValido(sem, pedido).itens.length, 0)
+})
+
+test('número do WhatsApp: exige código do país e DDD, e devolve só dígitos', () => {
+  assert.deepEqual(validarNumeroWhatsapp('+55 (11) 99999-8888'), { valido: true, numero: '5511999998888' })
+  assert.deepEqual(validarNumeroWhatsapp('55 11 3333-4444'), { valido: true, numero: '551133334444' })
+  for (const ruim of ['', '   ', '11999998888', '5511', '55 99999-8888', 'abc', '5501999998888']) {
+    assert.equal(validarNumeroWhatsapp(ruim).valido, false, `"${ruim}" deveria ser inválido`)
+  }
+})
+
+test('mensagem do WhatsApp reflete exatamente o pedido e não inclui o que foi removido', () => {
+  const config = configDoWhatsappPadrao('5511999998888')
+  let pedido = adicionarAoPedido(PEDIDO_VAZIO, produto('acai-500'), 1)
+  pedido = adicionarAoPedido(pedido, produto('sorvete-300'), 2)
+  pedido = adicionarAoPedido(pedido, produto('sorvete-600'), 3)
+  pedido = alternarComplemento(pedido, 1, 'morango', true)
+  pedido = mudarQuantidade(pedido, cardapio, 1, 1)
+  pedido = removerDoPedido(pedido, 3)
+  pedido = { ...pedido, observacoes: 'Sem banana, por favor. Ação & coração 100%?' }
+  assert.equal(montarMensagem(config, cardapio, pedido), [
+    'Oi, tudo bem? Eu gostaria de fazer um pedido com essas opções:',
+    '',
+    '1) Açaí 500 ml',
+    'Quantidade: 2',
+    'Adicionais por copo: Morango',
+    'Subtotal: R$ 38,00',
+    '',
+    '2) Sorvete 300 ml',
+    'Quantidade: 1',
+    'Adicionais por copo: Nenhum',
+    'Subtotal: R$ 10,00',
+    '',
+    'Observações: Sem banana, por favor. Ação & coração 100%?',
+    '',
+    'Total estimado: R$ 48,00',
+  ].join('\n'))
+  const link = montarLinkWhatsapp(config, cardapio, pedido)
+  assert.ok(link.startsWith('https://wa.me/5511999998888?text='))
+  assert.equal(decodeURIComponent(link.split('?text=')[1]), montarMensagem(config, cardapio, pedido))
+  assert.ok(!link.includes('Sorvete%20600'))
+})
+
+test('opções do componente WhatsApp controlam o que entra na mensagem; número inválido não gera link', () => {
+  let pedido = adicionarAoPedido(PEDIDO_VAZIO, produto('acai-300'), 1)
+  pedido = { ...pedido, observacoes: 'Obs' }
+  const enxuta = { ...configDoWhatsappPadrao('5511999998888'), incluirSubtotais: false, incluirTotal: false, incluirObservacoes: false, incluirComplementos: false, incluirQuantidades: false }
+  assert.equal(montarMensagem(enxuta, cardapio, pedido), 'Oi, tudo bem? Eu gostaria de fazer um pedido com essas opções:\n\n1) Açaí 300 ml')
+  assert.equal(montarLinkWhatsapp({ ...enxuta, numero: '123' }, cardapio, pedido), '')
+  // sem cardápio conectado, vale a mensagem inicial
+  assert.equal(montarMensagem(configDoWhatsappPadrao('5511999998888'), null, PEDIDO_VAZIO), 'Oi, tudo bem? Eu gostaria de fazer um pedido com essas opções:')
+})
+
+test('o site demonstrativo traz os valores combinados e nenhum número de WhatsApp', () => {
+  assert.deepEqual(cardapio.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos]), [
+    ['Açaí', '300 ml', 1200], ['Açaí', '500 ml', 1600], ['Açaí', '600 ml', 1900],
+    ['Sorvete', '300 ml', 1000], ['Sorvete', '500 ml', 1400], ['Sorvete', '600 ml', 1700],
+  ])
+  assert.deepEqual(cardapio.complementos.map((c) => [c.nome, c.precoCentavos]), [
+    ['Leite condensado', 200], ['Leite em pó', 200], ['Paçoca', 200], ['Granola', 200], ['Banana', 200], ['Morango', 300], ['Nutella', 400],
+  ])
+  const site = criarSiteAcaiDaThais()
+  const todos = site.paginas[0].secoes.flatMap((s) => s.componentes)
+  assert.equal(todos.some((c) => c.tipo === 'whatsapp'), false)
+  assert.equal(JSON.stringify(site).includes('wa.me'), false)
+})
