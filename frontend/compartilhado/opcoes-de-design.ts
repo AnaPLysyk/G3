@@ -52,10 +52,58 @@ export const DIVISORES_DE_SECAO = [
 ] as const
 export type DivisorDeSecao = (typeof DIVISORES_DE_SECAO)[number]['valor']
 
+// Como a página ocupa a tela: "contida" mantém o site numa coluna; "total" estende fundos e cabeçalho até as bordas
+// e limita só o conteúdo (largura do conteúdo).
+export const LARGURAS_DA_PAGINA = [
+  { valor: 'contida', rotulo: 'Contida' },
+  { valor: 'total', rotulo: 'Tela cheia' },
+] as const
+export type LarguraDaPagina = (typeof LARGURAS_DA_PAGINA)[number]['valor']
+
+// Para onde a página rola: para baixo (padrão) ou de lado, uma seção por vez.
+export const DIRECOES_DE_ROLAGEM = [
+  { valor: 'vertical', rotulo: 'Para baixo' },
+  { valor: 'horizontal', rotulo: 'Para o lado' },
+] as const
+export type DirecaoDeRolagem = (typeof DIRECOES_DE_ROLAGEM)[number]['valor']
+
+// Linhas, bordas e barras de destaque: o quanto aparecem.
+export const CONTORNOS_DO_SITE = [
+  { valor: 'padrao', rotulo: 'Normais' },
+  { valor: 'suaves', rotulo: 'Suaves' },
+  { valor: 'nenhum', rotulo: 'Sem linhas' },
+] as const
+export type ContornosDoSite = (typeof CONTORNOS_DO_SITE)[number]['valor']
+
+export const ALTURAS_DA_SECAO = [
+  { valor: 'auto', rotulo: 'Automática' },
+  { valor: 'tela', rotulo: 'Tela cheia' },
+] as const
+export type AlturaDaSecao = (typeof ALTURAS_DA_SECAO)[number]['valor']
+
+export const ALINHAMENTOS_VERTICAIS = [
+  { valor: 'topo', rotulo: 'Topo' },
+  { valor: 'centro', rotulo: 'Centro' },
+  { valor: 'base', rotulo: 'Base' },
+] as const
+export type AlinhamentoVertical = (typeof ALINHAMENTOS_VERTICAIS)[number]['valor']
+
+// Como os elementos da seção se organizam: um embaixo do outro, em duas colunas,
+// com o título da seção ao lado do conteúdo, ou em vitrine (imagem de um lado, texto do outro).
+export const DISPOSICOES_DA_SECAO = [
+  { valor: 'empilhado', rotulo: 'Empilhado' },
+  { valor: 'duas-colunas', rotulo: 'Duas colunas' },
+  { valor: 'rotulo-e-conteudo', rotulo: 'Título ao lado' },
+  { valor: 'vitrine', rotulo: 'Vitrine' },
+  { valor: 'a-direita', rotulo: 'Conteúdo à direita' },
+] as const
+export type DisposicaoDaSecao = (typeof DISPOSICOES_DA_SECAO)[number]['valor']
+
 export const VARIANTES_DO_RODAPE = [
   { valor: 'simples', rotulo: 'Simples' },
   { valor: 'colunas', rotulo: 'Colunas' },
   { valor: 'centralizado', rotulo: 'Centralizado' },
+  { valor: 'navegacao', rotulo: 'Só navegação' },
 ] as const
 export type VarianteDoRodape = (typeof VARIANTES_DO_RODAPE)[number]['valor']
 

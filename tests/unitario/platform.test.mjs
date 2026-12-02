@@ -1009,3 +1009,35 @@ test('aplicar o G3 numa conta existente publica só em site vazio e exige --subs
   assert.equal(await aplicarG3NaConta(repositorio, email, { substituir: true }), endereco)
   await assert.rejects(() => aplicarG3NaConta(repositorio, 'nao-existe@teste.local'), /Não existe conta/)
 })
+
+test('largura da página, rolagem lateral e contornos: a API salva o modelo G3 completo e recusa valores inventados', async () => {
+  const { criarSiteG3Institucional } = await import('../../frontend/telas/editor/modelo-g3-institucional.ts')
+  const [email, senha] = [`g3-${Date.now()}@teste.local`, 'senha-segura-g']
+  await criarContaConfirmada({ nome: 'Conta G3', email, password: senha })
+  const token = (await login(email, senha)).json().accessToken
+  const atual = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(token) })).json()
+  const salvar = (website) => app.inject({
+    method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(token),
+    payload: { revisaoEsperada: atual.revisao, conteudo: { ...atual.conteudo, website }, publicado: true },
+  })
+
+  // O modelo usa tela cheia, contornos "nenhum", seção em tela cheia, disposição e menu por seção.
+  const g3 = criarSiteG3Institucional()
+  g3.aparencia.direcaoDeRolagem = 'horizontal'
+  const ok = await salvar(g3)
+  assert.equal(ok.statusCode, 200, ok.body)
+  const publico = (await app.inject({ method: 'GET', url: `/api/v1/portfolios/${atual.endereco}` })).json().conteudo.website
+  assert.equal(publico.aparencia.larguraDaPagina, 'total')
+  assert.equal(publico.aparencia.direcaoDeRolagem, 'horizontal')
+  assert.equal(publico.aparencia.contornos, 'nenhum')
+  assert.equal(publico.paginas[0].secoes[0].estilo.alturaDaSecao, 'tela')
+  assert.equal(publico.paginas[0].secoes[0].noMenu, false)
+
+  // Valores fora da lista são recusados com 400, e nada é gravado.
+  for (const [onde, campo, valor] of [['aparencia', 'larguraDaPagina', 'gigante'], ['aparencia', 'direcaoDeRolagem', 'diagonal'], ['aparencia', 'contornos', 'grossos'], ['estilo', 'alturaDaSecao', 'infinita'], ['estilo', 'disposicao', 'caotica']]) {
+    const ruim = criarSiteG3Institucional()
+    if (onde === 'aparencia') ruim.aparencia[campo] = valor
+    else ruim.paginas[0].secoes[0].estilo[campo] = valor
+    assert.equal((await salvar(ruim)).statusCode, 400, `${campo}=${valor} deveria ser recusado`)
+  }
+})

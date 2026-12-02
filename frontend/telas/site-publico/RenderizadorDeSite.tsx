@@ -70,13 +70,15 @@ function estiloLocal(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSit
     zIndex: estilo?.camada === undefined ? undefined : Math.max(0, Math.min(20, estilo.camada)),
     borderRadius: estilo?.raioDaBorda === undefined ? undefined : `${Math.max(0, Math.min(64, estilo.raioDaBorda))}px`,
     fontFamily: estilo?.fonte ? familiaDaFonte(estilo.fonte) : undefined,
-    ['--site-heading' as string]: corSegura(estilo?.corDosTitulos, aparencia.corDosTitulos),
-    ['--site-accent' as string]: corSegura(estilo?.corDeDestaque, aparencia.corDeDestaque),
-    ['--site-button' as string]: corSegura(estilo?.corDoBotao, aparencia.corDoBotao),
-    ['--site-link' as string]: corSegura(estilo?.corDoLink, aparencia.corDoLink),
-    ['--site-border' as string]: corSegura(estilo?.corDaBorda, aparencia.corDaBorda),
-    ['--site-card' as string]: corSegura(estilo?.corDoCard, aparencia.corDoCard),
-    ['--site-shadow' as string]: estilo?.sombra === undefined ? sombraCss(aparencia.sombra) : sombraCss(estilo.sombra),
+    // Só redefine a variável quando este elemento (ou seção) tem valor próprio; senão herda o do pai.
+    // Antes, qualquer ajuste (ex.: tamanho do texto) refazia todas as cores a partir do site e apagava as da seção.
+    ['--site-heading' as string]: estilo?.corDosTitulos ? corSegura(estilo.corDosTitulos, aparencia.corDosTitulos) : undefined,
+    ['--site-accent' as string]: estilo?.corDeDestaque ? corSegura(estilo.corDeDestaque, aparencia.corDeDestaque) : undefined,
+    ['--site-button' as string]: estilo?.corDoBotao ? corSegura(estilo.corDoBotao, aparencia.corDoBotao) : undefined,
+    ['--site-link' as string]: estilo?.corDoLink ? corSegura(estilo.corDoLink, aparencia.corDoLink) : undefined,
+    ['--site-border' as string]: estilo?.corDaBorda ? corSegura(estilo.corDaBorda, aparencia.corDaBorda) : undefined,
+    ['--site-card' as string]: estilo?.corDoCard ? corSegura(estilo.corDoCard, aparencia.corDoCard) : undefined,
+    ['--site-shadow' as string]: estilo?.sombra === undefined ? undefined : sombraCss(estilo.sombra),
   }
 }
 
@@ -94,7 +96,7 @@ function camadaDeFundo(aparencia: AparenciaDoSite) {
 
   if (tipo === 'degrade') return { background: `linear-gradient(${angulo}deg, ${inicio}, ${fim})` }
   if (tipo === 'degrade-radial') {
-    return { background: `radial-gradient(circle at 20% 10%, ${inicio}, ${fim} 75%)` }
+    return { background: `radial-gradient(circle at var(--site-radial-x, 20%) var(--site-radial-y, 10%), ${inicio}, ${fim} 75%)` }
   }
   if ((tipo === 'imagem' || tipo === 'gif') && midia) {
     return {
@@ -807,16 +809,23 @@ function renderizarComponente({
     return <div className={classe} style={estilo} onClick={selecionar}><span aria-hidden={modoEdicao ? undefined : 'true'}>{modoEdicao ? <Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="◇" /> : (titulo || '◇')}</span>{(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Legenda" multilinha /></p>}</div>
   }
 
-  return (
-    <article className={classe} style={estilo} onClick={selecionar}>
-      {media
-        ? <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
-        : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
+  // Na vitrine a imagem fica de um lado e todo o texto do outro, num bloco só (que se centraliza na vertical).
+  const emVitrine = estiloDaSecao?.disposicao === 'vitrine' && (componente.tipo === 'produto' || componente.tipo === 'projeto')
+  const conteudoDoCartao = (
+    <>
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
       {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>}
       {(componente.preco || (modoEdicao && (componente.tipo === 'produto' || componente.tipo === 'projeto'))) && <strong><Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /></strong>}
       {linhas.length > 0 && <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>}
       {link && <a href={modoEdicao ? undefined : link} onClick={selecionar}>Ver mais</a>}
+    </>
+  )
+  return (
+    <article className={classe} style={estilo} onClick={selecionar}>
+      {media
+        ? <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
+        : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
+      {emVitrine ? <div className="site-produto__texto">{conteudoDoCartao}</div> : conteudoDoCartao}
     </article>
   )
 }
@@ -946,6 +955,77 @@ export default function RenderizadorDeSite({
     }
   }, [aparencia.paralaxe, aparencia.intensidadeDoMovimento, semMovimento])
 
+  // Rolagem para o lado: cada seção é uma "página" da largura da tela. No site publicado a roda do mouse e as
+  // setas do teclado passam de uma para a outra; na edição só a rolagem normal e os pontos funcionam.
+  const rolagemLateral = aparencia.direcaoDeRolagem === 'horizontal'
+  const trilho = useRef<HTMLElement>(null)
+  const [secaoAtiva, setSecaoAtiva] = useState(0)
+
+  function irParaIndice(indice: number) {
+    const faixa = trilho.current
+    if (!faixa) return
+    const alvo = Math.max(0, Math.min(faixa.children.length - 1, indice))
+    const secao = faixa.children[alvo] as HTMLElement | undefined
+    if (!secao) return
+    // Só desloca para o lado: scrollIntoView também moveria na vertical por causa da animação de entrada da seção.
+    const esquerda = secao.getBoundingClientRect().left - faixa.getBoundingClientRect().left + faixa.scrollLeft
+    faixa.scrollTo({ left: esquerda, top: 0, behavior: semMovimento ? 'auto' : 'smooth' })
+  }
+
+  function irParaSecaoDoMenu(evento: MouseEvent<HTMLAnchorElement>, id: string) {
+    if (!rolagemLateral || modoEdicao) return
+    evento.preventDefault()
+    const indice = secoes.findIndex((secao) => secao.id === id)
+    if (indice >= 0) irParaIndice(indice)
+  }
+
+  useEffect(() => {
+    const faixa = trilho.current
+    if (!rolagemLateral || !faixa) return
+    const marcarAtiva = () => setSecaoAtiva(Math.round(faixa.scrollLeft / Math.max(1, faixa.clientWidth)))
+    marcarAtiva()
+    faixa.addEventListener('scroll', marcarAtiva, { passive: true })
+    return () => faixa.removeEventListener('scroll', marcarAtiva)
+  }, [rolagemLateral, idDaPaginaAtiva, site])
+
+  useEffect(() => {
+    const faixa = trilho.current
+    if (!rolagemLateral || modoEdicao || !faixa) return
+    let travado = false
+    const passar = (sentido: number) => {
+      if (travado) return
+      travado = true
+      irParaIndice(Math.round(faixa.scrollLeft / Math.max(1, faixa.clientWidth)) + sentido)
+      window.setTimeout(() => { travado = false }, 650)
+    }
+    const aoGirarRoda = (evento: WheelEvent) => {
+      if (Math.abs(evento.deltaY) <= Math.abs(evento.deltaX)) return
+      // Seção mais alta que a tela rola para baixo primeiro; só no fim a roda passa para a próxima.
+      const secao = (evento.target as HTMLElement | null)?.closest<HTMLElement>('.site-renderer__secao')
+      if (secao && secao.scrollHeight > secao.clientHeight + 1) {
+        const noTopo = secao.scrollTop <= 0
+        const noFim = secao.scrollTop + secao.clientHeight >= secao.scrollHeight - 1
+        if ((evento.deltaY < 0 && !noTopo) || (evento.deltaY > 0 && !noFim)) return
+      }
+      evento.preventDefault()
+      passar(evento.deltaY > 0 ? 1 : -1)
+    }
+    const aoApertarTecla = (evento: KeyboardEvent) => {
+      const alvo = evento.target
+      if (alvo instanceof HTMLElement && (alvo.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(alvo.tagName))) return
+      if (evento.key === 'ArrowRight' || evento.key === 'PageDown') { evento.preventDefault(); passar(1) }
+      else if (evento.key === 'ArrowLeft' || evento.key === 'PageUp') { evento.preventDefault(); passar(-1) }
+      else if (evento.key === 'Home') { evento.preventDefault(); irParaIndice(0) }
+      else if (evento.key === 'End') { evento.preventDefault(); irParaIndice(Number.MAX_SAFE_INTEGER) }
+    }
+    faixa.addEventListener('wheel', aoGirarRoda, { passive: false })
+    window.addEventListener('keydown', aoApertarTecla)
+    return () => {
+      faixa.removeEventListener('wheel', aoGirarRoda)
+      window.removeEventListener('keydown', aoApertarTecla)
+    }
+  }, [rolagemLateral, modoEdicao, idDaPaginaAtiva, site])
+
   return (
     <div
       ref={raiz}
@@ -962,6 +1042,9 @@ export default function RenderizadorDeSite({
       data-caixa-titulos={aparencia.caixaDosTitulos === 'maiusculas' ? 'maiusculas' : undefined}
       data-caixa-texto={aparencia.caixaDoTexto === 'maiusculas' ? 'maiusculas' : undefined}
       data-hero-escuro={heroEscuroDaPagina ? '1' : undefined}
+      data-largura={aparencia.larguraDaPagina === 'total' ? 'total' : undefined}
+      data-rolagem={rolagemLateral ? 'horizontal' : undefined}
+      data-contornos={aparencia.contornos && aparencia.contornos !== 'padrao' ? aparencia.contornos : undefined}
       style={estiloDaPagina(aparencia)}
     >
       {aparencia.tipoDeFundo === 'video' && urlSegura(aparencia.imagemDeFundo) && (
@@ -1010,11 +1093,11 @@ export default function RenderizadorDeSite({
                     }}
                   >{item.titulo}</a>
                 ))
-                : secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
+                : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}>{secao.titulo}</a>)}
             </nav>
           </header>
         )}
-        {pagina && <main id="site-inicio" className="site-renderer__pagina">
+        {pagina && <main id="site-inicio" className="site-renderer__pagina" ref={trilho}>
           {secoes.map((secao) => {
             const itensDaSecao = componentesDaSecao(secao)
             const fundoProprio = fundoDaSecao(secao.estilo, aparencia)
@@ -1027,6 +1110,9 @@ export default function RenderizadorDeSite({
               data-cards={secao.estilo?.estiloDosCards ?? aparencia.estiloDosCards}
               data-botoes={secao.estilo?.estiloDosBotoes ?? aparencia.estiloDosBotoes}
               data-divisor={secao.estilo?.divisorDeSecao ?? aparencia.divisorDeSecao}
+              data-altura={secao.estilo?.alturaDaSecao === 'tela' ? 'tela' : undefined}
+              data-alinha-v={secao.estilo?.alinhamentoVertical}
+              data-disposicao={secao.estilo?.disposicao && secao.estilo.disposicao !== 'empilhado' ? secao.estilo.disposicao : undefined}
               className={`site-renderer__secao${fundoProprio ? ' site-renderer__secao--fundo-proprio' : ''}${fragmentosAtivos(secao.estilo?.fragmentos) ? ' site-renderer__secao--fragmentos' : ''}${itensDaSecao[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${itensDaSecao[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
               style={estiloLocal(secao.estilo, aparencia)}
               onClick={(evento) => aoClicarNaSecao(evento, secao, modoEdicao, aoSelecionarSecao)}
@@ -1034,7 +1120,7 @@ export default function RenderizadorDeSite({
               {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
               {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
-              {(secao.titulo || modoEdicao) && itensDaSecao[0]?.tipo !== 'titulo' && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
+              {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'titulo' || secao.estilo?.disposicao) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
                 {itensDaSecao.map((componente) => (
                   <Componente
@@ -1059,6 +1145,13 @@ export default function RenderizadorDeSite({
           })}
           {modoEdicao && secoes.length === 0 && <p className="site-renderer__vazio">Este site está em branco.</p>}
         </main>}
+        {rolagemLateral && secoes.length > 1 && (
+          <nav className="site-renderer__pontos" aria-label="Seções do site">
+            {secoes.map((secao, indice) => (
+              <button key={secao.id} type="button" aria-label={`Ir para ${secao.titulo || `seção ${indice + 1}`}`} aria-current={indice === secaoAtiva ? 'true' : undefined} onClick={() => irParaIndice(indice)} />
+            ))}
+          </nav>
+        )}
         {site.nome && (
           <footer className="site-renderer__rodape">
             <strong>{site.nome}</strong>

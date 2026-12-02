@@ -91,7 +91,8 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
   let cursor = { x: -9999, y: -9999, ativo: false }
 
   const medir = () => {
-    const d = Math.min(window.devicePixelRatio || 1, 1.65)
+    // Até 2x: em telas de alta densidade (notebooks e celulares) as bordas da marca ficam nítidas, sem serrilhado.
+    const d = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * d))
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * d))
     desenhar(0)
@@ -102,6 +103,8 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     if (w < 2 || h < 2) return
     const d = canvas.width / w
     g!.setTransform(d, 0, 0, d, 0, 0)
+    g!.imageSmoothingEnabled = true
+    g!.imageSmoothingQuality = 'high'
     g!.clearRect(0, 0, w, h)
     const sc = escala()
     const caixa = canvas.getBoundingClientRect()

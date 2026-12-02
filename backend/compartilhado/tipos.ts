@@ -205,6 +205,9 @@ export interface EstiloDoSite {
   estiloDosCards?: 'borda' | 'sombra' | 'vidro' | 'plano' | 'contornado'
   estiloDosBotoes?: 'cheio' | 'contorno' | 'pilula' | 'quadrado' | 'sublinhado' | 'gradiente'
   divisorDeSecao?: 'reto' | 'onda' | 'diagonal' | 'curva'
+  alturaDaSecao?: 'auto' | 'tela'
+  alinhamentoVertical?: 'topo' | 'centro' | 'base'
+  disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine'
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
@@ -265,6 +268,7 @@ export interface SecaoDoSite {
   id: string
   titulo: string
   visivel: boolean
+  noMenu?: boolean
   componentes: ComponenteDoSite[]
   estilo?: EstiloDoSite
 }
@@ -325,6 +329,9 @@ export interface AparenciaDoSite {
   duracaoDaAnimacao?: number
   intensidadeDoMovimento?: number
   fragmentos?: ConfigDeFragmentos
+  larguraDaPagina?: 'contida' | 'total'
+  direcaoDeRolagem?: 'vertical' | 'horizontal'
+  contornos?: 'padrao' | 'suaves' | 'nenhum'
 }
 
 export interface WebsiteDocument {

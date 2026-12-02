@@ -17,11 +17,17 @@ import {
   surpreender,
 } from '../../compartilhado/modelo-site'
 import {
+  ALINHAMENTOS_VERTICAIS,
+  ALTURAS_DA_SECAO,
+  CONTORNOS_DO_SITE,
+  DIRECOES_DE_ROLAGEM,
+  DISPOSICOES_DA_SECAO,
   DIVISORES_DE_SECAO,
   ESCALAS_DE_TEXTO,
   ESTILOS_DE_BOTOES,
   ESTILOS_DE_CARDS,
   HARMONIAS,
+  LARGURAS_DA_PAGINA,
   PARES_DE_FONTE,
   VARIANTES_DO_CABECALHO,
   VARIANTES_DO_HERO,
@@ -106,6 +112,29 @@ function Avancado({ children }: { children: ReactNode }) {
 }
 
 // Escolha visual com miniatura desenhada em CSS; "Do site" devolve a herança no nível da seção.
+// Escolha simples, só com texto: para opções que não têm uma miniatura desenhada (largura, rolagem, altura...).
+function Escolha<T extends string>({ titulo, lista, valor, aoMudar, dica }: {
+  titulo: string
+  lista: ReadonlyArray<{ valor: T; rotulo: string }>
+  valor: T
+  aoMudar: (valor: T) => void
+  dica?: string
+}) {
+  return (
+    <fieldset className="visuais escolha">
+      <legend>{titulo}</legend>
+      <ul>
+        {lista.map((item) => (
+          <li key={item.valor}>
+            <button type="button" aria-pressed={valor === item.valor} onClick={() => aoMudar(item.valor)}>{item.rotulo}</button>
+          </li>
+        ))}
+      </ul>
+      {dica && <p className="dica">{dica}</p>}
+    </fieldset>
+  )
+}
+
 function Opcoes<T extends string>({ titulo, lista, valor, classe, aoMudar, herdar }: {
   titulo: string
   lista: ReadonlyArray<{ valor: T; rotulo: string }>
@@ -496,7 +525,10 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
               </li>
             ))}
           </ul>
-          <Deslizante rotulo="Largura do conteúdo" valor={a.larguraMaxima} minimo={640} maximo={1600} passo={40} formato={(v) => `${v}px`} aoMudar={(v) => mudarSite('larguraMaxima', v)} />
+          <Escolha titulo="Largura da página" lista={LARGURAS_DA_PAGINA} valor={a.larguraDaPagina ?? 'contida'} aoMudar={(v) => mudarSite('larguraDaPagina', v)} dica="Tela cheia leva fundos e cabeçalho até as bordas; o conteúdo respeita a largura abaixo." />
+          <Escolha titulo="Rolagem da página" lista={DIRECOES_DE_ROLAGEM} valor={a.direcaoDeRolagem ?? 'vertical'} aoMudar={(v) => mudarSite('direcaoDeRolagem', v)} dica="Para o lado: cada seção vira uma página da largura da tela (roda do mouse, setas e toque passam de uma para a outra)." />
+          <Escolha titulo="Linhas e bordas" lista={CONTORNOS_DO_SITE} valor={a.contornos ?? 'padrao'} aoMudar={(v) => mudarSite('contornos', v)} />
+          <Deslizante rotulo="Largura do conteúdo" valor={a.larguraMaxima} minimo={640} maximo={2000} passo={40} formato={(v) => `${v}px`} aoMudar={(v) => mudarSite('larguraMaxima', v)} />
           <Opcoes titulo="Hero (abertura)" lista={VARIANTES_DO_HERO} valor={a.varianteDoHero} classe="hero" aoMudar={(v) => mudarSite('varianteDoHero', v)} />
           <Opcoes titulo="Cabeçalho" lista={VARIANTES_DO_CABECALHO} valor={a.varianteDoCabecalho} classe="cab" aoMudar={(v) => mudarSite('varianteDoCabecalho', v)} />
           <Opcoes titulo="Divisor entre seções" lista={DIVISORES_DE_SECAO} valor={a.divisorDeSecao} classe="div" aoMudar={(v) => mudarSite('divisorDeSecao', v)} />
@@ -580,6 +612,10 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
         <Grupo titulo="Layout da seção" apoio="Sobrescreve o site só nesta seção" aberto>
           {secao?.componentes[0]?.tipo === 'titulo' && <Opcoes titulo="Hero desta seção" herdar lista={VARIANTES_DO_HERO} valor={secao.estilo?.varianteDoHero} classe="hero" aoMudar={(v) => mudarEstilo('varianteDoHero', v)} />}
           <Opcoes titulo="Divisor abaixo da seção" herdar lista={DIVISORES_DE_SECAO} valor={secao?.estilo?.divisorDeSecao} classe="div" aoMudar={(v) => mudarEstilo('divisorDeSecao', v)} />
+          <Escolha titulo="Altura da seção" lista={ALTURAS_DA_SECAO} valor={secao?.estilo?.alturaDaSecao ?? 'auto'} aoMudar={(v) => mudarEstilo('alturaDaSecao', v)} />
+          <Escolha titulo="Alinhamento vertical" lista={ALINHAMENTOS_VERTICAIS} valor={secao?.estilo?.alinhamentoVertical ?? 'centro'} aoMudar={(v) => mudarEstilo('alinhamentoVertical', v)} />
+          <Escolha titulo="Disposição dos elementos" lista={DISPOSICOES_DA_SECAO} valor={secao?.estilo?.disposicao ?? 'empilhado'} aoMudar={(v) => mudarEstilo('disposicao', v)} dica="Título ao lado põe o nome da seção como rótulo; vitrine alterna imagem e texto nos produtos." />
+          <label className="marcar"><input type="checkbox" checked={secao?.noMenu !== false} onChange={(evento) => secao && edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, noMenu: evento.target.checked }))} />Mostrar no menu do cabeçalho</label>
         </Grupo>
       )}
 

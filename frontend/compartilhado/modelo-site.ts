@@ -7,12 +7,18 @@ import {
   luminancia,
   misturarCores,
   parDeFonte,
+  type AlinhamentoVertical,
+  type AlturaDaSecao,
   type CaixaDeTexto,
+  type ContornosDoSite,
+  type DirecaoDeRolagem,
+  type DisposicaoDaSecao,
   type DivisorDeSecao,
   type EscalaDeTexto,
   type EstiloDosBotoes,
   type EstiloDosCards,
   type EstiloInicial,
+  type LarguraDaPagina,
   type PaletaDeCores,
   type VarianteDoCabecalho,
   type VarianteDoHero,
@@ -86,7 +92,7 @@ export type AnimacaoDeEntrada = 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
 export type EfeitoAoPassar = 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
 export type ChaveDeFonte = 'sans' | 'serif' | 'arredondada' | 'moderna' | 'condensada' | 'mono' | (typeof FONTES_EXTRAS)[number]['chave']
 export type { ConfigDeFragmentos }
-export type { CaixaDeTexto, DivisorDeSecao, EscalaDeTexto, EstiloDosBotoes, EstiloDosCards, VarianteDoCabecalho, VarianteDoHero, VarianteDoRodape }
+export type { AlinhamentoVertical, AlturaDaSecao, CaixaDeTexto, ContornosDoSite, DirecaoDeRolagem, DisposicaoDaSecao, LarguraDaPagina, DivisorDeSecao, EscalaDeTexto, EstiloDosBotoes, EstiloDosCards, VarianteDoCabecalho, VarianteDoHero, VarianteDoRodape }
 
 // Só fontes já instaladas nos aparelhos: nada de licença nem de download externo.
 export const FONTES_DO_SITE: ReadonlyArray<{ chave: ChaveDeFonte; rotulo: string; css: string }> = [
@@ -190,6 +196,10 @@ export interface AparenciaDoSite {
   varianteDoRodape?: VarianteDoRodape
   // Fragmentos metálicos animados no fundo do site inteiro (ausente = desligado).
   fragmentos?: Partial<ConfigDeFragmentos>
+  // Como a página ocupa a tela, para onde rola e o quanto aparecem linhas e bordas (ausente = como antes).
+  larguraDaPagina?: LarguraDaPagina
+  direcaoDeRolagem?: DirecaoDeRolagem
+  contornos?: ContornosDoSite
 }
 
 export interface EstiloDoSite {
@@ -237,6 +247,10 @@ export interface EstiloDoSite {
   ajusteDoFundo?: 'cobrir' | 'conter'
   // Fragmentos metálicos só nesta seção.
   fragmentos?: Partial<ConfigDeFragmentos>
+  // Altura e organização da seção (ausente = automática e empilhada).
+  alturaDaSecao?: AlturaDaSecao
+  alinhamentoVertical?: AlinhamentoVertical
+  disposicao?: DisposicaoDaSecao
 }
 
 export interface ComponenteDoSite {
@@ -314,6 +328,8 @@ export interface SecaoDoSite {
   id: string
   titulo: string
   visivel: boolean
+  // false tira a seção do menu do cabeçalho (ela continua na página).
+  noMenu?: boolean
   componentes: ComponenteDoSite[]
   estilo?: EstiloDoSite
 }

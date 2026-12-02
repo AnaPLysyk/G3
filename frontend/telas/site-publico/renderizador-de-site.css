@@ -1337,3 +1337,283 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-componente--marca-animada > img,
 .site-componente--marca-animada figure > img { display: block; width: min(100%, 920px); height: auto; margin-inline: auto; }
 .site-componente--marca-animada .site-marca { max-width: 100%; }
+
+/* =====================================================================================
+   Largura da página, altura e disposição das seções, contornos e rolagem para o lado
+   ===================================================================================== */
+
+/* ---------- Largura da página: tela cheia ----------
+   Fundos, cabeçalho e rodapé vão até as bordas; só o conteúdo respeita "Largura do conteúdo". */
+.site-renderer[data-largura='total'] {
+  --site-altura-tela: 100svh;
+  --site-pad-x: max(clamp(20px, 5vw, 76px), calc((100% - var(--site-content-width, 1120px)) / 2));
+}
+.site-renderer--edicao { --site-altura-tela: min(72vh, 640px); }
+.site-renderer[data-largura='total'] .site-renderer__conteudo { width: 100%; }
+.site-renderer[data-largura='total'] .site-renderer__topo,
+.site-renderer[data-largura='total'] .site-renderer__rodape { padding-inline: var(--site-pad-x); }
+.site-renderer[data-largura='total'] .site-renderer__pagina { padding-block: 0; }
+.site-renderer[data-largura='total'] .site-renderer__secao.site-renderer__secao {
+  padding-block: clamp(56px, 8vw, 140px);
+  padding-inline: var(--site-pad-x);
+  border-radius: 0;
+}
+.site-renderer[data-largura='total'][data-cabecalho='transparente'] .site-renderer__topo { padding-inline: var(--site-pad-x); }
+
+/* ---------- Altura e alinhamento da seção ---------- */
+.site-renderer__secao[data-altura='tela'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--site-altura-tela, 100svh);
+}
+.site-renderer__secao[data-altura='tela'] > .site-renderer__componentes { width: 100%; }
+.site-renderer__secao[data-alinha-v='topo'] { justify-content: flex-start; }
+.site-renderer__secao[data-alinha-v='centro'] { justify-content: center; }
+.site-renderer__secao[data-alinha-v='base'] { justify-content: flex-end; padding-bottom: clamp(56px, 7vw, 104px); }
+/* Cabeçalho que ocupa espaço (não transparente) sai da conta da altura. */
+.site-renderer:not([data-cabecalho='transparente']) .site-renderer__secao[data-altura='tela'] { min-height: calc(var(--site-altura-tela, 100svh) - 76px); }
+
+/* Marca animada na seção de tela cheia: ocupa a parte de cima e o texto fica embaixo, como numa abertura. */
+.site-renderer__secao[data-altura='tela'] > .site-renderer__componentes > .site-componente--marca-animada {
+  position: absolute;
+  inset: clamp(72px, 8vw, 112px) var(--site-pad-x, 5vw) 34% var(--site-pad-x, 5vw);
+  display: grid;
+  place-items: center;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  z-index: 0;
+}
+.site-renderer__secao[data-altura='tela'] > .site-renderer__componentes > .site-componente--marca-animada .site-marca {
+  width: min(100%, 1180px, calc((100svh - 40%) * 2.6));
+}
+.site-renderer__secao[data-altura='tela'] > .site-renderer__componentes { position: static; }
+.site-renderer__secao[data-altura='tela'] > .site-renderer__componentes > :not(.site-componente--marca-animada) { position: relative; z-index: 1; }
+
+/* ---------- Disposição dos elementos ---------- */
+.site-renderer__secao[data-disposicao] > h2 {
+  margin: 0 0 clamp(18px, 2.4vw, 32px);
+  font-family: inherit;
+  font-size: .78rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--site-accent, currentColor);
+  opacity: .9;
+}
+
+/* Duas colunas: o título à esquerda e o resto à direita; imagem e marca ocupam a linha toda. */
+.site-renderer__secao[data-disposicao='duas-colunas'] > .site-renderer__componentes {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+  column-gap: clamp(24px, 6vw, 96px);
+  align-items: end;
+}
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente { grid-column: 2; }
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--titulo { grid-column: 1; grid-row: auto; }
+.site-renderer__secao[data-disposicao='duas-colunas'] :is(.site-componente--marca-animada, .site-componente--imagem, .site-componente--galeria, .site-componente--divisor, .site-componente--tabela) { grid-column: 1 / -1; }
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--texto { max-width: 46ch; }
+
+/* Título ao lado: o nome da seção vira um rótulo na coluna estreita e o conteúdo ocupa o resto. */
+.site-renderer__secao[data-disposicao='rotulo-e-conteudo'] {
+  display: grid;
+  grid-template-columns: minmax(0, .55fr) minmax(0, 1.45fr);
+  column-gap: clamp(24px, 6vw, 96px);
+  align-items: start;
+}
+.site-renderer__secao[data-disposicao='rotulo-e-conteudo'] > h2 { grid-column: 1; margin: 0; padding-top: .5em; }
+.site-renderer__secao[data-disposicao='rotulo-e-conteudo'] > .site-renderer__componentes { grid-column: 2; grid-template-columns: minmax(0, 1fr); }
+.site-renderer__secao[data-disposicao='rotulo-e-conteudo'] .site-componente--titulo { grid-column: 1; }
+.site-renderer__secao[data-disposicao='rotulo-e-conteudo'] .site-componente--texto { max-width: 52ch; }
+
+/* Vitrine: cada produto vira um painel, com a imagem de um lado e o texto do outro (alternando). */
+.site-renderer__secao[data-disposicao='vitrine'] > .site-renderer__componentes { grid-template-columns: minmax(0, 1fr); row-gap: clamp(18px, 2.4vw, 32px); }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  column-gap: clamp(24px, 5vw, 80px);
+  align-items: center;
+  padding: clamp(24px, 4vw, 56px);
+  border: 0;
+  border-radius: calc(var(--site-radius, 0px) * 1.5);
+}
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :not(img, .site-foto) { grid-column: 2; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :is(img, .site-foto) {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  border-radius: calc(var(--site-radius, 0px) + 6px);
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 55%);
+}
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :not(img, .site-foto) { grid-column: 1; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :is(img, .site-foto) { grid-column: 2; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) h3 {
+  margin: 0 0 .35em;
+  font-family: var(--site-heading-font, inherit);
+  font-size: clamp(2rem, 1rem + 3.4vw, 4rem);
+  font-weight: var(--site-peso-titulos, 500);
+  letter-spacing: -.045em;
+  line-height: 1.02;
+  color: var(--site-heading, currentColor);
+}
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) p { max-width: 40ch; font-size: clamp(1.02rem, .95rem + .4vw, 1.3rem); opacity: .85; }
+/* Lista curta vira uma linha de palavras separadas por ponto. */
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3em 0;
+  margin: 1.2em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .88rem;
+  opacity: .8;
+}
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) li + li::before { content: '·'; margin-inline: .7em; opacity: .6; }
+@media (max-width: 900px) {
+  .site-renderer__secao[data-disposicao='duas-colunas'] > .site-renderer__componentes { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .site-renderer__secao[data-disposicao='duas-colunas'] .site-componente,
+  .site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--titulo { grid-column: 1; }
+  .site-renderer__secao[data-disposicao='rotulo-e-conteudo'] { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .site-renderer__secao[data-disposicao='rotulo-e-conteudo'] > h2,
+  .site-renderer__secao[data-disposicao='rotulo-e-conteudo'] > .site-renderer__componentes { grid-column: 1; }
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) { grid-template-columns: minmax(0, 1fr); }
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :is(img, .site-foto),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :not(img, .site-foto),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :is(img, .site-foto),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :not(img, .site-foto) { grid-column: 1; grid-row: auto; }
+  .site-renderer__secao[data-altura='tela'] > .site-renderer__componentes > .site-componente--marca-animada { inset: 72px var(--site-pad-x, 5vw) 44% var(--site-pad-x, 5vw); }
+}
+
+/* ---------- Contornos: linhas, bordas e barras de destaque ---------- */
+.site-renderer[data-contornos='nenhum'] :is(.site-renderer__topo, .site-renderer__rodape, .site-renderer__secao, .site-renderer__secao--hero, .site-componente:not(.site-componente--botao, .site-componente--contato, .site-componente--link), .site-catalogo article, .site-grade article) {
+  border-color: transparent !important;
+}
+.site-renderer[data-contornos='suaves'] :is(.site-renderer__topo, .site-renderer__rodape, .site-renderer__secao, .site-renderer__secao--hero, .site-componente:not(.site-componente--botao, .site-componente--contato, .site-componente--link), .site-catalogo article, .site-grade article) {
+  border-color: color-mix(in srgb, currentColor 8%, transparent) !important;
+}
+.site-renderer[data-contornos='nenhum'] .site-renderer__secao--hero,
+.site-renderer[data-contornos='suaves'] .site-renderer__secao--hero { border-width: 0 !important; }
+.site-renderer[data-contornos='nenhum'] :is(.site-componente--cartao, .site-componente--produto, .site-componente--projeto, .site-componente--experiencia, .site-componente--preco, .site-componente--container, .site-componente--formulario) { border-left-width: 0; padding-left: 0; }
+
+/* ---------- Rolagem para o lado: cada seção é uma página da largura da tela ---------- */
+.site-renderer[data-rolagem='horizontal'] {
+  --site-altura-tela: 100%;
+  height: 100svh;
+  overflow: hidden;
+}
+.site-renderer--edicao[data-rolagem='horizontal'] { height: min(76vh, 720px); }
+.site-renderer[data-rolagem='horizontal'] .site-renderer__conteudo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+.site-renderer[data-rolagem='horizontal'] .site-renderer__pagina {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.site-renderer[data-rolagem='horizontal'] .site-renderer__pagina::-webkit-scrollbar { display: none; }
+.site-renderer[data-rolagem='horizontal'] .site-renderer__secao {
+  flex: 0 0 100%;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scrollbar-width: thin;
+}
+.site-renderer[data-rolagem='horizontal'] .site-renderer__secao[data-altura='tela'] { min-height: 0; }
+.site-renderer[data-rolagem='horizontal'] .site-renderer__secao:not([data-altura='tela']) { display: flex; flex-direction: column; justify-content: center; }
+.site-renderer[data-rolagem='horizontal'] .site-renderer__rodape { display: none; }
+.site-renderer[data-rolagem='horizontal'][data-cabecalho='transparente'] .site-renderer__topo { z-index: 3; }
+
+.site-renderer__pontos {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 2.4vh, 26px);
+  z-index: 4;
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--site-bg, #000) 55%, transparent);
+  backdrop-filter: blur(10px);
+}
+.site-renderer__pontos button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--site-texto, #fff) 38%, transparent);
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease;
+}
+.site-renderer__pontos button[aria-current='true'] { transform: scale(1.5); background: var(--site-accent, #fff); }
+.site-renderer__pontos button:focus-visible { outline: 2px solid var(--site-accent, #fff); outline-offset: 3px; }
+
+/* A marca ocupa mais da tela do que antes (até 1100 px) e os controles ficam discretos. */
+.site-marca { width: min(100%, 1100px); }
+
+/* Lista curta nas seções em duas colunas: uma coluna por item, numerada, ocupando a linha inteira. */
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--lista { grid-column: 1 / -1; padding: 0; background: transparent; box-shadow: none; margin-top: clamp(24px, 4vw, 56px); }
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--lista ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: item;
+}
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--lista li { counter-increment: item; font-size: .92rem; }
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--lista li::before { content: counter(item, decimal-leading-zero) '  '; opacity: .6; font-variant-numeric: tabular-nums; }
+
+/* Em seções com disposição própria as cores vêm da seção (o "hero" não força título branco). */
+.site-renderer__secao[data-disposicao] .site-componente--titulo { color: var(--site-heading, currentColor); }
+.site-renderer__secao[data-disposicao] .site-componente--texto { color: inherit; opacity: .85; }
+.site-renderer__secao[data-disposicao] .site-componente--link,
+.site-renderer__secao[data-disposicao] .site-componente--link:hover { color: var(--site-accent, currentColor); background: transparent; border: 0; box-shadow: none; padding: 0; border-bottom: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 0; width: fit-content; font-weight: 600; font-size: .92rem; }
+/* Abertura em tela cheia: título grande, em duas linhas, como no protótipo. */
+.site-renderer__secao[data-altura='tela'][data-disposicao='duas-colunas'] .site-componente--titulo { max-width: 9.5em; text-wrap: balance; line-height: .98; }
+.site-renderer__secao[data-disposicao='duas-colunas'] .site-componente--lista li { margin: 0; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) { align-content: center; }
+
+.site-renderer__secao[data-disposicao='vitrine'] .site-produto__texto { grid-row: 1; align-self: center; min-width: 0; }
+
+/* Títulos das seções com disposição própria escalam pela largura da própria seção (não da janela):
+   assim ficam proporcionais na prévia do editor, no celular e em telas muito largas. */
+.site-renderer__secao[data-disposicao] { container-type: inline-size; }
+.site-renderer__secao[data-disposicao] .site-componente--titulo {
+  font-size: clamp(2rem, calc(5.2cqw * var(--tam, 1)), 8.5rem);
+  overflow-wrap: break-word;
+}
+.site-renderer__secao[data-altura='tela'][data-disposicao] .site-componente--titulo { font-size: clamp(2.4rem, calc(6.4cqw * var(--tam, 1)), 9rem); }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) h3 { font-size: clamp(1.8rem, 3.8cqw, 3.8rem); }
+
+/* Na rolagem lateral o cabeçalho passa por painéis de cores diferentes: ganha um fundo translúcido para continuar legível. */
+.site-renderer[data-rolagem='horizontal'] .site-renderer__topo {
+  background: color-mix(in srgb, var(--site-bg, #000) 70%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) ul { align-items: baseline; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) li { margin: 0; line-height: 1.5; }
+
+/* Seção de tela cheia: o brilho do degradê radial fica no centro, atrás da marca (como numa abertura). */
+.site-renderer__secao[data-altura='tela'] { --site-radial-x: 50%; --site-radial-y: 38%; }
+/* A marca de abertura não intercepta o mouse, mas os botões dela (Reconstruir, Pausar) continuam clicáveis. */
+.site-renderer__secao[data-altura='tela'] .site-marca__controles { pointer-events: auto; }
