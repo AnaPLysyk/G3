@@ -135,6 +135,198 @@ export interface EditorState {
   assistantLayout: AssistantLayout
 }
 
+export type TipoDeSite =
+  | 'portfolio'
+  | 'produto'
+  | 'cardapio'
+  | 'loja'
+  | 'software'
+  | 'apresentacao'
+  | 'projeto'
+  | 'servicos'
+  | 'institucional'
+  | 'branco'
+
+export type TipoDeComponente =
+  | 'titulo'
+  | 'texto'
+  | 'imagem'
+  | 'gif'
+  | 'video'
+  | 'botao'
+  | 'link'
+  | 'icone'
+  | 'forma'
+  | 'cartao'
+  | 'container'
+  | 'colunas'
+  | 'grade'
+  | 'galeria'
+  | 'carrossel'
+  | 'tabela'
+  | 'grafico'
+  | 'lista'
+  | 'divisor'
+  | 'formulario'
+  | 'produto'
+  | 'preco'
+  | 'catalogo'
+  | 'projeto'
+  | 'experiencia'
+  | 'linha-do-tempo'
+  | 'contato'
+  | 'depoimento'
+  | 'equipe'
+  | 'mapa'
+  | 'cta-fixo'
+  | 'planos'
+  | 'faq'
+  | 'indicadores'
+
+export interface EstiloDoSite {
+  corDeFundo?: string
+  corDoTexto?: string
+  corDosTitulos?: string
+  corDeDestaque?: string
+  corDoBotao?: string
+  corDoLink?: string
+  corDaBorda?: string
+  corDoCard?: string
+  fonte?: string
+  raioDaBorda?: number
+  sombra?: 'nenhuma' | 'suave' | 'forte'
+  espacamento?: number
+  opacidade?: number
+  camada?: number
+  animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
+  efeitoAoPassar?: 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
+  varianteDoHero?: 'dividido' | 'centralizado' | 'fundo-cheio' | 'minimalista' | 'cartao' | 'editorial'
+  estiloDosCards?: 'borda' | 'sombra' | 'vidro' | 'plano' | 'contornado'
+  estiloDosBotoes?: 'cheio' | 'contorno' | 'pilula' | 'quadrado' | 'sublinhado' | 'gradiente'
+  divisorDeSecao?: 'reto' | 'onda' | 'diagonal' | 'curva'
+  posicaoLivre?: boolean
+  deslocamentoX?: number
+  deslocamentoY?: number
+  larguraPercentual?: number
+  altura?: number
+  alinhamento?: 'esquerda' | 'centro' | 'direita'
+  tamanhoDoTexto?: number
+  filtroDaImagem?: 'nenhum' | 'cinza' | 'sepia' | 'desfoque'
+  proporcaoDaImagem?: 'auto' | '1/1' | '4/3' | '16/9' | '3/4'
+  textoEmDegrade?: boolean
+  tipoDeFundo?: AparenciaDoSite['tipoDeFundo']
+  imagemDeFundo?: string
+  inicioDoDegrade?: string
+  fimDoDegrade?: string
+  corSobreposta?: string
+  opacidadeSobreposta?: number
+  posicaoDoFundo?: 'centro' | 'topo' | 'base'
+  ajusteDoFundo?: 'cobrir' | 'conter'
+}
+
+export interface ComponenteDoSite {
+  id: string
+  tipo: TipoDeComponente
+  titulo: string
+  texto: string
+  link: string
+  midia: string
+  itens: string[]
+  preco: string
+  subtitulo?: string
+  nota?: number
+  alt?: string
+  decorativa?: boolean
+  exemplo?: boolean
+  formato?: 'grade' | 'lista' | 'destaque' | 'carrossel'
+  estilo?: EstiloDoSite
+}
+
+export interface SecaoDoSite {
+  id: string
+  titulo: string
+  visivel: boolean
+  componentes: ComponenteDoSite[]
+  estilo?: EstiloDoSite
+}
+
+export interface AparenciaDoSite {
+  tipoDeFundo:
+    | 'solido' | 'degrade' | 'degrade-radial' | 'imagem' | 'gif' | 'video'
+    | 'textura' | 'padrao' | 'estrelas' | 'animado'
+    | 'malha' | 'pontos' | 'grade' | 'ondas' | 'papel' | 'granulado' | 'aurora' | 'mesh'
+  corDeFundo: string
+  imagemDeFundo: string
+  posicaoDoFundo?: 'centro' | 'topo' | 'base'
+  ajusteDoFundo?: 'cobrir' | 'conter'
+  corSobreposta: string
+  opacidadeSobreposta: number
+  sobreposicao?: 'uniforme' | 'degrade'
+  corFinalDaSobreposicao?: string
+  anguloDoDegrade?: number
+  composicao?: 'editorial' | 'centralizada' | 'dividida' | 'panoramica' | 'minimalista' | 'grade'
+  corDoTexto: string
+  corDosTitulos: string
+  corDeDestaque: string
+  corDoBotao?: string
+  corDoLink?: string
+  corDaBorda?: string
+  corDoCard?: string
+  sombra?: 'nenhuma' | 'suave' | 'forte'
+  inicioDoDegrade: string
+  fimDoDegrade: string
+  fonte: string
+  fonteDosTitulos?: string
+  larguraMaxima: number
+  espacamento: number
+  colunasCelular: number
+  colunasTablet: number
+  colunasComputador: number
+  raioDaBorda: number
+  movimento: 'nenhum' | 'suave'
+  animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
+  efeitoAoPassar?: 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
+  varianteDoHero?: 'dividido' | 'centralizado' | 'fundo-cheio' | 'minimalista' | 'cartao' | 'editorial'
+  estiloDosCards?: 'borda' | 'sombra' | 'vidro' | 'plano' | 'contornado'
+  estiloDosBotoes?: 'cheio' | 'contorno' | 'pilula' | 'quadrado' | 'sublinhado' | 'gradiente'
+  divisorDeSecao?: 'reto' | 'onda' | 'diagonal' | 'curva'
+  varianteDoCabecalho?: 'solido' | 'transparente' | 'centralizado' | 'minimo' | 'lateral'
+  varianteDoRodape?: 'simples' | 'colunas' | 'centralizado'
+  corDoPadrao?: string
+  escalaDoFundo?: number
+  escalaDeTexto?: 'pequena' | 'media' | 'grande'
+  pesoDosTitulos?: number
+  pesoDoTexto?: number
+  espacoEntreLetras?: number
+  alturaDaLinha?: number
+  caixaDosTitulos?: 'normal' | 'maiusculas'
+  caixaDoTexto?: 'normal' | 'maiusculas'
+  flutuacao?: boolean
+  paralaxe?: boolean
+  duracaoDaAnimacao?: number
+  intensidadeDoMovimento?: number
+}
+
+export interface WebsiteDocument {
+  versao: 1
+  nome: string
+  logo?: string
+  whatsapp?: string
+  tipo: TipoDeSite
+  segmento: string
+  paginas: Array<{
+    id: string
+    titulo: string
+    slug: string
+    visivel?: boolean
+    inicial?: boolean
+    noMenu?: boolean
+    secoes: SecaoDoSite[]
+  }>
+  aparencia: AparenciaDoSite
+  legacyBackup?: string
+}
+
 export interface AssistantContext {
   id: string
   title: string
@@ -230,6 +422,7 @@ export interface PortfolioDocument {
   assistant: AssistantConfig
   editor: EditorState
   prototypeState?: Record<string, string>
+  website?: WebsiteDocument
 }
 
 export interface PortfolioSnapshot {

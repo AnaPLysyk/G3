@@ -126,6 +126,10 @@ Correspondência com o front temporário:
 | `ana_portfolio_block_styles_v182` | `PUT /editor/text-styles` |
 | `ana_portfolio_assistant_layout_v185` | `PUT /editor/assistant-layout` |
 | `ana_portfolio_ai_contexts_v1` | `PUT /assistant/config` |
+| `website` | `PUT /me/portfolio` (`conteudo.website`): páginas, seções, componentes, conteúdo, aparência e configuração responsiva |
+| `ana_portfolio_editor_v106` | `PUT /me/portfolio` (`prototypeState`): estado legado do editor; seções antigas são preservadas na migração do website |
+
+O documento `website` é renderizado pelo mesmo componente React na prévia do editor e na publicação. O endereço da administradora (`/p/ana`) continua usando o protótipo original; os demais sites públicos usam a entrada genérica `site-generico.html`.
 
 ## Assistente
 

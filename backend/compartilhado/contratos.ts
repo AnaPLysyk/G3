@@ -21,11 +21,18 @@ export interface UsuarioPublico {
   status: StatusUsuario
 }
 
+// Para onde um salvamento vai: só o rascunho, o rascunho + a versão publicada, retirar o site do ar,
+// ou só a parte do assistente na versão publicada.
+export type DestinoDoSalvamento = 'rascunho' | 'publicar' | 'despublicar' | 'assistente'
+
 export interface PortfolioUsuario {
   id: string
   usuarioId: string
   endereco: string
+  // Rascunho: é o que a dona edita. O visitante nunca o vê.
   conteudo: PortfolioDocument
+  // Versão que o visitante vê. Só existe depois da primeira publicação.
+  conteudoPublicado?: PortfolioDocument
   publicado: boolean
   // Começa ativado e fica fora do conteúdo editável: a dona pode ocultar o site,
   // e salvar pelo editor nunca desfaz essa escolha.
@@ -40,6 +47,8 @@ export interface LinhaDeExemplo {
   atualizadoEm: string
   ehAdministradora: boolean
   nomeDoPerfil?: string
+  nomeDoSite?: string
+  tipoDoSite?: string
   estadoDoEditor?: string
 }
 

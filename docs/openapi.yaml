@@ -1462,6 +1462,749 @@ components:
           $ref: "#/components/schemas/def-20"
         editor:
           $ref: "#/components/schemas/def-22"
+        website:
+          type: object
+          description: Documento declarativo usado para renderizar e editar sites que não
+            pertencem ao portfólio legado.
+          additionalProperties: false
+          required:
+            - versao
+            - nome
+            - tipo
+            - segmento
+            - paginas
+            - aparencia
+          properties:
+            versao:
+              type: integer
+              enum:
+                - 1
+            nome:
+              type: string
+              maxLength: 120
+            logo:
+              type: string
+              maxLength: 700000
+              description: "Logotipo: endereço https ou imagem importada."
+            whatsapp:
+              type: string
+              maxLength: 30
+              description: Número com DDD; vira o botão flutuante do WhatsApp.
+            tipo:
+              type: string
+              enum:
+                - portfolio
+                - produto
+                - cardapio
+                - loja
+                - software
+                - apresentacao
+                - projeto
+                - servicos
+                - institucional
+                - branco
+            segmento:
+              type: string
+              maxLength: 100
+            paginas:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - titulo
+                  - slug
+                  - secoes
+                properties:
+                  id:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                  titulo:
+                    type: string
+                    maxLength: 120
+                  slug:
+                    type: string
+                    maxLength: 160
+                  visivel:
+                    type: boolean
+                  inicial:
+                    type: boolean
+                  noMenu:
+                    type: boolean
+                  secoes:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - titulo
+                        - visivel
+                        - componentes
+                      properties:
+                        id:
+                          type: string
+                          minLength: 1
+                          maxLength: 100
+                        titulo:
+                          type: string
+                          maxLength: 120
+                        visivel:
+                          type: boolean
+                        componentes:
+                          type: array
+                          maxItems: 100
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required:
+                              - id
+                              - tipo
+                              - titulo
+                              - texto
+                              - link
+                              - midia
+                              - itens
+                              - preco
+                            properties:
+                              id:
+                                type: string
+                                minLength: 1
+                                maxLength: 100
+                              tipo:
+                                type: string
+                                enum:
+                                  - titulo
+                                  - texto
+                                  - imagem
+                                  - gif
+                                  - video
+                                  - botao
+                                  - link
+                                  - icone
+                                  - forma
+                                  - cartao
+                                  - container
+                                  - colunas
+                                  - grade
+                                  - galeria
+                                  - carrossel
+                                  - tabela
+                                  - grafico
+                                  - lista
+                                  - divisor
+                                  - formulario
+                                  - produto
+                                  - preco
+                                  - catalogo
+                                  - projeto
+                                  - experiencia
+                                  - linha-do-tempo
+                                  - contato
+                              titulo:
+                                type: string
+                                maxLength: 160
+                              texto:
+                                type: string
+                                maxLength: 10000
+                              link:
+                                type: string
+                                maxLength: 2048
+                              midia:
+                                type: string
+                                maxLength: 700000
+                                description: Endereço https ou imagem importada (data:image) já reduzida pelo
+                                  editor.
+                              formato:
+                                type: string
+                                enum:
+                                  - grade
+                                  - lista
+                                  - destaque
+                                  - carrossel
+                              itens:
+                                type: array
+                                maxItems: 100
+                                items:
+                                  type: string
+                                  maxLength: 700000
+                              preco:
+                                type: string
+                                maxLength: 80
+                              estilo:
+                                type: object
+                                additionalProperties: false
+                                properties:
+                                  corDeFundo:
+                                    type: string
+                                    maxLength: 30
+                                  corDoTexto:
+                                    type: string
+                                    maxLength: 30
+                                  corDosTitulos:
+                                    type: string
+                                    maxLength: 30
+                                  corDeDestaque:
+                                    type: string
+                                    maxLength: 30
+                                  corDoBotao:
+                                    type: string
+                                    maxLength: 30
+                                  corDoLink:
+                                    type: string
+                                    maxLength: 30
+                                  corDaBorda:
+                                    type: string
+                                    maxLength: 30
+                                  corDoCard:
+                                    type: string
+                                    maxLength: 30
+                                  fonte:
+                                    type: string
+                                    maxLength: 120
+                                  raioDaBorda:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 64
+                                  sombra:
+                                    type: string
+                                    enum:
+                                      - nenhuma
+                                      - suave
+                                      - forte
+                                  espacamento:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 120
+                                  opacidade:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 1
+                                  camada:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 20
+                                  animacaoDeEntrada:
+                                    type: string
+                                    enum:
+                                      - nenhuma
+                                      - suave
+                                      - deslizar
+                                      - zoom
+                                  efeitoAoPassar:
+                                    type: string
+                                    enum:
+                                      - nenhum
+                                      - elevar
+                                      - ampliar
+                                      - brilho
+                                  varianteDoHero:
+                                    type: string
+                                    enum:
+                                      - dividido
+                                      - centralizado
+                                      - fundo-cheio
+                                      - minimalista
+                                      - cartao
+                                      - editorial
+                                  estiloDosCards:
+                                    type: string
+                                    enum:
+                                      - borda
+                                      - sombra
+                                      - vidro
+                                      - plano
+                                      - contornado
+                                  estiloDosBotoes:
+                                    type: string
+                                    enum:
+                                      - cheio
+                                      - contorno
+                                      - pilula
+                                      - quadrado
+                                      - sublinhado
+                                      - gradiente
+                                  divisorDeSecao:
+                                    type: string
+                                    enum:
+                                      - reto
+                                      - onda
+                                      - diagonal
+                                      - curva
+                                  posicaoLivre:
+                                    type: boolean
+                                  deslocamentoX:
+                                    type: number
+                                    minimum: -800
+                                    maximum: 800
+                                  deslocamentoY:
+                                    type: number
+                                    minimum: -800
+                                    maximum: 800
+                                  larguraPercentual:
+                                    type: number
+                                    minimum: 10
+                                    maximum: 100
+                                  altura:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 900
+                                  alinhamento:
+                                    type: string
+                                    enum:
+                                      - esquerda
+                                      - centro
+                                      - direita
+                                  tamanhoDoTexto:
+                                    type: number
+                                    minimum: 50
+                                    maximum: 250
+                                  filtroDaImagem:
+                                    type: string
+                                    enum:
+                                      - nenhum
+                                      - cinza
+                                      - sepia
+                                      - desfoque
+                                  proporcaoDaImagem:
+                                    type: string
+                                    enum:
+                                      - auto
+                                      - 1/1
+                                      - 4/3
+                                      - 16/9
+                                      - 3/4
+                                  textoEmDegrade:
+                                    type: boolean
+                        estilo:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            corDeFundo:
+                              type: string
+                              maxLength: 30
+                            corDoTexto:
+                              type: string
+                              maxLength: 30
+                            corDosTitulos:
+                              type: string
+                              maxLength: 30
+                            corDeDestaque:
+                              type: string
+                              maxLength: 30
+                            corDoBotao:
+                              type: string
+                              maxLength: 30
+                            corDoLink:
+                              type: string
+                              maxLength: 30
+                            corDaBorda:
+                              type: string
+                              maxLength: 30
+                            corDoCard:
+                              type: string
+                              maxLength: 30
+                            fonte:
+                              type: string
+                              maxLength: 120
+                            raioDaBorda:
+                              type: number
+                              minimum: 0
+                              maximum: 64
+                            sombra:
+                              type: string
+                              enum:
+                                - nenhuma
+                                - suave
+                                - forte
+                            espacamento:
+                              type: number
+                              minimum: 0
+                              maximum: 120
+                            opacidade:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            camada:
+                              type: integer
+                              minimum: 0
+                              maximum: 20
+                            animacaoDeEntrada:
+                              type: string
+                              enum:
+                                - nenhuma
+                                - suave
+                                - deslizar
+                                - zoom
+                            efeitoAoPassar:
+                              type: string
+                              enum:
+                                - nenhum
+                                - elevar
+                                - ampliar
+                                - brilho
+                            varianteDoHero:
+                              type: string
+                              enum:
+                                - dividido
+                                - centralizado
+                                - fundo-cheio
+                                - minimalista
+                                - cartao
+                                - editorial
+                            estiloDosCards:
+                              type: string
+                              enum:
+                                - borda
+                                - sombra
+                                - vidro
+                                - plano
+                                - contornado
+                            estiloDosBotoes:
+                              type: string
+                              enum:
+                                - cheio
+                                - contorno
+                                - pilula
+                                - quadrado
+                                - sublinhado
+                                - gradiente
+                            divisorDeSecao:
+                              type: string
+                              enum:
+                                - reto
+                                - onda
+                                - diagonal
+                                - curva
+                            posicaoLivre:
+                              type: boolean
+                            deslocamentoX:
+                              type: number
+                              minimum: -800
+                              maximum: 800
+                            deslocamentoY:
+                              type: number
+                              minimum: -800
+                              maximum: 800
+                            larguraPercentual:
+                              type: number
+                              minimum: 10
+                              maximum: 100
+                            altura:
+                              type: number
+                              minimum: 0
+                              maximum: 900
+                            alinhamento:
+                              type: string
+                              enum:
+                                - esquerda
+                                - centro
+                                - direita
+                            tamanhoDoTexto:
+                              type: number
+                              minimum: 50
+                              maximum: 250
+                            filtroDaImagem:
+                              type: string
+                              enum:
+                                - nenhum
+                                - cinza
+                                - sepia
+                                - desfoque
+                            proporcaoDaImagem:
+                              type: string
+                              enum:
+                                - auto
+                                - 1/1
+                                - 4/3
+                                - 16/9
+                                - 3/4
+                            textoEmDegrade:
+                              type: boolean
+            aparencia:
+              type: object
+              additionalProperties: false
+              required:
+                - tipoDeFundo
+                - corDeFundo
+                - imagemDeFundo
+                - corSobreposta
+                - opacidadeSobreposta
+                - corDoTexto
+                - corDosTitulos
+                - corDeDestaque
+                - inicioDoDegrade
+                - fimDoDegrade
+                - fonte
+                - larguraMaxima
+                - espacamento
+                - colunasCelular
+                - colunasTablet
+                - colunasComputador
+                - raioDaBorda
+                - movimento
+              properties:
+                tipoDeFundo:
+                  type: string
+                  enum:
+                    - solido
+                    - degrade
+                    - degrade-radial
+                    - imagem
+                    - gif
+                    - video
+                    - textura
+                    - padrao
+                    - estrelas
+                    - animado
+                    - malha
+                    - pontos
+                    - grade
+                    - ondas
+                    - papel
+                    - granulado
+                    - aurora
+                    - mesh
+                corDeFundo:
+                  type: string
+                  maxLength: 30
+                imagemDeFundo:
+                  type: string
+                  maxLength: 700000
+                  description: Endereço https ou imagem importada (data:image) já reduzida pelo
+                    editor.
+                posicaoDoFundo:
+                  type: string
+                  enum:
+                    - centro
+                    - topo
+                    - base
+                ajusteDoFundo:
+                  type: string
+                  enum:
+                    - cobrir
+                    - conter
+                corSobreposta:
+                  type: string
+                  maxLength: 30
+                opacidadeSobreposta:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                corDoTexto:
+                  type: string
+                  maxLength: 30
+                corDosTitulos:
+                  type: string
+                  maxLength: 30
+                corDeDestaque:
+                  type: string
+                  maxLength: 30
+                corDoBotao:
+                  type: string
+                  maxLength: 30
+                corDoLink:
+                  type: string
+                  maxLength: 30
+                corDaBorda:
+                  type: string
+                  maxLength: 30
+                corDoCard:
+                  type: string
+                  maxLength: 30
+                sombra:
+                  type: string
+                  enum:
+                    - nenhuma
+                    - suave
+                    - forte
+                inicioDoDegrade:
+                  type: string
+                  maxLength: 30
+                fimDoDegrade:
+                  type: string
+                  maxLength: 30
+                anguloDoDegrade:
+                  type: integer
+                  minimum: 0
+                  maximum: 360
+                sobreposicao:
+                  type: string
+                  enum:
+                    - uniforme
+                    - degrade
+                corFinalDaSobreposicao:
+                  type: string
+                  maxLength: 30
+                composicao:
+                  type: string
+                  enum:
+                    - editorial
+                    - centralizada
+                    - dividida
+                    - panoramica
+                    - minimalista
+                    - grade
+                fonte:
+                  type: string
+                  maxLength: 120
+                fonteDosTitulos:
+                  type: string
+                  maxLength: 120
+                larguraMaxima:
+                  type: integer
+                  minimum: 320
+                  maximum: 2400
+                espacamento:
+                  type: integer
+                  minimum: 0
+                  maximum: 120
+                colunasCelular:
+                  type: integer
+                  minimum: 1
+                  maximum: 2
+                colunasTablet:
+                  type: integer
+                  minimum: 1
+                  maximum: 4
+                colunasComputador:
+                  type: integer
+                  minimum: 1
+                  maximum: 6
+                raioDaBorda:
+                  type: integer
+                  minimum: 0
+                  maximum: 64
+                movimento:
+                  type: string
+                  enum:
+                    - nenhum
+                    - suave
+                animacaoDeEntrada:
+                  type: string
+                  enum:
+                    - nenhuma
+                    - suave
+                    - deslizar
+                    - zoom
+                  description: Como seções e elementos aparecem ao rolar a página.
+                efeitoAoPassar:
+                  type: string
+                  enum:
+                    - nenhum
+                    - elevar
+                    - ampliar
+                    - brilho
+                  description: Efeito ao passar o mouse sobre cards e botões.
+                varianteDoHero:
+                  type: string
+                  enum:
+                    - dividido
+                    - centralizado
+                    - fundo-cheio
+                    - minimalista
+                    - cartao
+                    - editorial
+                estiloDosCards:
+                  type: string
+                  enum:
+                    - borda
+                    - sombra
+                    - vidro
+                    - plano
+                    - contornado
+                estiloDosBotoes:
+                  type: string
+                  enum:
+                    - cheio
+                    - contorno
+                    - pilula
+                    - quadrado
+                    - sublinhado
+                    - gradiente
+                divisorDeSecao:
+                  type: string
+                  enum:
+                    - reto
+                    - onda
+                    - diagonal
+                    - curva
+                corDoPadrao:
+                  type: string
+                  maxLength: 30
+                escalaDoFundo:
+                  type: number
+                  minimum: 40
+                  maximum: 300
+                escalaDeTexto:
+                  type: string
+                  enum:
+                    - pequena
+                    - media
+                    - grande
+                pesoDosTitulos:
+                  type: integer
+                  minimum: 300
+                  maximum: 900
+                pesoDoTexto:
+                  type: integer
+                  minimum: 300
+                  maximum: 700
+                espacoEntreLetras:
+                  type: number
+                  minimum: -5
+                  maximum: 15
+                alturaDaLinha:
+                  type: integer
+                  minimum: 110
+                  maximum: 220
+                caixaDosTitulos:
+                  type: string
+                  enum:
+                    - normal
+                    - maiusculas
+                caixaDoTexto:
+                  type: string
+                  enum:
+                    - normal
+                    - maiusculas
+                varianteDoCabecalho:
+                  type: string
+                  enum:
+                    - solido
+                    - transparente
+                    - centralizado
+                    - minimo
+                    - lateral
+                varianteDoRodape:
+                  type: string
+                  enum:
+                    - simples
+                    - colunas
+                    - centralizado
+                flutuacao:
+                  type: boolean
+                  description: Ícones e fotos do destaque flutuam suavemente.
+                paralaxe:
+                  type: boolean
+                  description: O destaque se move um pouco mais devagar que a rolagem.
+                duracaoDaAnimacao:
+                  type: integer
+                  minimum: 200
+                  maximum: 1500
+                  description: Duração das animações, em milissegundos.
+                intensidadeDoMovimento:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Força dos movimentos, de 0 a 100.
+            legacyBackup:
+              type: string
+              maxLength: 5000000
         prototypeState:
           type: object
           description: Estado visual consolidado do protótipo. O servidor é a fonte
@@ -2276,8 +3019,13 @@ paths:
                         - portfolio
                         - produto
                         - cardapio
+                        - loja
+                        - software
                         - apresentacao
                         - projeto
+                        - servicos
+                        - institucional
+                        - branco
                         - null
                       nullable: true
                     destaque:
@@ -2385,15 +3133,16 @@ paths:
                 $ref: "#/components/schemas/def-0"
   /api/v1/me/portfolio:
     get:
-      summary: Retorna o portfólio da conta autenticada
+      summary: Retorna o rascunho do portfólio da conta autenticada
       tags:
         - Portfolio
       description: >-
         🔒 **Precisa de login.**
 
 
-        O usuário sempre recebe o próprio portfólio; não há ID de terceiro na
-        URL.
+        O usuário sempre recebe o próprio portfólio (o rascunho, que só ele vê);
+        não há ID de terceiro na URL. O campo "publicado" diz se existe versão
+        no ar e "alteracoesNaoPublicadas" diz se o rascunho já difere dela.
       security: *a1
       responses:
         "200":
@@ -2430,13 +3179,18 @@ paths:
                 code: UNAUTHORIZED
                 message: Autenticação obrigatória ou token inválido.
     put:
-      summary: Salva e publica o próprio portfólio
+      summary: Salva o rascunho e, se pedido, publica o próprio portfólio
       tags:
         - Portfolio
-      description: |-
+      description: >-
         🔒 **Precisa de login.**
 
+
         A identidade vem da sessão; o body não aceita usuarioId nem portfolioId.
+        Com "publicado": false só o rascunho é gravado e a versão pública não
+        muda (inclusive em quem já está publicado). Com "publicado": true o
+        rascunho vira a versão pública, mantendo o mesmo endereço. Para tirar o
+        site do ar use POST /me/portfolio/despublicar.
       requestBody:
         required: true
         content:
@@ -2456,6 +3210,101 @@ paths:
                   $ref: "#/components/schemas/def-23"
                 publicado:
                   type: boolean
+                  description: "false: só salva o rascunho. true: salva e publica (a versão
+                    pública passa a ser este conteúdo)."
+                  example: false
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "409":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/me/portfolio/despublicar:
+    post:
+      summary: Tira o próprio site do ar
+      tags:
+        - Portfolio
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Visitantes passam a receber 404. O rascunho não é apagado e, ao publicar
+        de novo, o endereço é o mesmo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - revisaoEsperada
+              additionalProperties: false
+              properties:
+                revisaoEsperada:
+                  type: integer
+                  minimum: 1
+                  example: 3
       security: *a1
       responses:
         "200":

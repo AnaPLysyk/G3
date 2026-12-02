@@ -62,8 +62,74 @@ test('conta comum nasce vazia e não herda informações da administradora', asy
   assert.deepEqual(conteudo.education, [])
   assert.deepEqual(conteudo.highlights, [])
   assert.equal(conteudo.assistant.enabled, true)
-  assert.equal(JSON.parse(conteudo.prototypeState.ana_portfolio_editor_v106).blank, true)
+  assert.equal(conteudo.assistant.identity.visible, false)
+  assert.equal(conteudo.website.tipo, 'branco')
+  assert.deepEqual(conteudo.website.paginas[0].secoes, [])
+  assert.equal(conteudo.website.aparencia.tipoDeFundo, 'solido')
+  assert.equal(conteudo.prototypeState, undefined)
   assert.doesNotMatch(JSON.stringify(conteudo), /Ana Paula|AnaPLysyk|lysykana|Testing Company/)
+})
+
+test('documento de site genérico é validado, salvo e publicado sem alterar o site legado', async () => {
+  const inicial = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })
+  const website = structuredClone(inicial.json().conteudo.website)
+  website.nome = 'Loja demonstrativa'
+  website.tipo = 'loja'
+  website.segmento = 'moda'
+  website.paginas[0].secoes = [{
+    id: 'secao-inicial',
+    titulo: 'Coleção',
+    visivel: true,
+    componentes: [{
+      id: 'titulo-loja',
+      tipo: 'titulo',
+      titulo: 'Nova coleção',
+      texto: '',
+      link: '',
+      midia: '',
+      itens: [],
+      preco: '',
+    }],
+  }]
+
+  const salvo = await app.inject({
+    method: 'PUT',
+    url: '/api/v1/me/portfolio',
+    headers: auth(tokenB),
+    payload: {
+      revisaoEsperada: inicial.json().revisao,
+      conteudo: { ...inicial.json().conteudo, website },
+      publicado: true,
+    },
+  })
+  assert.equal(salvo.statusCode, 200, salvo.body)
+  assert.equal(salvo.json().conteudo.website.tipo, 'loja')
+
+  const publicado = await app.inject({ method: 'GET', url: `/api/v1/portfolios/${inicial.json().endereco}` })
+  assert.equal(publicado.statusCode, 200)
+  assert.deepEqual(publicado.json().conteudo.website, website)
+  const ana = await app.inject({ method: 'GET', url: '/api/v1/portfolios/ana' })
+  assert.equal(ana.statusCode, 200)
+  assert.equal(ana.json().conteudo.website, undefined)
+
+  const restaurado = await app.inject({
+    method: 'PUT',
+    url: '/api/v1/me/portfolio',
+    headers: auth(tokenB),
+    payload: {
+      revisaoEsperada: salvo.json().revisao,
+      conteudo: inicial.json().conteudo,
+      publicado: inicial.json().publicado,
+    },
+  })
+  assert.equal(restaurado.statusCode, 200, restaurado.body)
+  // Salvar só o rascunho não tira o site do ar; para isso existe a ação própria.
+  const retirado = await app.inject({
+    method: 'POST', url: '/api/v1/me/portfolio/despublicar', headers: auth(tokenB),
+    payload: { revisaoEsperada: restaurado.json().revisao },
+  })
+  assert.equal(retirado.statusCode, 200, retirado.body)
+  assert.equal(retirado.json().publicado, false)
 })
 
 test('login inválido não emite token', async () => {
@@ -599,16 +665,22 @@ test('exemplos de sites: publicados aparecem por padrão e cada dona pode oculta
   assert.equal(salvo.json().emExemplos, true)
   assert.equal(aparece(await listar()), true)
 
-  // Rascunho nunca aparece, mesmo com a escolha ligada.
+  // Salvar só o rascunho de um site publicado não o tira da galeria; despublicar tira (e rascunho nunca aparece).
   const rascunho = await app.inject({
     method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
     payload: { revisaoEsperada: salvo.json().revisao, conteudo: salvo.json().conteudo, publicado: false },
   })
   assert.equal(rascunho.statusCode, 200)
+  assert.equal(aparece(await listar()), true)
+  const retirado = await app.inject({
+    method: 'POST', url: '/api/v1/me/portfolio/despublicar', headers: auth(tokenB),
+    payload: { revisaoEsperada: rascunho.json().revisao },
+  })
+  assert.equal(retirado.statusCode, 200)
   assert.equal(aparece(await listar()), false)
   const republicado = await app.inject({
     method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(tokenB),
-    payload: { revisaoEsperada: rascunho.json().revisao, conteudo: rascunho.json().conteudo, publicado: true },
+    payload: { revisaoEsperada: retirado.json().revisao, conteudo: retirado.json().conteudo, publicado: true },
   })
   assert.equal(aparece(await listar()), true)
   assert.equal(republicado.statusCode, 200)
@@ -703,4 +775,79 @@ test('criação abusiva de contas pelo mesmo IP é limitada', async () => {
     },
   })
   assert.equal(bloqueada.statusCode, 429)
+})
+
+test('rascunho é independente da versão publicada: salvar não muda o site, publicar atualiza na mesma URL', async () => {
+  const [email, senha] = [`rascunho-${Date.now()}@teste.local`, 'senha-segura-r']
+  const cadastro = await app.inject({ method: 'POST', url: '/api/v1/auth/register', remoteAddress: '10.20.30.40', payload: { nome: 'Rascunho', email, password: senha } })
+  assert.equal(cadastro.statusCode, 201, cadastro.body)
+  const token = (await login(email, senha)).json().accessToken
+  const proprio = async () => (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(token) })).json()
+  const publico = (endereco) => app.inject({ method: 'GET', url: `/api/v1/portfolios/${endereco}` })
+  const salvar = (atual, nome, publicado) => app.inject({
+    method: 'PUT', url: '/api/v1/me/portfolio', headers: auth(token),
+    payload: {
+      revisaoEsperada: atual.revisao,
+      conteudo: { ...atual.conteudo, website: { ...(atual.conteudo.website ?? siteMinimo()), nome } },
+      publicado,
+    },
+  })
+  const siteMinimo = () => ({
+    versao: 1, nome: '', tipo: 'branco', segmento: '', paginas: [{ id: 'p', titulo: 'Início', slug: '/', secoes: [] }],
+    aparencia: {
+      tipoDeFundo: 'solido', corDeFundo: '#ffffff', imagemDeFundo: '', corSobreposta: '#000000', opacidadeSobreposta: 0,
+      corDoTexto: '#333333', corDosTitulos: '#111111', corDeDestaque: '#555555', inicioDoDegrade: '#ffffff', fimDoDegrade: '#eeeeee',
+      fonte: 'sans', larguraMaxima: 1120, espacamento: 32, colunasCelular: 1, colunasTablet: 2, colunasComputador: 3,
+      raioDaBorda: 16, movimento: 'suave',
+    },
+  })
+
+  // Só rascunho: o dono vê, o visitante não.
+  const inicial = await proprio()
+  const r1 = await salvar(inicial, 'Versão 1 (rascunho)', false)
+  assert.equal(r1.statusCode, 200, r1.body)
+  assert.equal(r1.json().publicado, false)
+  assert.equal(r1.json().alteracoesNaoPublicadas, true)
+  assert.equal((await publico(inicial.endereco)).statusCode, 404)
+
+  // Publicar: o visitante passa a ver exatamente a versão 1, e o dono não tem pendências.
+  const p1 = await salvar(r1.json(), 'Versão 1 (rascunho)', true)
+  assert.equal(p1.json().publicado, true)
+  assert.equal(p1.json().alteracoesNaoPublicadas, false)
+  assert.equal((await publico(inicial.endereco)).json().conteudo.website.nome, 'Versão 1 (rascunho)')
+  assert.equal('conteudoPublicado' in (await publico(inicial.endereco)).json(), false)
+
+  // Editar de novo e salvar rascunho: o visitante continua vendo a versão 1.
+  const r2 = await salvar(p1.json(), 'Versão 2 (rascunho)', false)
+  assert.equal(r2.json().conteudo.website.nome, 'Versão 2 (rascunho)')
+  assert.equal(r2.json().publicado, true)
+  assert.equal(r2.json().alteracoesNaoPublicadas, true)
+  assert.equal((await proprio()).conteudo.website.nome, 'Versão 2 (rascunho)')
+  assert.equal((await publico(inicial.endereco)).json().conteudo.website.nome, 'Versão 1 (rascunho)')
+
+  // Republicar mantém o mesmo endereço e atualiza o que o visitante vê.
+  const p2 = await salvar(r2.json(), 'Versão 2 (rascunho)', true)
+  assert.equal(p2.json().endereco, inicial.endereco)
+  assert.equal(p2.json().alteracoesNaoPublicadas, false)
+  assert.equal((await publico(inicial.endereco)).json().conteudo.website.nome, 'Versão 2 (rascunho)')
+
+  // Conflito de revisão continua valendo para qualquer destino.
+  const velho = await salvar({ ...p2.json(), revisao: 1 }, 'x', false)
+  assert.equal(velho.statusCode, 409)
+
+  // Outra conta só age sobre o próprio site: a identidade vem da sessão, não de um id enviado.
+  const emailOutro = `outra-${Date.now()}@teste.local`
+  const cadastroOutro = await app.inject({ method: 'POST', url: '/api/v1/auth/register', remoteAddress: '10.20.30.41', payload: { nome: 'Outra', email: emailOutro, password: senha } })
+  assert.equal(cadastroOutro.statusCode, 201)
+  const tokenOutro = (await login(emailOutro, senha)).json().accessToken
+  const dela = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenOutro) })).json()
+  assert.notEqual(dela.endereco, inicial.endereco)
+  assert.equal(dela.conteudo.website?.nome === 'Versão 2 (rascunho)', false)
+  const outro = await app.inject({
+    method: 'POST', url: '/api/v1/me/portfolio/despublicar', headers: auth(tokenOutro),
+    payload: { revisaoEsperada: dela.revisao },
+  })
+  assert.equal(outro.statusCode, 200)
+  assert.equal((await publico(inicial.endereco)).statusCode, 200)
+  assert.equal((await app.inject({ method: 'POST', url: '/api/v1/me/portfolio/despublicar', payload: { revisaoEsperada: 1 } })).statusCode, 401)
 })

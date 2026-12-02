@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import type {
+  DestinoDoSalvamento,
   LinhaDeExemplo,
   PortfolioUsuario,
   SessaoUsuario,
@@ -23,7 +24,7 @@ export interface RepositorioPlataforma {
     usuarioId: string,
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
-    publicado: boolean,
+    destino: DestinoDoSalvamento,
   ): Promise<PortfolioUsuario>
   definirEmExemplos(usuarioId: string, valor: boolean): Promise<void>
   /** Todos os sites publicados de contas ativas, exceto os que a dona ocultou. */
@@ -36,6 +37,12 @@ export interface RepositorioPlataforma {
 }
 
 const copiar = <T>(valor: T): T => structuredClone(valor)
+
+// Para o visitante e para a galeria, o "conteúdo" do site é a versão publicada, não o rascunho.
+function comVersaoPublicada(portfolio: PortfolioUsuario): PortfolioUsuario {
+  const { conteudoPublicado, ...resto } = copiar(portfolio)
+  return { ...resto, conteudo: conteudoPublicado ?? resto.conteudo }
+}
 
 export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private usuarios = new Map<string, Usuario>()
@@ -91,26 +98,34 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   async buscarPortfolioPublicado(endereco: string) {
     const portfolio = [...this.portfolios.values()].find(
-      (item) => item.endereco === endereco && item.publicado,
+      (item) => item.endereco === endereco && item.publicado && item.conteudoPublicado,
     )
-    return portfolio ? copiar(portfolio) : undefined
+    return portfolio ? comVersaoPublicada(portfolio) : undefined
   }
 
   async salvarPortfolio(
     usuarioId: string,
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
-    publicado: boolean,
+    destino: DestinoDoSalvamento,
   ) {
     const atual = this.portfolios.get(usuarioId)
     if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
     if (atual.revisao !== revisaoEsperada) throw new Error('CONFLITO_REVISAO')
-    const salvo = {
+    const salvo: PortfolioUsuario = {
       ...atual,
       conteudo: copiar(conteudo),
-      publicado,
       revisao: atual.revisao + 1,
       atualizadoEm: new Date().toISOString(),
+    }
+    if (destino === 'publicar') {
+      salvo.conteudoPublicado = copiar(conteudo)
+      salvo.publicado = true
+    } else if (destino === 'despublicar') {
+      salvo.conteudoPublicado = undefined
+      salvo.publicado = false
+    } else if (destino === 'assistente' && atual.conteudoPublicado) {
+      salvo.conteudoPublicado = { ...copiar(atual.conteudoPublicado), assistant: copiar(conteudo.assistant) }
     }
     this.portfolios.set(usuarioId, salvo)
     return copiar(salvo)
@@ -127,14 +142,16 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     for (const portfolio of this.portfolios.values()) {
       const usuario = this.usuarios.get(portfolio.usuarioId)
       const ehAdministradora = usuario?.papel === 'administradora'
-      if (!usuario || usuario.status !== 'ativo' || !portfolio.publicado) continue
+      if (!usuario || usuario.status !== 'ativo' || !portfolio.publicado || !portfolio.conteudoPublicado) continue
       if (!portfolio.emExemplos) continue
       linhas.push({
         endereco: portfolio.endereco,
         atualizadoEm: portfolio.atualizadoEm,
         ehAdministradora,
-        nomeDoPerfil: portfolio.conteudo.profile?.name,
-        estadoDoEditor: portfolio.conteudo.prototypeState?.ana_portfolio_editor_v106,
+        nomeDoPerfil: portfolio.conteudoPublicado.profile?.name,
+        nomeDoSite: portfolio.conteudoPublicado.website?.nome,
+        tipoDoSite: portfolio.conteudoPublicado.website?.tipo,
+        estadoDoEditor: portfolio.conteudoPublicado.prototypeState?.ana_portfolio_editor_v106,
       })
     }
     return linhas
@@ -188,6 +205,7 @@ const mapearPortfolio = (linha: any): PortfolioUsuario => ({
   usuarioId: linha.usuario_id,
   endereco: linha.endereco,
   conteudo: linha.conteudo,
+  conteudoPublicado: linha.conteudo_publicado ?? undefined,
   publicado: linha.publicado,
   emExemplos: Boolean(linha.em_exemplos),
   revisao: linha.revisao,
@@ -228,13 +246,14 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
         [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.papel, usuario.status, usuario.criadoEm],
       )
       await client.query(
-        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, publicado, em_exemplos, revisao, atualizado_em)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           portfolio.id,
           portfolio.usuarioId,
           portfolio.endereco,
           portfolio.conteudo,
+          portfolio.conteudoPublicado ?? null,
           portfolio.publicado,
           portfolio.emExemplos,
           portfolio.revisao,
@@ -270,24 +289,32 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
 
   async buscarPortfolioPublicado(endereco: string) {
     const result = await this.pool.query(
-      'SELECT * FROM portfolios WHERE endereco = $1 AND publicado = true',
+      'SELECT * FROM portfolios WHERE endereco = $1 AND publicado = true AND conteudo_publicado IS NOT NULL',
       [endereco],
     )
-    return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+    return result.rows[0] ? comVersaoPublicada(mapearPortfolio(result.rows[0])) : undefined
   }
 
   async salvarPortfolio(
     usuarioId: string,
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
-    publicado: boolean,
+    destino: DestinoDoSalvamento,
   ) {
+    // Cada destino muda só o que precisa: o rascunho (conteudo) sempre; a versão publicada só ao publicar.
+    const alteracoesDaPublicacao: Record<DestinoDoSalvamento, string> = {
+      rascunho: '',
+      publicar: ', conteudo_publicado = $3, publicado = true',
+      despublicar: ', conteudo_publicado = NULL, publicado = false',
+      assistente: `, conteudo_publicado = CASE WHEN conteudo_publicado IS NULL THEN NULL
+                     ELSE jsonb_set(conteudo_publicado, '{assistant}', $3::jsonb -> 'assistant') END`,
+    }
     const result = await this.pool.query(
       `UPDATE portfolios
-       SET conteudo = $3, publicado = $4, revisao = revisao + 1, atualizado_em = NOW()
+       SET conteudo = $3, revisao = revisao + 1, atualizado_em = NOW()${alteracoesDaPublicacao[destino]}
        WHERE usuario_id = $1 AND revisao = $2
        RETURNING *`,
-      [usuarioId, revisaoEsperada, conteudo, publicado],
+      [usuarioId, revisaoEsperada, conteudo],
     )
     if (result.rows[0]) return mapearPortfolio(result.rows[0])
     const atual = await this.buscarPortfolioPorUsuario(usuarioId)
@@ -309,11 +336,13 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       `SELECT p.endereco,
               p.atualizado_em,
               (u.papel = 'administradora') AS eh_administradora,
-              p.conteudo->'profile'->>'name' AS nome_do_perfil,
-              p.conteudo->'prototypeState'->>'ana_portfolio_editor_v106' AS estado_do_editor
+              p.conteudo_publicado->'profile'->>'name' AS nome_do_perfil,
+              p.conteudo_publicado->'website'->>'nome' AS nome_do_site,
+              p.conteudo_publicado->'website'->>'tipo' AS tipo_do_site,
+              p.conteudo_publicado->'prototypeState'->>'ana_portfolio_editor_v106' AS estado_do_editor
          FROM portfolios p
          JOIN usuarios u ON u.id = p.usuario_id
-        WHERE p.publicado AND u.status = 'ativo' AND p.em_exemplos
+        WHERE p.publicado AND p.conteudo_publicado IS NOT NULL AND u.status = 'ativo' AND p.em_exemplos
         ORDER BY (u.papel = 'administradora') DESC, p.atualizado_em DESC
       `,
     )
@@ -322,6 +351,8 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       atualizadoEm: linha.atualizado_em.toISOString(),
       ehAdministradora: linha.eh_administradora,
       nomeDoPerfil: linha.nome_do_perfil ?? undefined,
+      nomeDoSite: linha.nome_do_site ?? undefined,
+      tipoDoSite: linha.tipo_do_site ?? undefined,
       estadoDoEditor: linha.estado_do_editor ?? undefined,
     }))
   }
@@ -377,6 +408,8 @@ export const criarPortfolioInicial = (
   usuarioId,
   endereco,
   conteudo: copiar(conteudo),
+  // Quem já nasce publicado (a administradora) começa com a versão publicada igual ao rascunho.
+  conteudoPublicado: publicado ? copiar(conteudo) : undefined,
   publicado,
   emExemplos: true,
   revisao: 1,

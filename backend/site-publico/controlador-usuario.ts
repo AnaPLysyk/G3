@@ -73,7 +73,7 @@ export const registerPortfolioUsuarioRoutes = async (
                 titulo: { type: 'string', examples: ['Café Grão de Ouro'] },
                 tipo: {
                   type: ['string', 'null'],
-                  enum: ['portfolio', 'produto', 'cardapio', 'apresentacao', 'projeto', null],
+                  enum: ['portfolio', 'produto', 'cardapio', 'loja', 'software', 'apresentacao', 'projeto', 'servicos', 'institucional', 'branco', null],
                 },
                 destaque: { type: 'boolean', description: 'Verdadeiro para o site da administradora.' },
                 atualizadoEm: { type: 'string', format: 'date-time' },
@@ -134,8 +134,8 @@ export const registerPortfolioUsuarioRoutes = async (
     {
       schema: {
         tags: ['Portfolio'],
-        summary: 'Retorna o portfólio da conta autenticada',
-        description: privateDoc('O usuário sempre recebe o próprio portfólio; não há ID de terceiro na URL.'),
+        summary: 'Retorna o rascunho do portfólio da conta autenticada',
+        description: privateDoc('O usuário sempre recebe o próprio portfólio (o rascunho, que só ele vê); não há ID de terceiro na URL. O campo "publicado" diz se existe versão no ar e "alteracoesNaoPublicadas" diz se o rascunho já difere dela.'),
         security: secured,
         response: { 200: { type: 'object', additionalProperties: true }, 401: err401 },
       },
@@ -149,10 +149,12 @@ export const registerPortfolioUsuarioRoutes = async (
   app.put<{ Body: SalvarPortfolioBody }>(
     '/api/v1/me/portfolio',
     {
+      // O site pode levar imagens importadas (já reduzidas pelo editor); só esta rota aceita corpo maior que 1 MB.
+      bodyLimit: 8 * 1024 * 1024,
       schema: {
         tags: ['Portfolio'],
-        summary: 'Salva e publica o próprio portfólio',
-        description: privateDoc('A identidade vem da sessão; o body não aceita usuarioId nem portfolioId.'),
+        summary: 'Salva o rascunho e, se pedido, publica o próprio portfólio',
+        description: privateDoc('A identidade vem da sessão; o body não aceita usuarioId nem portfolioId. Com "publicado": false só o rascunho é gravado e a versão pública não muda (inclusive em quem já está publicado). Com "publicado": true o rascunho vira a versão pública, mantendo o mesmo endereço. Para tirar o site do ar use POST /me/portfolio/despublicar.'),
         security: secured,
         body: {
           type: 'object',
@@ -161,7 +163,11 @@ export const registerPortfolioUsuarioRoutes = async (
           properties: {
             revisaoEsperada: { type: 'integer', minimum: 1 },
             conteudo: { $ref: 'PortfolioDocument#' },
-            publicado: { type: 'boolean' },
+            publicado: {
+              type: 'boolean',
+              description: 'false: só salva o rascunho. true: salva e publica (a versão pública passa a ser este conteúdo).',
+              examples: [false],
+            },
           },
         },
         response: {
@@ -184,6 +190,41 @@ export const registerPortfolioUsuarioRoutes = async (
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONFLITO_REVISAO') {
           return reply.code(409).send({ code: erro.codigo, message: 'O portfólio mudou. Recarregue antes de salvar.' })
+        }
+        throw erro
+      }
+    },
+  )
+
+  app.post<{ Body: { revisaoEsperada: number } }>(
+    '/api/v1/me/portfolio/despublicar',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Tira o próprio site do ar',
+        description: privateDoc('Visitantes passam a receber 404. O rascunho não é apagado e, ao publicar de novo, o endereço é o mesmo.'),
+        security: secured,
+        body: {
+          type: 'object',
+          required: ['revisaoEsperada'],
+          additionalProperties: false,
+          properties: { revisaoEsperada: { type: 'integer', minimum: 1, examples: [3] } },
+        },
+        response: {
+          200: { type: 'object', additionalProperties: true },
+          400: err400,
+          401: err401,
+          409: { $ref: 'ErrorResponse#' },
+        },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        return await portfolios.despublicar(sessao.usuarioId, request.body.revisaoEsperada)
+      } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONFLITO_REVISAO') {
+          return reply.code(409).send({ code: erro.codigo, message: 'O portfólio mudou. Recarregue antes de continuar.' })
         }
         throw erro
       }

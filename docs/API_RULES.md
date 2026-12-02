@@ -215,6 +215,7 @@ Estado persistido:
 - ícones por seção;
 - estilos de texto;
 - elementos livres;
+- ordem, visibilidade e conteúdo de seções simples de texto;
 - posição do robô;
 - posição do CTA.
 

@@ -248,7 +248,8 @@ export const registerAssistantRoutes = async (
         usePortfolioKnowledge:
           request.body.usePortfolioKnowledge ?? portfolio.conteudo.assistant.usePortfolioKnowledge ?? true,
       }
-      return portfolios.salvar(sessao.usuarioId, request.body.revisaoEsperada, conteudo, portfolio.publicado)
+      // Rascunho do assistente: nunca muda a versão pública do site.
+      return portfolios.salvar(sessao.usuarioId, request.body.revisaoEsperada, conteudo, false)
     },
   )
 
@@ -273,7 +274,7 @@ export const registerAssistantRoutes = async (
       try {
         const conteudo = structuredClone(portfolio.conteudo)
         conteudo.assistant.published = publicarAssistente(conteudo)
-        return portfolios.salvar(sessao.usuarioId, request.body.revisaoEsperada, conteudo, portfolio.publicado)
+        return portfolios.salvarAssistentePublicado(sessao.usuarioId, request.body.revisaoEsperada, conteudo)
       } catch (erro: any) {
         if (erro.message?.startsWith('FLUXO_INVALIDO:')) {
           return reply.code(400).send({ code: 'FLUXO_INVALIDO', message: erro.message.slice(15).replaceAll('|', ' ') })
