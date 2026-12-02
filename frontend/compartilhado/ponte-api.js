@@ -131,7 +131,8 @@ window.__portfolioLogout = async () => {
 };
 // No editor, o React inicia a leitura autenticada assim que o iframe termina de
 // carregar. Visitantes continuam usando apenas a leitura pública automática.
-if(new URLSearchParams(location.search).get('modo')!=='editor'){
+const modoDoPrototipo=new URLSearchParams(location.search).get('modo');
+if(modoDoPrototipo!=='editor'&&modoDoPrototipo!=='ia'){
   window.__portfolioLoadFromServer(false).catch(()=>{});
 }
 window.__portfolioRegister = async (nome, email, password) => {

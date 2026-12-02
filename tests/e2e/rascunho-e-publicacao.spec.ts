@@ -1,0 +1,81 @@
+import { expect, test, type Browser } from '@playwright/test'
+
+// Rascunho e versão publicada são independentes: salvar não muda o site no ar; publicar muda, na mesma URL.
+test.use({ viewport: { width: 1440, height: 900 } })
+test.setTimeout(120_000)
+
+async function escreverNaPrevia(campo: import('@playwright/test').Locator, texto: string) {
+  await campo.click()
+  await campo.fill(texto)
+  await campo.evaluate((elemento) => (elemento as HTMLElement).blur())
+}
+
+async function abrirComoVisitante(browser: Browser, caminho: string) {
+  const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 } })
+  const pagina = await contexto.newPage()
+  await pagina.goto(caminho)
+  return pagina
+}
+
+test('editar → salvar (visitante não vê) → publicar (visitante vê) → editar → republicar na mesma URL', async ({ page, browser }) => {
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Criar conta' }).click()
+  await page.getByLabel('Nome completo').fill('Rascunho da Rita')
+  await page.getByLabel('E-mail').fill(`rita-${Date.now()}@teste.local`)
+  await page.getByLabel('Senha').fill('senha-segura-123')
+  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+
+  const marca = page.locator('.site-renderer__marca .site-editavel')
+  const situacao = page.locator('.site-editor__cabecalho')
+  const linkDoSite = async () => {
+    await page.getByRole('button', { name: 'Compartilhar' }).click()
+    const aviso = page.locator('.barra-aviso')
+    await expect(aviso).toContainText(/Ainda não publicado|http/)
+    return ((await aviso.innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
+  }
+
+  // Salvar só o rascunho: continua sem site no ar.
+  await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: /^Cardápio/ }).first().click()
+  await escreverNaPrevia(marca, 'Versão 1')
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Rascunho salvo' })).toBeVisible()
+  await expect(situacao).toContainText('ainda não publicado')
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
+  await expect(await linkDoSite()).toBe('')
+  const caminho = `/p/${(await page.evaluate(async () => {
+    const token = sessionStorage.getItem('portfolio_access_token')
+    const resposta = await fetch('http://127.0.0.1:3333/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${token}` } })
+    return (await resposta.json()).endereco
+  }))}`
+
+  const visitante = await abrirComoVisitante(browser, caminho)
+  await expect(visitante.getByText('Portfólio não encontrado')).toBeVisible({ timeout: 20_000 })
+
+  // Publicar: o visitante passa a ver a versão 1.
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'salvas e publicadas' })).toBeVisible()
+  await expect(situacao).toContainText('Publicado')
+  await visitante.goto(caminho)
+  const publicado = visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+  await expect(publicado).toContainText('Versão 1', { timeout: 20_000 })
+
+  // Editar e salvar rascunho: o editor mostra a pendência e o visitante continua vendo a versão 1.
+  await escreverNaPrevia(marca, 'Versão 2')
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click()
+  await expect(situacao).toContainText('alterações não publicadas')
+  await visitante.reload()
+  await expect(publicado).toContainText('Versão 1', { timeout: 20_000 })
+  await expect(publicado).not.toContainText('Versão 2')
+  // O dono, ao recarregar o editor, continua vendo o rascunho.
+  await page.reload()
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Versão 2')
+
+  // Republicar: mesma URL, conteúdo novo.
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'salvas e publicadas' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeDisabled()
+  await visitante.goto(caminho)
+  await expect(publicado).toContainText('Versão 2', { timeout: 20_000 })
+  expect(new URL(await linkDoSite()).pathname).toBe(caminho)
+})

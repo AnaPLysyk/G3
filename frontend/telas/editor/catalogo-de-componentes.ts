@@ -1,0 +1,140 @@
+import type { TipoDeComponente, TipoDeSite } from '../../compartilhado/modelo-site'
+
+// Catálogo declarativo: para acrescentar um elemento novo basta descrevê-lo aqui
+// (categoria, nome e campos). O painel de propriedades monta o formulário sozinho.
+
+export const ROTULO_COMPONENTE: Record<TipoDeComponente, string> = {
+  titulo: 'Título', texto: 'Texto', imagem: 'Imagem', gif: 'GIF', video: 'Vídeo', botao: 'Botão',
+  link: 'Link', icone: 'Ícone', forma: 'Forma', cartao: 'Card', container: 'Container',
+  colunas: 'Colunas', grade: 'Grade', galeria: 'Galeria', carrossel: 'Carrossel', tabela: 'Tabela',
+  grafico: 'Gráfico', lista: 'Lista', divisor: 'Divisor', formulario: 'Formulário', produto: 'Produto',
+  preco: 'Preço', catalogo: 'Catálogo', projeto: 'Projeto', experiencia: 'Experiência',
+  'linha-do-tempo': 'Linha do tempo', contato: 'Contato',
+  depoimento: 'Depoimento', equipe: 'Equipe', mapa: 'Mapa e horários', 'cta-fixo': 'CTA fixo',
+  planos: 'Planos e preços', faq: 'Perguntas (FAQ)', indicadores: 'Indicadores',
+}
+
+export const SIMBOLO_COMPONENTE: Record<TipoDeComponente, string> = {
+  titulo: 'T', texto: '¶', imagem: '▣', gif: '◍', video: '▶', botao: '▭', link: '↗', icone: '★',
+  forma: '◆', cartao: '▢', container: '□', colunas: '▥', grade: '▦', galeria: '▤', carrossel: '◫',
+  tabela: '▩', grafico: '▂', lista: '☰', divisor: '―', formulario: '✎', produto: '◈', preco: '$',
+  catalogo: '❖', projeto: '◪', experiencia: '◩', 'linha-do-tempo': '⋮', contato: '✉',
+  depoimento: '❝', equipe: '☻', mapa: '⌖', 'cta-fixo': '⬒', planos: '≣', faq: '?', indicadores: '#',
+}
+
+export const CATEGORIAS_DE_COMPONENTES: ReadonlyArray<{ rotulo: string; tipos: TipoDeComponente[] }> = [
+  { rotulo: 'Básicos', tipos: ['titulo', 'texto', 'botao', 'link', 'icone', 'forma', 'divisor', 'lista'] },
+  { rotulo: 'Mídia', tipos: ['imagem', 'gif', 'video', 'galeria', 'carrossel'] },
+  { rotulo: 'Estrutura', tipos: ['cartao', 'container', 'colunas', 'grade'] },
+  { rotulo: 'Informações', tipos: ['tabela', 'grafico', 'linha-do-tempo'] },
+  { rotulo: 'Comercial', tipos: ['produto', 'catalogo', 'preco', 'planos', 'cta-fixo'] },
+  { rotulo: 'Confiança', tipos: ['depoimento', 'equipe', 'indicadores', 'faq'] },
+  { rotulo: 'Profissional', tipos: ['projeto', 'experiencia'] },
+  { rotulo: 'Contato', tipos: ['formulario', 'contato', 'mapa'] },
+]
+
+export interface CampoDoComponente {
+  chave: 'titulo' | 'texto' | 'link' | 'midia' | 'preco' | 'itens' | 'subtitulo' | 'nota'
+  rotulo: string
+  forma: 'linha' | 'texto' | 'url' | 'imagem' | 'imagens' | 'itens' | 'nota'
+  dica?: string
+}
+
+const titulo = (rotulo: string): CampoDoComponente => ({ chave: 'titulo', rotulo, forma: 'linha' })
+const texto = (rotulo: string): CampoDoComponente => ({ chave: 'texto', rotulo, forma: 'texto' })
+const link = (rotulo: string, dica = 'https://...'): CampoDoComponente => ({ chave: 'link', rotulo, forma: 'url', dica })
+const preco = (rotulo = 'Preço'): CampoDoComponente => ({ chave: 'preco', rotulo, forma: 'linha' })
+const imagem = (rotulo = 'Imagem'): CampoDoComponente => ({ chave: 'midia', rotulo, forma: 'imagem' })
+const itens = (rotulo: string, dica?: string): CampoDoComponente => ({ chave: 'itens', rotulo, forma: 'itens', dica })
+
+export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSite): CampoDoComponente[] {
+  const comida = tipoDeSite === 'cardapio'
+  switch (tipo) {
+    case 'titulo': return [titulo('Texto do título')]
+    case 'texto': return [texto('Texto')]
+    case 'imagem': case 'gif': return [imagem(tipo === 'gif' ? 'GIF' : 'Imagem'), titulo('Legenda')]
+    case 'video': return [{ chave: 'midia', rotulo: 'Endereço do vídeo (.mp4 ou .webm)', forma: 'url', dica: 'https://...' }, titulo('Legenda')]
+    case 'botao': return [titulo('Texto do botão'), link('Para onde o botão leva')]
+    case 'link': return [titulo('Texto do link'), link('Endereço')]
+    case 'icone': case 'forma': return [titulo('Símbolo (ex.: ★ ● ✿)'), texto('Legenda')]
+    case 'cartao': case 'container': return [titulo('Título'), texto('Texto'), imagem('Imagem (opcional)')]
+    case 'colunas': case 'grade': return [titulo('Título'), itens('Itens', 'Um por linha')]
+    case 'galeria': case 'carrossel': return [titulo('Título'), { chave: 'itens', rotulo: 'Imagens', forma: 'imagens' }]
+    case 'tabela': return [titulo('Título'), itens('Linhas', 'Separe as colunas com |  Ex.: Pequeno | 300 ml | R$ 14')]
+    case 'grafico': return [titulo('Título'), itens('Valores', 'Nome | valor de 0 a 100')]
+    case 'lista': return [titulo('Título'), itens('Itens', 'Um por linha')]
+    case 'divisor': return []
+    case 'formulario': return [titulo('Título'), itens('Campos', 'Um por linha. Ex.: Nome, E-mail, Mensagem'), link('E-mail que recebe as mensagens', 'mailto:contato@exemplo.com'), texto('Texto do botão de envio')]
+    case 'produto': return [titulo(comida ? 'Nome do prato ou produto' : 'Nome do produto'), texto(comida ? 'Descrição e ingredientes' : 'Descrição'), imagem('Foto'), preco(), itens(comida ? 'Tamanhos, sabores ou adicionais' : 'Características', 'Um por linha'), link('Link de compra ou pedido')]
+    case 'preco': return [titulo('Nome do plano ou item'), preco('Valor'), texto('Condições')]
+    case 'catalogo': return [titulo(comida ? 'Categoria do cardápio' : 'Título do catálogo'), itens(comida ? 'Itens' : 'Produtos', comida ? 'Nome | preço | ingredientes' : 'Nome | preço | descrição')]
+    case 'projeto': return [titulo('Nome do projeto'), texto('Descrição e resultados'), imagem('Imagem de capa'), link('Link do projeto ou repositório'), itens('Tecnologias ou etapas', 'Um por linha')]
+    case 'experiencia': return [titulo('Cargo e organização'), texto('Responsabilidades'), itens('Períodos e resultados', 'Um por linha')]
+    case 'linha-do-tempo': return [titulo('Título'), itens('Marcos', 'Um por linha. Ex.: 2024 — Lançamento')]
+    case 'contato': return [titulo('Texto do botão'), link('WhatsApp, e-mail ou link de pedido', 'https://wa.me/55...  ou  mailto:...'), texto('Observação')]
+    case 'depoimento': return [imagem('Foto da pessoa'), titulo('Nome'), { chave: 'subtitulo', rotulo: 'Cargo ou empresa', forma: 'linha' }, texto('Depoimento'), { chave: 'preco', rotulo: 'Nota', forma: 'nota' }]
+    case 'equipe': return [titulo('Título'), itens('Pessoas', 'Nome | Função | link opcional | foto https opcional')]
+    case 'mapa': return [titulo('Nome do local'), texto('Endereço'), { chave: 'subtitulo', rotulo: 'Horários', forma: 'linha' }, link('Link do mapa (Google Maps etc.)')]
+    case 'cta-fixo': return [titulo('Texto do botão'), texto('Frase de apoio'), link('Para onde leva (WhatsApp, e-mail ou página)')]
+    case 'planos': return [titulo('Título'), itens('Planos', 'Nome | preço | detalhes — comece a linha com * para destacar')]
+    case 'faq': return [titulo('Título'), itens('Perguntas', 'Pergunta | Resposta')]
+    case 'indicadores': return [titulo('Título'), itens('Números', '1.200+ | Clientes atendidos')]
+  }
+}
+
+// Tipos que podem ser mostrados em grade, lista, destaque ou carrossel com os mesmos dados.
+export const TIPOS_COM_FORMATO: ReadonlySet<TipoDeComponente> = new Set(['catalogo', 'grade', 'galeria', 'equipe', 'planos'])
+
+// Campos escritos direto na prévia (clique no texto). O painel não os repete: fica só mídia, links, formato e estrutura.
+export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<CampoDoComponente['chave']>>> = {
+  titulo: ['titulo'],
+  texto: ['texto'],
+  imagem: ['titulo'],
+  gif: ['titulo'],
+  botao: ['titulo'],
+  link: ['titulo'],
+  contato: ['titulo'],
+  icone: ['titulo', 'texto'],
+  forma: ['titulo', 'texto'],
+  cartao: ['titulo', 'texto'],
+  container: ['titulo', 'texto'],
+  colunas: ['titulo'],
+  grade: ['titulo'],
+  lista: ['titulo'],
+  tabela: ['titulo'],
+  catalogo: ['titulo'],
+  'linha-do-tempo': ['titulo'],
+  formulario: ['titulo'],
+  produto: ['titulo', 'texto', 'preco'],
+  preco: ['titulo', 'preco'],
+  projeto: ['titulo', 'texto'],
+  experiencia: ['titulo', 'texto'],
+  depoimento: ['titulo', 'subtitulo', 'texto'],
+  equipe: ['titulo'],
+  mapa: ['titulo', 'texto', 'subtitulo'],
+  'cta-fixo': ['titulo', 'texto'],
+  planos: ['titulo'],
+  faq: ['titulo'],
+  indicadores: ['titulo'],
+}
+
+// Seções prontas: um clique cria a seção inteira com os elementos já organizados (tudo marcado como exemplo).
+export interface SecaoPronta {
+  chave: string
+  rotulo: string
+  descricao: string
+  titulo: string
+  componentes: Array<{ tipo: TipoDeComponente; titulo: string; texto?: string; subtitulo?: string; itens?: string[]; nota?: number }>
+}
+
+export const SECOES_PRONTAS: ReadonlyArray<SecaoPronta> = [
+  { chave: 'hero', rotulo: 'Hero', descricao: 'Abertura com título, frase e botão', titulo: 'Início', componentes: [{ tipo: 'titulo', titulo: 'Título principal do seu site' }, { tipo: 'texto', titulo: '', texto: 'Uma frase curta que explica o que você faz e para quem.' }, { tipo: 'botao', titulo: 'Fale com a gente' }] },
+  { chave: 'destaques', rotulo: 'Destaques', descricao: 'Três diferenciais em cartões', titulo: 'Destaques', componentes: [{ tipo: 'grade', titulo: 'Por que escolher a gente', itens: ['Qualidade — conte aqui seu primeiro diferencial', 'Atendimento — conte aqui o segundo', 'Preço justo — conte aqui o terceiro'] }] },
+  { chave: 'depoimentos', rotulo: 'Depoimentos', descricao: 'Três pessoas falando bem de você', titulo: 'Depoimentos', componentes: [{ tipo: 'depoimento', titulo: 'Nome da pessoa', subtitulo: 'Cargo ou empresa', texto: 'Escreva aqui o que a pessoa disse sobre o seu trabalho.', nota: 5 }, { tipo: 'depoimento', titulo: 'Outra pessoa', subtitulo: 'Cargo ou empresa', texto: 'Um segundo depoimento curto e sincero.', nota: 5 }] },
+  { chave: 'precos', rotulo: 'Preços', descricao: 'Planos ou tamanhos com valores', titulo: 'Preços', componentes: [{ tipo: 'planos', titulo: 'Escolha o seu plano', itens: ['Básico | R$ 49 | O essencial para começar', '* Completo | R$ 99 | O mais escolhido', 'Premium | R$ 199 | Tudo incluído'] }] },
+  { chave: 'equipe', rotulo: 'Equipe', descricao: 'Cartões com as pessoas da equipe', titulo: 'Equipe', componentes: [{ tipo: 'equipe', titulo: 'Quem faz acontecer', itens: ['Nome da pessoa | Função', 'Outra pessoa | Função', 'Mais uma pessoa | Função'] }] },
+  { chave: 'faq', rotulo: 'Perguntas frequentes', descricao: 'Perguntas e respostas que abrem e fecham', titulo: 'Perguntas frequentes', componentes: [{ tipo: 'faq', titulo: 'Tire suas dúvidas', itens: ['Como funciona? | Explique aqui em poucas palavras.', 'Quanto tempo leva? | Informe o prazo.', 'Como pago? | Informe as formas de pagamento.'] }] },
+  { chave: 'contato', rotulo: 'Contato e mapa', descricao: 'Endereço, horários e botão de contato', titulo: 'Contato', componentes: [{ tipo: 'mapa', titulo: 'Onde estamos', texto: 'Rua Exemplo, 123 — Cidade', subtitulo: 'Seg a sex, 9h às 18h' }, { tipo: 'contato', titulo: 'Chamar no WhatsApp' }] },
+  { chave: 'galeria', rotulo: 'Galeria', descricao: 'Fotos em grade, lista ou carrossel', titulo: 'Galeria', componentes: [{ tipo: 'galeria', titulo: 'Nossos trabalhos' }] },
+  { chave: 'numeros', rotulo: 'Números', descricao: 'Indicadores que passam confiança', titulo: 'Em números', componentes: [{ tipo: 'indicadores', titulo: 'Resultados', itens: ['500+ | Clientes atendidos', '10 anos | De experiência', '4,9 | Nota média'] }] },
+]

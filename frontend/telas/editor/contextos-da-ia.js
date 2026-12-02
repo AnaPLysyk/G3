@@ -16,6 +16,17 @@
   const relock = document.getElementById('editorRelockV82');
   const textToggle = document.getElementById('editorTextToggleV82');
   const moduleList = document.getElementById('editorModuleList');
+  const addTextSectionButton = document.getElementById('editorAddTextSectionV201');
+  const sectionProperties = document.getElementById('editorContentPropertiesV201');
+  const sectionTitleInput = document.getElementById('editorSectionTitleV201');
+  const sectionTextInput = document.getElementById('editorSectionTextV201');
+  const saveSectionButton = document.getElementById('editorSaveSectionV201');
+  const sectionSelectionStatus = document.getElementById('editorContentSelectionStatusV201');
+  const siteIdentification = document.getElementById('editorSiteIdentificationV202');
+  const siteTypeSelect = document.getElementById('editorWebsiteTypeV202');
+  const siteSegmentSelect = document.getElementById('editorWebsiteSegmentV202');
+  const customSegmentWrap = document.getElementById('editorCustomSegmentWrapV202');
+  const customSegmentInput = document.getElementById('editorCustomSegmentV202');
   const saveButton = document.getElementById('editorSaveV82');
   const resetButton = document.getElementById('editorResetV82');
   const status = document.getElementById('editorStatusV82');
@@ -106,6 +117,8 @@
      estado de qualquer outra conta nunca pode apontar para links dela. */
   let origemDoFallbackFixo = true;
   let tipoDoSite = '';
+  let segmentoDoSite = '';
+  let segmentoPersonalizadoDoSite = '';
   /* Conta nova monta o site adicionando blocos: depois que a composição começa,
      recarregar nunca pode esvaziar o canvas de novo. */
   let composicaoIniciada = false;
@@ -745,7 +758,7 @@
     const visibleSections = movableSections().filter(section => !section.classList.contains('module-disabled-preview'));
     const summary = visibleSections
       .map(section => {
-        const title = moduleMeta[section.id]?.title || section.id;
+        const title = rotuloDoBloco(section.id);
         const body = section.innerText.replace(/\s+/g, ' ').trim().slice(0, 900);
         return `${title}: ${body}`;
       })
@@ -1400,8 +1413,64 @@
     }
   };
 
+  let selectedContentSectionId = '';
+
+  function isCustomSection(section) {
+    return section?.dataset.editorCustomSection === 'true';
+  }
+
+  function criarIdSecaoPersonalizada() {
+    return `custom-section-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function criarSecaoDeTexto({ id, title, body }) {
+    const main = q('main');
+    if (!main) return null;
+
+    const section = document.createElement('section');
+    section.id = /^custom-section-[a-z0-9-]{1,60}$/.test(String(id || '')) ? id : criarIdSecaoPersonalizada();
+    section.className = 'content-custom-section-v201';
+    section.dataset.editorCustomSection = 'true';
+
+    const container = document.createElement('div');
+    container.className = 'container';
+    const heading = document.createElement('h2');
+    heading.className = 'content-custom-heading-v201';
+    heading.textContent = String(title || 'Título da seção').slice(0, 100);
+    const paragraph = document.createElement('p');
+    paragraph.className = 'content-custom-text-v201';
+    paragraph.textContent = String(body || 'Adicione seu conteúdo.').slice(0, 2000);
+
+    container.append(heading, paragraph);
+    section.appendChild(container);
+    return section;
+  }
+
+  function renderCustomSections(items) {
+    const main = q('main');
+    if (!main) return;
+
+    qa('main > section[data-editor-custom-section="true"]').forEach(section => section.remove());
+    if (!Array.isArray(items)) return;
+
+    items.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const section = criarSecaoDeTexto(item);
+      if (!section || document.getElementById(section.id)) return;
+      main.appendChild(section);
+    });
+  }
+
+  function customSectionData() {
+    return qa('main > section[data-editor-custom-section="true"]').map(section => ({
+      id: section.id,
+      title: q('h2', section)?.textContent?.slice(0, 100) || '',
+      body: q('p', section)?.textContent?.slice(0, 2000) || ''
+    }));
+  }
+
   function movableSections() {
-    return qa('main > section[id]').filter(section => moduleMeta[section.id]);
+    return qa('main > section[id]').filter(section => moduleMeta[section.id] || isCustomSection(section));
   }
 
   /* Conta nova (que não nasceu do fallback fixo da Ana) monta o site por blocos:
@@ -1410,18 +1479,86 @@
     return !usandoFallbackFixo && !origemDoFallbackFixo;
   }
 
+  function atualizarIdentificacaoSite() {
+    if (!siteIdentification || !siteTypeSelect || !siteSegmentSelect) return;
+    const modelos = window.__modelosDeSite || {};
+    const ordem = window.__ordemModelosDeSite || [];
+    const modelo = modelos[tipoDoSite];
+    const mostrar = contaDeModelo() && Boolean(modelo);
+    siteIdentification.hidden = !mostrar;
+    if (!mostrar) return;
+
+    if (!siteTypeSelect.dataset.pronto) {
+      ordem.forEach(key => {
+        const item = modelos[key];
+        if (!item) return;
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = item.rotulo;
+        siteTypeSelect.appendChild(option);
+      });
+      siteTypeSelect.dataset.pronto = '1';
+    }
+
+    siteTypeSelect.value = tipoDoSite;
+    siteSegmentSelect.replaceChildren();
+    const segmentos = modelo.segmentos || [];
+    segmentos.forEach(segmento => {
+      const option = document.createElement('option');
+      option.value = segmento.valor;
+      option.textContent = segmento.rotulo;
+      siteSegmentSelect.appendChild(option);
+    });
+    const segmentoPersonalizado = document.createElement('option');
+    segmentoPersonalizado.value = '__custom__';
+    segmentoPersonalizado.textContent = 'Personalizado';
+    siteSegmentSelect.appendChild(segmentoPersonalizado);
+
+    const segmentoConhecido = segmentos.some(segmento => segmento.valor === segmentoDoSite);
+    siteSegmentSelect.value = segmentoConhecido ? segmentoDoSite : '__custom__';
+    if (!segmentoConhecido && !segmentoPersonalizadoDoSite) {
+      segmentoPersonalizadoDoSite = segmentoDoSite;
+    }
+    if (customSegmentWrap) customSegmentWrap.hidden = segmentoConhecido;
+    if (customSegmentInput) customSegmentInput.value = segmentoConhecido ? '' : segmentoPersonalizadoDoSite;
+
+    const rotulosDoNome = {
+      portfolio: 'Meu nome',
+      produto: 'Nome do produto',
+      cardapio: 'Nome do estabelecimento',
+      loja: 'Nome da loja',
+      software: 'Nome do software',
+      apresentacao: 'Título da apresentação',
+      projeto: 'Nome do projeto',
+      servicos: 'Nome profissional ou empresa',
+      institucional: 'Nome da organização',
+      branco: 'Nome do site',
+    };
+    const labelDoNome = identityNameInput?.closest('label')?.querySelector('span');
+    if (labelDoNome) labelDoNome.textContent = rotulosDoNome[tipoDoSite] || 'Nome do site';
+  }
+
   function blocosDoCanvas() {
-    return qa('main > section[id]').filter(section => moduleMeta[section.id] || (contaDeModelo() && section.id === 'inicio'));
+    return qa('main > section[id]').filter(section =>
+      isCustomSection(section)
+      || (tipoDoSite !== 'branco' && (moduleMeta[section.id] || (contaDeModelo() && section.id === 'inicio')))
+    );
   }
 
   function rotuloDoBloco(id) {
     if (id === 'inicio') return 'Capa';
+    const section = document.getElementById(id);
+    if (isCustomSection(section)) {
+      const title = q('h2', section)?.textContent?.trim();
+      return title && title !== 'Título da seção' ? title : 'Nova seção';
+    }
     return window.__modelosDeSite?.[tipoDoSite]?.secoes?.[id] || moduleMeta[id]?.title || id;
   }
 
   function descricaoDoBloco(id) {
     if (id === 'inicio') return 'Abertura do site com a sua mensagem principal';
-    return moduleMeta[id]?.description || '';
+    if (isCustomSection(document.getElementById(id))) return 'Seção de texto personalizada';
+    return window.__modelosDeSite?.[tipoDoSite]?.descricaoSecoes?.[id] || moduleMeta[id]?.description || '';
   }
 
   /* Aviso neutro de canvas vazio: fica fora de main para não virar campo editável
@@ -1445,6 +1582,18 @@
     const aviso = garantirAvisoCanvasVazio();
     if (!contaDeModelo()) {
       nav?.classList.remove('canvas-chrome-off-v201');
+      if (nav) {
+        qa('a[data-custom-section-link]', nav).forEach(link => link.remove());
+        blocosDoCanvas()
+          .filter(section => isCustomSection(section) && !section.classList.contains('module-disabled-preview'))
+          .forEach(section => {
+            const link = document.createElement('a');
+            link.href = `#${section.id}`;
+            link.dataset.customSectionLink = 'true';
+            link.textContent = rotuloDoBloco(section.id);
+            nav.appendChild(link);
+          });
+      }
       stage?.classList.remove('canvas-chrome-off-v201');
       document.getElementById('inicio')?.classList.remove('canvas-hero-shell-v201');
       q('.hero-copy')?.classList.remove('canvas-chrome-off-v201');
@@ -1466,7 +1615,16 @@
     stage?.classList.toggle('canvas-chrome-off-v201', vazio);
     if (nav) {
       nav.classList.toggle('canvas-chrome-off-v201', vazio || secoesAtivas.length === 0);
-      if (!vazio) nav.innerHTML = secoesAtivas.map(section => `<a href="#${section.id}"${section.dataset.semConteudo ? ' data-sem-conteudo="1"' : ''}>${rotuloDoBloco(section.id)}</a>`).join('');
+      if (!vazio) {
+        nav.replaceChildren();
+        secoesAtivas.forEach(section => {
+          const link = document.createElement('a');
+          link.href = `#${section.id}`;
+          if (section.dataset.semConteudo) link.dataset.semConteudo = '1';
+          link.textContent = rotuloDoBloco(section.id);
+          nav.appendChild(link);
+        });
+      }
     }
     if (aviso) {
       const editando = studio && !studio.hidden;
@@ -1499,6 +1657,10 @@
   function renderModuleList() {
     if (!moduleList) return;
     moduleList.innerHTML = '';
+    if (selectedContentSectionId && !document.getElementById(selectedContentSectionId)) {
+      selectedContentSectionId = '';
+      if (sectionProperties) sectionProperties.hidden = true;
+    }
 
     const painel = q('.editor-modules-v85');
     if (painel) {
@@ -1507,10 +1669,8 @@
       const titulo = q('.editor-section-title-v85 h3', painel);
       const dica = q(':scope > p', painel);
       if (small) small.textContent = novo ? 'BLOCOS' : 'SEÇÕES';
-      if (titulo) titulo.textContent = novo ? 'Blocos do site' : 'Ordem do portfólio';
-      if (dica) dica.textContent = novo
-        ? 'Adicione, remova e reordene os blocos do seu site.'
-        : 'Posso mudar a ordem ou ocultar uma parte sem apagar o conteúdo.';
+      if (titulo) titulo.textContent = novo ? 'Blocos do site' : 'Estrutura da página';
+      if (dica) dica.textContent = 'Selecione para destacar na prévia. Use as setas para reordenar ou o botão para ocultar.';
     }
 
     blocosDoCanvas().forEach((section, index, arr) => {
@@ -1520,19 +1680,63 @@
       const descricao = descricaoDoBloco(section.id);
       const enabled = !section.classList.contains('module-disabled-preview');
       row.classList.toggle('is-module-disabled', !enabled);
-      row.innerHTML = `
-        <span class="editor-module-order">${String(index + 1).padStart(2,'0')}</span>
-        <div class="editor-module-copy">
-          <strong>${rotulo}</strong>
-          <small>${descricao}</small>
-        </div>
-        <div class="editor-module-controls">
-          <button class="editor-module-visibility" type="button" aria-label="${enabled ? 'Ocultar' : 'Exibir'} ${rotulo}" title="${enabled ? 'Desativar módulo' : 'Ativar módulo'}">${enabled ? '●' : '○'}</button>
-          <button type="button" aria-label="Mover ${rotulo} para cima" ${index === 0 ? 'disabled' : ''}>↑</button>
-          <button type="button" aria-label="Mover ${rotulo} para baixo" ${index === arr.length - 1 ? 'disabled' : ''}>↓</button>
-        </div>
-      `;
-      const [visibility, up, down] = row.querySelectorAll('button');
+      row.classList.toggle('is-content-section-selected-v201', section.id === selectedContentSectionId);
+
+      const order = document.createElement('span');
+      order.className = 'editor-module-order';
+      order.textContent = String(index + 1).padStart(2, '0');
+
+      const copy = document.createElement('button');
+      copy.className = 'editor-module-copy editor-module-select-v201';
+      copy.type = 'button';
+      copy.setAttribute('aria-label', `Selecionar ${rotulo}`);
+      copy.setAttribute('aria-current', section.id === selectedContentSectionId ? 'true' : 'false');
+      const strong = document.createElement('strong');
+      strong.textContent = rotulo;
+      const small = document.createElement('small');
+      small.textContent = descricao;
+      copy.append(strong, small);
+      copy.addEventListener('click', () => selecionarSecaoDeConteudo(section));
+
+      const controls = document.createElement('div');
+      controls.className = 'editor-module-controls';
+      const visibility = document.createElement('button');
+      visibility.className = 'editor-module-visibility';
+      visibility.type = 'button';
+      visibility.setAttribute('aria-label', `${enabled ? 'Ocultar' : 'Exibir'} ${rotulo}`);
+      visibility.title = enabled ? 'Ocultar seção' : 'Exibir seção';
+      visibility.textContent = enabled ? '●' : '○';
+
+      const up = document.createElement('button');
+      up.type = 'button';
+      up.setAttribute('aria-label', `Mover ${rotulo} para cima`);
+      up.textContent = '↑';
+      up.disabled = index === 0;
+      const down = document.createElement('button');
+      down.type = 'button';
+      down.setAttribute('aria-label', `Mover ${rotulo} para baixo`);
+      down.textContent = '↓';
+      down.disabled = index === arr.length - 1;
+      controls.append(visibility, up, down);
+
+      if (isCustomSection(section)) {
+        const duplicate = document.createElement('button');
+        duplicate.type = 'button';
+        duplicate.setAttribute('aria-label', `Duplicar ${rotulo}`);
+        duplicate.title = `Duplicar ${rotulo}`;
+        duplicate.textContent = '⧉';
+        duplicate.addEventListener('click', () => duplicarSecaoDeTexto(section));
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', `Excluir ${rotulo}`);
+        remove.title = `Excluir ${rotulo}`;
+        remove.textContent = '×';
+        remove.addEventListener('click', () => excluirSecaoDeTexto(section));
+        controls.append(duplicate, remove);
+      }
+
+      row.append(order, copy, controls);
       visibility.addEventListener('click', () => {
         section.classList.toggle('module-disabled-preview');
         if (!section.classList.contains('module-disabled-preview')) composicaoIniciada = true;
@@ -1549,6 +1753,93 @@
       moduleList.appendChild(row);
     });
   }
+
+  function selecionarSecaoDeConteudo(section, scrollToSection=true) {
+    if (!section) return;
+    selectedContentSectionId = section.id;
+    qa('main > section.editor-content-selected-v201').forEach(item => item.classList.remove('editor-content-selected-v201'));
+    section.classList.add('editor-content-selected-v201');
+
+    const personalizada = isCustomSection(section);
+    if (sectionProperties) sectionProperties.hidden = !personalizada;
+    if (sectionSelectionStatus) {
+      sectionSelectionStatus.textContent = personalizada
+        ? 'Edite o título e o texto desta seção.'
+        : 'Para editar os textos desta seção, use “Editar outros textos direto na página”.';
+    }
+    if (personalizada) {
+      if (sectionTitleInput) sectionTitleInput.value = q('h2', section)?.textContent || '';
+      if (sectionTextInput) sectionTextInput.value = q('p', section)?.textContent || '';
+    }
+
+    renderModuleList();
+    if (scrollToSection) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function adicionarSecaoDeTexto({ title='Título da seção', body='Adicione seu conteúdo.' }={}, depoisDe=null) {
+    const main = q('main');
+    const section = criarSecaoDeTexto({ id: criarIdSecaoPersonalizada(), title, body });
+    if (!main || !section) return;
+    if (depoisDe?.parentElement === main) main.insertBefore(section, depoisDe.nextElementSibling);
+    else main.appendChild(section);
+
+    composicaoIniciada = true;
+    renderModuleList();
+    atualizarChromeCanvas();
+    marcarSemConteudo();
+    selecionarSecaoDeConteudo(section, false);
+    scheduleEditorAutosave();
+    status.textContent = 'Seção adicionada. Edite o título e o texto antes de publicar.';
+  }
+
+  function duplicarSecaoDeTexto(section) {
+    if (!isCustomSection(section)) return;
+    adicionarSecaoDeTexto({
+      title: q('h2', section)?.textContent || 'Título da seção',
+      body: q('p', section)?.textContent || 'Adicione seu conteúdo.'
+    }, section);
+  }
+
+  function excluirSecaoDeTexto(section) {
+    if (!isCustomSection(section)) return;
+    const title = q('h2', section)?.textContent?.trim() || 'esta seção';
+    if (!confirm(`Excluir "${title}" do site?`)) return;
+    section.remove();
+    if (selectedContentSectionId === section.id) {
+      selectedContentSectionId = '';
+      if (sectionProperties) sectionProperties.hidden = true;
+    }
+    renderModuleList();
+    atualizarChromeCanvas();
+    syncVisiblePortfolioContext();
+    scheduleEditorAutosave();
+    status.textContent = 'Seção excluída da prévia.';
+  }
+
+  addTextSectionButton?.addEventListener('click', () => adicionarSecaoDeTexto());
+
+  saveSectionButton?.addEventListener('click', () => {
+    const section = document.getElementById(selectedContentSectionId);
+    if (!isCustomSection(section)) return;
+    const title = sectionTitleInput?.value.trim().slice(0, 100) || 'Título da seção';
+    const body = sectionTextInput?.value.slice(0, 2000).trim() || 'Adicione seu conteúdo.';
+    const heading = q('h2', section);
+    const paragraph = q('p', section);
+    if (heading) heading.textContent = title;
+    if (paragraph) paragraph.textContent = body;
+    renderModuleList();
+    marcarSemConteudo();
+    atualizarChromeCanvas();
+    syncVisiblePortfolioContext();
+    scheduleEditorAutosave();
+    status.textContent = 'Seção atualizada na prévia. Salve para publicar as alterações.';
+  });
+
+  document.addEventListener('click', event => {
+    if (!studio || studio.hidden || !(event.target instanceof Element)) return;
+    const section = event.target.closest('main > section[id]');
+    if (section && blocosDoCanvas().includes(section)) selecionarSecaoDeConteudo(section, false);
+  });
 
   window.__portfolioRenderModuleListV144 = renderModuleList;
 
@@ -1759,6 +2050,7 @@
       fields,
       order,
       modules,
+      customSections: customSectionData(),
       identity,
       contact,
       links,
@@ -1766,6 +2058,8 @@
       blank: paginaEmBranco && !(identity.name || '').trim(),
       origemFallbackFixo: origemDoFallbackFixo,
       tipo: tipoDoSite,
+      segmento: segmentoDoSite,
+      segmentoPersonalizado: segmentoPersonalizadoDoSite,
       ...(contaDeModelo() ? { canvas: composicaoIniciada } : {}),
       footerSignature: currentFooterSignature(),
       preset: currentPreset(),
@@ -1813,7 +2107,15 @@
     paginaEmBranco = state.blank === true;
     origemDoFallbackFixo = state.origemFallbackFixo === true;
     tipoDoSite = String(state.tipo || '');
+    const modeloAtual = window.__modelosDeSite?.[tipoDoSite];
+    segmentoDoSite = typeof state.segmento === 'string'
+      ? state.segmento
+      : modeloAtual?.segmentos?.[0]?.valor || '';
+    segmentoPersonalizadoDoSite = typeof state.segmentoPersonalizado === 'string'
+      ? state.segmentoPersonalizado
+      : '';
     composicaoIniciada = state.canvas === true;
+    renderCustomSections(state.customSections);
 
     const nomeDaConta = String(state.identity?.name || '').trim();
     document.title = nomeDaConta ? `${nomeDaConta} · Portfólio profissional` : 'Seu site · Portfólio profissional';
@@ -1822,6 +2124,19 @@
     try { window.parent.document.title = document.title; } catch {}
 
     if (Array.isArray(state.order)) aplicarOrdemDasSecoes(state.order);
+
+    const secoesBase = qa('main > section[id]').filter(section =>
+      !isCustomSection(section) && (moduleMeta[section.id] || section.id === 'inicio')
+    );
+    if (tipoDoSite === 'branco') {
+      secoesBase.forEach(section => section.classList.add('module-disabled-preview'));
+    } else {
+      secoesBase.forEach(section => {
+        if (!Object.prototype.hasOwnProperty.call(state.modules || {}, section.id)) {
+          section.classList.remove('module-disabled-preview');
+        }
+      });
+    }
 
     if (state.modules) {
       Object.entries(state.modules).forEach(([id, enabled]) => {
@@ -1922,6 +2237,7 @@
 
     marcarSemConteudo();
     atualizarEscolhaModelo();
+    atualizarIdentificacaoSite();
     renderModuleList();
     atualizarChromeCanvas();
   }
@@ -1981,29 +2297,101 @@
     }
   }
 
-  q('#escolhaModeloV200')?.addEventListener('click', event => {
-    const botao = event.target.closest('button[data-modelo]');
-    if (!botao) return;
-    const key = botao.dataset.modelo;
-    const modelo = window.__modelosDeSite?.[key];
-    if (!modelo) return;
-    tipoDoSite = key;
+  function lerEstadoSalvo() {
     try {
-      const atual = JSON.parse(safeStore.get(PAGE_STORE) || '{}');
-      atual.tipo = key;
-      safeStore.set(PAGE_STORE, JSON.stringify(atual));
-    } catch {}
-    if (modelo.accent) setAccent(modelo.accent);
+      const estado = JSON.parse(safeStore.get(PAGE_STORE) || '{}');
+      return estado && typeof estado === 'object' ? estado : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function aplicarTipoDoSite(key, pedirConfirmacao=true) {
+    const modelo = window.__modelosDeSite?.[key];
+    if (!modelo) return false;
+    const tipoAnterior = tipoDoSite;
+    const primeiraEscolha = !tipoAnterior;
+    if (tipoAnterior === key) return true;
+    if (tipoAnterior && pedirConfirmacao && !confirm(
+      'O tipo muda as sugestões de conteúdo. Seus textos serão preservados. Quer continuar?'
+    )) {
+      atualizarIdentificacaoSite();
+      return false;
+    }
+
+    if (tipoAnterior) savePage(true, true);
+    const estado = lerEstadoSalvo();
+    const segmentoAnterior = segmentoDoSite;
+    const segmentoExiste = (modelo.segmentos || []).some(item => item.valor === segmentoAnterior);
+    tipoDoSite = key;
+    segmentoDoSite = segmentoExiste
+      ? segmentoAnterior
+      : modelo.segmentos?.[0]?.valor || '__custom__';
+    if (segmentoDoSite !== '__custom__') segmentoPersonalizadoDoSite = '';
+
+    estado.tipo = tipoDoSite;
+    estado.segmento = segmentoDoSite;
+    estado.segmentoPersonalizado = segmentoPersonalizadoDoSite;
+    if (primeiraEscolha) {
+      estado.order = [];
+      estado.modules = {};
+      estado.canvas = !modelo.emBranco;
+    }
+    if (modelo.emBranco) {
+      const idsPersonalizados = new Set((estado.customSections || []).map(section => section?.id).filter(Boolean));
+      estado.order = (estado.order || []).filter(id => idsPersonalizados.has(id));
+      estado.modules = Object.fromEntries(
+        Object.entries(estado.modules || {}).filter(([id]) => idsPersonalizados.has(id))
+      );
+    }
+    safeStore.set(PAGE_STORE, JSON.stringify(estado));
+
+    if (primeiraEscolha && modelo.accent) setAccent(modelo.accent);
     restoreSavedPage();
-    /* O modelo já chega montado: todos os blocos entram ativos e a pessoa remove
-       o que não quiser, em vez de ativar um por um a partir de um site vazio. */
-    blocosDoCanvas().forEach(section => section.classList.remove('module-disabled-preview'));
-    composicaoIniciada = true;
+    composicaoIniciada = modelo.emBranco
+      ? Boolean(estado.canvas || (estado.customSections || []).length)
+      : true;
     renderModuleList();
     atualizarChromeCanvas();
     savePage(true);
     atualizarEscolhaModelo();
-    status.textContent = `Modelo "${modelo.rotulo}" aplicado. Ajuste os textos e desative os blocos que não quiser.`;
+    status.textContent = modelo.emBranco
+      ? 'Site em branco criado. Adicione uma seção para começar.'
+      : `Tipo do site definido como "${modelo.rotulo}". Seus textos foram preservados.`;
+    return true;
+  }
+
+  function salvarSegmentoSelecionado() {
+    if (!siteSegmentSelect) return;
+    if (siteSegmentSelect.value === '__custom__') {
+      segmentoDoSite = '__custom__';
+      segmentoPersonalizadoDoSite = customSegmentInput?.value.trim().slice(0, 80) || '';
+      if (customSegmentWrap) customSegmentWrap.hidden = false;
+    } else {
+      segmentoDoSite = siteSegmentSelect.value;
+      segmentoPersonalizadoDoSite = '';
+      if (customSegmentWrap) customSegmentWrap.hidden = true;
+    }
+    savePage(true);
+    status.textContent = 'Segmento do site atualizado. Salve para publicar a alteração.';
+  }
+
+  siteTypeSelect?.addEventListener('change', () => {
+    aplicarTipoDoSite(siteTypeSelect.value);
+  });
+  siteSegmentSelect?.addEventListener('change', () => {
+    salvarSegmentoSelecionado();
+    if (siteSegmentSelect.value === '__custom__') customSegmentInput?.focus();
+  });
+  customSegmentInput?.addEventListener('input', () => {
+    salvarSegmentoSelecionado();
+  });
+
+  q('#escolhaModeloV200')?.addEventListener('click', event => {
+    const botao = event.target.closest('button[data-modelo]');
+    if (!botao) return;
+    const key = botao.dataset.modelo;
+    aplicarTipoDoSite(key, false);
   });
 
   if (studio && typeof MutationObserver === 'function') {

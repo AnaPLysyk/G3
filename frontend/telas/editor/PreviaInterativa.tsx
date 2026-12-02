@@ -1,0 +1,509 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import type { ComponenteDoSite, EstiloDoSite, WebsiteDocument } from '../../compartilhado/modelo-site'
+import { TIPOS_QUE_ACEITAM_IMAGEM } from '../site-publico/RenderizadorDeSite'
+import './previa-interativa.css'
+
+// Camada de edição por cima da prévia: barra contextual, alça de arrastar, alças de tamanho, troca de
+// imagem e atalhos de teclado. O site em si (RenderizadorDeSite) só marca os elementos com data-*.
+
+export type AcaoDoElemento = 'subir' | 'descer' | 'duplicar' | 'excluir' | 'ocultar' | 'selecionar-pai' | 'alternar-livre'
+
+export interface AlvoDeImagem {
+  secaoId: string
+  componenteId: string | null
+  campo: 'midia' | 'logo'
+  acao: 'trocar' | 'adicionar' | 'remover'
+  // Posição em `itens` (galeria); -1 é a mídia principal e -2 significa "nova foto".
+  indice: number
+}
+
+interface Props {
+  moldura: RefObject<HTMLElement | null>
+  site: WebsiteDocument
+  paginaId?: string
+  secaoId: string
+  componenteId: string
+  aoSelecionar: (secaoId: string, componenteId: string) => void
+  aoMover: (origem: { secaoId: string; componenteId: string }, destino: { secaoId: string; indice: number }) => void
+  aoAjustarEstilo: (secaoId: string, componenteId: string, parcial: Partial<EstiloDoSite>) => void
+  aoAcao: (acao: AcaoDoElemento, secaoId: string, componenteId: string | null) => void
+  aoImagem: (alvo: AlvoDeImagem, arquivo: File | null) => void
+}
+
+interface Caixa { left: number; top: number; width: number; height: number }
+interface Indicador extends Caixa { tracejado?: boolean }
+
+const TIPOS_REDIMENSIONAVEIS = new Set(['imagem', 'gif', 'cartao', 'container', 'botao', 'forma', 'texto', 'produto', 'projeto', 'galeria'])
+const MARGEM = 8
+const RESERVA_INFERIOR = 72
+const TIPOS_DE_IMAGEM = 'image/png,image/jpeg,image/webp,image/gif'
+
+const igual = (a: Caixa | null, b: Caixa | null) =>
+  a === b || (a !== null && b !== null && Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5)
+
+function caixaDe(elemento: Element): Caixa {
+  const retangulo = elemento.getBoundingClientRect()
+  return { left: retangulo.left, top: retangulo.top, width: retangulo.width, height: retangulo.height }
+}
+
+export default function PreviaInterativa(props: Props) {
+  const { moldura, site, paginaId, secaoId, componenteId } = props
+  const propriedades = useRef(props)
+  propriedades.current = props
+
+  const pagina = site.paginas.find((item) => item.id === paginaId) ?? site.paginas[0]
+  const secao = pagina?.secoes.find((item) => item.id === secaoId)
+  const componente: ComponenteDoSite | undefined = secao?.componentes.find((item) => item.id === componenteId)
+  const livre = Boolean(componente?.estilo?.posicaoLivre)
+
+  const [alvo, definirAlvo] = useState<Caixa | null>(null)
+  const [limites, definirLimites] = useState<Caixa | null>(null)
+  const [tamanhoDaBarra, definirTamanhoDaBarra] = useState({ largura: 380, altura: 40 })
+  const [indicador, definirIndicador] = useState<Indicador | null>(null)
+  const [guias, definirGuias] = useState<{ x?: number; y?: number; caixa: Caixa } | null>(null)
+  const [aviso, definirAviso] = useState('')
+  const barra = useRef<HTMLDivElement>(null)
+  const entradaDeArquivo = useRef<HTMLInputElement>(null)
+  const alvoDaImagem = useRef<AlvoDeImagem | null>(null)
+  const arrastando = useRef(false)
+
+  const elementoSelecionado = useCallback(() => {
+    const raiz = moldura.current
+    if (!raiz) return null
+    if (componenteId) return raiz.querySelector<HTMLElement>(`[data-cid="${CSS.escape(componenteId)}"]`)
+    if (secaoId) return raiz.querySelector<HTMLElement>(`section[id="${CSS.escape(secaoId)}"]`)
+    return null
+  }, [moldura, componenteId, secaoId])
+
+  const medir = useCallback(() => {
+    const raiz = moldura.current
+    if (!raiz || arrastando.current) return
+    const elemento = elementoSelecionado()
+    const novoAlvo = elemento ? caixaDe(elemento) : null
+    const novosLimites = caixaDe(raiz)
+    definirAlvo((atual) => igual(atual, novoAlvo) ? atual : novoAlvo)
+    definirLimites((atual) => igual(atual, novosLimites) ? atual : novosLimites)
+  }, [moldura, elementoSelecionado])
+
+  // Mede depois de cada desenho: o elemento pode ter mudado de lugar ou de tamanho.
+  useLayoutEffect(() => { medir() })
+
+  useLayoutEffect(() => {
+    const el = barra.current
+    if (!el) return
+    const largura = el.offsetWidth
+    const altura = el.offsetHeight
+    definirTamanhoDaBarra((atual) => atual.largura === largura && atual.altura === altura ? atual : { largura, altura })
+  })
+
+  useEffect(() => {
+    const raiz = moldura.current
+    if (!raiz) return
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    observador?.observe(raiz)
+    raiz.addEventListener('scroll', medir, { passive: true })
+    window.addEventListener('resize', medir)
+    window.addEventListener('scroll', medir, { capture: true, passive: true })
+    return () => {
+      observador?.disconnect()
+      raiz.removeEventListener('scroll', medir)
+      window.removeEventListener('resize', medir)
+      window.removeEventListener('scroll', medir, { capture: true })
+    }
+  }, [moldura, medir])
+
+  useEffect(() => {
+    if (!aviso) return
+    const temporizador = window.setTimeout(() => definirAviso(''), 4500)
+    return () => window.clearTimeout(temporizador)
+  }, [aviso])
+
+  function pedirImagem(imagem: AlvoDeImagem) {
+    alvoDaImagem.current = imagem
+    const entrada = entradaDeArquivo.current
+    if (!entrada) return
+    entrada.multiple = imagem.acao === 'adicionar'
+    entrada.click()
+  }
+
+  async function aoEscolherArquivos(arquivos: File[]) {
+    const imagem = alvoDaImagem.current
+    alvoDaImagem.current = null
+    if (!imagem) return
+    for (const arquivo of arquivos) propriedades.current.aoImagem(imagem, arquivo)
+  }
+
+  function avisarSobreposicao(elementoId: string) {
+    window.setTimeout(() => {
+      const raiz = moldura.current
+      const elemento = raiz?.querySelector<HTMLElement>(`[data-cid="${CSS.escape(elementoId)}"]`)
+      if (!raiz || !elemento) return
+      const meu = elemento.getBoundingClientRect()
+      const irmaos = Array.from(elemento.parentElement?.children ?? []).filter((irmao) => irmao !== elemento && irmao.hasAttribute('data-cid'))
+      const sobre = irmaos.some((irmao) => {
+        const outro = irmao.getBoundingClientRect()
+        const largura = Math.min(meu.right, outro.right) - Math.max(meu.left, outro.left)
+        const altura = Math.min(meu.bottom, outro.bottom) - Math.max(meu.top, outro.top)
+        return largura > 12 && altura > 12
+      })
+      if (sobre) definirAviso('Este elemento ficou sobre outro. Mova ou diminua para não cobrir o conteúdo.')
+    }, 120)
+  }
+
+  // ---------- eventos delegados na prévia: clique em imagem, soltar arquivo, teclado e foco ----------
+  useEffect(() => {
+    const raiz = moldura.current
+    if (!raiz) return
+
+    const aoClicar = (evento: MouseEvent) => {
+      const origem = evento.target as HTMLElement | null
+      if (!origem?.closest) return
+      const logo = origem.closest<HTMLElement>('[data-logo-acao]')
+      if (logo) {
+        evento.preventDefault()
+        pedirImagem({ secaoId: '', componenteId: null, campo: 'logo', acao: 'trocar', indice: -1 })
+        return
+      }
+      const botao = origem.closest<HTMLElement>('[data-acao-imagem]')
+      const elemento = origem.closest<HTMLElement>('[data-cid]')
+      if (botao && elemento) {
+        evento.preventDefault()
+        evento.stopPropagation()
+        const acao = botao.dataset.acaoImagem as AlvoDeImagem['acao']
+        const indice = Number(botao.dataset.indice ?? -1)
+        const base = { secaoId: elemento.dataset.sid ?? '', componenteId: elemento.dataset.cid ?? null, campo: 'midia' as const, indice }
+        if (acao === 'remover') propriedades.current.aoImagem({ ...base, acao }, null)
+        else pedirImagem({ ...base, acao })
+        return
+      }
+      const vazio = origem.closest<HTMLElement>('[data-vazio-imagem]')
+      if (vazio && elemento) {
+        evento.preventDefault()
+        pedirImagem({ secaoId: elemento.dataset.sid ?? '', componenteId: elemento.dataset.cid ?? null, campo: 'midia', acao: 'trocar', indice: -1 })
+      }
+    }
+
+    const marcarSoltura = (elemento: Element | null) => {
+      raiz.querySelectorAll('.is-soltando').forEach((item) => item.classList.remove('is-soltando'))
+      elemento?.classList.add('is-soltando')
+    }
+    const alvoDeSoltura = (origem: EventTarget | null) => {
+      const el = origem as HTMLElement | null
+      return el?.closest?.('[data-aceita-imagem]') ?? el?.closest?.('[data-logo-acao]') ?? null
+    }
+    const aoArrastarSobre = (evento: DragEvent) => {
+      if (!evento.dataTransfer?.types.includes('Files')) return
+      const destino = alvoDeSoltura(evento.target)
+      if (!destino) return marcarSoltura(null)
+      evento.preventDefault()
+      marcarSoltura(destino)
+    }
+    const aoSoltar = (evento: DragEvent) => {
+      const destino = alvoDeSoltura(evento.target) as HTMLElement | null
+      marcarSoltura(null)
+      const arquivos = Array.from(evento.dataTransfer?.files ?? []).filter((arquivo) => arquivo.type.startsWith('image/'))
+      if (!destino || !arquivos.length) return
+      evento.preventDefault()
+      if (destino.hasAttribute('data-logo-acao')) {
+        propriedades.current.aoImagem({ secaoId: '', componenteId: null, campo: 'logo', acao: 'trocar', indice: -1 }, arquivos[0])
+        return
+      }
+      const tipo = destino.dataset.tipoElemento
+      const galeria = tipo === 'galeria' || tipo === 'carrossel'
+      const base = { secaoId: destino.dataset.sid ?? '', componenteId: destino.dataset.cid ?? null, campo: 'midia' as const }
+      if (galeria) arquivos.forEach((arquivo) => propriedades.current.aoImagem({ ...base, acao: 'adicionar', indice: -2 }, arquivo))
+      else propriedades.current.aoImagem({ ...base, acao: 'trocar', indice: -1 }, arquivos[0])
+    }
+
+    const aoPressionar = (evento: KeyboardEvent) => {
+      const elemento = evento.target as HTMLElement | null
+      if (!elemento?.hasAttribute?.('data-cid') || elemento.isContentEditable) return
+      const setas = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+      if (!setas.includes(evento.key)) return
+      evento.preventDefault()
+      const sid = elemento.dataset.sid ?? ''
+      const cid = elemento.dataset.cid ?? ''
+      const anterior = evento.key === 'ArrowUp' || evento.key === 'ArrowLeft'
+      if (evento.altKey) {
+        propriedades.current.aoAcao(anterior ? 'subir' : 'descer', sid, cid)
+        window.setTimeout(() => raiz.querySelector<HTMLElement>(`[data-cid="${CSS.escape(cid)}"]`)?.focus(), 80)
+        return
+      }
+      const secaoAtual = propriedades.current.site.paginas.flatMap((item) => item.secoes).find((item) => item.id === sid)
+      const atual = secaoAtual?.componentes.find((item) => item.id === cid)
+      if (atual?.estilo?.posicaoLivre) {
+        const passo = evento.shiftKey ? 10 : 1
+        const dx = evento.key === 'ArrowLeft' ? -passo : evento.key === 'ArrowRight' ? passo : 0
+        const dy = evento.key === 'ArrowUp' ? -passo : evento.key === 'ArrowDown' ? passo : 0
+        const limitar = (valor: number) => Math.max(-800, Math.min(800, valor))
+        propriedades.current.aoAjustarEstilo(sid, cid, {
+          deslocamentoX: limitar((atual.estilo.deslocamentoX ?? 0) + dx),
+          deslocamentoY: limitar((atual.estilo.deslocamentoY ?? 0) + dy),
+        })
+        avisarSobreposicao(cid)
+        return
+      }
+      // Sem posição livre, as setas escolhem o elemento anterior ou o próximo.
+      const todos = Array.from(raiz.querySelectorAll<HTMLElement>('[data-cid]'))
+      const posicao = todos.indexOf(elemento)
+      todos[posicao + (anterior ? -1 : 1)]?.focus()
+    }
+
+    const aoFocar = (evento: FocusEvent) => {
+      const elemento = evento.target as HTMLElement | null
+      if (!elemento?.hasAttribute?.('data-cid')) return
+      const { secaoId: sid, componenteId: cid } = propriedades.current
+      if (elemento.dataset.cid !== cid) propriedades.current.aoSelecionar(elemento.dataset.sid ?? sid, elemento.dataset.cid ?? '')
+    }
+
+    raiz.addEventListener('click', aoClicar)
+    raiz.addEventListener('dragover', aoArrastarSobre)
+    raiz.addEventListener('dragleave', () => marcarSoltura(null))
+    raiz.addEventListener('drop', aoSoltar)
+    raiz.addEventListener('keydown', aoPressionar)
+    raiz.addEventListener('focusin', aoFocar)
+    return () => {
+      raiz.removeEventListener('click', aoClicar)
+      raiz.removeEventListener('dragover', aoArrastarSobre)
+      raiz.removeEventListener('drop', aoSoltar)
+      raiz.removeEventListener('keydown', aoPressionar)
+      raiz.removeEventListener('focusin', aoFocar)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moldura])
+
+  // ---------- arrastar pela alça: reordena (também entre seções) ou, em posição livre, move ----------
+  function destinoSobre(x: number, y: number, ignorar: string) {
+    const raiz = moldura.current
+    if (!raiz) return null
+    const secoes = Array.from(raiz.querySelectorAll<HTMLElement>('section[data-sid]'))
+    if (!secoes.length) return null
+    let escolhida = secoes.find((item) => { const r = item.getBoundingClientRect(); return y >= r.top && y <= r.bottom })
+    if (!escolhida) {
+      escolhida = secoes.reduce((melhor, item) => {
+        const r = item.getBoundingClientRect()
+        const distancia = Math.min(Math.abs(y - r.top), Math.abs(y - r.bottom))
+        const rm = melhor.getBoundingClientRect()
+        return distancia < Math.min(Math.abs(y - rm.top), Math.abs(y - rm.bottom)) ? item : melhor
+      }, secoes[0])
+    }
+    const caixaDeElementos = escolhida.querySelector<HTMLElement>('.site-renderer__componentes')
+    if (!caixaDeElementos) return null
+    const area = caixaDeElementos.getBoundingClientRect()
+    const filhos = Array.from(caixaDeElementos.children).filter((item) => item.hasAttribute('data-cid') && item.getAttribute('data-cid') !== ignorar) as HTMLElement[]
+    let indice = filhos.length
+    for (let posicao = 0; posicao < filhos.length; posicao += 1) {
+      const r = filhos[posicao].getBoundingClientRect()
+      if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { indice = posicao; break }
+    }
+    let marca: Indicador
+    if (!filhos.length) {
+      marca = { left: area.left, top: area.top, width: area.width, height: Math.max(area.height, 48), tracejado: true }
+    } else {
+      const referencia = filhos[Math.min(indice, filhos.length - 1)].getBoundingClientRect()
+      const depois = indice >= filhos.length
+      const larga = referencia.width >= area.width * 0.7
+      marca = larga
+        ? { left: referencia.left, top: (depois ? referencia.bottom : referencia.top) - 2, width: referencia.width, height: 4 }
+        : { left: (depois ? referencia.right : referencia.left) - 2, top: referencia.top, width: 4, height: referencia.height }
+    }
+    return { secaoId: escolhida.dataset.sid ?? '', indice, marca }
+  }
+
+  function aoComecarArrasto(evento: EventoDePonteiro<HTMLButtonElement>) {
+    const elemento = elementoSelecionado()
+    if (!elemento || !componente || !secao) return
+    evento.preventDefault()
+    const alca = evento.currentTarget
+    alca.setPointerCapture(evento.pointerId)
+    arrastando.current = true
+    const inicioX = evento.clientX
+    const inicioY = evento.clientY
+    const dx0 = componente.estilo?.deslocamentoX ?? 0
+    const dy0 = componente.estilo?.deslocamentoY ?? 0
+    const caixaInicial = caixaDe(elemento)
+    const secaoEl = elemento.closest<HTMLElement>('section')
+    const caixaDaSecao = secaoEl ? caixaDe(secaoEl) : caixaInicial
+    let ultimo: { secaoId: string; indice: number } | null = null
+    let nx = dx0
+    let ny = dy0
+    const cid = componente.id
+    const sid = secao.id
+    const modoLivre = Boolean(componente.estilo?.posicaoLivre)
+
+    const mover = (e: PointerEvent) => {
+      if (modoLivre) {
+        nx = dx0 + (e.clientX - inicioX)
+        ny = dy0 + (e.clientY - inicioY)
+        // Encaixe: volta à posição original e centraliza na seção, com guia visível.
+        let guiaX: number | undefined
+        let guiaY: number | undefined
+        if (Math.abs(nx) < 6) nx = 0
+        if (Math.abs(ny) < 6) ny = 0
+        const centro = caixaInicial.left + caixaInicial.width / 2 + (nx - dx0)
+        const centroDaSecao = caixaDaSecao.left + caixaDaSecao.width / 2
+        if (Math.abs(centro - centroDaSecao) < 6) { nx += centroDaSecao - centro; guiaX = centroDaSecao }
+        if (nx === 0 || ny === 0) { guiaX = guiaX ?? (nx === 0 ? caixaInicial.left + caixaInicial.width / 2 : undefined); guiaY = ny === 0 ? caixaInicial.top + caixaInicial.height / 2 : undefined }
+        nx = Math.round(Math.max(-800, Math.min(800, nx)))
+        ny = Math.round(Math.max(-800, Math.min(800, ny)))
+        elemento.classList.add('site-livre')
+        elemento.style.setProperty('--dx', `${nx}px`)
+        elemento.style.setProperty('--dy', `${ny}px`)
+        definirGuias({ x: guiaX, y: guiaY, caixa: caixaDaSecao })
+        definirAlvo(caixaDe(elemento))
+      } else {
+        const destino = destinoSobre(e.clientX, e.clientY, cid)
+        if (destino) { ultimo = { secaoId: destino.secaoId, indice: destino.indice }; definirIndicador(destino.marca) }
+      }
+    }
+    const soltar = () => {
+      alca.removeEventListener('pointermove', mover as EventListener)
+      alca.removeEventListener('pointerup', soltar)
+      alca.removeEventListener('pointercancel', soltar)
+      arrastando.current = false
+      definirIndicador(null)
+      definirGuias(null)
+      if (modoLivre) {
+        propriedades.current.aoAjustarEstilo(sid, cid, { posicaoLivre: true, deslocamentoX: nx, deslocamentoY: ny })
+        avisarSobreposicao(cid)
+      } else if (ultimo) {
+        propriedades.current.aoMover({ secaoId: sid, componenteId: cid }, ultimo)
+      }
+      window.setTimeout(medir, 60)
+    }
+    alca.addEventListener('pointermove', mover as EventListener)
+    alca.addEventListener('pointerup', soltar)
+    alca.addEventListener('pointercancel', soltar)
+  }
+
+  // ---------- alças de tamanho: largura em % da linha e altura em px ----------
+  function aoComecarTamanho(evento: EventoDePonteiro<HTMLButtonElement>, eixo: 'largura' | 'altura' | 'ambos') {
+    const elemento = elementoSelecionado()
+    if (!elemento || !componente || !secao) return
+    evento.preventDefault()
+    evento.stopPropagation()
+    evento.currentTarget.setPointerCapture(evento.pointerId)
+    arrastando.current = true
+    const inicioX = evento.clientX
+    const inicioY = evento.clientY
+    const medidas = elemento.getBoundingClientRect()
+    const larguraDaLinha = elemento.parentElement?.clientWidth || medidas.width
+    let largura = componente.estilo?.larguraPercentual ?? 0
+    let altura = componente.estilo?.altura ?? 0
+    const cid = componente.id
+    const sid = secao.id
+    const alca = evento.currentTarget
+
+    const mover = (e: PointerEvent) => {
+      if (eixo !== 'altura') {
+        largura = Math.round(Math.max(10, Math.min(100, ((medidas.width + (e.clientX - inicioX)) / larguraDaLinha) * 100)))
+        elemento.classList.add('site-largura')
+        elemento.style.setProperty('--w', String(largura))
+      }
+      if (eixo !== 'largura') {
+        altura = Math.round(Math.max(24, Math.min(900, medidas.height + (e.clientY - inicioY))))
+        elemento.classList.add('site-altura')
+        elemento.style.setProperty('--h', `${altura}px`)
+      }
+      definirAlvo(caixaDe(elemento))
+    }
+    const soltar = () => {
+      alca.removeEventListener('pointermove', mover as EventListener)
+      alca.removeEventListener('pointerup', soltar)
+      alca.removeEventListener('pointercancel', soltar)
+      arrastando.current = false
+      const parcial: Partial<EstiloDoSite> = {}
+      if (eixo !== 'altura' && largura) parcial.larguraPercentual = largura
+      if (eixo !== 'largura' && altura) parcial.altura = altura
+      propriedades.current.aoAjustarEstilo(sid, cid, parcial)
+      avisarSobreposicao(cid)
+      window.setTimeout(medir, 60)
+    }
+    alca.addEventListener('pointermove', mover as EventListener)
+    alca.addEventListener('pointerup', soltar)
+    alca.addEventListener('pointercancel', soltar)
+  }
+
+  if (typeof document === 'undefined') return null
+
+  // ---------- posição da barra: acima do elemento; se faltar espaço, abaixo; sempre dentro da prévia ----------
+  let estiloDaBarra: { left: number; top: number } | null = null
+  if (alvo && limites && (secao || componente)) {
+    const { largura, altura } = tamanhoDaBarra
+    const topoLivre = limites.top + MARGEM
+    const baseLivre = limites.top + limites.height - RESERVA_INFERIOR
+    let top = alvo.top - altura - MARGEM
+    if (top < topoLivre) top = alvo.top + alvo.height + MARGEM
+    if (top + altura > baseLivre) top = Math.max(topoLivre, alvo.top - altura - MARGEM)
+    if (top + altura > baseLivre || top < topoLivre) top = topoLivre
+    const left = Math.max(limites.left + MARGEM, Math.min(alvo.left, limites.left + limites.width - largura - MARGEM))
+    // Fora da área visível da prévia (rolou para longe): a barra some em vez de flutuar sobre o painel.
+    const visivel = alvo.top + alvo.height > limites.top && alvo.top < limites.top + limites.height
+    estiloDaBarra = visivel ? { left, top } : null
+  }
+
+  const aceitaImagem = Boolean(componente && TIPOS_QUE_ACEITAM_IMAGEM.has(componente.tipo))
+  const temMidia = Boolean(componente?.midia || componente?.itens.some((item) => item.trim()))
+  const redimensionavel = Boolean(componente && TIPOS_REDIMENSIONAVEIS.has(componente.tipo))
+  const botao = (rotulo: string, simbolo: string, aoClicar: () => void, pressionado?: boolean) => (
+    <button type="button" aria-label={rotulo} title={rotulo} aria-pressed={pressionado} onClick={aoClicar}>{simbolo}</button>
+  )
+
+  return createPortal(
+    <>
+      <input ref={entradaDeArquivo} className="pi-arquivo" type="file" accept={TIPOS_DE_IMAGEM} tabIndex={-1} aria-hidden="true"
+        onChange={(evento) => { const arquivos = Array.from(evento.target.files ?? []); evento.target.value = ''; void aoEscolherArquivos(arquivos) }} />
+
+      {estiloDaBarra && secao && (
+        <div ref={barra} className="pi-barra" role="toolbar" aria-label={componente ? 'Ações do elemento selecionado' : 'Ações da seção selecionada'} style={estiloDaBarra}>
+          {componente ? (
+            <>
+              {botao('Selecionar a seção deste elemento', '↰', () => props.aoAcao('selecionar-pai', secao.id, componente.id))}
+              {botao('Mover para antes', '↑', () => props.aoAcao('subir', secao.id, componente.id))}
+              {botao('Mover para depois', '↓', () => props.aoAcao('descer', secao.id, componente.id))}
+              {botao(livre ? 'Voltar ao fluxo da página' : 'Mover livremente', '✥', () => props.aoAcao('alternar-livre', secao.id, componente.id), livre)}
+              {botao('Duplicar elemento', '⧉', () => props.aoAcao('duplicar', secao.id, componente.id))}
+              {aceitaImagem && <button type="button" className="pi-texto" onClick={() => pedirImagem({ secaoId: secao.id, componenteId: componente.id, campo: 'midia', acao: 'trocar', indice: -1 })}>Trocar imagem</button>}
+              {aceitaImagem && temMidia && componente?.tipo !== 'galeria' && componente?.tipo !== 'carrossel' && <button type="button" className="pi-texto" onClick={() => props.aoImagem({ secaoId: secao.id, componenteId: componente.id, campo: 'midia', acao: 'remover', indice: -1 }, null)}>Remover imagem</button>}
+              {botao('Excluir elemento', '×', () => props.aoAcao('excluir', secao.id, componente.id))}
+            </>
+          ) : (
+            <>
+              {botao('Mover seção para cima', '↑', () => props.aoAcao('subir', secao.id, null))}
+              {botao('Mover seção para baixo', '↓', () => props.aoAcao('descer', secao.id, null))}
+              {botao('Duplicar seção', '⧉', () => props.aoAcao('duplicar', secao.id, null))}
+              {botao('Ocultar seção', '◌', () => props.aoAcao('ocultar', secao.id, null))}
+              {botao('Excluir seção', '×', () => props.aoAcao('excluir', secao.id, null))}
+            </>
+          )}
+        </div>
+      )}
+
+      {alvo && componente && limites && alvo.top + alvo.height > limites.top && alvo.top < limites.top + limites.height && (
+        <button
+          type="button"
+          className="pi-alca-mover"
+          aria-label={livre ? 'Arrastar para posicionar livremente' : 'Arrastar para mudar de lugar'}
+          title={livre ? 'Arraste para posicionar' : 'Arraste para mudar de lugar'}
+          style={{ left: Math.max(limites.left + 2, alvo.left + 4), top: Math.max(limites.top + 2, alvo.top + 4) }}
+          onPointerDown={aoComecarArrasto}
+        >⠿</button>
+      )}
+
+      {alvo && componente && redimensionavel && limites && alvo.top + alvo.height < limites.top + limites.height - 4 && alvo.top > limites.top && (
+        <>
+          <button type="button" className="pi-alca pi-alca--largura" aria-label="Redimensionar a largura" style={{ left: alvo.left + alvo.width - 6, top: alvo.top + alvo.height / 2 - 14 }} onPointerDown={(e) => aoComecarTamanho(e, 'largura')} />
+          <button type="button" className="pi-alca pi-alca--altura" aria-label="Redimensionar a altura" style={{ left: alvo.left + alvo.width / 2 - 14, top: alvo.top + alvo.height - 6 }} onPointerDown={(e) => aoComecarTamanho(e, 'altura')} />
+          <button type="button" className="pi-alca pi-alca--canto" aria-label="Redimensionar largura e altura" style={{ left: alvo.left + alvo.width - 8, top: alvo.top + alvo.height - 8 }} onPointerDown={(e) => aoComecarTamanho(e, 'ambos')} />
+        </>
+      )}
+
+      {indicador && <div className={`pi-indicador${indicador.tracejado ? ' pi-indicador--vazio' : ''}`} style={indicador} aria-hidden="true" />}
+      {guias?.x !== undefined && <div className="pi-guia pi-guia--vertical" style={{ left: guias.x, top: guias.caixa.top, height: guias.caixa.height }} aria-hidden="true" />}
+      {guias?.y !== undefined && <div className="pi-guia pi-guia--horizontal" style={{ top: guias.y, left: guias.caixa.left, width: guias.caixa.width }} aria-hidden="true" />}
+      {aviso && limites && <p className="pi-aviso" role="status" style={{ left: limites.left + limites.width / 2, top: limites.top + MARGEM }}>{aviso}</p>}
+    </>,
+    document.body,
+  )
+}

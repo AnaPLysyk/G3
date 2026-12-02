@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Ana Paula Lysyk | Analista de Testes Pleno</title>
+<script>
+  if (new URLSearchParams(location.search).get('modo') === 'ia') {
+    document.documentElement.classList.add('ia-isolada');
+  }
+</script>
 <meta name="description" content="Ana Paula Lysyk, Analista de Testes Pleno. Experiência em testes web, APIs, integrações, SQL e automação com Playwright e TypeScript. Projetos e evidências de QA." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +24,26 @@
 <link rel="stylesheet" href="/telas/editor/modal-edicao-claro.css">
 <link rel="stylesheet" href="/compartilhado/assistente/chat-no-editor.css">
 <link rel="stylesheet" href="/telas/editor/editor-layout-estavel.css">
+<style>
+  /* A configuração de IA de contas comuns não mostra a foto da dona do portfólio original. */
+  html.ia-isolada #editorOwnerPhotoV86{display:none!important}
+  html.ia-isolada,html.ia-isolada body{min-height:100%;overflow:hidden!important;background:#f2f4f3!important;color:#27302d}
+  html.ia-isolada body::before,html.ia-isolada body::after{content:none!important}
+  html.ia-isolada .topbar,html.ia-isolada body>main,html.ia-isolada #portfolioFooter,
+  html.ia-isolada #portfolioLock,html.ia-isolada #editorBackdrop,html.ia-isolada #editorLogin{display:none!important}
+  html.ia-isolada #editorStudio{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;transform:none!important;background:#fff!important;color:#27302d!important}
+  html.ia-isolada .editor-studio-head,html.ia-isolada .editor-studio-footer{background:#fff!important;color:#27302d!important}
+  html.ia-isolada [data-editor-tab="page"],html.ia-isolada [data-editor-tab="layout"],
+  html.ia-isolada [data-editor-panel="page"],html.ia-isolada [data-editor-panel="layout"]{display:none!important}
+  html.ia-isolada .editor-studio-tabs{grid-template-columns:1fr!important}
+  html.ia-isolada .editor-studio-body{overflow:auto!important}
+  /* Compatibilidade visual da aba IA dentro do editor novo: o interruptor não pode esticar (esmagava o texto
+     'Ativada' letra por letra) e o cabeçalho e as abas internas repetem os do editor, então ficam ocultos. */
+  html.ia-isolada .ai-setting-row-v163 input{width:34px!important;min-width:34px!important;max-width:34px!important;height:20px!important;flex:0 0 34px!important}
+  html.ia-isolada .editor-studio-head,html.ia-isolada .editor-studio-tabs{display:none!important}
+  html.ia-isolada .editor-studio-body{padding-top:12px!important}
+  html.ia-isolada .editor-studio-tab::before,html.ia-isolada .editor-studio-tab::after,html.ia-isolada .editor-studio-body::before,html.ia-isolada .editor-studio-body::after{display:none!important}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -553,9 +578,54 @@
         <div class="escolha-modelo-opcoes-v200" role="group" aria-label="Tipos de site"></div>
       </div>
       <div class="editor-intro-v85">
-        <small>CONTEÚDO DO PORTFÓLIO</small>
-        <h3>Conteúdo do portfólio</h3>
-        <p>Edito os textos direto na prévia e reorganizo as seções com poucos cliques.</p>
+        <small>CONTEÚDO DO SITE</small>
+        <h3>Estruture e edite seu site</h3>
+        <p>Selecione uma seção para editar, organize a ordem e adicione conteúdo próprio.</p>
+      </div>
+
+      <div id="editorSiteIdentificationV202" class="editor-site-identification-v202" hidden>
+        <div class="editor-section-title-v85">
+          <div>
+            <small>IDENTIFICAÇÃO</small>
+            <h3>Tipo e segmento</h3>
+          </div>
+        </div>
+        <label>
+          <span>Tipo do site</span>
+          <select id="editorWebsiteTypeV202"></select>
+        </label>
+        <label>
+          <span>Segmento</span>
+          <select id="editorWebsiteSegmentV202"></select>
+        </label>
+        <label id="editorCustomSegmentWrapV202" hidden>
+          <span>Nome do segmento</span>
+          <input id="editorCustomSegmentV202" type="text" maxlength="80" placeholder="Descreva seu segmento">
+        </label>
+        <p>Trocar o tipo atualiza as sugestões sem apagar os textos já cadastrados.</p>
+      </div>
+
+      <div class="editor-studio-section editor-modules-v85 editor-content-structure-v201">
+        <div class="editor-section-title-v85">
+          <div>
+            <small>ESTRUTURA</small>
+            <h3>Estrutura da página</h3>
+          </div>
+          <button id="editorAddTextSectionV201" class="editor-add-section-v201" type="button">+ Seção de texto</button>
+        </div>
+        <p id="editorContentSelectionStatusV201" aria-live="polite">Selecione uma seção na lista ou na prévia.</p>
+        <div class="editor-module-list editor-module-list-v85" id="editorModuleList"></div>
+        <div id="editorContentPropertiesV201" class="editor-content-properties-v201" hidden>
+          <label>
+            <span>Nome da seção</span>
+            <input id="editorSectionTitleV201" type="text" maxlength="100">
+          </label>
+          <label>
+            <span>Texto</span>
+            <textarea id="editorSectionTextV201" maxlength="2000" rows="4"></textarea>
+          </label>
+          <button id="editorSaveSectionV201" type="button">Salvar seção</button>
+        </div>
       </div>
 
 
@@ -808,18 +878,6 @@
             <p>Se eu colar um link, ele já fica pronto para aparecer. Se eu desligar, ele some da página, mas continua salvo aqui.</p>
           </div>
         </div>
-      </div>
-
-      <div class="editor-studio-section editor-modules-v85">
-        <div class="editor-section-title-v85">
-          <div>
-            <small>SEÇÕES</small>
-            <h3>Ordem do portfólio</h3>
-          </div>
-          <span>Use ↑ ↓</span>
-        </div>
-        <p>Posso mudar a ordem ou ocultar uma parte sem apagar o conteúdo.</p>
-        <div class="editor-module-list editor-module-list-v85" id="editorModuleList"></div>
       </div>
 
       <div class="editor-reset-line-v85">
@@ -1210,6 +1268,25 @@
 
 <script src="/compartilhado/assistente/chat-conversacional.js"></script>
 <script src="/compartilhado/assistente/gerenciador-ia.js"></script>
-
+<script>
+  if (new URLSearchParams(location.search).get('modo') === 'ia') {
+    window.__portfolioLoadFromServer(true).then(ok => {
+      if (!ok) throw new Error('Não foi possível carregar as configurações de IA desta conta.');
+      const ownerLabel = document.getElementById('editorOwnerLabelV86');
+      const ownerName = document.getElementById('editorOwnerNameV86');
+      const ownerDescription = document.querySelector('.editor-owner-v85 p');
+      if (ownerLabel) ownerLabel.textContent = 'CONFIGURAÇÃO DA IA';
+      if (ownerName) ownerName.textContent = window.__portfolioCurrent?.conteudo?.website?.nome || 'Seu site';
+      if (ownerDescription) ownerDescription.textContent = 'Configure como o assistente responde às pessoas.';
+      window.__portfolioAbrirEditor?.();
+      document.querySelector('[data-editor-tab="ai"]')?.click();
+    }).catch(error => {
+      const mensagem = document.createElement('p');
+      mensagem.setAttribute('role', 'alert');
+      mensagem.textContent = error instanceof Error ? error.message : 'Não foi possível abrir as configurações de IA.';
+      document.body.appendChild(mensagem);
+    });
+  }
+</script>
 </body>
 </html>

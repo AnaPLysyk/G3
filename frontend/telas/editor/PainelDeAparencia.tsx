@@ -1,0 +1,560 @@
+import { useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
+import type {
+  AparenciaDoSite,
+  Composicao,
+  EstiloDoSite,
+  TipoDeFundo,
+} from '../../compartilhado/modelo-site'
+import {
+  FONTES_DO_SITE,
+  PALETAS_SUGERIDAS,
+  chaveDeFonte,
+  coresDaPaleta,
+  paletaDoSegmento,
+  surpreender,
+} from '../../compartilhado/modelo-site'
+import {
+  DIVISORES_DE_SECAO,
+  ESCALAS_DE_TEXTO,
+  ESTILOS_DE_BOTOES,
+  ESTILOS_DE_CARDS,
+  HARMONIAS,
+  PARES_DE_FONTE,
+  VARIANTES_DO_CABECALHO,
+  VARIANTES_DO_HERO,
+  VARIANTES_DO_RODAPE,
+  paletaDeCor,
+  type HarmoniaDeCores,
+} from '../../compartilhado/opcoes-de-design'
+import { TIPOS_COM_FORMATO } from './catalogo-de-componentes'
+import { importarImagem } from './importar-imagem'
+import type { Edicao } from './EditorDeSite'
+
+type Escopo = 'site' | 'secao' | 'elemento'
+
+const ENTRADAS = [
+  { valor: 'nenhuma', rotulo: 'Nenhuma', icone: '○' },
+  { valor: 'suave', rotulo: 'Suave', icone: '◌' },
+  { valor: 'deslizar', rotulo: 'Deslizar', icone: '⇡' },
+  { valor: 'zoom', rotulo: 'Zoom', icone: '⊕' },
+] as const
+
+const EFEITOS = [
+  { valor: 'nenhum', rotulo: 'Nenhum', icone: '○' },
+  { valor: 'elevar', rotulo: 'Elevar', icone: '↥' },
+  { valor: 'ampliar', rotulo: 'Ampliar', icone: '⤢' },
+  { valor: 'brilho', rotulo: 'Brilho', icone: '✦' },
+] as const
+
+const SOBREPOSICOES = ['#512476', '#2f6b3f', '#111111', '#c8602f', '#2f5aa5', '#b02f77']
+
+interface Ladrilho { valor: TipoDeFundo; rotulo: string; estilo: CSSProperties }
+
+// Miniaturas desenhadas em CSS: a pessoa enxerga o efeito antes de escolher.
+const LADRILHOS_DE_FUNDO: Ladrilho[] = [
+  { valor: 'solido', rotulo: 'Cor sólida', estilo: { background: '#ece8df' } },
+  { valor: 'degrade', rotulo: 'Degradê', estilo: { background: 'linear-gradient(90deg,#4a2a70,#dd9fc0)' } },
+  { valor: 'degrade-radial', rotulo: 'Radial', estilo: { background: 'radial-gradient(circle at 30% 30%,#f7d9ff,#5a3a8f)' } },
+  { valor: 'imagem', rotulo: 'Fotografia', estilo: { background: 'linear-gradient(160deg,#1f4a2d,#5f9d62 60%,#16301e)' } },
+  { valor: 'textura', rotulo: 'Textura', estilo: { background: 'repeating-linear-gradient(45deg,#f1e9dc 0 6px,#e6dccb 6px 7px)' } },
+  { valor: 'padrao', rotulo: 'Padrões', estilo: { background: 'conic-gradient(from 45deg,#f6c9d4 0 25%,#fff 0 50%,#b9dfe6 0 75%,#fff 0)', backgroundSize: '18px 18px' } },
+  { valor: 'estrelas', rotulo: 'Estrelado', estilo: { background: 'radial-gradient(1px 1px at 20% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 70% 60%,#fff 50%,transparent),#080b1e' } },
+  { valor: 'animado', rotulo: 'Animado', estilo: { background: 'linear-gradient(120deg,#ffd447,#ff4fd8,#6d5cff)' } },
+  { valor: 'malha', rotulo: 'Malha', estilo: { background: 'repeating-linear-gradient(45deg,#d9d3c7 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,#d9d3c7 0 1px,transparent 1px 9px),#f6f2ea' } },
+  { valor: 'pontos', rotulo: 'Pontos', estilo: { background: 'radial-gradient(circle,#b9b09c 1.4px,transparent 2px) 0 0/10px 10px,#f6f2ea' } },
+  { valor: 'grade', rotulo: 'Grade', estilo: { background: 'linear-gradient(#d4cebf 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,#d4cebf 1px,transparent 1px) 0 0/12px 12px,#f6f2ea' } },
+  { valor: 'ondas', rotulo: 'Ondas', estilo: { background: 'repeating-radial-gradient(circle at 50% 130%,transparent 0 7px,#bfd6e0 8px 9px),#eef6f9' } },
+  { valor: 'papel', rotulo: 'Papel', estilo: { background: 'linear-gradient(180deg,#f3ecdc,#e9e0cc)' } },
+  { valor: 'granulado', rotulo: 'Granulado', estilo: { background: 'repeating-conic-gradient(#8b8576 0 25%,#a49d8b 0 50%) 0 0/3px 3px' } },
+  { valor: 'aurora', rotulo: 'Aurora', estilo: { background: 'radial-gradient(60% 60% at 15% 10%,#a78bfa,transparent 70%),radial-gradient(55% 55% at 85% 20%,#34d399,transparent 70%),#0f172a' } },
+  { valor: 'mesh', rotulo: 'Mesh', estilo: { background: 'radial-gradient(at 20% 15%,#f9a8d4,transparent 55%),radial-gradient(at 85% 10%,#93c5fd,transparent 55%),radial-gradient(at 15% 85%,#fde68a,transparent 55%),#fff' } },
+  { valor: 'gif', rotulo: 'GIF', estilo: { background: 'linear-gradient(135deg,#ff8a5c,#ffd166)' } },
+  { valor: 'video', rotulo: 'Vídeo', estilo: { background: 'linear-gradient(135deg,#2a3b4f,#7b97b3 60%,#17202b)' } },
+]
+
+const COMPOSICOES: ReadonlyArray<{ valor: Composicao; rotulo: string }> = [
+  { valor: 'editorial', rotulo: 'Editorial' },
+  { valor: 'centralizada', rotulo: 'Centralizada' },
+  { valor: 'dividida', rotulo: 'Dividida' },
+  { valor: 'panoramica', rotulo: 'Panorâmica' },
+  { valor: 'minimalista', rotulo: 'Minimalista' },
+  { valor: 'grade', rotulo: 'Grade' },
+]
+
+// Um grupo aberto por vez: <details name> faz o navegador fechar os outros sozinho.
+function Grupo({ titulo, apoio, aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
+  const atributos = { name: 'grupos-da-aparencia' } as Record<string, string>
+  return (
+    <details className="grupo" open={aberto} {...atributos}>
+      <summary><span>{titulo}</span>{apoio && <small>{apoio}</small>}</summary>
+      <div className="grupo__corpo">{children}</div>
+    </details>
+  )
+}
+
+function Avancado({ children }: { children: ReactNode }) {
+  return (
+    <details className="avancado">
+      <summary>Mais opções</summary>
+      <div className="grupo__corpo">{children}</div>
+    </details>
+  )
+}
+
+// Escolha visual com miniatura desenhada em CSS; "Do site" devolve a herança no nível da seção.
+function Opcoes<T extends string>({ titulo, lista, valor, classe, aoMudar, herdar }: {
+  titulo: string
+  lista: ReadonlyArray<{ valor: T; rotulo: string }>
+  valor: T | undefined
+  classe: string
+  aoMudar: (valor: T | undefined) => void
+  herdar?: boolean
+}) {
+  return (
+    <fieldset className="visuais">
+      <legend>{titulo}</legend>
+      <ul>
+        {herdar && (
+          <li>
+            <button type="button" aria-pressed={valor === undefined} onClick={() => aoMudar(undefined)}>
+              <i className="mini mini--herdar" aria-hidden="true"><b /></i>Do site
+            </button>
+          </li>
+        )}
+        {lista.map((item) => (
+          <li key={item.valor}>
+            <button type="button" aria-pressed={valor === item.valor} onClick={() => aoMudar(item.valor)}>
+              <i className={`mini mini--${classe}-${item.valor}`} aria-hidden="true"><b /><b /><b /></i>{item.rotulo}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  )
+}
+
+function Cor({ rotulo, valor, aoMudar }: { rotulo: string; valor: string; aoMudar: (valor: string) => void }) {
+  return (
+    <label className="cor">
+      <input type="color" value={/^#[0-9a-f]{6}$/i.test(valor) ? valor : '#000000'} onChange={(evento) => aoMudar(evento.target.value)} />
+      <span>{rotulo}</span>
+    </label>
+  )
+}
+
+function Deslizante({ rotulo, valor, minimo, maximo, passo = 1, formato, desabilitado, aoMudar }: {
+  rotulo: string
+  valor: number
+  minimo: number
+  maximo: number
+  passo?: number
+  formato?: (valor: number) => string
+  desabilitado?: boolean
+  aoMudar: (valor: number) => void
+}) {
+  return (
+    <label className="deslizante">
+      <span>{rotulo}<output>{formato ? formato(valor) : valor}</output></span>
+      <input type="range" min={minimo} max={maximo} step={passo} value={valor} disabled={desabilitado} onChange={(evento) => aoMudar(Number(evento.target.value))} />
+    </label>
+  )
+}
+
+export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao; aoErrar: (mensagem: string) => void }) {
+  const { site, secao, componente } = edicao
+  const a = site.aparencia
+  const escopo: Escopo = componente ? 'elemento' : secao ? 'secao' : 'site'
+  const local: EstiloDoSite | undefined = componente?.estilo ?? (componente ? undefined : secao?.estilo)
+  const [enderecoDaMidia, definirEnderecoDaMidia] = useState('')
+  const [corBase, definirCorBase] = useState('#3868ec')
+  const [harmonia, definirHarmonia] = useState<HarmoniaDeCores>('analogas')
+  const [todasAsPaletas, definirTodasAsPaletas] = useState(false)
+
+  function mudarSite<K extends keyof AparenciaDoSite>(campo: K, valor: AparenciaDoSite[K]) {
+    edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, [campo]: valor } }))
+  }
+
+  // Nos níveis seção e elemento só o estilo local muda; no nível do site muda a identidade inteira.
+  function mudarEstilo<K extends keyof EstiloDoSite>(campo: K, valor: EstiloDoSite[K]) {
+    if (componente) {
+      edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
+    } else if (secao) {
+      edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
+    } else {
+      mudarSite(campo as keyof AparenciaDoSite, valor as never)
+    }
+  }
+
+  const efetivo = <K extends keyof EstiloDoSite>(campo: K, padrao: NonNullable<EstiloDoSite[K]>): NonNullable<EstiloDoSite[K]> =>
+    (local?.[campo] ?? padrao) as NonNullable<EstiloDoSite[K]>
+
+  // Campos de movimento (animação de entrada, efeito ao passar, flutuação, paralaxe...) são opcionais no
+  // documento do site; leio e gravo por nome para o painel não depender de quando cada tipo foi declarado.
+  const movimentoDoSite = a as unknown as Record<string, unknown>
+  const movimentoLocal = (local ?? {}) as Record<string, unknown>
+  const valorDeMovimento = (campo: string, padrao: string | number | boolean) =>
+    ((escopo === 'site' ? movimentoDoSite : movimentoLocal)[campo] ?? padrao) as string | number | boolean
+  function mudarMovimento(campo: string, valor: string | number | boolean) {
+    if (escopo === 'site') {
+      edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, [campo]: valor } }))
+    } else if (componente) {
+      edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
+    } else if (secao) {
+      edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
+    }
+  }
+
+  async function importarFundo(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0]
+    evento.target.value = ''
+    if (!arquivo) return
+    try {
+      const endereco = await importarImagem(arquivo)
+      edicao.atualizarSite((atual) => ({
+        ...atual,
+        aparencia: {
+          ...atual.aparencia,
+          imagemDeFundo: endereco,
+          tipoDeFundo: arquivo.type === 'image/gif' ? 'gif' : 'imagem',
+        },
+      }))
+      aoErrar('')
+    } catch (falha) {
+      aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar o arquivo.')
+    }
+  }
+
+  const paletaDoSite = paletaDoSegmento(site.tipo, site.segmento)
+  const paletas = paletaDoSite
+    ? [{ chave: 'segmento', rotulo: 'Sugerida para o seu segmento', clima: '', cores: paletaDoSite }, ...PALETAS_SUGERIDAS]
+    : PALETAS_SUGERIDAS
+  const fundoComMidia = a.tipoDeFundo === 'imagem' || a.tipoDeFundo === 'gif' || a.tipoDeFundo === 'video'
+  const fundoComDegrade = a.tipoDeFundo === 'degrade' || a.tipoDeFundo === 'degrade-radial' || a.tipoDeFundo === 'animado'
+  const fundoEmPadrao = ['malha', 'pontos', 'grade', 'ondas', 'papel', 'granulado', 'aurora', 'mesh'].includes(a.tipoDeFundo)
+  const midiaImportada = a.imagemDeFundo.startsWith('data:')
+
+  return (
+    <div className="aparencia">
+      <div className="intro">
+        <small>APARÊNCIA</small>
+        <h2>Aparência do seu site</h2>
+        <p>Cores, fundo, fontes e layout. Vale para o site todo, para uma seção ou para um elemento.</p>
+      </div>
+      <div className="escopo" role="group" aria-label="Aplicar em">
+        <button type="button" aria-pressed={escopo === 'site'} onClick={() => edicao.selecionar('', '')}>Site inteiro</button>
+        <button type="button" aria-pressed={escopo === 'secao'} disabled={!edicao.pagina?.secoes.length} onClick={() => edicao.selecionar(secao?.id ?? edicao.pagina?.secoes[0]?.id ?? '', '')}>Seção</button>
+        <button type="button" aria-pressed={escopo === 'elemento'} disabled={!secao?.componentes.length} onClick={() => edicao.selecionar(secao?.id ?? '', componente?.id ?? secao?.componentes[0]?.id ?? '')}>Elemento</button>
+      </div>
+      {escopo !== 'site' && <p className="dica">Os ajustes abaixo valem só para {escopo === 'secao' ? `a seção “${secao?.titulo}”` : 'o elemento selecionado'}; o resto herda do site.</p>}
+
+      {escopo === 'site' && (
+        <Grupo titulo="Identidade visual" apoio="Paletas prontas, cor base e sugestão automática" aberto>
+          <div className="duas-colunas">
+            <button type="button" className="botao-destaque" onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, ...surpreender() } }))}>✦ Surpreenda-me</button>
+            <small className="dica">Combina paleta, fontes, hero, cards e botões de forma coerente.</small>
+          </div>
+          <fieldset className="visuais">
+            <legend>Paleta a partir de uma cor</legend>
+            <div className="gerador">
+              <input type="color" aria-label="Cor base da paleta" value={corBase} onChange={(evento) => definirCorBase(evento.target.value)} />
+              <select aria-label="Harmonia" value={harmonia} onChange={(evento) => definirHarmonia(evento.target.value as HarmoniaDeCores)}>
+                {HARMONIAS.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
+              </select>
+              <button type="button" onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, ...coresDaPaleta(paletaDeCor(corBase, harmonia)) } }))}>Aplicar</button>
+            </div>
+          </fieldset>
+          <ul className="paletas" aria-label="Paletas sugeridas">
+            {(todasAsPaletas ? paletas : paletas.slice(0, 8)).map((paleta) => (
+              <li key={paleta.chave}>
+                <button type="button" title={`Aplicar paleta: ${paleta.rotulo}`} onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, ...coresDaPaleta(paleta.cores) } }))}>
+                  <span className="paleta__amostras">{paleta.cores.map((cor) => <i key={cor} style={{ background: cor }} />)}</span>
+                  <span className="paleta__nome">{paleta.rotulo}{paleta.clima ? <small> · {paleta.clima}</small> : null}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="botao-simples" aria-expanded={todasAsPaletas} onClick={() => definirTodasAsPaletas(!todasAsPaletas)}>
+            {todasAsPaletas ? 'Mostrar menos paletas' : `Ver todas as ${paletas.length} paletas`}
+          </button>
+        </Grupo>
+      )}
+
+      {escopo === 'elemento' && componente && (
+        <Grupo titulo="Este elemento" apoio="Alinhamento, tamanho e efeitos do tipo selecionado" aberto>
+          <div className="alternar" role="group" aria-label="Alinhamento">
+            {([['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']] as const).map(([valor, rotulo]) => (
+              <button key={valor} type="button" aria-pressed={componente.estilo?.alinhamento === valor} onClick={() => mudarEstilo('alinhamento', componente.estilo?.alinhamento === valor ? undefined : valor)}>{rotulo}</button>
+            ))}
+          </div>
+          <Deslizante rotulo="Tamanho do texto" valor={componente.estilo?.tamanhoDoTexto ?? 100} minimo={50} maximo={250} passo={5} formato={(v) => `${v}%`} aoMudar={(v) => mudarEstilo('tamanhoDoTexto', v)} />
+          {['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao'].includes(componente.tipo) && (
+            <div className="duas-colunas">
+              <label className="campo">Filtro da imagem
+                <select value={componente.estilo?.filtroDaImagem ?? 'nenhum'} onChange={(evento) => mudarEstilo('filtroDaImagem', evento.target.value as EstiloDoSite['filtroDaImagem'])}>
+                  <option value="nenhum">Nenhum</option><option value="cinza">Escala de cinza</option><option value="sepia">Sépia</option><option value="desfoque">Desfoque</option>
+                </select>
+              </label>
+              <label className="campo">Proporção
+                <select value={componente.estilo?.proporcaoDaImagem ?? 'auto'} onChange={(evento) => mudarEstilo('proporcaoDaImagem', evento.target.value as EstiloDoSite['proporcaoDaImagem'])}>
+                  <option value="auto">Original</option><option value="1/1">Quadrada</option><option value="4/3">4:3</option><option value="16/9">16:9</option><option value="3/4">Retrato 3:4</option>
+                </select>
+              </label>
+            </div>
+          )}
+          {['titulo', 'texto', 'preco', 'icone'].includes(componente.tipo) && (
+            <label className="marcar"><input type="checkbox" checked={Boolean(componente.estilo?.textoEmDegrade)} onChange={(evento) => mudarEstilo('textoEmDegrade', evento.target.checked)} /> Gradiente no texto</label>
+          )}
+        </Grupo>
+      )}
+
+      <Grupo titulo="Cores" apoio="Fundo, texto, destaque, botões e bordas">
+        <div className="cores">
+          <Cor rotulo="Fundo" valor={efetivo('corDeFundo', a.corDeFundo)} aoMudar={(v) => mudarEstilo('corDeFundo', v)} />
+          <Cor rotulo="Texto" valor={efetivo('corDoTexto', a.corDoTexto)} aoMudar={(v) => mudarEstilo('corDoTexto', v)} />
+          <Cor rotulo="Títulos" valor={efetivo('corDosTitulos', a.corDosTitulos)} aoMudar={(v) => mudarEstilo('corDosTitulos', v)} />
+          <Cor rotulo="Destaque" valor={efetivo('corDeDestaque', a.corDeDestaque)} aoMudar={(v) => mudarEstilo('corDeDestaque', v)} />
+          <Cor rotulo="Botões" valor={efetivo('corDoBotao', a.corDoBotao)} aoMudar={(v) => mudarEstilo('corDoBotao', v)} />
+          <Cor rotulo="Links" valor={efetivo('corDoLink', a.corDoLink)} aoMudar={(v) => mudarEstilo('corDoLink', v)} />
+          <Cor rotulo="Bordas" valor={efetivo('corDaBorda', a.corDaBorda)} aoMudar={(v) => mudarEstilo('corDaBorda', v)} />
+          <Cor rotulo="Cards" valor={efetivo('corDoCard', a.corDoCard)} aoMudar={(v) => mudarEstilo('corDoCard', v)} />
+        </div>
+      </Grupo>
+
+      {escopo === 'site' && (
+        <Grupo titulo="Fundo" apoio="Cor, degradê, padrões e fotografia">
+          <ul className="ladrilhos" aria-label="Tipo de fundo">
+            {LADRILHOS_DE_FUNDO.map((ladrilho) => (
+              <li key={ladrilho.valor}>
+                <button type="button" aria-pressed={a.tipoDeFundo === ladrilho.valor} onClick={() => mudarSite('tipoDeFundo', ladrilho.valor)}>
+                  <span style={ladrilho.estilo} aria-hidden="true" />
+                  {ladrilho.rotulo}
+                </button>
+              </li>
+            ))}
+            <li>
+              <label className="ladrilho-arquivo">
+                <span aria-hidden="true">⇪</span>
+                Importar arquivo
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={importarFundo} />
+              </label>
+            </li>
+          </ul>
+          {fundoComDegrade && (
+            <>
+              <div className="cores">
+                <Cor rotulo="Início" valor={a.inicioDoDegrade} aoMudar={(v) => mudarSite('inicioDoDegrade', v)} />
+                <Cor rotulo="Fim" valor={a.fimDoDegrade} aoMudar={(v) => mudarSite('fimDoDegrade', v)} />
+              </div>
+              {a.tipoDeFundo === 'degrade' && <Deslizante rotulo="Direção do degradê" valor={a.anguloDoDegrade} minimo={0} maximo={360} passo={15} formato={(v) => `${v}°`} aoMudar={(v) => mudarSite('anguloDoDegrade', v)} />}
+            </>
+          )}
+          {fundoEmPadrao && (
+            <>
+              <div className="cores"><Cor rotulo="Cor do desenho" valor={a.corDoPadrao ?? a.corDeDestaque} aoMudar={(v) => mudarSite('corDoPadrao', v)} /></div>
+              <Deslizante rotulo="Escala do padrão" valor={a.escalaDoFundo ?? 100} minimo={40} maximo={300} passo={10} formato={(v) => `${v}%`} aoMudar={(v) => mudarSite('escalaDoFundo', v)} />
+            </>
+          )}
+          {fundoComMidia && (
+            <>
+              {midiaImportada
+                ? <div className="campo__linha"><img className="campo__miniatura" src={a.imagemDeFundo} alt="" /><small>Arquivo importado</small><button type="button" onClick={() => mudarSite('imagemDeFundo', '')}>Remover</button></div>
+                : <div className="campo__linha">
+                  <input type="url" aria-label="Endereço da mídia de fundo" placeholder={a.tipoDeFundo === 'video' ? 'https://… .mp4 ou .webm' : 'https://… ou importe um arquivo'} value={a.imagemDeFundo || enderecoDaMidia} onChange={(evento) => { definirEnderecoDaMidia(evento.target.value); mudarSite('imagemDeFundo', evento.target.value) }} />
+                </div>}
+              <div className="duas-colunas">
+                <label className="campo">Posição
+                  <select value={a.posicaoDoFundo} onChange={(evento) => mudarSite('posicaoDoFundo', evento.target.value as AparenciaDoSite['posicaoDoFundo'])}>
+                    <option value="centro">Centro</option><option value="topo">Topo</option><option value="base">Base</option>
+                  </select>
+                </label>
+                <label className="campo">Enquadramento
+                  <select value={a.ajusteDoFundo} onChange={(evento) => mudarSite('ajusteDoFundo', evento.target.value as AparenciaDoSite['ajusteDoFundo'])}>
+                    <option value="cobrir">Preencher</option><option value="conter">Mostrar inteira</option>
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
+          <div className="sobreposicao">
+            <span className="sobreposicao__titulo">Cor da sobreposição <output>{a.corSobreposta.toUpperCase()}</output></span>
+            <div className="amostras" role="group" aria-label="Cores de sobreposição">
+              {SOBREPOSICOES.map((cor) => (
+                <button key={cor} type="button" aria-label={`Sobrepor ${cor}`} aria-pressed={a.corSobreposta.toLowerCase() === cor} style={{ background: cor }} onClick={() => mudarSite('corSobreposta', cor)} />
+              ))}
+              <input type="color" aria-label="Outra cor de sobreposição" value={a.corSobreposta} onChange={(evento) => mudarSite('corSobreposta', evento.target.value)} />
+            </div>
+            <Deslizante rotulo="Opacidade" valor={Math.round(a.opacidadeSobreposta * 100)} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarSite('opacidadeSobreposta', v / 100)} />
+            <div className="alternar" role="group" aria-label="Tipo de sobreposição">
+              <button type="button" aria-pressed={a.sobreposicao === 'uniforme'} onClick={() => mudarSite('sobreposicao', 'uniforme')}>Cor uniforme</button>
+              <button type="button" aria-pressed={a.sobreposicao === 'degrade'} onClick={() => mudarSite('sobreposicao', 'degrade')}>Degradê</button>
+            </div>
+            {a.sobreposicao === 'degrade' && (
+              <div className="cores">
+                <Cor rotulo="Cor final" valor={a.corFinalDaSobreposicao} aoMudar={(v) => mudarSite('corFinalDaSobreposicao', v)} />
+                <Deslizante rotulo="Direção" valor={a.anguloDoDegrade} minimo={0} maximo={360} passo={15} formato={(v) => `${v}°`} aoMudar={(v) => mudarSite('anguloDoDegrade', v)} />
+              </div>
+            )}
+          </div>
+        </Grupo>
+      )}
+
+      <Grupo titulo="Tipografia" apoio="Pares de fonte, tamanho, peso e caixa">
+        {escopo === 'site' && (
+          <fieldset className="visuais">
+            <legend>Pares de fonte prontos</legend>
+            <ul className="pares">
+              {PARES_DE_FONTE.map((par) => (
+                <li key={par.chave}>
+                  <button type="button" aria-pressed={chaveDeFonte(a.fonteDosTitulos) === par.titulos && chaveDeFonte(a.fonte) === par.texto} onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, fonteDosTitulos: par.titulos, fonte: par.texto } }))}>
+                    <span className="par__aa" aria-hidden="true" style={{ fontFamily: FONTES_DO_SITE.find((f) => f.chave === par.titulos)?.css }}>Aa</span>
+                    <span className="par__nome">{par.rotulo}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
+        <label className="campo">{escopo === 'site' ? 'Fonte dos textos' : 'Fonte'}
+          <select value={chaveDeFonte(efetivo('fonte', a.fonte))} onChange={(evento) => mudarEstilo('fonte', evento.target.value)}>
+            {FONTES_DO_SITE.map((fonte) => <option key={fonte.chave} value={fonte.chave}>{fonte.rotulo}</option>)}
+          </select>
+        </label>
+        {escopo === 'site' && (
+          <>
+            <label className="campo">Fonte dos títulos
+              <select value={chaveDeFonte(a.fonteDosTitulos)} onChange={(evento) => mudarSite('fonteDosTitulos', evento.target.value)}>
+                {FONTES_DO_SITE.map((fonte) => <option key={fonte.chave} value={fonte.chave}>{fonte.rotulo}</option>)}
+              </select>
+            </label>
+            <div className="alternar" role="group" aria-label="Tamanho do texto">
+              {ESCALAS_DE_TEXTO.map((item) => (
+                <button key={item.valor} type="button" aria-pressed={(a.escalaDeTexto ?? 'media') === item.valor} onClick={() => mudarSite('escalaDeTexto', item.valor)}>{item.rotulo}</button>
+              ))}
+            </div>
+            <Avancado>
+              <div className="duas-colunas">
+                <label className="campo">Peso dos títulos
+                  <select value={a.pesoDosTitulos ?? 700} onChange={(evento) => mudarSite('pesoDosTitulos', Number(evento.target.value))}>
+                    {[300, 400, 500, 600, 700, 800, 900].map((peso) => <option key={peso} value={peso}>{peso}</option>)}
+                  </select>
+                </label>
+                <label className="campo">Peso do texto
+                  <select value={a.pesoDoTexto ?? 400} onChange={(evento) => mudarSite('pesoDoTexto', Number(evento.target.value))}>
+                    {[300, 400, 500, 600, 700].map((peso) => <option key={peso} value={peso}>{peso}</option>)}
+                  </select>
+                </label>
+              </div>
+              <Deslizante rotulo="Espaço entre letras dos títulos" valor={a.espacoEntreLetras ?? -2} minimo={-5} maximo={15} formato={(v) => `${v / 100} em`} aoMudar={(v) => mudarSite('espacoEntreLetras', v)} />
+              <Deslizante rotulo="Altura da linha" valor={a.alturaDaLinha ?? 160} minimo={110} maximo={220} passo={5} formato={(v) => `${(v / 100).toFixed(2)}`} aoMudar={(v) => mudarSite('alturaDaLinha', v)} />
+              <div className="duas-colunas">
+                <label className="marcar"><input type="checkbox" checked={a.caixaDosTitulos === 'maiusculas'} onChange={(evento) => mudarSite('caixaDosTitulos', evento.target.checked ? 'maiusculas' : 'normal')} /> Títulos em maiúsculas</label>
+                <label className="marcar"><input type="checkbox" checked={a.caixaDoTexto === 'maiusculas'} onChange={(evento) => mudarSite('caixaDoTexto', evento.target.checked ? 'maiusculas' : 'normal')} /> Texto em maiúsculas</label>
+              </div>
+            </Avancado>
+          </>
+        )}
+      </Grupo>
+
+      {escopo === 'site' && (
+        <Grupo titulo="Layout">
+          <ul className="composicoes" aria-label="Composição da página">
+            {COMPOSICOES.map((item) => (
+              <li key={item.valor}>
+                <button type="button" aria-pressed={a.composicao === item.valor} onClick={() => mudarSite('composicao', item.valor)}>
+                  <i className={`composicao composicao--${item.valor}`} aria-hidden="true"><b /><b /><b /></i>
+                  {item.rotulo}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Deslizante rotulo="Largura do conteúdo" valor={a.larguraMaxima} minimo={640} maximo={1600} passo={40} formato={(v) => `${v}px`} aoMudar={(v) => mudarSite('larguraMaxima', v)} />
+          <Opcoes titulo="Hero (abertura)" lista={VARIANTES_DO_HERO} valor={a.varianteDoHero} classe="hero" aoMudar={(v) => mudarSite('varianteDoHero', v)} />
+          <Opcoes titulo="Cabeçalho" lista={VARIANTES_DO_CABECALHO} valor={a.varianteDoCabecalho} classe="cab" aoMudar={(v) => mudarSite('varianteDoCabecalho', v)} />
+          <Opcoes titulo="Divisor entre seções" lista={DIVISORES_DE_SECAO} valor={a.divisorDeSecao} classe="div" aoMudar={(v) => mudarSite('divisorDeSecao', v)} />
+          <Opcoes titulo="Rodapé" lista={VARIANTES_DO_RODAPE} valor={a.varianteDoRodape} classe="rod" aoMudar={(v) => mudarSite('varianteDoRodape', v)} />
+        </Grupo>
+      )}
+      {escopo === 'secao' && (
+        <Grupo titulo="Layout da seção" apoio="Sobrescreve o site só nesta seção" aberto>
+          {secao?.componentes[0]?.tipo === 'titulo' && <Opcoes titulo="Hero desta seção" herdar lista={VARIANTES_DO_HERO} valor={secao.estilo?.varianteDoHero} classe="hero" aoMudar={(v) => mudarEstilo('varianteDoHero', v)} />}
+          <Opcoes titulo="Divisor abaixo da seção" herdar lista={DIVISORES_DE_SECAO} valor={secao?.estilo?.divisorDeSecao} classe="div" aoMudar={(v) => mudarEstilo('divisorDeSecao', v)} />
+        </Grupo>
+      )}
+
+      {escopo !== 'elemento' && (
+        <Grupo titulo="Estilo dos componentes" apoio="Cards e botões">
+          <Opcoes titulo="Cards" herdar={escopo === 'secao'} lista={ESTILOS_DE_CARDS} valor={escopo === 'secao' ? secao?.estilo?.estiloDosCards : a.estiloDosCards} classe="card" aoMudar={(v) => mudarEstilo('estiloDosCards', v)} />
+          <Opcoes titulo="Botões" herdar={escopo === 'secao'} lista={ESTILOS_DE_BOTOES} valor={escopo === 'secao' ? secao?.estilo?.estiloDosBotoes : a.estiloDosBotoes} classe="bot" aoMudar={(v) => mudarEstilo('estiloDosBotoes', v)} />
+        </Grupo>
+      )}
+
+      <Grupo titulo="Bordas e sombras">
+        <Deslizante rotulo="Arredondamento" valor={efetivo('raioDaBorda', a.raioDaBorda)} minimo={0} maximo={40} formato={(v) => `${v}px`} aoMudar={(v) => mudarEstilo('raioDaBorda', v)} />
+        <label className="campo">Sombra
+          <select value={efetivo('sombra', a.sombra)} onChange={(evento) => mudarEstilo('sombra', evento.target.value as EstiloDoSite['sombra'])}>
+            <option value="nenhuma">Sem sombra</option><option value="suave">Suave</option><option value="forte">Marcada</option>
+          </select>
+        </label>
+      </Grupo>
+
+      <Grupo titulo="Espaçamento">
+        <Deslizante rotulo={escopo === 'site' ? 'Entre seções' : 'Espaço interno'} valor={efetivo('espacamento', a.espacamento)} minimo={0} maximo={120} passo={4} formato={(v) => `${v}px`} aoMudar={(v) => mudarEstilo('espacamento', v)} />
+      </Grupo>
+
+      {escopo !== 'site' && (
+        <Grupo titulo="Camadas e sobreposições">
+          <Deslizante rotulo="Opacidade" valor={Math.round(efetivo('opacidade', 1) * 100)} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarEstilo('opacidade', v / 100)} />
+          <Deslizante rotulo="Ordem da camada" valor={efetivo('camada', 0)} minimo={0} maximo={20} aoMudar={(v) => mudarEstilo('camada', v)} />
+        </Grupo>
+      )}
+
+      <Grupo titulo="Movimento">
+        <fieldset className="opcoes">
+          <legend>Animação de entrada</legend>
+          {ENTRADAS.map((item) => (
+            <button key={item.valor} type="button" aria-pressed={valorDeMovimento('animacaoDeEntrada', 'nenhuma') === item.valor} onClick={() => mudarMovimento('animacaoDeEntrada', item.valor)}>
+              <span aria-hidden="true">{item.icone}</span>{item.rotulo}
+            </button>
+          ))}
+        </fieldset>
+        <fieldset className="opcoes">
+          <legend>Ao passar o mouse</legend>
+          {EFEITOS.map((item) => (
+            <button key={item.valor} type="button" aria-pressed={valorDeMovimento('efeitoAoPassar', 'nenhum') === item.valor} onClick={() => mudarMovimento('efeitoAoPassar', item.valor)}>
+              <span aria-hidden="true">{item.icone}</span>{item.rotulo}
+            </button>
+          ))}
+        </fieldset>
+        {escopo === 'site' && (
+          <>
+            <Deslizante rotulo="Duração da animação" valor={Number(valorDeMovimento('duracaoDaAnimacao', 600))} minimo={200} maximo={1500} passo={50} formato={(v) => `${v} ms`} aoMudar={(v) => mudarMovimento('duracaoDaAnimacao', v)} />
+            <Deslizante rotulo="Intensidade do movimento" valor={Number(valorDeMovimento('intensidadeDoMovimento', 50))} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarMovimento('intensidadeDoMovimento', v)} />
+            <label className="marcar"><input type="checkbox" checked={Boolean(valorDeMovimento('flutuacao', false))} onChange={(evento) => mudarMovimento('flutuacao', evento.target.checked)} /> Elementos flutuando suavemente</label>
+            <label className="marcar"><input type="checkbox" checked={Boolean(valorDeMovimento('paralaxe', false))} onChange={(evento) => mudarMovimento('paralaxe', evento.target.checked)} /> Efeito de paralaxe no fundo</label>
+            <label className="campo">Animações do site
+              <select value={a.movimento} onChange={(evento) => mudarSite('movimento', evento.target.value as AparenciaDoSite['movimento'])}>
+                <option value="suave">Ligadas</option><option value="nenhum">Desligadas</option>
+              </select>
+            </label>
+          </>
+        )}
+        <p className="dica">Quem usa “reduzir movimento” no aparelho nunca vê animações, qualquer que seja a escolha.</p>
+      </Grupo>
+
+      {escopo === 'elemento' && componente && TIPOS_COM_FORMATO.has(componente.tipo) && (
+        <p className="dica">O formato do elemento (grade, lista, destaque, carrossel) fica na aba Conteúdo.</p>
+      )}
+
+      {escopo === 'site' && (
+        <>
+          <Grupo titulo="Responsividade">
+            <p className="dica">Quantas colunas os blocos usam em cada aparelho. Use os botões da prévia para conferir.</p>
+            <Deslizante rotulo="Celular" valor={a.colunasCelular} minimo={1} maximo={2} aoMudar={(v) => mudarSite('colunasCelular', v)} />
+            <Deslizante rotulo="Tablet" valor={a.colunasTablet} minimo={1} maximo={4} aoMudar={(v) => mudarSite('colunasTablet', v)} />
+            <Deslizante rotulo="Computador" valor={a.colunasComputador} minimo={1} maximo={6} aoMudar={(v) => mudarSite('colunasComputador', v)} />
+          </Grupo>
+        </>
+      )}
+    </div>
+  )
+}

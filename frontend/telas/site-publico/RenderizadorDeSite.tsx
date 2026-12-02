@@ -1,0 +1,811 @@
+import { cloneElement, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
+import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
+import type {
+  AparenciaDoSite,
+  ComponenteDoSite,
+  EstiloDoSite,
+  SecaoDoSite,
+  WebsiteDocument,
+} from '../../compartilhado/modelo-site'
+import './renderizador-de-site.css'
+
+interface Props {
+  site: WebsiteDocument
+  modoEdicao?: boolean
+  // Na edição, a página mostrada é escolhida pelo editor; no site publicado, pela navegação.
+  paginaId?: string
+  secaoSelecionada?: string
+  componenteSelecionado?: string
+  aoSelecionarSecao?: (id: string) => void
+  aoSelecionarComponente?: (secaoId: string, componenteId: string) => void
+  // Só na edição: recebe o texto digitado direto na prévia.
+  aoEditarTexto?: EditarTexto
+}
+
+const EMOJI_POR_SEGMENTO: Record<string, string> = {
+  acai: '🍇', sorveteria: '🍦', pizzaria: '🍕', hamburgueria: '🍔', cafeteria: '☕', restaurante: '🍽️',
+  padaria: '🥐', moda: '👗', acessorios: '👜', cosmeticos: '💄', eletronicos: '🎧', artesanato: '🧶',
+  decoracao: '🪴', saas: '⚡', beleza: '💅', fotografia: '📷', design: '🎨',
+}
+const EMOJI_POR_TIPO: Record<string, string> = {
+  cardapio: '🍴', loja: '🛍️', software: '⚡', servicos: '✨', produto: '📦', projeto: '🧩',
+  portfolio: '🎨', institucional: '🏢', apresentacao: '🎤',
+}
+
+const COR_PADRAO = '#ffffff'
+const COR_TEXTO_PADRAO = '#3c4147'
+const COR_VALIDA = /^#[0-9a-f]{6}$/i
+const URL_VALIDA = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)[^\s"'<>\\]*$/i
+
+// Só imagens raster importadas: SVG pode carregar script e fica de fora.
+const IMAGEM_IMPORTADA = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i
+
+function corSegura(valor: unknown, padrao: string) {
+  return typeof valor === 'string' && COR_VALIDA.test(valor) ? valor : padrao
+}
+
+function urlSegura(valor: unknown) {
+  if (typeof valor !== 'string') return ''
+  const limpa = valor.trim()
+  return URL_VALIDA.test(limpa) || IMAGEM_IMPORTADA.test(limpa) ? limpa : ''
+}
+
+function sombraCss(sombra: string | undefined) {
+  if (sombra === 'forte') return '0 16px 40px rgb(0 0 0 / 18%)'
+  if (sombra === 'suave') return '0 8px 24px rgb(0 0 0 / 9%)'
+  return 'none'
+}
+
+function estiloLocal(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSite): CSSProperties {
+  return {
+    backgroundColor: estilo?.corDeFundo && corSegura(estilo.corDeFundo, '') || undefined,
+    color: estilo?.corDoTexto && corSegura(estilo.corDoTexto, '') || undefined,
+    borderColor: estilo?.corDaBorda && corSegura(estilo.corDaBorda, '') || undefined,
+    boxShadow: estilo?.sombra === undefined ? undefined : sombraCss(estilo.sombra),
+    padding: estilo?.espacamento === undefined ? undefined : `${Math.max(0, Math.min(120, estilo.espacamento))}px`,
+    opacity: estilo?.opacidade === undefined ? undefined : Math.max(0, Math.min(1, estilo.opacidade)),
+    position: estilo?.camada === undefined ? undefined : 'relative',
+    zIndex: estilo?.camada === undefined ? undefined : Math.max(0, Math.min(20, estilo.camada)),
+    borderRadius: estilo?.raioDaBorda === undefined ? undefined : `${Math.max(0, Math.min(64, estilo.raioDaBorda))}px`,
+    fontFamily: estilo?.fonte ? familiaDaFonte(estilo.fonte) : undefined,
+    ['--site-heading' as string]: corSegura(estilo?.corDosTitulos, aparencia.corDosTitulos),
+    ['--site-accent' as string]: corSegura(estilo?.corDeDestaque, aparencia.corDeDestaque),
+    ['--site-button' as string]: corSegura(estilo?.corDoBotao, aparencia.corDoBotao),
+    ['--site-link' as string]: corSegura(estilo?.corDoLink, aparencia.corDoLink),
+    ['--site-border' as string]: corSegura(estilo?.corDaBorda, aparencia.corDaBorda),
+    ['--site-card' as string]: corSegura(estilo?.corDoCard, aparencia.corDoCard),
+    ['--site-shadow' as string]: estilo?.sombra === undefined ? sombraCss(aparencia.sombra) : sombraCss(estilo.sombra),
+  }
+}
+
+function camadaDeFundo(aparencia: AparenciaDoSite) {
+  const fundo = corSegura(aparencia.corDeFundo, COR_PADRAO)
+  const destaque = corSegura(aparencia.corDeDestaque, '#555b62')
+  const inicio = corSegura(aparencia.inicioDoDegrade, fundo)
+  const fim = corSegura(aparencia.fimDoDegrade, fundo)
+  const angulo = Math.max(0, Math.min(360, Number(aparencia.anguloDoDegrade ?? 135)))
+  const midia = urlSegura(aparencia.imagemDeFundo)
+  const posicao = aparencia.posicaoDoFundo === 'topo' ? 'center top'
+    : aparencia.posicaoDoFundo === 'base' ? 'center bottom' : 'center'
+  const tamanho = aparencia.ajusteDoFundo === 'conter' ? 'contain' : 'cover'
+  const tipo = aparencia.tipoDeFundo
+
+  if (tipo === 'degrade') return { background: `linear-gradient(${angulo}deg, ${inicio}, ${fim})` }
+  if (tipo === 'degrade-radial') {
+    return { background: `radial-gradient(circle at 20% 10%, ${inicio}, ${fim} 75%)` }
+  }
+  if ((tipo === 'imagem' || tipo === 'gif') && midia) {
+    return {
+      background: fundo,
+      backgroundImage: `url("${midia}")`,
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: tamanho,
+      backgroundPosition: aparencia.paralaxe ? 'center calc(50% + var(--site-paralaxe-y, 0px))' : posicao,
+    }
+  }
+  if (tipo === 'textura') {
+    return {
+      background: `repeating-linear-gradient(45deg, ${fundo} 0 14px, color-mix(in srgb, ${destaque} 18%, ${fundo}) 15px 16px)`,
+    }
+  }
+  if (tipo === 'padrao') {
+    return {
+      background: `conic-gradient(from 45deg at 50% 50%, color-mix(in srgb, ${destaque} 16%, ${fundo}) 0 25%, ${fundo} 0 50%, color-mix(in srgb, ${destaque} 16%, ${fundo}) 0 75%, ${fundo} 0)`,
+      backgroundSize: '48px 48px',
+    }
+  }
+  if (tipo === 'estrelas') {
+    return {
+      backgroundColor: '#070a1c',
+      backgroundImage: 'radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent), radial-gradient(1px 1px at 70% 30%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 40% 75%, #fff 50%, transparent), radial-gradient(1px 1px at 88% 82%, #fff 50%, transparent), radial-gradient(1px 1px at 25% 52%, #cfe0ff 50%, transparent)',
+      backgroundSize: '260px 260px',
+    }
+  }
+  if (tipo === 'animado') {
+    return {
+      background: `linear-gradient(120deg, ${inicio}, ${destaque}, ${fim}, ${inicio})`,
+      backgroundSize: '300% 300%',
+    }
+  }
+  return camadaDePadrao(aparencia, fundo, destaque, inicio, fim)
+}
+
+// Ruído desenhado por nós (SVG fixo como imagem de fundo: não executa script e não vem da pessoa).
+const RUIDO = (opacidade: number) => `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${opacidade} 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`
+
+// Fundos em padrão feitos só de CSS: a cor do desenho e a escala são ajustáveis.
+function camadaDePadrao(aparencia: AparenciaDoSite, fundo: string, destaque: string, inicio: string, fim: string): CSSProperties {
+  const cor = corSegura(aparencia.corDoPadrao, destaque)
+  const escala = Math.max(40, Math.min(300, Number(aparencia.escalaDoFundo ?? 100))) / 100
+  const traco = `color-mix(in srgb, ${cor} 24%, transparent)`
+  const passo = (base: number) => `${Math.round(base * escala)}px`
+  switch (aparencia.tipoDeFundo) {
+    case 'malha':
+      return { backgroundColor: fundo, backgroundImage: `repeating-linear-gradient(45deg, ${traco} 0 1px, transparent 1px ${passo(26)}), repeating-linear-gradient(-45deg, ${traco} 0 1px, transparent 1px ${passo(26)})` }
+    case 'pontos':
+      return { backgroundColor: fundo, backgroundImage: `radial-gradient(circle, ${traco} 1.6px, transparent 2.2px)`, backgroundSize: `${passo(22)} ${passo(22)}` }
+    case 'grade':
+      return { backgroundColor: fundo, backgroundImage: `linear-gradient(${traco} 1px, transparent 1px), linear-gradient(90deg, ${traco} 1px, transparent 1px)`, backgroundSize: `${passo(34)} ${passo(34)}` }
+    case 'ondas':
+      return { backgroundColor: fundo, backgroundImage: `repeating-radial-gradient(circle at 50% 130%, transparent 0 ${passo(16)}, ${traco} ${passo(17)} ${passo(18)})` }
+    case 'papel':
+      return { backgroundColor: fundo, backgroundImage: `${RUIDO(0.1)}, linear-gradient(180deg, color-mix(in srgb, ${cor} 5%, transparent), transparent)`, backgroundSize: `${passo(160)} ${passo(160)}, auto` }
+    case 'granulado':
+      return { backgroundColor: fundo, backgroundImage: `${RUIDO(0.2)}, linear-gradient(135deg, ${inicio}, ${fim})`, backgroundSize: `${passo(160)} ${passo(160)}, auto` }
+    case 'aurora':
+      return { backgroundColor: fundo, backgroundImage: `radial-gradient(60% 55% at 12% 8%, color-mix(in srgb, ${cor} 34%, transparent), transparent 70%), radial-gradient(55% 50% at 88% 14%, color-mix(in srgb, ${corSegura(aparencia.corDoBotao, destaque)} 28%, transparent), transparent 70%), radial-gradient(60% 55% at 50% 100%, color-mix(in srgb, ${fim} 80%, transparent), transparent 70%)` }
+    case 'mesh':
+      return { backgroundColor: fundo, backgroundImage: `radial-gradient(at 18% 12%, color-mix(in srgb, ${cor} 40%, transparent) 0, transparent 52%), radial-gradient(at 82% 8%, color-mix(in srgb, ${corSegura(aparencia.corDoBotao, destaque)} 32%, transparent) 0, transparent 50%), radial-gradient(at 8% 78%, color-mix(in srgb, ${fim} 90%, transparent) 0, transparent 55%), radial-gradient(at 92% 86%, color-mix(in srgb, ${cor} 26%, transparent) 0, transparent 52%)` }
+    default:
+      return { background: fundo }
+  }
+}
+
+function camadaDeSobreposicao(aparencia: AparenciaDoSite): CSSProperties {
+  const inicio = corSegura(aparencia.corSobreposta, '#000000')
+  const fim = corSegura(aparencia.corFinalDaSobreposicao, inicio)
+  const angulo = Math.max(0, Math.min(360, Number(aparencia.anguloDoDegrade ?? 135)))
+  return {
+    background: aparencia.sobreposicao === 'degrade' ? `linear-gradient(${angulo}deg, ${inicio}, ${fim})` : inicio,
+    opacity: Math.max(0, Math.min(1, aparencia.opacidadeSobreposta)),
+  }
+}
+
+function estiloDaPagina(aparencia: AparenciaDoSite): CSSProperties {
+  return {
+    ...camadaDeFundo(aparencia),
+    color: corSegura(aparencia.corDoTexto, COR_TEXTO_PADRAO),
+    fontFamily: familiaDaFonte(aparencia.fonte),
+    ['--site-heading-font' as string]: familiaDaFonte(aparencia.fonteDosTitulos || aparencia.fonte),
+    ['--site-escala' as string]: String(ESCALAS_DE_TEXTO_FATOR[aparencia.escalaDeTexto ?? 'media'] ?? 1),
+    ['--site-peso-titulos' as string]: String(Math.max(300, Math.min(900, Number(aparencia.pesoDosTitulos ?? 700)))),
+    ['--site-peso-texto' as string]: String(Math.max(300, Math.min(700, Number(aparencia.pesoDoTexto ?? 400)))),
+    ['--site-tracking' as string]: `${Math.max(-5, Math.min(15, Number(aparencia.espacoEntreLetras ?? -2))) / 100}em`,
+    ['--site-linha' as string]: String(Math.max(110, Math.min(220, Number(aparencia.alturaDaLinha ?? 160))) / 100),
+    ['--site-texto' as string]: corSegura(aparencia.corDoTexto, COR_TEXTO_PADRAO),
+    ['--site-bg' as string]: corSegura(aparencia.corDeFundo, COR_PADRAO),
+    ['--site-heading' as string]: corSegura(aparencia.corDosTitulos, COR_TEXTO_PADRAO),
+    ['--site-accent' as string]: corSegura(aparencia.corDeDestaque, '#555b62'),
+    ['--site-button' as string]: corSegura(aparencia.corDoBotao, aparencia.corDeDestaque),
+    ['--site-link' as string]: corSegura(aparencia.corDoLink, aparencia.corDeDestaque),
+    ['--site-border' as string]: corSegura(aparencia.corDaBorda, '#d8dfe2'),
+    ['--site-card' as string]: corSegura(aparencia.corDoCard, '#ffffff'),
+    ['--site-shadow' as string]: sombraCss(aparencia.sombra),
+    ['--site-content-width' as string]: `${Math.max(320, Math.min(2400, aparencia.larguraMaxima))}px`,
+    ['--site-section-gap' as string]: `${Math.max(0, Math.min(120, aparencia.espacamento))}px`,
+    ['--site-radius' as string]: `${Math.max(0, Math.min(64, aparencia.raioDaBorda))}px`,
+    ['--site-anim-duracao' as string]: `${Math.max(200, Math.min(1500, Number(aparencia.duracaoDaAnimacao ?? DINAMISMO_NEUTRO.duracaoDaAnimacao)))}ms`,
+    ['--site-anim-intensidade' as string]: String(Math.max(0, Math.min(100, Number(aparencia.intensidadeDoMovimento ?? DINAMISMO_NEUTRO.intensidadeDoMovimento)))),
+    ['--site-grid-mobile' as string]: String(Math.max(1, Math.min(2, aparencia.colunasCelular))),
+    ['--site-grid-tablet' as string]: String(Math.max(1, Math.min(4, aparencia.colunasTablet))),
+    ['--site-grid-desktop' as string]: String(Math.max(1, Math.min(6, aparencia.colunasComputador))),
+  }
+}
+
+export type CampoEditavel = 'nomeDoSite' | 'tituloDaSecao' | 'titulo' | 'texto' | 'preco' | 'item'
+export interface AlvoDeTexto {
+  secaoId: string
+  componenteId: string | null
+  campo: CampoEditavel
+  // Posição do item em `itens`, quando o campo é 'item'.
+  indice?: number
+}
+export type EditarTexto = (alvo: AlvoDeTexto, valor: string) => void
+
+// Elementos que aceitam foto: clicar em "adicionar imagem" ou soltar um arquivo sobre eles troca a mídia.
+export const TIPOS_QUE_ACEITAM_IMAGEM = new Set(['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container'])
+
+// Valores de estilo livre sempre dentro dos limites do contrato da API.
+function limitar(valor: unknown, minimo: number, maximo: number) {
+  const numero = Number(valor)
+  return Number.isFinite(numero) ? Math.max(minimo, Math.min(maximo, numero)) : 0
+}
+
+// Posição e tamanho livres viram variáveis CSS; no celular o CSS ignora tudo e o elemento volta ao fluxo.
+function dadosDeLayoutLivre(estilo: EstiloDoSite | undefined) {
+  const classes: string[] = []
+  const variaveis: Record<string, string> = {}
+  if (estilo?.posicaoLivre) {
+    classes.push('site-livre')
+    variaveis['--dx'] = `${limitar(estilo.deslocamentoX, -800, 800)}px`
+    variaveis['--dy'] = `${limitar(estilo.deslocamentoY, -800, 800)}px`
+  }
+  if (estilo?.larguraPercentual) {
+    classes.push('site-largura')
+    variaveis['--w'] = String(limitar(estilo.larguraPercentual, 10, 100))
+  }
+  if (estilo?.altura) {
+    classes.push('site-altura')
+    variaveis['--h'] = `${limitar(estilo.altura, 0, 900)}px`
+  }
+  if (estilo?.alinhamento) classes.push(`site-alinha--${estilo.alinhamento}`)
+  if (estilo?.tamanhoDoTexto) {
+    classes.push('site-tam')
+    variaveis['--tam'] = String(limitar(estilo.tamanhoDoTexto, 50, 250) / 100)
+  }
+  if (estilo?.filtroDaImagem && estilo.filtroDaImagem !== 'nenhum') classes.push(`site-filtro--${estilo.filtroDaImagem}`)
+  if (estilo?.proporcaoDaImagem && estilo.proporcaoDaImagem !== 'auto') {
+    classes.push('site-proporcao')
+    variaveis['--prop'] = estilo.proporcaoDaImagem
+  }
+  if (estilo?.textoEmDegrade) classes.push('site-texto-degrade')
+  return { classes, variaveis }
+}
+
+// Texto digitado vira sempre texto puro: sem HTML colado, sem quebras onde não fazem sentido.
+function textoPuro(bruto: string, multilinha: boolean, semBarra: boolean) {
+  let texto = bruto.replace(/\u00a0/g, ' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+  texto = multilinha ? texto.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim() : texto.replace(/\s+/g, ' ').trim()
+  return semBarra ? texto.replace(/\|/g, '/') : texto
+}
+
+// Na prévia o texto se edita no próprio lugar: clique, escreva, Enter ou clique fora confirma, Esc cancela.
+function Editavel({ valor, aoConfirmar, placeholder, multilinha = false, bloco = false, semBarra = false }: {
+  valor: string
+  aoConfirmar?: (valor: string) => void
+  placeholder: string
+  multilinha?: boolean
+  bloco?: boolean
+  semBarra?: boolean
+}) {
+  if (!aoConfirmar) return <>{valor}</>
+  return (
+    <span
+      className={`site-editavel${bloco ? ' site-editavel--bloco' : ''}`}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck
+      data-placeholder={placeholder}
+      onKeyDown={(evento) => {
+        const alvo = evento.currentTarget
+        if (evento.key === 'Escape') {
+          evento.preventDefault()
+          alvo.innerText = valor
+          alvo.blur()
+        } else if (evento.key === 'Enter' && !multilinha) {
+          evento.preventDefault()
+          alvo.blur()
+        }
+        evento.stopPropagation()
+      }}
+      onPaste={(evento) => {
+        evento.preventDefault()
+        const colado = evento.clipboardData.getData('text/plain')
+        document.execCommand('insertText', false, multilinha ? colado : colado.replace(/\s*\n\s*/g, ' '))
+      }}
+      onBlur={(evento) => {
+        const alvo = evento.currentTarget
+        const novo = textoPuro(alvo.innerText, multilinha, semBarra)
+        if (novo !== valor) aoConfirmar(novo)
+        else alvo.innerText = valor
+      }}
+    >{valor}</span>
+  )
+}
+
+// Troca uma célula de uma linha "a | b | c" sem mexer nas outras.
+function trocarCelula(linha: string, coluna: number, valor: string) {
+  const partes = linha.split('|').map((parte) => parte.trim())
+  while (partes.length <= coluna) partes.push('')
+  partes[coluna] = valor
+  return partes.join(' | ').replace(/(\s\|\s)+$/, '')
+}
+
+function soTemMidiaVazia(secao: SecaoDoSite) {
+  if (secao.componentes.length === 0) return false
+  return secao.componentes.every((componente) => {
+    if (['imagem', 'gif', 'video'].includes(componente.tipo)) return !urlSegura(componente.midia)
+    if (['galeria', 'carrossel'].includes(componente.tipo)) return ![componente.midia, ...componente.itens].some(urlSegura)
+    return false
+  })
+}
+
+function aoClicarNaSecao(
+  evento: MouseEvent<HTMLElement>,
+  secao: SecaoDoSite,
+  modoEdicao: boolean,
+  callback?: (id: string) => void,
+) {
+  if (!modoEdicao) return
+  evento.preventDefault()
+  callback?.(secao.id)
+}
+
+type Entrada = NonNullable<EstiloDoSite['animacaoDeEntrada']>
+type Efeito = NonNullable<EstiloDoSite['efeitoAoPassar']>
+
+function efeitoEfetivo(aparencia: AparenciaDoSite, secao?: EstiloDoSite, componente?: EstiloDoSite): Efeito {
+  return componente?.efeitoAoPassar ?? secao?.efeitoAoPassar ?? aparencia.efeitoAoPassar ?? DINAMISMO_NEUTRO.efeitoAoPassar
+}
+
+// Entrada ao rolar: a seção usa a regra dela ou a do site; o elemento só anima por conta própria se tiver regra própria.
+// Hero com bloco colorido (texto claro) ou leve (texto escuro): define a cor do cabeçalho que fica sobre ele.
+function heroEscuro(variante: string | undefined, composicao: string | undefined) {
+  if (variante) return variante !== 'minimalista' && variante !== 'editorial'
+  return composicao !== 'editorial' && composicao !== 'minimalista'
+}
+
+function classeDeEntrada(entrada: Entrada | undefined) {
+  return entrada && entrada !== 'nenhuma' ? ` site-revelar site-entrada--${entrada}` : ''
+}
+
+function renderizarComponente({
+  componente,
+  aparencia,
+  modoEdicao,
+  selecionado,
+  aoSelecionar,
+  emoji,
+  estiloDaSecao,
+  linkPadrao,
+  aoEditar,
+  secaoId,
+}: {
+  secaoId: string
+  componente: ComponenteDoSite
+  aparencia: AparenciaDoSite
+  modoEdicao: boolean
+  selecionado: boolean
+  aoSelecionar?: () => void
+  emoji: string
+  estiloDaSecao?: EstiloDoSite
+  linkPadrao: string
+  aoEditar?: (campo: CampoEditavel, valor: string, indice?: number) => void
+}) {
+  const texto = componente.texto.trim()
+  const titulo = componente.titulo.trim()
+  const ehChamada = componente.tipo === 'botao' || componente.tipo === 'contato'
+  // Botão sem endereço leva ao WhatsApp do site, quando ele existe.
+  const link = urlSegura(componente.link) || (ehChamada ? linkPadrao : '')
+  const media = urlSegura(componente.midia)
+  const estilo = estiloLocal(componente.estilo, aparencia)
+  const formato = componente.formato ?? 'grade'
+  const classe = `site-componente site-componente--${componente.tipo} site-formato--${formato} site-hover--${efeitoEfetivo(aparencia, estiloDaSecao, componente.estilo)}${classeDeEntrada(componente.estilo?.animacaoDeEntrada)}${selecionado ? ' is-selecionado' : ''}`
+  const itens = componente.itens.filter((item) => item.trim())
+
+  const editar = (campo: CampoEditavel, indice?: number) =>
+    aoEditar ? (valor: string) => aoEditar(campo, valor, indice) : undefined
+  const editarCelula = (indice: number, coluna: number) => aoEditar
+    ? (valor: string) => aoEditar('item', trocarCelula(componente.itens[indice] ?? '', coluna, valor), indice)
+    : undefined
+  // Itens com a posição original, para editar a linha certa mesmo com linhas vazias no meio.
+  const linhas = componente.itens.map((texto, indice) => ({ texto, indice })).filter((linha) => linha.texto.trim())
+
+  function selecionar(evento: MouseEvent<HTMLElement>) {
+    if (!modoEdicao) return
+    evento.preventDefault()
+    evento.stopPropagation()
+    aoSelecionar?.()
+  }
+
+  if (componente.tipo === 'divisor') return <hr className={classe} onClick={selecionar} />
+  if (componente.tipo === 'titulo') return <h2 className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco /></h2>
+  if (componente.tipo === 'texto') return <p className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>
+  if (componente.tipo === 'imagem' || componente.tipo === 'gif') {
+    if (!media && !modoEdicao) return null
+    return media
+      ? <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={titulo} loading="lazy" /><figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Legenda" /></figcaption></figure>
+      : <div className={`${classe} site-midia-vazia`} role="img" aria-label="Imagem ainda não configurada" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar imagem</div>
+  }
+  if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {
+    // Cada foto lembra de onde veio (mídia principal ou item da lista) para trocar ou remover a certa.
+    const fotos = [
+      ...(media ? [{ url: media, indice: -1 }] : []),
+      ...componente.itens.map((item, indice) => ({ url: urlSegura(item), indice })).filter((foto) => foto.url),
+    ]
+    if (!fotos.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} aria-label={titulo || 'Galeria de imagens'} onClick={selecionar}>
+        {fotos.map((foto, index) => (
+          <figure key={`${index}-${foto.url.slice(-24)}`}>
+            <img src={foto.url} alt={`${titulo || 'Imagem'} ${index + 1}`} loading="lazy" />
+            {modoEdicao && (
+              <span className="site-foto-acoes">
+                <button type="button" data-acao-imagem="trocar" data-indice={foto.indice} aria-label={`Trocar imagem ${index + 1}`}>Trocar</button>
+                <button type="button" data-acao-imagem="remover" data-indice={foto.indice} aria-label={`Remover imagem ${index + 1}`}>×</button>
+              </span>
+            )}
+          </figure>
+        ))}
+        {modoEdicao && <button type="button" className="site-midia-vazia site-midia-adicionar" data-acao-imagem="adicionar" data-indice="-2">{fotos.length ? '＋ Adicionar imagem' : 'Clique para adicionar imagem'}</button>}
+      </div>
+    )
+  }
+  if (componente.tipo === 'video') {
+    if (!media && !modoEdicao) return null
+    return media
+      ? <video className={classe} style={estilo} src={media} controls preload="metadata" onClick={selecionar}>{titulo}</video>
+      : <div className={`${classe} site-midia-vazia`} onClick={selecionar}>Adicionar vídeo</div>
+  }
+  if (componente.tipo === 'tabela') {
+    if (!linhas.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título da tabela" /></h3>}
+        <table>
+          <tbody>{linhas.length === 0
+            ? <tr><td>Use “Itens” no painel para adicionar linhas</td></tr>
+            : linhas.map((linha) => (
+              <tr key={linha.indice}>
+                {linha.texto.split('|').map((celula, coluna) => (
+                  <td key={coluna}><Editavel valor={celula.trim()} aoConfirmar={editarCelula(linha.indice, coluna)} placeholder="—" semBarra /></td>
+                ))}
+              </tr>
+            ))}</tbody>
+        </table>
+      </div>
+    )
+  }
+  if (componente.tipo === 'catalogo') {
+    const produtos = linhas.map((linha) => ({ indice: linha.indice, partes: linha.texto.split('|').map((parte) => parte.trim()) }))
+    if (!produtos.length && componente.preco) produtos.push({ indice: -1, partes: [titulo, componente.preco, texto] })
+    if (!produtos.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do catálogo" /></h3>}
+        <div className="site-catalogo">
+          {(produtos.length ? produtos : [{ indice: -1, partes: ['Produto', 'Preço', 'Descrição'] }]).map((produto, posicao) => {
+            const editavel = produto.indice >= 0
+            return (
+              <article key={`${posicao}-${produto.indice}`}>
+                <div className="site-foto" aria-hidden="true" data-variante={posicao % 4}><span>{emoji}</span></div>
+                <h4><Editavel valor={produto.partes[0] ?? ''} aoConfirmar={editavel ? editarCelula(produto.indice, 0) : undefined} placeholder="Nome" semBarra /></h4>
+                {(produto.partes[1] || editavel) && <strong><Editavel valor={produto.partes[1] ?? ''} aoConfirmar={editavel ? editarCelula(produto.indice, 1) : undefined} placeholder="Preço" semBarra /></strong>}
+                {(produto.partes[2] || editavel) && <p><Editavel valor={produto.partes[2] ?? ''} aoConfirmar={editavel ? editarCelula(produto.indice, 2) : undefined} placeholder="Descrição" semBarra /></p>}
+              </article>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+  if (componente.tipo === 'grafico') {
+    if (!itens.length && !modoEdicao) return null
+    return (
+      <figure className={`${classe} site-grafico`} style={estilo} aria-label={titulo || 'Gráfico'} onClick={selecionar}>
+        {titulo && <figcaption>{titulo}</figcaption>}
+        {(itens.length ? itens : ['Exemplo | 50']).map((linha, index) => {
+          const [rotulo, valorTexto] = linha.split('|').map((parte) => parte.trim())
+          const valor = Math.max(0, Math.min(100, Number(valorTexto) || 0))
+          return <div className="site-grafico__linha" key={`${index}-${rotulo}`}>
+            <span>{rotulo || 'Item'}</span><meter min="0" max="100" value={valor}>{valor}%</meter><output>{valor}%</output>
+          </div>
+        })}
+      </figure>
+    )
+  }
+  if (componente.tipo === 'linha-do-tempo') {
+    if (!linhas.length && !modoEdicao) return null
+    return <div className={classe} style={estilo} onClick={selecionar}>
+      {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+      <ol className="site-timeline">{linhas.length === 0
+        ? <li>Use “Itens” no painel para adicionar marcos</li>
+        : linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Marco" /></li>)}</ol>
+    </div>
+  }
+  if (componente.tipo === 'lista' || componente.tipo === 'grade' || componente.tipo === 'colunas') {
+    if (!linhas.length && !modoEdicao) return null
+    const vazio = <p className="site-renderer__vazio">Use “Itens” no painel para adicionar itens</p>
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+        {linhas.length === 0 ? vazio : componente.tipo === 'lista'
+          ? <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>
+          : <div className="site-grade">{linhas.map((linha) => <article key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
+      </div>
+    )
+  }
+  if (componente.tipo === 'preco') {
+    if (!componente.preco && !texto && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Nome do plano" /></h3>
+        <strong>{modoEdicao ? <Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /> : (componente.preco || texto)}</strong>
+      </div>
+    )
+  }
+  if (componente.tipo === 'formulario') {
+    const campos = itens.length ? itens : ['Nome', 'E-mail', 'Mensagem']
+    if (!modoEdicao && !link.toLowerCase().startsWith('mailto:')) {
+      return <div className={classe} style={estilo} role="status">
+        <h3>{titulo || 'Formulário de contato'}</h3>
+        <p>Este formulário ainda não tem um endereço de e-mail de destino.</p>
+      </div>
+    }
+
+    function enviarFormulario(evento: FormEvent<HTMLFormElement>) {
+      evento.preventDefault()
+      if (!link.toLowerCase().startsWith('mailto:')) return
+      const dados = new FormData(evento.currentTarget)
+      const corpo = campos.map((campo) => `${campo}: ${String(dados.get(campo) ?? '')}`).join('\n')
+      const separador = link.includes('?') ? '&' : '?'
+      window.location.href = `${link}${separador}subject=${encodeURIComponent(titulo || 'Contato pelo site')}&body=${encodeURIComponent(corpo)}`
+    }
+    return (
+      <form className={`${classe} site-formulario`} style={estilo} onClick={selecionar} onSubmit={enviarFormulario}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do formulário" /></h3>}
+        {campos.map((campo) => <label key={campo}>{campo}
+          {campo.toLowerCase().includes('mensagem')
+            ? <textarea name={campo} required readOnly={modoEdicao} />
+            : <input
+              name={campo}
+              type={campo.toLowerCase().replace(/[-\s]/g, '').includes('email') ? 'email' : 'text'}
+              required
+              readOnly={modoEdicao}
+            />}
+        </label>)}
+        <button type={modoEdicao ? 'button' : 'submit'}>{texto || 'Enviar'}</button>
+      </form>
+    )
+  }
+  if (componente.tipo === 'botao' || componente.tipo === 'link' || componente.tipo === 'contato') {
+    const label = titulo || texto || 'Saiba mais'
+    // Na edição o rótulo é digitável; por isso o botão vira um bloco simples, sem href nem submit.
+    if (modoEdicao) {
+      return <div className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Texto do botão" /></div>
+    }
+    if (link) {
+      return <a className={classe} style={estilo} href={modoEdicao ? undefined : link} onClick={selecionar}>{label}</a>
+    }
+    return <button className={classe} style={estilo} type="button" onClick={selecionar}>{label}</button>
+  }
+  if (componente.tipo === 'icone' || componente.tipo === 'forma') {
+    return <div className={classe} style={estilo} onClick={selecionar}><span aria-hidden={modoEdicao ? undefined : 'true'}>{modoEdicao ? <Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="◇" /> : (titulo || '◇')}</span>{(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Legenda" multilinha /></p>}</div>
+  }
+
+  return (
+    <article className={classe} style={estilo} onClick={selecionar}>
+      {media
+        ? <img src={media} alt={titulo} loading="lazy" />
+        : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
+      {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+      {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>}
+      {(componente.preco || (modoEdicao && (componente.tipo === 'produto' || componente.tipo === 'projeto'))) && <strong><Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /></strong>}
+      {linhas.length > 0 && <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>}
+      {link && <a href={modoEdicao ? undefined : link} onClick={selecionar}>Ver mais</a>}
+    </article>
+  )
+}
+
+type PropsDoComponente = Parameters<typeof renderizarComponente>[0]
+
+// Acrescenta ao elemento já desenhado o que vale no site publicado e na prévia: posição/tamanho livres,
+// e, só na edição, os dados que a prévia interativa usa para selecionar, arrastar e trocar imagens.
+function Componente(props: PropsDoComponente) {
+  const no = renderizarComponente(props) as ReactElement<{ className?: string; style?: CSSProperties }> | null
+  if (!no) return null
+  const { classes, variaveis } = dadosDeLayoutLivre(props.componente.estilo)
+  const extra: Record<string, unknown> = {
+    className: `${no.props.className ?? ''}${classes.length ? ` ${classes.join(' ')}` : ''}`,
+    style: { ...no.props.style, ...variaveis },
+  }
+  if (props.modoEdicao) {
+    extra['data-cid'] = props.componente.id
+    extra['data-sid'] = props.secaoId
+    extra['data-tipo-elemento'] = props.componente.tipo
+    extra.tabIndex = 0
+    if (TIPOS_QUE_ACEITAM_IMAGEM.has(props.componente.tipo)) extra['data-aceita-imagem'] = '1'
+  }
+  return cloneElement(no, extra)
+}
+
+export default function RenderizadorDeSite({
+  site,
+  modoEdicao = false,
+  paginaId,
+  secaoSelecionada,
+  componenteSelecionado,
+  aoSelecionarSecao,
+  aoSelecionarComponente,
+  aoEditarTexto,
+}: Props) {
+  const aparencia = site.aparencia
+  const [paginaEscolhida, setPaginaEscolhida] = useState('')
+  const paginasVisiveis = site.paginas.filter((item) => item.visivel !== false)
+  const idDaPagina = modoEdicao ? paginaId : paginaEscolhida
+  const pagina = site.paginas.find((item) => item.id === idDaPagina)
+    ?? paginasVisiveis.find((item) => item.inicial)
+    ?? paginasVisiveis[0]
+    ?? site.paginas[0]
+  // No site publicado, seção que só tem mídia ainda não enviada não aparece como título solto.
+  const secoes = pagina?.secoes.filter((secao) => secao.visivel && (modoEdicao || !soTemMidiaVazia(secao))) ?? []
+  const digitos = (site.whatsapp ?? '').replace(/\D/g, '')
+  const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
+  const emoji = EMOJI_POR_SEGMENTO[site.segmento] ?? EMOJI_POR_TIPO[site.tipo] ?? '✦'
+  const linkPadrao = numeroDoWhatsapp ? `https://wa.me/${numeroDoWhatsapp}` : ''
+  const heroEscuroDaPagina = secoes[0]?.componentes[0]?.tipo === 'titulo'
+    && heroEscuro(secoes[0].estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao)
+  const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
+
+  // Movimento só existe no site publicado (e na paralaxe da prévia); com "reduzir movimento" nada se move.
+  const raiz = useRef<HTMLDivElement>(null)
+  const semMovimento = aparencia.movimento === 'nenhum'
+    || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const entradaDoSite = aparencia.animacaoDeEntrada ?? DINAMISMO_NEUTRO.animacaoDeEntrada
+  const [anima] = useState(() => !modoEdicao && !semMovimento && typeof IntersectionObserver !== 'undefined')
+  const idDaPaginaAtiva = pagina?.id
+
+  useEffect(() => {
+    const elemento = raiz.current
+    if (!elemento || !anima) return
+    const observador = new IntersectionObserver((entradas) => {
+      entradas.forEach((entrada) => {
+        if (!entrada.isIntersecting) return
+        entrada.target.classList.add('is-visivel')
+        observador.unobserve(entrada.target)
+      })
+    }, { threshold: 0.12 })
+    elemento.querySelectorAll('.site-revelar').forEach((alvo) => observador.observe(alvo))
+    return () => {
+      observador.disconnect()
+      elemento.querySelectorAll('.site-revelar.is-visivel').forEach((alvo) => alvo.classList.remove('is-visivel'))
+    }
+  }, [anima, idDaPaginaAtiva, site])
+
+  useEffect(() => {
+    const elemento = raiz.current
+    if (!elemento || !aparencia.paralaxe || semMovimento) return
+    const fator = 0.18 * (Math.max(0, Math.min(100, Number(aparencia.intensidadeDoMovimento ?? 50))) / 50)
+    let quadro = 0
+    const atualizar = () => {
+      quadro = 0
+      const y = Math.max(-120, Math.min(120, -elemento.getBoundingClientRect().top * fator))
+      elemento.style.setProperty('--site-paralaxe-y', `${y.toFixed(1)}px`)
+    }
+    const aoRolar = () => { if (!quadro) quadro = requestAnimationFrame(atualizar) }
+    atualizar()
+    document.addEventListener('scroll', aoRolar, { capture: true, passive: true })
+    return () => {
+      document.removeEventListener('scroll', aoRolar, { capture: true })
+      cancelAnimationFrame(quadro)
+      elemento.style.removeProperty('--site-paralaxe-y')
+    }
+  }, [aparencia.paralaxe, aparencia.intensidadeDoMovimento, semMovimento])
+
+  return (
+    <div
+      ref={raiz}
+      className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}`}
+      data-tipo-site={site.tipo}
+      data-fundo={aparencia.tipoDeFundo}
+      data-cabecalho={aparencia.varianteDoCabecalho}
+      data-rodape={aparencia.varianteDoRodape}
+      data-escala={aparencia.escalaDeTexto && aparencia.escalaDeTexto !== 'media' ? aparencia.escalaDeTexto : undefined}
+      data-peso-titulos={aparencia.pesoDosTitulos ? '1' : undefined}
+      data-peso-texto={aparencia.pesoDoTexto ? '1' : undefined}
+      data-tracking={aparencia.espacoEntreLetras !== undefined ? '1' : undefined}
+      data-linha={aparencia.alturaDaLinha ? '1' : undefined}
+      data-caixa-titulos={aparencia.caixaDosTitulos === 'maiusculas' ? 'maiusculas' : undefined}
+      data-caixa-texto={aparencia.caixaDoTexto === 'maiusculas' ? 'maiusculas' : undefined}
+      data-hero-escuro={heroEscuroDaPagina ? '1' : undefined}
+      style={estiloDaPagina(aparencia)}
+    >
+      {aparencia.tipoDeFundo === 'video' && urlSegura(aparencia.imagemDeFundo) && (
+        <video
+          className="site-renderer__video-fundo"
+          src={urlSegura(aparencia.imagemDeFundo)}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          tabIndex={-1}
+          style={{
+            objectFit: aparencia.ajusteDoFundo === 'conter' ? 'contain' : 'cover',
+            objectPosition: aparencia.posicaoDoFundo === 'topo' ? 'center top'
+              : aparencia.posicaoDoFundo === 'base' ? 'center bottom' : 'center',
+          }}
+        />
+      )}
+      {aparencia.opacidadeSobreposta > 0 && (
+        <div className="site-renderer__overlay" aria-hidden="true" style={camadaDeSobreposicao(aparencia)} />
+      )}
+      <div className="site-renderer__conteudo">
+        {(modoEdicao || site.nome || urlSegura(site.logo) || secoes.length > 1 || menuDePaginas.length > 1) && (
+          <header className="site-renderer__topo">
+            {(modoEdicao || site.nome || urlSegura(site.logo)) && (
+              <a href="#site-inicio" className="site-renderer__marca" onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>
+                {urlSegura(site.logo)
+                  ? <img src={urlSegura(site.logo)} alt={site.nome ? `Logotipo de ${site.nome}` : 'Logotipo'} data-logo-acao={modoEdicao ? 'trocar' : undefined} title={modoEdicao ? 'Clique para trocar o logotipo' : undefined} />
+                  : modoEdicao && <span className="site-renderer__logo-vazio" role="button" tabIndex={0} data-logo-acao="trocar">＋ Logo</span>}
+                <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />
+              </a>
+            )}
+            <nav aria-label="Navegação do site">
+              {menuDePaginas.length > 1
+                ? menuDePaginas.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.slug}`}
+                    aria-current={item.id === pagina?.id ? 'page' : undefined}
+                    onClick={(evento) => {
+                      evento.preventDefault()
+                      if (!modoEdicao) setPaginaEscolhida(item.id)
+                    }}
+                  >{item.titulo}</a>
+                ))
+                : secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
+            </nav>
+          </header>
+        )}
+        {pagina && <main id="site-inicio" className="site-renderer__pagina">
+          {secoes.map((secao) => (
+            <section
+              key={secao.id}
+              id={secao.id}
+              data-sid={modoEdicao ? secao.id : undefined}
+              data-hero={secao.componentes[0]?.tipo === 'titulo' ? (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) : undefined}
+              data-cards={secao.estilo?.estiloDosCards ?? aparencia.estiloDosCards}
+              data-botoes={secao.estilo?.estiloDosBotoes ?? aparencia.estiloDosBotoes}
+              data-divisor={secao.estilo?.divisorDeSecao ?? aparencia.divisorDeSecao}
+              className={`site-renderer__secao${secao.componentes[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${secao.componentes[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
+              style={estiloLocal(secao.estilo, aparencia)}
+              onClick={(evento) => aoClicarNaSecao(evento, secao, modoEdicao, aoSelecionarSecao)}
+            >
+              {(secao.titulo || modoEdicao) && secao.componentes[0]?.tipo !== 'titulo' && <h1><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h1>}
+              <div className="site-renderer__componentes">
+                {secao.componentes.map((componente) => (
+                  <Componente
+                    key={componente.id}
+                    secaoId={secao.id}
+                    componente={componente}
+                    aparencia={aparencia}
+                    modoEdicao={modoEdicao}
+                    selecionado={modoEdicao && componenteSelecionado === componente.id}
+                    aoSelecionar={() => aoSelecionarComponente?.(secao.id, componente.id)}
+                    emoji={emoji}
+                    estiloDaSecao={secao.estilo}
+                    linkPadrao={linkPadrao}
+                    aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
+                  />
+                ))}
+                {modoEdicao && secao.componentes.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
+              </div>
+            </section>
+          ))}
+          {modoEdicao && secoes.length === 0 && <p className="site-renderer__vazio">Este site está em branco.</p>}
+        </main>}
+        {site.nome && (
+          <footer className="site-renderer__rodape">
+            <strong>{site.nome}</strong>
+            {aparencia.varianteDoRodape === 'colunas' && secoes.length > 1 && (
+              <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}</nav>
+            )}
+            {linkPadrao && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
+            <small>© {new Date().getFullYear()} {site.nome}</small>
+          </footer>
+        )}
+      </div>
+      {numeroDoWhatsapp && (
+        <a
+          className="site-renderer__whatsapp"
+          href={modoEdicao ? undefined : `https://wa.me/${numeroDoWhatsapp}`}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}
+        >Falar no WhatsApp</a>
+      )}
+    </div>
+  )
+}

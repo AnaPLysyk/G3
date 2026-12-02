@@ -1,3 +1,5 @@
+import type { WebsiteDocument } from '../../compartilhado/modelo-site'
+
 // Fala com a API e guarda a sessão na mesma chave que o editor (frontend/compartilhado/ponte-api.js) já usa.
 const emLocalhost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
 const api = (caminho: string) => `${emLocalhost ? 'http://127.0.0.1:3333' : ''}/api/v1${caminho}`
@@ -6,6 +8,16 @@ export interface MeuPortfolio {
   endereco: string
   publicado: boolean
   emExemplos: boolean
+  revisao: number
+  // O rascunho já difere da versão que o visitante vê?
+  alteracoesNaoPublicadas: boolean
+  conteudo: PortfolioConteudo
+}
+
+export interface PortfolioConteudo extends Record<string, unknown> {
+  website?: WebsiteDocument
+  profile?: { name?: string }
+  prototypeState?: Record<string, string>
 }
 
 export interface ExemploDeSite {
@@ -82,10 +94,58 @@ export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {
   try {
     const resposta = await fetch(api('/me/portfolio'), { headers: cabecalho(), cache: 'no-store' })
     if (!resposta.ok) return null
-    const { endereco, publicado, emExemplos } = await resposta.json()
-    return { endereco, publicado, emExemplos: emExemplos !== false }
+    const portfolio = await resposta.json()
+    return {
+      endereco: portfolio.endereco,
+      publicado: portfolio.publicado,
+      emExemplos: portfolio.emExemplos !== false,
+      revisao: portfolio.revisao,
+      alteracoesNaoPublicadas: portfolio.alteracoesNaoPublicadas !== false,
+      conteudo: portfolio.conteudo,
+    }
   } catch {
     return null
+  }
+}
+
+export async function buscarPortfolioPublicado(endereco: string): Promise<MeuPortfolio | null> {
+  try {
+    const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`), { cache: 'no-store' })
+    if (!resposta.ok) return null
+    const portfolio = await resposta.json()
+    return {
+      endereco: portfolio.endereco,
+      publicado: portfolio.publicado,
+      emExemplos: portfolio.emExemplos !== false,
+      revisao: portfolio.revisao,
+      alteracoesNaoPublicadas: false,
+      conteudo: portfolio.conteudo,
+    }
+  } catch {
+    return null
+  }
+}
+
+// publicar=false grava só o rascunho; publicar=true também atualiza o site que os visitantes veem.
+export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: WebsiteDocument, publicar: boolean): Promise<MeuPortfolio> {
+  const resposta = await fetch(api('/me/portfolio'), {
+    method: 'PUT',
+    headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      revisaoEsperada: portfolio.revisao,
+      conteudo: { ...portfolio.conteudo, website },
+      publicado: publicar,
+    }),
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  const salvo = await resposta.json()
+  return {
+    endereco: salvo.endereco,
+    publicado: salvo.publicado,
+    emExemplos: salvo.emExemplos !== false,
+    revisao: salvo.revisao,
+    alteracoesNaoPublicadas: salvo.alteracoesNaoPublicadas !== false,
+    conteudo: salvo.conteudo,
   }
 }
 

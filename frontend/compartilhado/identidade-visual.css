@@ -1537,3 +1537,40 @@ body {
   height: 15px;
   accent-color: #6ea8ff;
 }
+
+/* Celular: a barra da conta quebra em duas linhas em vez de passar da largura da tela. */
+@media (max-width: 520px) {
+  .barra-conta {
+    right: 8px;
+    left: 8px;
+    bottom: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+  }
+
+  .barra-conta button,
+  .barra-conta a,
+  .barra-situacao {
+    padding: 6px 10px;
+  }
+
+  .barra-aviso {
+    right: 8px;
+    left: 8px;
+    bottom: 84px;
+  }
+}
+
+/* Telas médias: a barra fica só sob a prévia (o painel lateral tem 460px) e quebra em linhas se faltar espaço. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .barra-conta {
+    max-width: calc(100vw - 460px - 40px);
+    flex-wrap: wrap;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .barra-conta { font-size: 0.72rem; }
+}

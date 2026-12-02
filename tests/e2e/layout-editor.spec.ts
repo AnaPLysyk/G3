@@ -1,0 +1,103 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+// Casca do editor sem sobreposição: as barras flutuantes (conta, ferramentas da prévia) não podem
+// cobrir a prévia, o painel nem o rodapé Cancelar/Salvar, e a página não rola na horizontal.
+
+const siteDeTeste = {
+  versao: 1,
+  nome: 'Site de teste',
+  tipo: 'cardapio',
+  segmento: 'acai',
+  paginas: [{ id: 'p1', titulo: 'Início', slug: '/', secoes: [
+    { id: 's1', titulo: 'Apresentação', visivel: true, componentes: [{ id: 'c1', tipo: 'titulo', titulo: 'Açaí do Porto', texto: '', link: '', midia: '', itens: [], preco: '' }] },
+    { id: 's2', titulo: 'Cardápio', visivel: true, componentes: [{ id: 'c2', tipo: 'catalogo', titulo: 'Combinações', texto: '', link: '', midia: '', itens: ['Açaí 300 ml | R$ 14,00 | Banana', 'Açaí 500 ml | R$ 20,00 | Granola'], preco: '' }] },
+  ] }],
+  aparencia: {
+    tipoDeFundo: 'solido', corDeFundo: '#fffaf3', imagemDeFundo: '', corSobreposta: '#000000', opacidadeSobreposta: 0,
+    corDoTexto: '#38333c', corDosTitulos: '#492f5b', corDeDestaque: '#7044a5', inicioDoDegrade: '#fffaf3', fimDoDegrade: '#e9edf0',
+    fonte: 'sans', larguraMaxima: 1120, espacamento: 32, colunasCelular: 1, colunasTablet: 2, colunasComputador: 3,
+    raioDaBorda: 16, movimento: 'suave',
+  },
+}
+
+async function abrirEditor(page: Page) {
+  const portfolio = { endereco: 'site-teste', publicado: false, emExemplos: true, revisao: 1, conteudo: { website: siteDeTeste, profile: { name: '' } } }
+  await page.route('**/api/v1/me/portfolio', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(portfolio) }))
+  await page.goto('/')
+  await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
+  await page.reload()
+  await expect(page.locator('.site-editor')).toBeVisible()
+}
+
+type Caixa = { x: number; y: number; width: number; height: number }
+async function caixa(alvo: Locator): Promise<Caixa> {
+  const medida = await alvo.boundingBox()
+  expect(medida, 'elemento precisa estar visível').not.toBeNull()
+  return medida!
+}
+const seCruzam = (a: Caixa, b: Caixa) =>
+  a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
+
+async function semRolagemHorizontal(page: Page) {
+  const largura = await page.evaluate(() => ({ documento: document.documentElement.scrollWidth, janela: window.innerWidth }))
+  expect(largura.documento).toBeLessThanOrEqual(largura.janela)
+}
+
+for (const [largura, altura] of [[1440, 900], [1024, 768], [390, 844]] as const) {
+  test(`casca do editor sem sobreposição em ${largura}px`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura })
+    await abrirEditor(page)
+    const celular = largura <= 900
+    const barraDaConta = page.locator('.barra-conta')
+
+    for (const aba of ['01 Conteúdo', '02 Aparência'] as const) {
+      await page.locator('.site-editor__abas button', { hasText: aba }).click()
+      await semRolagemHorizontal(page)
+
+      // Aba aberta: nada de elemento cortado pela barra da conta no fim da rolagem.
+      if (celular) await page.locator('.site-editor').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+      const conta = await caixa(barraDaConta)
+      const rodape = await caixa(page.locator('.site-editor__rodape'))
+      expect(seCruzam(conta, rodape), `barra da conta cobre o rodapé (${aba})`).toBe(false)
+
+      if (!celular) {
+        const moldura = await caixa(page.locator('.site-editor__moldura'))
+        const ferramentas = await caixa(page.locator('.site-editor__ferramentas'))
+        const lateral = await caixa(page.locator('.site-editor__lateral'))
+        expect(seCruzam(conta, moldura), 'barra da conta cobre a prévia').toBe(false)
+        expect(seCruzam(ferramentas, moldura), 'ferramentas cobrem a prévia').toBe(false)
+        expect(seCruzam(conta, lateral), 'barra da conta cobre o painel').toBe(false)
+        expect(seCruzam(ferramentas, lateral), 'ferramentas cobrem o painel').toBe(false)
+      } else {
+        const ferramentas = await caixa(page.locator('.site-editor__ferramentas'))
+        const previa = await caixa(page.locator('.site-editor__previa'))
+        expect(previa.height, 'a prévia do celular não pode virar uma página gigante').toBeLessThanOrEqual(altura)
+        expect(ferramentas.y + ferramentas.height).toBeLessThanOrEqual(previa.y + previa.height + 1)
+      }
+    }
+  })
+
+  test(`aba IA em ${largura}px tem um só Salvar e não é coberta pela barra`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura })
+    await abrirEditor(page)
+    await page.locator('.site-editor__abas button', { hasText: '03 IA' }).click()
+    await semRolagemHorizontal(page)
+    await expect(page.locator('.site-editor__rodape')).toBeHidden()
+    const iframe = await caixa(page.locator('.site-editor__ia iframe'))
+    expect(iframe.width).toBeGreaterThan(Math.min(300, largura - 60))
+    if (largura > 900) {
+      const conta = await caixa(page.locator('.barra-conta'))
+      expect(seCruzam(conta, iframe), 'barra da conta cobre a área da IA').toBe(false)
+    }
+  })
+}
+
+test('abrir o editor não marca alterações; só uma alteração real marca', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await abrirEditor(page)
+  await expect(page.getByText('Alterações não salvas')).toHaveCount(0)
+  await expect(page.locator('.site-editor__cancelar')).toBeDisabled()
+  await page.locator('.site-editor__abas button', { hasText: '02 Aparência' }).click()
+  await page.getByRole('list', { name: 'Paletas sugeridas' }).getByRole('button').first().click()
+  await expect(page.getByText('Alterações não salvas')).toBeVisible()
+})

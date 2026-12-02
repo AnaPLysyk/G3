@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { criarConta, entrar } from './sessao'
+import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 
 interface Props {
   aoEntrar: () => void
@@ -132,38 +133,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
         </div>
 
         <div className="inicio-lockup">
-          <div
-            className="inicio-orbita"
-            role="img"
-            aria-label="A esfera do Prumo cercada por três órbitas"
-          >
-            <svg className="inicio-orbitas" viewBox="57 -1.5 506 365" aria-hidden="true">
-              <g transform="rotate(-5.73 310 181)">
-                <ellipse className="trilha orbita-azul" cx="310" cy="181" rx="254.2" ry="61.54" />
-                <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
-                <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
-                <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="254.2" ry="61.54" pathLength="100" />
-                <circle className="eletron eletron-a orbita-azul" cx="0" cy="0" r="5" />
-              </g>
-              <g transform="rotate(-59.01 310 181)">
-                <ellipse className="trilha orbita-branca" cx="310" cy="181" rx="204.6" ry="97.74" />
-                <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
-                <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
-                <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="204.6" ry="97.74" pathLength="100" />
-                <circle className="eletron eletron-b orbita-branca" cx="0" cy="0" r="5" />
-              </g>
-              <g transform="rotate(46.98 310 181)">
-                <ellipse className="trilha orbita-azul" cx="310" cy="181" rx="226.3" ry="77.83" />
-                <ellipse className="arco arco-c orbita-vermelha" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
-                <ellipse className="arco arco-a orbita-azul" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
-                <ellipse className="arco arco-b orbita-branca" cx="310" cy="181" rx="226.3" ry="77.83" pathLength="100" />
-                <circle className="eletron eletron-c orbita-vermelha" cx="0" cy="0" r="5" />
-              </g>
-            </svg>
-            <span className="inicio-orbe">
-              <img src="/portfolio-social.png" alt="" />
-            </span>
-          </div>
+          <MarcaPrumo />
 
           <a className="inicio-logo" href="/" aria-label="Prumo — início">
             <strong>Prumo</strong>

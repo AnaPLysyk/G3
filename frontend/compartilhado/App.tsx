@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
+import EditorDeSite from '../telas/editor/EditorDeSite'
 import {
   buscarMeuPortfolio,
   definirEmExemplos,
@@ -72,7 +73,7 @@ interface QuadroProps {
   abrirEditor: boolean
 }
 
-// O portfólio (e o editor) continuam sendo o protótipo aprovado, carregado em um iframe.
+// O endereço original continua usando o protótipo; contas novas usam o editor genérico.
 function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
   // O protótipo traz o conteúdo da Ana. O quadro só aparece depois de carregar o conteúdo
   // solicitado, para não exibir dados ou preferências de outra conta durante a troca.
@@ -83,6 +84,11 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     const janela = quadro.contentWindow as (Window & Record<string, any>) | null
     const doc = quadro.contentDocument
     if (!janela || !doc) return
+
+    if (endereco !== 'ana') {
+      setConteudoDaContaPronto(true)
+      return
+    }
 
     arquivosDoPrototipo.forEach(([tipo, id, src]) => carregarArquivo(doc, tipo, id, src))
 
@@ -111,7 +117,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     <main className="prototype-shell">
       <iframe
         className="prototype-frame"
-        src={`/prototipo.html?portfolio=${encodeURIComponent(endereco)}${abrirEditor ? '&modo=editor' : ''}`}
+        src={`${endereco === 'ana' ? '/prototipo.html' : '/site-generico.html'}?portfolio=${encodeURIComponent(endereco)}${abrirEditor ? '&modo=editor' : ''}`}
         title="Portfólio profissional"
         style={{ visibility: conteudoDaContaPronto ? 'visible' : 'hidden' }}
         onLoad={aoCarregar}
@@ -156,11 +162,13 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       if (evento.origin !== window.location.origin || evento.data?.tipo !== 'portfolio-publicado') return
       const portfolio = evento.data.portfolio
       if (typeof portfolio?.endereco === 'string' && typeof portfolio?.publicado === 'boolean') {
-        setMeu((atual) => ({
+        setMeu((atual) => atual ? ({
+          ...atual,
           endereco: portfolio.endereco,
           publicado: portfolio.publicado,
-          emExemplos: typeof portfolio.emExemplos === 'boolean' ? portfolio.emExemplos : atual?.emExemplos ?? true,
-        }))
+          emExemplos: typeof portfolio.emExemplos === 'boolean' ? portfolio.emExemplos : atual.emExemplos,
+          alteracoesNaoPublicadas: typeof portfolio.alteracoesNaoPublicadas === 'boolean' ? portfolio.alteracoesNaoPublicadas : atual.alteracoesNaoPublicadas,
+        }) : atual)
       }
     }
     window.addEventListener('message', atualizarAposPublicacao)
@@ -182,7 +190,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     const atual = await buscarMeuPortfolio()
     if (!atual) return aoSair()
     setMeu(atual)
-    if (!atual.publicado) return mostrarAviso('Ainda não publicado. Salve no editor para publicar e gerar o link.')
+    if (!atual.publicado) return mostrarAviso('Ainda não publicado. Publique no editor para gerar o link.')
     const link = `${window.location.origin}/p/${atual.endereco}`
     try {
       await navigator.clipboard.writeText(link)
@@ -217,10 +225,12 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
 
   return (
     <>
-      <QuadroDoPortfolio key={meu.endereco} endereco={meu.endereco} visitante={false} abrirEditor />
+      {meu.endereco === 'ana'
+        ? <QuadroDoPortfolio key={meu.endereco} endereco={meu.endereco} visitante={false} abrirEditor />
+        : <EditorDeSite portfolio={meu} aoSalvar={setMeu} />}
       <nav className="barra-conta" aria-label="Seu portfólio">
         <span className={meu.publicado ? 'barra-situacao publicado' : 'barra-situacao'}>
-          {meu.publicado ? 'Publicado' : 'Rascunho'}
+          {meu.publicado ? (meu.alteracoesNaoPublicadas ? 'Publicado · rascunho novo' : 'Publicado') : 'Rascunho'}
         </span>
         <button type="button" onClick={compartilhar}>
           Compartilhar

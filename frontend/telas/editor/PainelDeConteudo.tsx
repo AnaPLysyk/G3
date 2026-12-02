@@ -1,0 +1,632 @@
+import { useRef, useState, type ChangeEvent } from 'react'
+import type {
+  ComponenteDoSite,
+  FormatoDeLista,
+  PaginaDoSite,
+  SecaoDoSite,
+  TipoDeComponente,
+  TipoDeSite,
+} from '../../compartilhado/modelo-site'
+import {
+  MODELOS_DE_SITE,
+  TIPOS_DE_SITE,
+  aparenciaInicial,
+  criarComponente,
+  criarSite,
+  idNovo,
+  paletaDoSegmento,
+  estilosDoTipo,
+  aplicarEstiloInicial,
+} from '../../compartilhado/modelo-site'
+import {
+  CAMPOS_NA_PREVIA,
+  CATEGORIAS_DE_COMPONENTES,
+  ROTULO_COMPONENTE,
+  SIMBOLO_COMPONENTE,
+  TIPOS_COM_FORMATO,
+  camposDoComponente,
+  type CampoDoComponente,
+} from './catalogo-de-componentes'
+import { importarImagem } from './importar-imagem'
+import type { Edicao } from './EditorDeSite'
+
+const PERSONALIZADO = '__personalizado'
+
+function mover<T>(lista: T[], de: number, para: number) {
+  if (de === para || para < 0 || para >= lista.length) return lista
+  const copia = [...lista]
+  const [item] = copia.splice(de, 1)
+  copia.splice(para, 0, item)
+  return copia
+}
+
+function nomeDoComponente(componente: ComponenteDoSite) {
+  const nome = componente.titulo.trim() || componente.texto.trim().slice(0, 40)
+  return `${ROTULO_COMPONENTE[componente.tipo]}${nome ? ` · ${nome}` : ''}`
+}
+
+function copiaComIdsNovos(secao: SecaoDoSite): SecaoDoSite {
+  return {
+    ...structuredClone(secao),
+    id: idNovo('secao'),
+    titulo: `${secao.titulo} (cópia)`,
+    componentes: secao.componentes.map((componente) => ({ ...structuredClone(componente), id: idNovo('componente') })),
+  }
+}
+
+function BotaoIcone({ rotulo, simbolo, aoClicar, desabilitado }: {
+  rotulo: string
+  simbolo: string
+  aoClicar: () => void
+  desabilitado?: boolean
+}) {
+  return (
+    <button type="button" aria-label={rotulo} title={rotulo} onClick={aoClicar} disabled={desabilitado}>{simbolo}</button>
+  )
+}
+
+// ---------- Propriedades do elemento: só os campos que pertencem ao tipo selecionado ----------
+
+export function CampoDeImagem({ valor, rotulo, aoMudar, aoErrar }: {
+  valor: string
+  rotulo: string
+  aoMudar: (valor: string) => void
+  aoErrar: (mensagem: string) => void
+}) {
+  const importada = valor.startsWith('data:')
+  const [arrastando, definirArrastando] = useState(false)
+  async function importar(arquivo: File | undefined) {
+    if (!arquivo) return
+    try {
+      aoMudar(await importarImagem(arquivo))
+      aoErrar('')
+    } catch (falha) {
+      aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar a imagem.')
+    }
+  }
+  async function aoEscolher(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0]
+    evento.target.value = ''
+    await importar(arquivo)
+  }
+  return (
+    <div className="campo">
+      <span>{rotulo}</span>
+      <div
+        className={`soltar${arrastando ? ' is-arrastando' : ''}${importada ? ' tem-imagem' : ''}`}
+        onDragOver={(evento) => { evento.preventDefault(); definirArrastando(true) }}
+        onDragLeave={() => definirArrastando(false)}
+        onDrop={(evento) => { evento.preventDefault(); definirArrastando(false); void importar(evento.dataTransfer.files?.[0]) }}
+      >
+        {importada
+          ? <><img className="campo__miniatura" src={valor} alt="" /><small>Imagem importada</small><button type="button" onClick={() => aoMudar('')}>Remover</button></>
+          : <span className="soltar__texto"><span aria-hidden="true">⇪</span>Arraste uma imagem aqui ou</span>}
+        <label className="botao-arquivo">Importar
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={aoEscolher} />
+        </label>
+      </div>
+      {!importada && <input type="url" aria-label={`${rotulo} — endereço`} value={valor} placeholder="ou cole o endereço https://..." onChange={(evento) => aoMudar(evento.target.value)} />}
+    </div>
+  )
+}
+
+function CampoDeImagens({ valor, aoMudar, aoErrar }: {
+  valor: string[]
+  aoMudar: (valor: string[]) => void
+  aoErrar: (mensagem: string) => void
+}) {
+  const [endereco, setEndereco] = useState('')
+  async function aoEscolher(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivos = Array.from(evento.target.files ?? [])
+    evento.target.value = ''
+    try {
+      const novas: string[] = []
+      for (const arquivo of arquivos) novas.push(await importarImagem(arquivo))
+      aoMudar([...valor, ...novas])
+      aoErrar('')
+    } catch (falha) {
+      aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar a imagem.')
+    }
+  }
+  return (
+    <div className="campo">
+      <span>Imagens</span>
+      <ul className="campo__miniaturas">
+        {valor.map((imagem, indice) => (
+          <li key={`${indice}-${imagem.slice(-24)}`}>
+            <img src={imagem} alt={`Imagem ${indice + 1}`} />
+            <button type="button" aria-label={`Remover imagem ${indice + 1}`} onClick={() => aoMudar(valor.filter((_, posicao) => posicao !== indice))}>×</button>
+          </li>
+        ))}
+      </ul>
+      <div className="campo__linha">
+        <input type="url" aria-label="Adicionar imagem por endereço" value={endereco} placeholder="https://..." onChange={(evento) => setEndereco(evento.target.value)} />
+        <button type="button" onClick={() => { if (endereco.trim()) { aoMudar([...valor, endereco.trim()]); setEndereco('') } }}>Adicionar</button>
+        <label className="botao-arquivo">Importar
+          <input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={aoEscolher} />
+        </label>
+      </div>
+    </div>
+  )
+}
+
+const FORMATOS: ReadonlyArray<{ valor: FormatoDeLista; rotulo: string }> = [
+  { valor: 'grade', rotulo: 'Grade de cards' },
+  { valor: 'lista', rotulo: 'Lista horizontal' },
+  { valor: 'destaque', rotulo: 'Destaque editorial' },
+  { valor: 'carrossel', rotulo: 'Carrossel' },
+]
+
+function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
+  edicao: Edicao
+  componente: ComponenteDoSite
+  aoErrar: (mensagem: string) => void
+}) {
+  const todos = camposDoComponente(componente.tipo, edicao.site.tipo)
+  const naPrevia = CAMPOS_NA_PREVIA[componente.tipo] ?? []
+  const campos = todos.filter((definicao) => !naPrevia.includes(definicao.chave))
+  const camposDeItens = campos.filter((definicao) => definicao.forma === 'itens')
+  const camposDoPainel = campos.filter((definicao) => definicao.forma !== 'itens')
+  const mudar = (parcial: Partial<ComponenteDoSite>) =>
+    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, ...parcial }))
+
+  function campo(definicao: CampoDoComponente) {
+    const { chave, rotulo, forma, dica } = definicao
+    if (forma === 'imagem') {
+      return <CampoDeImagem key={chave} rotulo={rotulo} valor={componente.midia} aoMudar={(valor) => mudar({ midia: valor })} aoErrar={aoErrar} />
+    }
+    if (forma === 'imagens') {
+      return <CampoDeImagens key={chave} valor={componente.itens} aoMudar={(itens) => mudar({ itens })} aoErrar={aoErrar} />
+    }
+    if (forma === 'itens') {
+      return (
+        <label key={chave} className="campo">{rotulo}
+          <textarea rows={4} placeholder={dica} value={componente.itens.join('\n')} onChange={(evento) => mudar({ itens: evento.target.value.split('\n').slice(0, 100) })} />
+        </label>
+      )
+    }
+    if (forma === 'texto') {
+      return (
+        <label key={chave} className="campo">{rotulo}
+          <textarea rows={3} maxLength={10000} value={componente.texto} onChange={(evento) => mudar({ texto: evento.target.value })} />
+        </label>
+      )
+    }
+    const valor = chave === 'link' ? componente.link : chave === 'midia' ? componente.midia : chave === 'preco' ? componente.preco : componente.titulo
+    return (
+      <label key={chave} className="campo">{rotulo}
+        <input
+          type={forma === 'url' ? 'url' : 'text'}
+          placeholder={dica}
+          maxLength={chave === 'titulo' ? 160 : chave === 'preco' ? 80 : undefined}
+          value={valor}
+          onChange={(evento) => mudar({ [chave]: evento.target.value })}
+        />
+      </label>
+    )
+  }
+
+  return (
+    <div className="propriedades">
+      <div className="propriedades__topo">
+        <button type="button" className="voltar" onClick={() => edicao.selecionar(edicao.secao?.id ?? '', '')}>← Seção</button>
+        <strong>{ROTULO_COMPONENTE[componente.tipo]}</strong>
+      </div>
+      {todos.length > camposDoPainel.length && <p className="dica">Clique no texto na prévia para escrever.</p>}
+      {camposDoPainel.map(campo)}
+      {camposDeItens.length > 0 && (
+        <details className="detalhes">
+          <summary>{componente.tipo === 'tabela' ? 'Linhas da tabela' : 'Adicionar ou remover itens'}</summary>
+          {camposDeItens.map(campo)}
+        </details>
+      )}
+      {TIPOS_COM_FORMATO.has(componente.tipo) && (
+        <fieldset className="formatos">
+          <legend>Formato de apresentação</legend>
+          {FORMATOS.map((formato) => (
+            <button
+              key={formato.valor}
+              type="button"
+              className={`formato formato--${formato.valor}`}
+              aria-pressed={(componente.formato ?? 'grade') === formato.valor}
+              onClick={() => mudar({ formato: formato.valor })}
+            >
+              <i aria-hidden="true"><b /><b /><b /></i>
+              {formato.rotulo}
+            </button>
+          ))}
+        </fieldset>
+      )}
+      {todos.length === 0 && <p className="dica">Este elemento não tem conteúdo. Ajuste o visual na aba Aparência.</p>}
+    </div>
+  )
+}
+
+// ---------- Biblioteca: elementos agrupados por categoria ----------
+
+function Biblioteca({ aoEscolher }: { aoEscolher: (tipo: TipoDeComponente) => void }) {
+  const [categoria, definirCategoria] = useState(CATEGORIAS_DE_COMPONENTES[0].rotulo)
+  const atual = CATEGORIAS_DE_COMPONENTES.find((item) => item.rotulo === categoria) ?? CATEGORIAS_DE_COMPONENTES[0]
+  return (
+    <div className="biblioteca" role="group" aria-label="Biblioteca de elementos">
+      <div className="biblioteca__categorias">
+        {CATEGORIAS_DE_COMPONENTES.map((item) => (
+          <button key={item.rotulo} type="button" aria-pressed={item.rotulo === atual.rotulo} onClick={() => definirCategoria(item.rotulo)}>{item.rotulo}</button>
+        ))}
+      </div>
+      <div className="biblioteca__elementos">
+        {atual.tipos.map((tipo) => (
+          <button key={tipo} type="button" onClick={() => aoEscolher(tipo)}>
+            <span aria-hidden="true">{SIMBOLO_COMPONENTE[tipo]}</span>{ROTULO_COMPONENTE[tipo]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ---------- Painel principal ----------
+
+export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; aoErrar: (mensagem: string) => void }) {
+  const { site, pagina, secao, componente } = edicao
+  const segmentos = MODELOS_DE_SITE[site.tipo].segmentos
+  const segmentoConhecido = segmentos.some((item) => item.valor === site.segmento)
+  const [personalizado, definirPersonalizado] = useState(Boolean(site.segmento) && !segmentoConhecido)
+  const [bibliotecaAberta, definirBibliotecaAberta] = useState(false)
+  const arrastando = useRef<{ lista: 'secoes' | 'componentes' | 'paginas'; indice: number } | null>(null)
+  const secoes = pagina?.secoes ?? []
+
+  function aplicarModelo(tipo: TipoDeSite, estilo = '') {
+    const modelo = criarSite(tipo, '', site.nome, estilo)
+    edicao.atualizarSite((atual) => ({
+      ...atual,
+      tipo,
+      segmento: modelo.segmento,
+      aparencia: modelo.aparencia,
+      paginas: [{ ...modelo.paginas[0], id: atual.paginas[0]?.id ?? modelo.paginas[0].id }],
+    }))
+    definirPersonalizado(false)
+    edicao.selecionar('', '')
+  }
+
+  // ----- tipo e segmento: a troca só aplica sugestões visuais e nunca apaga conteúdo sem confirmar -----
+  function escolherTipo(evento: ChangeEvent<HTMLSelectElement>) {
+    const tipo = evento.target.value as TipoDeSite
+    if (!TIPOS_DE_SITE.includes(tipo) || tipo === site.tipo) return
+    const temConteudo = site.paginas.some((item) => item.secoes.some((itemSecao) => itemSecao.componentes.length > 0))
+    if (temConteudo && !window.confirm('Seu conteúdo será mantido. Aplicar apenas as sugestões de aparência deste tipo?')) {
+      evento.target.value = site.tipo
+      return
+    }
+    const modelo = criarSite(tipo, '', site.nome)
+    edicao.atualizarSite((atual) => ({
+      ...atual,
+      tipo,
+      segmento: modelo.segmento,
+      aparencia: aparenciaInicial(tipo, modelo.segmento),
+      paginas: temConteudo ? atual.paginas : modelo.paginas.map((item) => ({ ...item, id: atual.paginas[0]?.id ?? item.id })),
+    }))
+    definirPersonalizado(false)
+    if (!temConteudo) edicao.selecionar(modelo.paginas[0]?.secoes[0]?.id ?? '', '')
+  }
+
+  function escolherSegmento(evento: ChangeEvent<HTMLSelectElement>) {
+    const valor = evento.target.value
+    if (valor === PERSONALIZADO) {
+      definirPersonalizado(true)
+      edicao.atualizarSite((atual) => ({ ...atual, segmento: '' }))
+      return
+    }
+    definirPersonalizado(false)
+    if (site.segmento && site.segmento !== valor && secoes.length > 0
+      && !window.confirm('Manter seções e conteúdos, atualizando apenas as sugestões de aparência do segmento?')) {
+      evento.target.value = site.segmento
+      return
+    }
+    const sugerida = aparenciaInicial(site.tipo, valor)
+    edicao.atualizarSite((atual) => ({
+      ...atual,
+      segmento: valor,
+      aparencia: {
+        ...atual.aparencia,
+        corDeFundo: sugerida.corDeFundo,
+        corDoTexto: sugerida.corDoTexto,
+        corDosTitulos: sugerida.corDosTitulos,
+        corDeDestaque: sugerida.corDeDestaque,
+        corDoBotao: sugerida.corDoBotao,
+        corDoLink: sugerida.corDoLink,
+        corDaBorda: sugerida.corDaBorda,
+        corDoCard: sugerida.corDoCard,
+        inicioDoDegrade: sugerida.inicioDoDegrade,
+        fimDoDegrade: sugerida.fimDoDegrade,
+        composicao: sugerida.composicao,
+        fonteDosTitulos: sugerida.fonteDosTitulos,
+      },
+    }))
+  }
+
+  // ----- páginas -----
+  function adicionarPagina() {
+    const numero = site.paginas.length + 1
+    const nova: PaginaDoSite = { id: idNovo('pagina'), titulo: `Página ${numero}`, slug: `pagina-${numero}-${Math.random().toString(36).slice(2, 5)}`, secoes: [] }
+    edicao.atualizarSite((atual) => ({ ...atual, paginas: [...atual.paginas, nova] }))
+    edicao.definirPaginaId(nova.id)
+    edicao.selecionar('', '')
+  }
+
+  function duplicarPagina() {
+    if (!pagina) return
+    const copia: PaginaDoSite = {
+      ...structuredClone(pagina),
+      id: idNovo('pagina'),
+      titulo: `${pagina.titulo} (cópia)`,
+      slug: `${pagina.slug.replace(/^\//, 'inicio')}-copia-${Math.random().toString(36).slice(2, 5)}`,
+      inicial: false,
+      secoes: pagina.secoes.map(copiaComIdsNovos).map((item, indice) => ({ ...item, titulo: pagina.secoes[indice].titulo })),
+    }
+    edicao.atualizarSite((atual) => ({ ...atual, paginas: [...atual.paginas, copia] }))
+    edicao.definirPaginaId(copia.id)
+  }
+
+  function excluirPagina() {
+    if (!pagina || site.paginas.length < 2) return
+    if (!window.confirm(`Excluir a página "${pagina.titulo}" e tudo o que ela contém?`)) return
+    const restantes = site.paginas.filter((item) => item.id !== pagina.id)
+    edicao.atualizarSite((atual) => ({ ...atual, paginas: restantes }))
+    edicao.definirPaginaId(restantes[0].id)
+    edicao.selecionar('', '')
+  }
+
+  function mudarPagina(parcial: Partial<PaginaDoSite>) {
+    if (!pagina) return
+    edicao.atualizarSite((atual) => ({
+      ...atual,
+      paginas: atual.paginas.map((item) => {
+        if (item.id === pagina.id) return { ...item, ...parcial }
+        return parcial.inicial ? { ...item, inicial: false } : item
+      }),
+    }))
+  }
+
+  // ----- seções e elementos -----
+  function adicionarSecao() {
+    const nova: SecaoDoSite = { id: idNovo('secao'), titulo: 'Nova seção', visivel: true, componentes: [] }
+    edicao.atualizarPagina((atual) => ({ ...atual, secoes: [...atual.secoes, nova] }))
+    edicao.selecionar(nova.id, '')
+  }
+
+  function excluirSecao(alvo: SecaoDoSite) {
+    if (!window.confirm(`Excluir a seção "${alvo.titulo}" e os elementos que ela contém?`)) return
+    edicao.atualizarPagina((atual) => ({ ...atual, secoes: atual.secoes.filter((item) => item.id !== alvo.id) }))
+    if (secao?.id === alvo.id) edicao.selecionar('', '')
+  }
+
+  function adicionarElemento(tipo: TipoDeComponente) {
+    const novo = criarComponente(tipo)
+    if (secao) {
+      edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: [...atual.componentes, novo] }))
+      edicao.selecionar(secao.id, novo.id)
+    } else {
+      const nova: SecaoDoSite = { id: idNovo('secao'), titulo: 'Nova seção', visivel: true, componentes: [novo] }
+      edicao.atualizarPagina((atual) => ({ ...atual, secoes: [...atual.secoes, nova] }))
+      edicao.selecionar(nova.id, novo.id)
+    }
+    definirBibliotecaAberta(false)
+  }
+
+  function excluirElemento(alvo: ComponenteDoSite) {
+    if (!secao) return
+    edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: atual.componentes.filter((item) => item.id !== alvo.id) }))
+    if (componente?.id === alvo.id) edicao.selecionar(secao.id, '')
+  }
+
+  function duplicarElemento(alvo: ComponenteDoSite) {
+    if (!secao) return
+    const copia: ComponenteDoSite = { ...structuredClone(alvo), id: idNovo('componente'), titulo: alvo.titulo ? `${alvo.titulo} (cópia)` : '' }
+    edicao.atualizarSecao(secao.id, (atual) => {
+      const posicao = atual.componentes.findIndex((item) => item.id === alvo.id)
+      const componentes = [...atual.componentes]
+      componentes.splice(posicao + 1, 0, copia)
+      return { ...atual, componentes }
+    })
+    edicao.selecionar(secao.id, copia.id)
+  }
+
+  const arrastavel = (lista: 'secoes' | 'componentes', indice: number, aoSoltar: (de: number, para: number) => void) => ({
+    draggable: true,
+    onDragStart: () => { arrastando.current = { lista, indice } },
+    onDragOver: (evento: React.DragEvent) => { if (arrastando.current?.lista === lista) evento.preventDefault() },
+    onDrop: (evento: React.DragEvent) => {
+      evento.preventDefault()
+      const origem = arrastando.current
+      arrastando.current = null
+      if (origem?.lista === lista) aoSoltar(origem.indice, indice)
+    },
+  })
+
+  const reordenarSecoes = (de: number, para: number) =>
+    edicao.atualizarPagina((atual) => ({ ...atual, secoes: mover(atual.secoes, de, para) }))
+  const reordenarElementos = (de: number, para: number) => {
+    if (secao) edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: mover(atual.componentes, de, para) }))
+  }
+
+  // ----- elemento selecionado: só as propriedades dele -----
+  if (secao && componente) {
+    return <PropriedadesDoElemento edicao={edicao} componente={componente} aoErrar={aoErrar} />
+  }
+
+  return (
+    <div className="conteudo">
+      <div className="intro">
+        <small>CONTEÚDO DO SITE</small>
+        <h2>Estruture e edite seu site</h2>
+        <p>Escolha uma seção para editar, organize a ordem e adicione conteúdo próprio.</p>
+      </div>
+      {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
+        <section className="bloco modelos" aria-label="Modelos prontos">
+          <h2>Comece por um modelo pronto</h2>
+          <p className="dica">Escolha um tipo: o site já nasce com seções, textos e cores de exemplo. Depois é só trocar pelos seus dados.</p>
+          <ul>
+            {TIPOS_DE_SITE.filter((tipo) => tipo !== 'branco').map((tipo) => {
+              const paleta = paletaDoSegmento(tipo, MODELOS_DE_SITE[tipo].segmentos[0]?.valor ?? '')
+              return (
+                <li key={tipo}>
+                  <button type="button" onClick={() => aplicarModelo(tipo)}>
+                    <span
+                      className={`modelo__miniatura modelo__miniatura--${tipo}`}
+                      aria-hidden="true"
+                      style={{
+                        ['--m1' as string]: paleta?.[0] ?? MODELOS_DE_SITE[tipo].corDeDestaque,
+                        ['--m2' as string]: paleta?.[2] ?? MODELOS_DE_SITE[tipo].corDoTexto,
+                        ['--m3' as string]: paleta?.[3] ?? MODELOS_DE_SITE[tipo].corDeFundo,
+                      }}
+                    ><i /><i /><i /><i /></span>
+                    {MODELOS_DE_SITE[tipo].rotulo}
+                  </button>
+                  <span className="modelo__estilos" role="group" aria-label={`Estilos de ${MODELOS_DE_SITE[tipo].rotulo}`}>
+                    {estilosDoTipo(tipo).map((estilo) => (
+                      <button key={estilo.chave} type="button" title={estilo.descricao} aria-label={`Aplicar estilo ${estilo.rotulo}`} onClick={() => aplicarModelo(tipo, estilo.chave)}>{estilo.rotulo}</button>
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="bloco" aria-label="Identificação do site">
+        <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
+        <CampoDeImagem rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
+        <label className="campo campo--icone">WhatsApp (com DDD)
+          <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
+            <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
+          </span>
+        </label>
+        <p className="dica">Vira um botão “Falar no WhatsApp” fixo no seu site.</p>
+        <div className="duas-colunas">
+          <label className="campo">Tipo
+            <select value={site.tipo} onChange={escolherTipo}>
+              {TIPOS_DE_SITE.map((tipo) => <option key={tipo} value={tipo}>{MODELOS_DE_SITE[tipo].rotulo}</option>)}
+            </select>
+          </label>
+          <label className="campo">Segmento
+            <select value={personalizado ? PERSONALIZADO : site.segmento} onChange={escolherSegmento} disabled={site.tipo === 'branco'}>
+              {site.tipo === 'branco' && <option value="">Sem segmento</option>}
+              {segmentos.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
+              {site.tipo !== 'branco' && <option value={PERSONALIZADO}>Outro (personalizado)…</option>}
+            </select>
+          </label>
+        </div>
+        {site.tipo !== 'branco' && (
+          <label className="campo">Estilo visual
+            <select
+              value=""
+              onChange={(evento) => {
+                const escolhido = estilosDoTipo(site.tipo).find((item) => item.chave === evento.target.value)
+                evento.target.value = ''
+                if (!escolhido) return
+                if (!window.confirm('Trocar o estilo muda cores, fontes e variações do visual. Seu conteúdo é mantido. Continuar?')) return
+                const base = aparenciaInicial(site.tipo, site.segmento)
+                edicao.atualizarSite((atual) => ({ ...atual, aparencia: aplicarEstiloInicial({ ...atual.aparencia, ...base, movimento: atual.aparencia.movimento }, escolhido, true) }))
+              }}
+            >
+              <option value="">Escolher outro estilo…</option>
+              {estilosDoTipo(site.tipo).map((item) => <option key={item.chave} value={item.chave}>{item.rotulo} — {item.descricao}</option>)}
+            </select>
+          </label>
+        )}
+        {personalizado && (
+          <label className="campo">Nome do seu segmento
+            <input value={site.segmento} maxLength={100} placeholder="Ex.: Floricultura" onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, segmento: evento.target.value }))} />
+          </label>
+        )}
+      </section>
+
+      <section className="bloco" aria-label="Páginas">
+        <div className="bloco__titulo">
+          <h2>Páginas</h2>
+          <div className="acoes-compactas">
+            <BotaoIcone rotulo="Adicionar página" simbolo="+" aoClicar={adicionarPagina} />
+            <BotaoIcone rotulo="Duplicar página" simbolo="⧉" aoClicar={duplicarPagina} />
+            <BotaoIcone rotulo="Excluir página" simbolo="×" aoClicar={excluirPagina} desabilitado={site.paginas.length < 2} />
+          </div>
+        </div>
+        <select aria-label="Página em edição" value={pagina?.id ?? ''} onChange={(evento) => { edicao.definirPaginaId(evento.target.value); edicao.selecionar('', '') }}>
+          {site.paginas.map((item) => <option key={item.id} value={item.id}>{item.titulo || 'Sem nome'}{item.inicial ? ' · inicial' : ''}{item.visivel === false ? ' · oculta' : ''}</option>)}
+        </select>
+        {pagina && (
+          <details className="detalhes">
+            <summary>Configurar página</summary>
+            <label className="campo">Nome da página
+              <input value={pagina.titulo} maxLength={120} onChange={(evento) => mudarPagina({ titulo: evento.target.value })} />
+            </label>
+            <label className="marcar"><input type="checkbox" checked={pagina.visivel !== false} onChange={(evento) => mudarPagina({ visivel: evento.target.checked })} /> Visível no site</label>
+            <label className="marcar"><input type="checkbox" checked={pagina.noMenu !== false} onChange={(evento) => mudarPagina({ noMenu: evento.target.checked })} /> Aparece no menu</label>
+            <label className="marcar"><input type="checkbox" checked={Boolean(pagina.inicial) || (site.paginas.every((item) => !item.inicial) && site.paginas[0]?.id === pagina.id)} onChange={(evento) => mudarPagina({ inicial: evento.target.checked })} /> Página inicial</label>
+          </details>
+        )}
+      </section>
+
+      <section className="bloco" aria-label="Estrutura da página">
+        <div className="bloco__titulo">
+          <h2>Seções</h2>
+          <div className="acoes-compactas">
+            <button type="button" onClick={adicionarSecao}>+ Seção</button>
+            <button type="button" aria-expanded={bibliotecaAberta} onClick={() => definirBibliotecaAberta(!bibliotecaAberta)}>+ Elemento</button>
+          </div>
+        </div>
+        {bibliotecaAberta && <Biblioteca aoEscolher={adicionarElemento} />}
+        {secoes.length === 0 && <p className="dica">Nenhuma seção ainda. Adicione uma seção ou um elemento para começar.</p>}
+        <ol className="estrutura" aria-label="Seções da página">
+          {secoes.map((item, indice) => (
+            <li key={item.id} className={item.id === secao?.id ? 'is-selecionada' : ''} {...arrastavel('secoes', indice, reordenarSecoes)}>
+              <div className="linha">
+                <span className="alca" aria-hidden="true">⠿</span>
+                <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, '')}>
+                  <span>{item.titulo || 'Sem nome'}</span>
+                  <small>{item.visivel ? `${item.componentes.length} elementos` : 'oculta'}</small>
+                </button>
+                <span className="acoes-linha">
+                  <BotaoIcone rotulo={`Mover ${item.titulo} para cima`} simbolo="↑" aoClicar={() => reordenarSecoes(indice, indice - 1)} desabilitado={indice === 0} />
+                  <BotaoIcone rotulo={`Mover ${item.titulo} para baixo`} simbolo="↓" aoClicar={() => reordenarSecoes(indice, indice + 1)} desabilitado={indice === secoes.length - 1} />
+                  <BotaoIcone rotulo={`${item.visivel ? 'Ocultar' : 'Mostrar'} ${item.titulo}`} simbolo={item.visivel ? '◉' : '○'} aoClicar={() => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, visivel: !atual.visivel }))} />
+                  <BotaoIcone rotulo={`Duplicar ${item.titulo}`} simbolo="⧉" aoClicar={() => {
+                    const copia = copiaComIdsNovos(item)
+                    edicao.atualizarPagina((atual) => ({ ...atual, secoes: [...atual.secoes.slice(0, indice + 1), copia, ...atual.secoes.slice(indice + 1)] }))
+                    edicao.selecionar(copia.id, '')
+                  }} />
+                  <BotaoIcone rotulo={`Excluir ${item.titulo}`} simbolo="×" aoClicar={() => excluirSecao(item)} />
+                </span>
+              </div>
+              {item.id === secao?.id && (
+                <div className="secao-aberta">
+                  <label className="campo">Nome da seção
+                    <input value={item.titulo} maxLength={120} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, titulo: evento.target.value }))} />
+                  </label>
+                  <ol className="elementos" aria-label="Elementos da seção">
+                    {item.componentes.map((filho, posicao) => (
+                      <li key={filho.id} {...arrastavel('componentes', posicao, reordenarElementos)}>
+                        <span className="alca" aria-hidden="true">⠿</span>
+                        <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, filho.id)}>
+                          <span aria-hidden="true" className="simbolo">{SIMBOLO_COMPONENTE[filho.tipo]}</span>{nomeDoComponente(filho)}
+                        </button>
+                        <span className="acoes-linha">
+                          <BotaoIcone rotulo="Mover elemento para cima" simbolo="↑" aoClicar={() => reordenarElementos(posicao, posicao - 1)} desabilitado={posicao === 0} />
+                          <BotaoIcone rotulo="Mover elemento para baixo" simbolo="↓" aoClicar={() => reordenarElementos(posicao, posicao + 1)} desabilitado={posicao === item.componentes.length - 1} />
+                          <BotaoIcone rotulo={`Duplicar ${filho.titulo || ROTULO_COMPONENTE[filho.tipo]}`} simbolo="⧉" aoClicar={() => duplicarElemento(filho)} />
+                          <BotaoIcone rotulo={`Excluir ${filho.titulo || ROTULO_COMPONENTE[filho.tipo]}`} simbolo="×" aoClicar={() => excluirElemento(filho)} />
+                        </span>
+                      </li>
+                    ))}
+                    {item.componentes.length === 0 && <li className="dica">Seção vazia. Use “+ Elemento”.</li>}
+                  </ol>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  )
+}

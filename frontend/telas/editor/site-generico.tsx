@@ -1,0 +1,106 @@
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { WebsiteDocument } from '../../compartilhado/modelo-site'
+import { MODELOS_DE_SITE, obterSite } from '../../compartilhado/modelo-site'
+import EditorDeSite from './EditorDeSite'
+import RenderizadorDeSite from '../site-publico/RenderizadorDeSite'
+import {
+  buscarMeuPortfolio,
+  buscarPortfolioPublicado,
+  type MeuPortfolio,
+} from '../login/sessao'
+import './site-generico.css'
+
+function SiteGenerico() {
+  const parametros = new URLSearchParams(window.location.search)
+  const endereco = parametros.get('portfolio') || ''
+  const modoEdicao = parametros.get('modo') === 'editor'
+  const [portfolio, setPortfolio] = useState<MeuPortfolio | null>(null)
+  const [site, setSite] = useState<WebsiteDocument | null>(null)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    let ativo = true
+    async function carregar() {
+      const resultado = modoEdicao
+        ? await buscarMeuPortfolio()
+        : await buscarPortfolioPublicado(endereco)
+      if (!ativo) return
+      if (!resultado) {
+        setErro(modoEdicao
+          ? 'Não foi possível carregar o site da sua conta. Entre novamente e tente de novo.'
+          : 'Este site não foi encontrado ou ainda não está publicado.')
+        return
+      }
+
+      const website = obterSite(
+        resultado.conteudo.website,
+        resultado.conteudo.prototypeState,
+        resultado.conteudo.profile?.name ?? '',
+      )
+      const portfolioAtual = {
+        ...resultado,
+        conteudo: { ...resultado.conteudo, website },
+      }
+      setPortfolio(portfolioAtual)
+      setSite(website)
+
+      const titulo = website.nome || MODELOS_DE_SITE[website.tipo].rotulo
+      document.title = modoEdicao ? `Editor · ${titulo}` : titulo
+      document.querySelector('meta[name="description"]')?.setAttribute('content', titulo)
+      // O site publicado mostra a marca de quem o criou (logotipo ou foto), nunca a do Prumo.
+      const marca = website.logo
+      if (marca && /^(https:\/\/[^\s"'<>]+|data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+)$/i.test(marca) && !modoEdicao) {
+        for (const alvo of [document, window.parent.document]) {
+          try {
+            alvo.querySelectorAll('link[rel~="icon"]').forEach((item) => item.remove())
+            const icone = alvo.createElement('link')
+            icone.rel = 'icon'
+            icone.href = marca
+            alvo.head.appendChild(icone)
+          } catch {
+            // Fora do iframe do editor não há página-mãe acessível.
+          }
+        }
+      }
+      try {
+        window.parent.document.title = document.title
+      } catch {
+        // A página também pode ser aberta diretamente, fora do iframe do editor.
+      }
+    }
+    carregar().catch((falha: unknown) => {
+      if (ativo) setErro(falha instanceof Error ? falha.message : 'Não foi possível carregar o site.')
+    })
+    return () => { ativo = false }
+  }, [endereco, modoEdicao])
+
+  if (erro) return <main className="site-generico__erro" role="alert">{erro}</main>
+  if (!portfolio || !site) return <main className="site-generico__carregando" role="status">Carregando o site…</main>
+  if (!modoEdicao) return <RenderizadorDeSite site={site} />
+
+  return (
+    <EditorDeSite
+      portfolio={portfolio}
+      aoSalvar={(salvo) => {
+        setPortfolio(salvo)
+        if (salvo.conteudo.website) setSite(salvo.conteudo.website)
+        window.parent.postMessage({
+          tipo: 'portfolio-publicado',
+          portfolio: {
+            endereco: salvo.endereco,
+            publicado: salvo.publicado,
+            emExemplos: salvo.emExemplos,
+            alteracoesNaoPublicadas: salvo.alteracoesNaoPublicadas,
+          },
+        }, window.location.origin)
+      }}
+    />
+  )
+}
+
+createRoot(document.getElementById('site-root')!).render(
+  <StrictMode>
+    <SiteGenerico />
+  </StrictMode>,
+)

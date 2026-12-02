@@ -1,13 +1,21 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
+// Texto escrito direto na prévia: clica, digita e tira o foco para confirmar.
+async function escreverNaPrevia(campo: import('@playwright/test').Locator, texto: string) {
+  await campo.click()
+  await campo.fill(texto)
+  await campo.evaluate((elemento) => (elemento as HTMLElement).blur())
+}
+
+
 // Fluxo completo pela tela. Roda local (playwright.config.ts sobe tudo) ou em outro ambiente com BASE_URL.
 const emailDaAna = process.env.ADMIN_E2E_EMAIL ?? 'admin-e2e@teste.local'
 const senhaDaAna = process.env.ADMIN_E2E_PASSWORD ?? 'senha-e2e-da-admin'
 
-// O editor foi desenhado para telas de desktop.
+// Mantém a resolução desktop como base; os fluxos genéricos também verificam mobile.
 test.use({ viewport: { width: 1440, height: 900 } })
 
-// O portfólio e o editor rodam dentro de um iframe (frontend/compartilhado/App.tsx).
+// O protótipo da Ana e os sites públicos rodam em iframe; o editor genérico é React direto.
 const quadro = (page: Page) => page.frameLocator('iframe.prototype-frame')
 
 async function criarContaPelaTela(page: Page, nome: string, email: string, senha: string) {
@@ -28,7 +36,7 @@ async function entrarPelaTela(page: Page, email: string, senha: string) {
 
 // O aviso da barra mostra o link que foi copiado.
 async function linkMostrado(page: Page) {
-  const aviso = page.getByRole('status')
+  const aviso = page.locator('.barra-aviso')
   await expect(aviso).toContainText('http')
   return ((await aviso.innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
 }
@@ -188,38 +196,36 @@ test('a Ana entra, cai no editor com o portfólio publicado e consegue compartil
   await expect(quadro(visitante).locator('body')).toContainText('Ana Paula')
 })
 
-test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê exatamente o que foi editado', async ({ page, browser }) => {
+test('conta comum cria, publica e compartilha um website genérico sem herdar dados da Ana', async ({ page, browser }) => {
   const email = `maria-${Date.now()}@teste.local`
   const senha = 'senha-segura-123'
   await criarContaPelaTela(page, 'Maria da Silva', email, senha)
 
-  // Conta nova cai direto no editor, ainda como rascunho.
-  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
   await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
   await page.getByRole('button', { name: 'Compartilhar' }).click()
-  await expect(page.getByRole('status')).toContainText('Ainda não publicado')
+  await expect(page.locator('.barra-aviso')).toContainText('Ainda não publicado')
+  await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'branco')
+  await expect(page.locator('.site-renderer__vazio')).toContainText('Este site está em branco.')
+  await expect(editor.getByLabel('Cargo')).toHaveCount(0)
+  await expect(editor.getByLabel('Profissão')).toHaveCount(0)
+  await expect(page.getByText('Prumo QA')).toHaveCount(0)
 
-  // Edita conteúdo, links e aparência.
-  const editor = quadro(page)
-  await editor.locator('#editorIdentityNameV86').fill('Maria Editada')
-  await editor.locator('#editorAreaV99').selectOption({ index: 1 })
-  await editor.locator('#editorLevelV91').selectOption({ index: 1 })
-  await editor.locator('#editorEmailV90').fill('maria.editada@teste.local')
-  await editor.locator('#editorWhatsappV90').fill('51 90000-0000')
-  await editor.locator('#editorLinkGitHubV87').fill('https://github.com/maria-editada')
-  await editor.getByText('02 Aparência').click()
-  await editor.locator('.system-swatch-v178[data-system-color-v178="#9b8cff"]').click()
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Açaí da Maria')
+  await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
+  await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
+  await expect(page.getByRole('heading', { name: 'Tamanhos e adicionais' })).toBeVisible()
+  await page.locator('.estrutura .nome').filter({ hasText: 'Combinações populares' }).click()
+  await page.locator('.elementos .nome').filter({ hasText: 'Monte seu açaí' }).click()
+  await page.getByText('Adicionar ou remover itens').click()
+  await page.getByRole('textbox', { name: /^Itens/ }).fill('Açaí 500 ml | R$ 20,00 | Açaí com frutas')
+  await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
+  await expect(page.getByText('Ana Paula', { exact: false })).toHaveCount(0)
+  await expect(page.locator('.agent-stage')).toHaveCount(0)
 
-  // Edita um texto direto na página. O site nasce vazio: primeiro adiciona o
-  // bloco pela biblioteca, depois edita o texto dele.
-  await editor.getByText('01 Conteúdo').click()
-  await editor.locator('.editor-module-visibility[aria-label="Exibir Contato"]').click()
-  await editor.locator('#editorTextToggleV82').click()
-  await editor.locator('#contato h2[contenteditable="true"]').fill('Título escrito pela Maria')
-
-  // Salvar publica.
-  await editor.locator('#editorSaveV82').click()
-  await editor.locator('#editorConfirmSaveV146').click()
+  await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
 
@@ -227,34 +233,33 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   const link = await linkMostrado(page)
   expect(link).toMatch(/\/p\/maria-da-silva-/)
 
-  // Visitante anônimo abre o link: vê a edição, sem cadeado, e nada da Ana.
+  // A versão pública usa o mesmo renderizador genérico da prévia.
   const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
-  const pagina = quadro(visitante)
-  await expect(pagina.locator('body')).toContainText('Maria Editada', { timeout: 20_000 })
-  await expect(pagina.locator('body')).toContainText('maria.editada@teste.local')
-  await expect(pagina.locator('main')).toContainText('Título escrito pela Maria')
-  await expect(pagina.locator('body')).not.toContainText('Ana Paula')
-  await expect(pagina.locator('a[href="https://github.com/maria-editada"]').first()).toBeAttached()
-  await expect(pagina.locator('#portfolioLock')).toBeHidden()
+  const publicado = visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+  await expect(publicado).toHaveAttribute('data-tipo-site', 'cardapio', { timeout: 20_000 })
+  await expect(publicado).toContainText('Açaí da Maria')
+  await expect(publicado).toContainText('Açaí 500 ml')
+  await expect(publicado).not.toContainText('Ana Paula')
+  await expect(publicado).not.toContainText('Prumo QA')
 
   // Exemplos de sites: o site publicado aparece por padrão e sai quando a Maria desmarca a opção.
   const enderecoDaMaria = new URL(link).pathname
   const cartaoDaMaria = (pagina: Page) => pagina.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)
   await visitante.goto('/exemplos')
   await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
-  await expect(cartaoDaMaria(visitante)).toContainText('Maria Editada')
+  await expect(cartaoDaMaria(visitante)).toContainText('Açaí da Maria')
 
   const emExemplos = page.getByLabel('Em exemplos')
   await expect(emExemplos).toBeChecked()
   await emExemplos.uncheck()
-  await expect(page.getByRole('status')).toContainText('saiu de Exemplos')
+  await expect(page.locator('.barra-aviso')).toContainText('saiu de Exemplos')
   await visitante.reload()
   await expect(cartaoDaMaria(visitante)).toHaveCount(0)
 
   await emExemplos.check()
-  await expect(page.getByRole('status')).toContainText('aparece em Exemplos')
+  await expect(page.locator('.barra-aviso')).toContainText('aparece em Exemplos')
   await visitante.reload()
-  await expect(cartaoDaMaria(visitante)).toContainText('Maria Editada')
+  await expect(cartaoDaMaria(visitante)).toContainText('Açaí da Maria')
   await expect(visitante.locator('.exemplo-cartao').first()).toContainText('Site da equipe')
 
   await emExemplos.uncheck()
@@ -266,19 +271,20 @@ test('usuário novo cria a conta, edita o portfólio, publica e o visitante vê 
   await page.getByRole('button', { name: 'Sair' }).click()
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
   await entrarPelaTela(page, email, senha)
-  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('Maria Editada', { timeout: 20_000 })
-  await expect(quadro(page).locator('#editorEmailV90')).toHaveValue('maria.editada@teste.local')
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Açaí da Maria')
+  await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
 })
 
 test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carrega', async ({ page }) => {
   const instante = Date.now()
   const senha = 'senha-segura-123'
   await criarContaPelaTela(page, 'Conta Um', `conta-um-${instante}@teste.local`, senha)
-  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
-
-  const editor = quadro(page)
-  await editor.locator('#editorIdentityNameV86').fill('PERFIL RESIDUAL DA CONTA UM')
-  await expect(editor.locator('body')).toContainText('PERFIL RESIDUAL DA CONTA UM')
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'PERFIL RESIDUAL DA CONTA UM')
+  await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
   await page.getByRole('button', { name: 'Sair' }).click()
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
@@ -304,108 +310,89 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   await page.getByLabel('Senha').fill(senha)
   await page.getByRole('button', { name: 'Criar conta e começar' }).click()
 
-  await expect(page.locator('iframe.prototype-frame')).toBeVisible()
-  await expect(quadro(page).locator('body')).not.toContainText('PERFIL RESIDUAL DA CONTA UM')
-  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
-  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('')
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('')
+  await expect(page.locator('.site-renderer')).not.toContainText('PERFIL RESIDUAL DA CONTA UM')
+  await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'branco')
   expect(leiturasPublicas).toEqual([])
 })
 
 const emailDaContaVazia = `conta-vazia-${Date.now()}@teste.local`
 const senhaDaContaVazia = 'senha-segura-123'
 
-// Este teste e o seguinte rodam em ordem, na mesma conta (serial), para gastar um cadastro só.
+// Os testes seguintes compartilham a mesma conta para evitar cadastros desnecessários.
 test.describe.configure({ mode: 'serial' })
 
 test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscilar', async ({ page }) => {
   await criarContaPelaTela(page, 'Conta Vazia', emailDaContaVazia, senhaDaContaVazia)
 
-  // Amostra o quadro a cada 30 ms: sempre que ele estiver visível, não pode haver conteúdo da Ana.
-  const momentosComConteudoDaAna = await page.evaluate(async () => {
-    const encontrados: string[] = []
-    const inicio = Date.now()
-    while (Date.now() - inicio < 6000) {
-      const quadro = document.querySelector<HTMLIFrameElement>('iframe.prototype-frame')
-      const visivel = !!quadro && getComputedStyle(quadro).visibility === 'visible'
-      const texto = quadro?.contentDocument?.body?.innerText ?? ''
-      if (visivel && /Ana Paula|Lysyk/i.test(texto)) encontrados.push(`${Date.now() - inicio}ms`)
-      await new Promise((resolver) => setTimeout(resolver, 30))
-    }
-    return encontrados
-  })
-
-  expect(momentosComConteudoDaAna).toEqual([])
-  await expect(quadro(page).locator('#editorStudio')).toBeVisible()
-  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('')
-  await expect(quadro(page).locator('body')).toContainText('Seu site começa vazio')
-
-  // O painel mostra título e campos sem escolha, nunca os valores da Ana.
-  await expect(quadro(page).locator('#editorOwnerNameV86')).toHaveText('Seu site')
-  for (const campo of ['#editorAreaV99', '#editorProfessionV91', '#editorLevelV91']) {
-    await expect(quadro(page).locator(campo)).toHaveValue('')
-  }
-  await expect(quadro(page).locator('#editorEmailV90')).toHaveValue('')
-  await expect(quadro(page).locator('#editorWhatsappV90')).toHaveValue('')
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'branco')
+  await expect(page.locator('.site-renderer__vazio')).toContainText('Este site está em branco.')
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('')
+  await expect(editor.getByLabel('Cargo')).toHaveCount(0)
+  await expect(editor.getByLabel('Profissão')).toHaveCount(0)
+  await expect(page.getByText('Ana Paula', { exact: false })).toHaveCount(0)
 })
 
-test('escolher um modelo já monta o site com as seções dele, sem precisar ativar bloco por bloco', async ({ page }) => {
-  // Entra na conta criada no teste anterior, porque o cadastro é limitado a 5 por IP.
+test('escolher um tipo monta a estrutura e permite editar o segmento', async ({ page }) => {
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
-  const editor = quadro(page)
-  await expect(editor.locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
-  await expect(editor.locator('#canvasEmptyStateV201')).toBeVisible()
-
-  await editor.locator('#escolhaModeloV200 button[data-modelo="cardapio"]').click()
-
-  await expect(editor.locator('#canvasEmptyStateV201')).toBeHidden()
-  await expect(editor.locator('#escolhaModeloV200')).toBeHidden()
-  // As seções do Cardápio aparecem no menu do site, e nenhuma é do portfólio.
-  const menu = editor.locator('.nav-links')
-  await expect(menu).toContainText('Itens do cardápio')
-  await expect(menu).toContainText('Categorias')
-  await expect(menu).not.toContainText('Competências')
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-renderer__vazio')).toBeVisible()
+  await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
+  await editor.getByRole('combobox', { name: 'Segmento' }).selectOption('acai')
+  await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
+  await expect(page.locator('.site-renderer')).toContainText('Monte seu açaí')
+  await expect(page.locator('.site-renderer')).toContainText('Tamanhos e adicionais')
+  await expect(page.locator('.site-renderer')).not.toContainText('Competências')
+  await expect(page.locator('.site-renderer')).not.toContainText('GitHub e projetos')
 })
 
-test('site de modelo publicado: sem dados da Ana, sem placeholders e com a ordem preservada', async ({ page, browser }) => {
-  // Entra na conta já criada (o cadastro é limitado por IP), escolhe o Cardápio e publica.
+test('site de segmento publicado mantém conteúdo e responsividade', async ({ page, browser }) => {
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
-  const editor = quadro(page)
-  await expect(editor.locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
-  await editor.locator('#escolhaModeloV200 button[data-modelo="cardapio"]').click()
-  await editor.locator('#editorIdentityNameV86').fill('Café Grão de Ouro')
-  await editor.locator('#editorSaveV82').click()
-  await editor.locator('#editorConfirmSaveV146').click()
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Café Grão de Ouro')
+  await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
+  await editor.getByRole('combobox', { name: 'Segmento' }).selectOption('acai')
+  await page.locator('.estrutura .nome').filter({ hasText: 'Combinações populares' }).click()
+  await page.locator('.elementos .nome').filter({ hasText: 'Monte seu açaí' }).click()
+  await page.getByText('Adicionar ou remover itens').click()
+  await editor.getByRole('textbox', { name: /^Itens/ })
+    .fill('Açaí 500 ml | R$ 22,00 | Açaí com banana')
+  await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
+  await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   const link = await linkMostrado(page)
-
-  const ordemDasSecoes = (quadroDaPagina: ReturnType<typeof quadro>) =>
-    quadroDaPagina.locator('main').evaluate((main) =>
-      [...main.children].filter((filho) => filho.matches('section[id]')).map((secao) => secao.id),
-    )
-  const salva = await ordemDasSecoes(editor)
-  expect(salva[0]).toBe('inicio')
-
-  // Sair e entrar de novo: a ordem é a mesma, a Capa continua primeiro.
   await page.getByRole('button', { name: 'Sair' }).click()
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
-  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
-  await expect(quadro(page).locator('#editorIdentityNameV86')).toHaveValue('Café Grão de Ouro')
-  expect(await ordemDasSecoes(quadro(page))).toEqual(salva)
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Café Grão de Ouro')
+  await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
+  await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
 
-  // O visitante vê o mesmo nome e a mesma ordem, e nada da Ana nem texto de preenchimento.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(async () => {
+    const dimensoes = await page.locator('html').evaluate((html) => ({
+      documento: html.scrollWidth,
+      disponivel: html.clientWidth,
+    }))
+    return dimensoes.documento <= dimensoes.disponivel
+  }).toBe(true)
+  await page.setViewportSize({ width: 1440, height: 900 })
+
   const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
-  const pagina = quadro(visitante)
-  await expect(pagina.locator('body')).toContainText('Café Grão de Ouro', { timeout: 20_000 })
-  expect(await ordemDasSecoes(pagina)).toEqual(salva)
-  const textoDoVisitante = (await pagina.locator('body').innerText()).toLowerCase()
-  for (const proibido of [
-    'analista de testes', 'qa web', 'prototipo.html', 'adicione seu conteúdo', 'adicionar link',
-    'sobre mim', 'no meu dia a dia', 'portfólio profissional',
-  ]) {
-    expect(textoDoVisitante, `o visitante não deve ver "${proibido}"`).not.toContain(proibido)
-  }
+  const publicado = visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+  await expect(publicado).toHaveAttribute('data-tipo-site', 'cardapio', { timeout: 20_000 })
+  await expect(publicado).toContainText('Café Grão de Ouro')
+  await expect(publicado).toContainText('Açaí 500 ml')
+  await expect(publicado).not.toContainText('Ana Paula')
+  await expect(publicado).not.toContainText('analista de testes')
 })
 
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {
