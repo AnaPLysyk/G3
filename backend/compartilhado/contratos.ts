@@ -43,10 +43,14 @@ export interface PortfolioUsuario {
 }
 
 // O mínimo que a página de exemplos precisa de cada site: nada de conteúdo completo.
+/** Domínio das contas dos sites-modelo oficiais da galeria (criadas por `npm run seed:exemplos`). */
+export const DOMINIO_DAS_CONTAS_DE_EXEMPLO = 'exemplos.g3.invalid'
+
 export interface LinhaDeExemplo {
   endereco: string
   atualizadoEm: string
   ehAdministradora: boolean
+  ehContaDeExemplo: boolean
   nomeDoPerfil?: string
   nomeDoSite?: string
   tipoDoSite?: string

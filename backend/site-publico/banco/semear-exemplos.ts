@@ -6,6 +6,7 @@
 // Variáveis: BASE_URL (padrão http://127.0.0.1:3333), EXEMPLOS_SENHA (obrigatória fora do ambiente local),
 // EXEMPLOS_DOMINIO (padrão exemplos.g3.invalid).
 import { pathToFileURL } from 'node:url'
+import { DOMINIO_DAS_CONTAS_DE_EXEMPLO } from '../../compartilhado/contratos.ts'
 import { EXEMPLOS_DE_SITES } from './exemplos-de-sites.ts'
 
 export interface OpcoesDaSemeadura {
@@ -44,7 +45,7 @@ async function entrar(baseUrl: string, email: string, senha: string) {
 export async function semearExemplos({
   baseUrl,
   senha,
-  dominio = 'exemplos.g3.invalid',
+  dominio = DOMINIO_DAS_CONTAS_DE_EXEMPLO,
   codigoConfirmacao,
 }: OpcoesDaSemeadura): Promise<ExemploSemeado[]> {
   const semeados: ExemploSemeado[] = []

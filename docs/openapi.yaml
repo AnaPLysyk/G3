@@ -3906,10 +3906,11 @@ paths:
         🔓 **Não precisa de login.**
 
 
-        Mostra todos os sites publicados de contas ativas, exceto os que a dona
-        ocultou. A opção começa ligada para contas novas e existentes; o site da
-        administradora fica primeiro enquanto estiver visível. Cada item traz
-        apenas o endereço, o título e o tipo.
+        Galeria curada: mostra apenas o portfólio da administradora e os
+        sites-modelo oficiais publicados (contas @exemplos.g3.invalid), exceto
+        os que a dona ocultou. Sites de outras contas continuam acessíveis pelo
+        próprio endereço, mas não aparecem aqui. O site da administradora fica
+        primeiro. Cada item traz apenas o endereço, o título e o tipo.
       responses:
         "200":
           description: Default Response

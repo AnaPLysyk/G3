@@ -245,30 +245,13 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await expect(publicado).not.toContainText('Ana Paula')
   await expect(publicado).not.toContainText('Prumo QA')
 
-  // Exemplos de sites: o site publicado aparece por padrão e sai quando a Maria desmarca a opção.
+  // Exemplos de sites é uma galeria curada: o site de uma conta comum fica no ar pelo próprio endereço,
+  // mas não entra na lista, que mostra só o portfólio da Ana e os sites-modelo oficiais.
   const enderecoDaMaria = new URL(link).pathname
-  const cartaoDaMaria = (pagina: Page) => pagina.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)
   await visitante.goto('/exemplos')
   await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
-  await expect(cartaoDaMaria(visitante)).toContainText('Açaí da Maria')
-
-  const emExemplos = page.getByLabel('Em exemplos')
-  await expect(emExemplos).toBeChecked()
-  await emExemplos.uncheck()
-  await expect(page.locator('.barra-aviso')).toContainText('saiu de Exemplos')
-  await visitante.reload()
-  await expect(cartaoDaMaria(visitante)).toHaveCount(0)
-
-  await emExemplos.check()
-  await expect(page.locator('.barra-aviso')).toContainText('aparece em Exemplos')
-  await visitante.reload()
-  await expect(cartaoDaMaria(visitante)).toContainText('Açaí da Maria')
+  await expect(visitante.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)).toHaveCount(0)
   await expect(visitante.locator('.exemplo-cartao').first()).toContainText('Site da equipe')
-
-  await emExemplos.uncheck()
-  await visitante.reload()
-  await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
-  await expect(cartaoDaMaria(visitante)).toHaveCount(0)
 
   // Sair e entrar de novo: o editor devolve o que foi salvo.
   await page.getByRole('button', { name: 'Sair' }).click()

@@ -229,7 +229,7 @@ npm run build:api
 Principais endpoints (lista completa em `/docs` e `docs/openapi.yaml`):
 
 - `GET /api/v1/health`
-- `GET /api/v1/exemplos` — todos os sites publicados de contas ativas, exceto os ocultados pela dona
+- `GET /api/v1/exemplos` — galeria curada: portfólio da administradora e sites-modelo oficiais (contas `@exemplos.g3.invalid`) publicados, exceto os ocultados pela dona
 - `PUT /api/v1/me/exemplo` — a dona desmarca ou marca "Em exemplos" para ocultar ou mostrar o próprio site
 - `POST /api/v1/auth/register`
 - `POST /api/v1/auth/login`
@@ -245,7 +245,7 @@ Front (telas em `frontend/telas/`, compartilhados em `frontend/compartilhado/`):
 
 - `frontend/compartilhado/App.tsx` — `/` (tela inicial ou área do usuário), `/exemplos` e `/p/:endereco` (página pública)
 - `frontend/telas/login/TelaInicial.tsx` — Entrar / Criar conta; `frontend/telas/login/sessao.ts` — login e cadastro
-- `frontend/telas/exemplos/ExemplosDeSites.tsx` — página pública `/exemplos`, com todos os sites publicados que não foram ocultados
+- `frontend/telas/exemplos/ExemplosDeSites.tsx` — página pública `/exemplos`, com o portfólio da Ana e os sites-modelo oficiais
 - `frontend/telas/editor/EditorDeSite.tsx` — editor declarativo das contas comuns, com estrutura, componentes, aparência, prévia responsiva e histórico
 - `frontend/compartilhado/modelo-site.ts` — tipos, modelos iniciais e sugestões por segmento; `frontend/telas/site-publico/RenderizadorDeSite.tsx` — renderizador compartilhado por prévia e publicação
 - `frontend/site-generico.html` — entrada pública de sites genéricos; `/p/ana` mantém `frontend/prototipo.html` e sua aparência original

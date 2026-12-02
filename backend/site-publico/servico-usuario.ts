@@ -79,7 +79,9 @@ export class PortfolioUsuarioService {
   }
 
   async listarExemplos(): Promise<ExemploDeSite[]> {
-    const linhas = await this.repositorio.listarExemplos()
+    // A galeria é curada: só o portfólio da administradora e os sites-modelo oficiais. Os demais sites
+    // publicados continuam no ar pelo próprio endereço, apenas não entram na lista.
+    const linhas = (await this.repositorio.listarExemplos()).filter((linha) => linha.ehAdministradora || linha.ehContaDeExemplo)
     return linhas.map((linha) => {
       const { nome, tipo } = dadosDoEditor(linha.estadoDoEditor)
       const nomeDoSite = linha.nomeDoSite?.trim() || nome?.trim()

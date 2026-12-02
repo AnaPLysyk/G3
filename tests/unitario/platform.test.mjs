@@ -653,7 +653,9 @@ test('corpo grande demais devolve 413 com mensagem clara e cabeçalhos de segura
 })
 
 test('exemplos de sites: publicados aparecem por padrão e cada dona pode ocultar o próprio site', async () => {
-  const listar = async () => (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json()
+  // Candidatos à galeria, antes da curadoria: valem as regras de publicação, bloqueio e "Em exemplos".
+  const listar = async () => (await repositorio.listarExemplos()).map((linha) => ({ endereco: linha.endereco, destaque: linha.ehAdministradora }))
+  const listarPublica = async () => (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json()
   const proprio = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })).json()
   const aparece = (lista) => lista.some((item) => item.endereco === proprio.endereco)
   const apareceAna = (lista) => lista.some((item) => item.endereco === 'ana')
@@ -679,10 +681,12 @@ test('exemplos de sites: publicados aparecem por padrão e cada dona pode oculta
   assert.equal(apareceAna(await listar()), false)
   assert.equal((await mostrarAna(true)).statusCode, 200)
   lista = await listar()
-  const item = lista.find((exemplo) => exemplo.endereco === proprio.endereco)
-  assert.ok(item)
-  assert.deepEqual(Object.keys(item).sort(), ['atualizadoEm', 'destaque', 'endereco', 'tipo', 'titulo'])
-  assert.equal(item.destaque, false)
+  // A galeria pública é curada: só a administradora e as contas-modelo oficiais. A conta comum fica de fora.
+  const galeria = await listarPublica()
+  assert.equal(galeria.some((exemplo) => exemplo.endereco === proprio.endereco), false)
+  assert.deepEqual(galeria.map((exemplo) => exemplo.endereco), ['ana'])
+  assert.deepEqual(Object.keys(galeria[0]).sort(), ['atualizadoEm', 'destaque', 'endereco', 'tipo', 'titulo'])
+  assert.equal(galeria[0].destaque, true)
 
   // A escolha não é desfeita ao salvar o site pelo editor, nem muda a revisão.
   const antes = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })).json()

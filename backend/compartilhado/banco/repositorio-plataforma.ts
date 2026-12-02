@@ -16,6 +16,7 @@ import type {
   TipoCodigoAutenticacao,
   Usuario,
 } from '../contratos.js'
+import { DOMINIO_DAS_CONTAS_DE_EXEMPLO } from '../contratos.js'
 import type { PortfolioDocument } from '../tipos.js'
 
 export interface RepositorioPlataforma {
@@ -188,6 +189,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
         endereco: portfolio.endereco,
         atualizadoEm: portfolio.atualizadoEm,
         ehAdministradora,
+        ehContaDeExemplo: usuario.email.endsWith(`@${DOMINIO_DAS_CONTAS_DE_EXEMPLO}`),
         nomeDoPerfil: portfolio.conteudoPublicado.profile?.name,
         nomeDoSite: portfolio.conteudoPublicado.website?.nome,
         tipoDoSite: portfolio.conteudoPublicado.website?.tipo,
@@ -519,6 +521,7 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       `SELECT p.endereco,
               p.atualizado_em,
               (u.papel = 'administradora') AS eh_administradora,
+              (u.email LIKE $1) AS eh_conta_de_exemplo,
               p.conteudo_publicado->'profile'->>'name' AS nome_do_perfil,
               p.conteudo_publicado->'website'->>'nome' AS nome_do_site,
               p.conteudo_publicado->'website'->>'tipo' AS tipo_do_site,
@@ -528,11 +531,13 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
         WHERE p.publicado AND p.conteudo_publicado IS NOT NULL AND u.status = 'ativo' AND p.em_exemplos
         ORDER BY (u.papel = 'administradora') DESC, p.atualizado_em DESC
       `,
+      [`%@${DOMINIO_DAS_CONTAS_DE_EXEMPLO}`],
     )
     return result.rows.map((linha): LinhaDeExemplo => ({
       endereco: linha.endereco,
       atualizadoEm: linha.atualizado_em.toISOString(),
       ehAdministradora: linha.eh_administradora,
+      ehContaDeExemplo: linha.eh_conta_de_exemplo,
       nomeDoPerfil: linha.nome_do_perfil ?? undefined,
       nomeDoSite: linha.nome_do_site ?? undefined,
       tipoDoSite: linha.tipo_do_site ?? undefined,
