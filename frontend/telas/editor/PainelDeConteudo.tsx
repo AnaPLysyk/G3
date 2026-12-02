@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import type {
   ComponenteDoSite,
+  EstiloDoSite,
   FormatoDeLista,
   PaginaDoSite,
   SecaoDoSite,
@@ -15,6 +16,9 @@ import {
   criarSite,
   idNovo,
   paletaDoSegmento,
+  atualizarExemplosDoSegmento,
+  contarExemplos,
+  listarExemplos,
   estilosDoTipo,
   aplicarEstiloInicial,
 } from '../../compartilhado/modelo-site'
@@ -22,8 +26,10 @@ import {
   CAMPOS_NA_PREVIA,
   CATEGORIAS_DE_COMPONENTES,
   ROTULO_COMPONENTE,
+  SECOES_PRONTAS,
   SIMBOLO_COMPONENTE,
   TIPOS_COM_FORMATO,
+  type SecaoPronta,
   camposDoComponente,
   type CampoDoComponente,
 } from './catalogo-de-componentes'
@@ -167,8 +173,13 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
   const campos = todos.filter((definicao) => !naPrevia.includes(definicao.chave))
   const camposDeItens = campos.filter((definicao) => definicao.forma === 'itens')
   const camposDoPainel = campos.filter((definicao) => definicao.forma !== 'itens')
+  // Qualquer conteúdo digitado tira o elemento da condição de "exemplo"; só o formato não conta.
   const mudar = (parcial: Partial<ComponenteDoSite>) =>
-    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, ...parcial }))
+    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, ...parcial, ...(Object.keys(parcial).every((chave) => chave === 'formato' || chave === 'alt' || chave === 'decorativa') ? {} : { exemplo: false }) }))
+  const mudarEstilo = (parcial: Partial<EstiloDoSite>) =>
+    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, ...parcial } }))
+  const temImagem = ['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento'].includes(componente.tipo)
+  const estiloAtual = componente.estilo
 
   function campo(definicao: CampoDoComponente) {
     const { chave, rotulo, forma, dica } = definicao
@@ -192,7 +203,17 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
         </label>
       )
     }
-    const valor = chave === 'link' ? componente.link : chave === 'midia' ? componente.midia : chave === 'preco' ? componente.preco : componente.titulo
+    if (forma === 'nota') {
+      return (
+        <label key={chave} className="campo">{rotulo}
+          <select value={componente.nota ?? 0} onChange={(evento) => mudar({ nota: Number(evento.target.value) || undefined })}>
+            <option value={0}>Sem nota</option>
+            {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}
+          </select>
+        </label>
+      )
+    }
+    const valor = chave === 'link' ? componente.link : chave === 'midia' ? componente.midia : chave === 'preco' ? componente.preco : chave === 'subtitulo' ? (componente.subtitulo ?? '') : componente.titulo
     return (
       <label key={chave} className="campo">{rotulo}
         <input
@@ -220,6 +241,40 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
           {camposDeItens.map(campo)}
         </details>
       )}
+      {temImagem && (
+        <details className="detalhes">
+          <summary>Acessibilidade da imagem</summary>
+          <label className="marcar"><input type="checkbox" checked={Boolean(componente.decorativa)} onChange={(evento) => mudar({ decorativa: evento.target.checked })} /> Imagem decorativa (leitores de tela a ignoram)</label>
+          <label className="campo">Texto alternativo
+            <input value={componente.alt ?? ''} maxLength={300} disabled={Boolean(componente.decorativa)} placeholder="Descreva a imagem em poucas palavras" onChange={(evento) => mudar({ alt: evento.target.value })} />
+          </label>
+        </details>
+      )}
+      {todos.length > 0 && componente.exemplo && <p className="dica dica--exemplo">Este elemento ainda é um exemplo e não aparece no site publicado. Escreva ou importe algo para ele entrar.</p>}
+      <details className="detalhes">
+        <summary>Tamanho e espaço</summary>
+        <div className="numericos">
+          <label className="campo">Largura (%)
+            <input type="number" min={10} max={100} value={estiloAtual?.larguraPercentual ?? ''} placeholder="auto" onChange={(evento) => mudarEstilo({ larguraPercentual: evento.target.value ? Math.max(10, Math.min(100, Number(evento.target.value))) : undefined })} />
+          </label>
+          <label className="campo">Altura (px)
+            <input type="number" min={0} max={900} value={estiloAtual?.altura ?? ''} placeholder="auto" onChange={(evento) => mudarEstilo({ altura: evento.target.value ? Math.max(0, Math.min(900, Number(evento.target.value))) : undefined })} />
+          </label>
+          <label className="campo">Margem interna (px)
+            <input type="number" min={0} max={120} value={estiloAtual?.espacamento ?? ''} placeholder="padrão" onChange={(evento) => mudarEstilo({ espacamento: evento.target.value ? Math.max(0, Math.min(120, Number(evento.target.value))) : undefined })} />
+          </label>
+          {estiloAtual?.posicaoLivre && (
+            <>
+              <label className="campo">Deslocar na horizontal (px)
+                <input type="number" min={-800} max={800} value={estiloAtual.deslocamentoX ?? 0} onChange={(evento) => mudarEstilo({ deslocamentoX: Math.max(-800, Math.min(800, Number(evento.target.value) || 0)) })} />
+              </label>
+              <label className="campo">Deslocar na vertical (px)
+                <input type="number" min={-800} max={800} value={estiloAtual.deslocamentoY ?? 0} onChange={(evento) => mudarEstilo({ deslocamentoY: Math.max(-800, Math.min(800, Number(evento.target.value) || 0)) })} />
+              </label>
+            </>
+          )}
+        </div>
+      </details>
       {TIPOS_COM_FORMATO.has(componente.tipo) && (
         <fieldset className="formatos">
           <legend>Formato de apresentação</legend>
@@ -244,23 +299,56 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
 
 // ---------- Biblioteca: elementos agrupados por categoria ----------
 
-function Biblioteca({ aoEscolher }: { aoEscolher: (tipo: TipoDeComponente) => void }) {
+function Biblioteca({ aoEscolher, aoEscolherSecao }: {
+  aoEscolher: (tipo: TipoDeComponente) => void
+  aoEscolherSecao: (pronta: SecaoPronta) => void
+}) {
+  const [modo, definirModo] = useState<'elementos' | 'secoes'>('elementos')
   const [categoria, definirCategoria] = useState(CATEGORIAS_DE_COMPONENTES[0].rotulo)
+  const [busca, definirBusca] = useState('')
+  const termo = busca.trim().toLowerCase()
   const atual = CATEGORIAS_DE_COMPONENTES.find((item) => item.rotulo === categoria) ?? CATEGORIAS_DE_COMPONENTES[0]
+  const todosOsTipos = CATEGORIAS_DE_COMPONENTES.flatMap((item) => item.tipos)
+  const tipos = termo ? todosOsTipos.filter((tipo) => ROTULO_COMPONENTE[tipo].toLowerCase().includes(termo)) : atual.tipos
+  const prontas = SECOES_PRONTAS.filter((item) => !termo || `${item.rotulo} ${item.descricao}`.toLowerCase().includes(termo))
   return (
     <div className="biblioteca" role="group" aria-label="Biblioteca de elementos">
-      <div className="biblioteca__categorias">
-        {CATEGORIAS_DE_COMPONENTES.map((item) => (
-          <button key={item.rotulo} type="button" aria-pressed={item.rotulo === atual.rotulo} onClick={() => definirCategoria(item.rotulo)}>{item.rotulo}</button>
-        ))}
+      <div className="alternar" role="group" aria-label="O que adicionar">
+        <button type="button" aria-pressed={modo === 'elementos'} onClick={() => definirModo('elementos')}>Elementos</button>
+        <button type="button" aria-pressed={modo === 'secoes'} onClick={() => definirModo('secoes')}>Seções prontas</button>
       </div>
-      <div className="biblioteca__elementos">
-        {atual.tipos.map((tipo) => (
-          <button key={tipo} type="button" onClick={() => aoEscolher(tipo)}>
-            <span aria-hidden="true">{SIMBOLO_COMPONENTE[tipo]}</span>{ROTULO_COMPONENTE[tipo]}
-          </button>
-        ))}
-      </div>
+      <input type="search" aria-label="Buscar na biblioteca" placeholder="Buscar (ex.: depoimento, preço, mapa)" value={busca} onChange={(evento) => definirBusca(evento.target.value)} />
+      {modo === 'elementos' ? (
+        <>
+          {!termo && (
+            <div className="biblioteca__categorias">
+              {CATEGORIAS_DE_COMPONENTES.map((item) => (
+                <button key={item.rotulo} type="button" aria-pressed={item.rotulo === atual.rotulo} onClick={() => definirCategoria(item.rotulo)}>{item.rotulo}</button>
+              ))}
+            </div>
+          )}
+          <div className="biblioteca__elementos">
+            {tipos.map((tipo) => (
+              <button key={tipo} type="button" onClick={() => aoEscolher(tipo)}>
+                <span aria-hidden="true">{SIMBOLO_COMPONENTE[tipo]}</span>{ROTULO_COMPONENTE[tipo]}
+              </button>
+            ))}
+            {tipos.length === 0 && <p className="dica">Nenhum elemento com esse nome.</p>}
+          </div>
+        </>
+      ) : (
+        <ul className="biblioteca__secoes">
+          {prontas.map((item) => (
+            <li key={item.chave}>
+              <button type="button" onClick={() => aoEscolherSecao(item)}>
+                <strong>{item.rotulo}</strong>
+                <small>{item.descricao}</small>
+              </button>
+            </li>
+          ))}
+          {prontas.length === 0 && <li className="dica">Nenhuma seção com esse nome.</li>}
+        </ul>
+      )}
     </div>
   )
 }
@@ -324,7 +412,12 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
       return
     }
     const sugerida = aparenciaInicial(site.tipo, valor)
-    edicao.atualizarSite((atual) => ({
+    // Textos de exemplo que a pessoa ainda não editou podem acompanhar o novo segmento; o que ela escreveu fica.
+    const trocarExemplos = contarExemplos(site) > 0
+      && window.confirm('Atualizar os textos de exemplo para este segmento? Só os que você ainda não editou são trocados.')
+    edicao.atualizarSite((base) => {
+      const atual = trocarExemplos ? atualizarExemplosDoSegmento(base, valor) : base
+      return {
       ...atual,
       segmento: valor,
       aparencia: {
@@ -342,13 +435,17 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
         composicao: sugerida.composicao,
         fonteDosTitulos: sugerida.fonteDosTitulos,
       },
-    }))
+      }
+    })
   }
 
   // ----- páginas -----
   function adicionarPagina() {
     const numero = site.paginas.length + 1
-    const nova: PaginaDoSite = { id: idNovo('pagina'), titulo: `Página ${numero}`, slug: `pagina-${numero}-${Math.random().toString(36).slice(2, 5)}`, secoes: [] }
+    // Nome sugerido que ainda não existe no menu: melhor que "Página 2" para quem só quer seguir em frente.
+    const usados = new Set(site.paginas.map((item) => item.titulo.trim().toLowerCase()))
+    const sugestao = ['Sobre', 'Serviços', 'Contato', 'Galeria', 'Preços', 'Novidades', 'Equipe'].find((nome) => !usados.has(nome.toLowerCase()))
+    const nova: PaginaDoSite = { id: idNovo('pagina'), titulo: sugestao ?? `Página ${numero}`, slug: `pagina-${numero}-${Math.random().toString(36).slice(2, 5)}`, secoes: [] }
     edicao.atualizarSite((atual) => ({ ...atual, paginas: [...atual.paginas, nova] }))
     edicao.definirPaginaId(nova.id)
     edicao.selecionar('', '')
@@ -414,6 +511,25 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
     definirBibliotecaAberta(false)
   }
 
+  function adicionarSecaoPronta(pronta: SecaoPronta) {
+    const nova: SecaoDoSite = {
+      id: idNovo('secao'),
+      titulo: pronta.titulo,
+      visivel: true,
+      componentes: pronta.componentes.map((item) => ({
+        ...criarComponente(item.tipo),
+        titulo: item.titulo,
+        texto: item.texto ?? '',
+        subtitulo: item.subtitulo,
+        nota: item.nota,
+        itens: item.itens ?? [],
+      })),
+    }
+    edicao.atualizarPagina((atual) => ({ ...atual, secoes: [...atual.secoes, nova] }))
+    edicao.selecionar(nova.id, '')
+    definirBibliotecaAberta(false)
+  }
+
   function excluirElemento(alvo: ComponenteDoSite) {
     if (!secao) return
     edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: atual.componentes.filter((item) => item.id !== alvo.id) }))
@@ -450,9 +566,81 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
     if (secao) edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: mover(atual.componentes, de, para) }))
   }
 
+  // O bloco "Site" (logotipo, WhatsApp, tipo e segmento) fica sempre à mão, com ou sem elemento selecionado.
+  const blocoDoSite = (aberto: boolean) => (
+    <details className="detalhes detalhes--site" open={aberto}>
+      <summary>Site · logotipo, WhatsApp e tipo</summary>
+      <section className="bloco" aria-label="Identificação do site">
+          <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
+          <CampoDeImagem rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
+          <label className="campo campo--icone">WhatsApp (com DDD)
+            <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
+              <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
+            </span>
+          </label>
+          <p className="dica">Vira um botão “Falar no WhatsApp” fixo no seu site.</p>
+          <div className="duas-colunas">
+            <label className="campo">Tipo
+              <select value={site.tipo} onChange={escolherTipo}>
+                {TIPOS_DE_SITE.map((tipo) => <option key={tipo} value={tipo}>{MODELOS_DE_SITE[tipo].rotulo}</option>)}
+              </select>
+            </label>
+            <label className="campo">Segmento
+              <select value={personalizado ? PERSONALIZADO : site.segmento} onChange={escolherSegmento} disabled={site.tipo === 'branco'}>
+                {site.tipo === 'branco' && <option value="">Sem segmento</option>}
+                {segmentos.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
+                {site.tipo !== 'branco' && <option value={PERSONALIZADO}>Outro (personalizado)…</option>}
+              </select>
+            </label>
+          </div>
+          {site.tipo !== 'branco' && (
+            <label className="campo">Estilo visual
+              <select
+                value=""
+                onChange={(evento) => {
+                  const escolhido = estilosDoTipo(site.tipo).find((item) => item.chave === evento.target.value)
+                  evento.target.value = ''
+                  if (!escolhido) return
+                  if (!window.confirm('Trocar o estilo muda cores, fontes e variações do visual. Seu conteúdo é mantido. Continuar?')) return
+                  const base = aparenciaInicial(site.tipo, site.segmento)
+                  edicao.atualizarSite((atual) => ({ ...atual, aparencia: aplicarEstiloInicial({ ...atual.aparencia, ...base, movimento: atual.aparencia.movimento }, escolhido, true) }))
+                }}
+              >
+                <option value="">Escolher outro estilo…</option>
+                {estilosDoTipo(site.tipo).map((item) => <option key={item.chave} value={item.chave}>{item.rotulo} — {item.descricao}</option>)}
+              </select>
+            </label>
+          )}
+          {personalizado && (
+            <label className="campo">Nome do seu segmento
+              <input value={site.segmento} maxLength={100} placeholder="Ex.: Floricultura" onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, segmento: evento.target.value }))} />
+            </label>
+          )}
+        </section>
+    </details>
+  )
+
+  // Elementos que ainda são texto de modelo: não aparecem no site publicado até serem editados.
+  const exemplos = listarExemplos(site)
+  const avisoDeExemplos = exemplos.length > 0 && (
+    <details className="detalhes aviso-exemplos">
+      <summary>{exemplos.length} {exemplos.length === 1 ? 'elemento ainda é exemplo' : 'elementos ainda são exemplo'} — não aparecem ao publicar</summary>
+      <ul>
+        {exemplos.slice(0, 30).map((item, indice) => <li key={`${item.secao}-${item.elemento}-${indice}`}><strong>{item.secao}</strong> · {item.elemento}</li>)}
+      </ul>
+      {exemplos.length > 30 && <p className="dica">E mais {exemplos.length - 30}.</p>}
+      <p className="dica">Escreva ou importe algo em cada um para ele entrar no site publicado.</p>
+    </details>
+  )
+
   // ----- elemento selecionado: só as propriedades dele -----
   if (secao && componente) {
-    return <PropriedadesDoElemento edicao={edicao} componente={componente} aoErrar={aoErrar} />
+    return (
+      <>
+        {blocoDoSite(false)}
+        <PropriedadesDoElemento edicao={edicao} componente={componente} aoErrar={aoErrar} />
+      </>
+    )
   }
 
   return (
@@ -495,53 +683,8 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
         </section>
       )}
 
-      <section className="bloco" aria-label="Identificação do site">
-        <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
-        <CampoDeImagem rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
-        <label className="campo campo--icone">WhatsApp (com DDD)
-          <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
-            <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
-          </span>
-        </label>
-        <p className="dica">Vira um botão “Falar no WhatsApp” fixo no seu site.</p>
-        <div className="duas-colunas">
-          <label className="campo">Tipo
-            <select value={site.tipo} onChange={escolherTipo}>
-              {TIPOS_DE_SITE.map((tipo) => <option key={tipo} value={tipo}>{MODELOS_DE_SITE[tipo].rotulo}</option>)}
-            </select>
-          </label>
-          <label className="campo">Segmento
-            <select value={personalizado ? PERSONALIZADO : site.segmento} onChange={escolherSegmento} disabled={site.tipo === 'branco'}>
-              {site.tipo === 'branco' && <option value="">Sem segmento</option>}
-              {segmentos.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
-              {site.tipo !== 'branco' && <option value={PERSONALIZADO}>Outro (personalizado)…</option>}
-            </select>
-          </label>
-        </div>
-        {site.tipo !== 'branco' && (
-          <label className="campo">Estilo visual
-            <select
-              value=""
-              onChange={(evento) => {
-                const escolhido = estilosDoTipo(site.tipo).find((item) => item.chave === evento.target.value)
-                evento.target.value = ''
-                if (!escolhido) return
-                if (!window.confirm('Trocar o estilo muda cores, fontes e variações do visual. Seu conteúdo é mantido. Continuar?')) return
-                const base = aparenciaInicial(site.tipo, site.segmento)
-                edicao.atualizarSite((atual) => ({ ...atual, aparencia: aplicarEstiloInicial({ ...atual.aparencia, ...base, movimento: atual.aparencia.movimento }, escolhido, true) }))
-              }}
-            >
-              <option value="">Escolher outro estilo…</option>
-              {estilosDoTipo(site.tipo).map((item) => <option key={item.chave} value={item.chave}>{item.rotulo} — {item.descricao}</option>)}
-            </select>
-          </label>
-        )}
-        {personalizado && (
-          <label className="campo">Nome do seu segmento
-            <input value={site.segmento} maxLength={100} placeholder="Ex.: Floricultura" onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, segmento: evento.target.value }))} />
-          </label>
-        )}
-      </section>
+      {avisoDeExemplos}
+      {blocoDoSite(true)}
 
       <section className="bloco" aria-label="Páginas">
         <div className="bloco__titulo">
@@ -576,7 +719,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
             <button type="button" aria-expanded={bibliotecaAberta} onClick={() => definirBibliotecaAberta(!bibliotecaAberta)}>+ Elemento</button>
           </div>
         </div>
-        {bibliotecaAberta && <Biblioteca aoEscolher={adicionarElemento} />}
+        {bibliotecaAberta && <Biblioteca aoEscolher={adicionarElemento} aoEscolherSecao={adicionarSecaoPronta} />}
         {secoes.length === 0 && <p className="dica">Nenhuma seção ainda. Adicione uma seção ou um elemento para começar.</p>}
         <ol className="estrutura" aria-label="Seções da página">
           {secoes.map((item, indice) => (
@@ -585,7 +728,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                 <span className="alca" aria-hidden="true">⠿</span>
                 <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, '')}>
                   <span>{item.titulo || 'Sem nome'}</span>
-                  <small>{item.visivel ? `${item.componentes.length} elementos` : 'oculta'}</small>
+                  <small>{item.visivel ? `${item.componentes.length} elementos` : 'oculta'}{secoes.filter((outra) => outra.titulo.trim().toLowerCase() === item.titulo.trim().toLowerCase()).length > 1 ? ' · nome repetido no menu' : ''}</small>
                 </button>
                 <span className="acoes-linha">
                   <BotaoIcone rotulo={`Mover ${item.titulo} para cima`} simbolo="↑" aoClicar={() => reordenarSecoes(indice, indice - 1)} desabilitado={indice === 0} />

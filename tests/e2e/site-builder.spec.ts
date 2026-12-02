@@ -213,7 +213,7 @@ test('CT03: cardápio de açaí usa a paleta do segmento e permite produtos, pre
   const produtoNaPrevia = page.locator('.site-componente--produto')
   await escreverNaPrevia(produtoNaPrevia.locator('[data-placeholder="Título"]'), 'Açaí 500 ml')
   await escreverNaPrevia(produtoNaPrevia.locator('[data-placeholder="Clique para escrever"]'), 'Açaí com frutas e acompanhamentos.')
-  await page.getByLabel('Foto — endereço').fill('https://example.test/acai.jpg')
+  await page.getByLabel('Foto — endereço', { exact: true }).fill('https://example.test/acai.jpg')
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByLabel('Tamanhos, sabores ou adicionais').fill('Banana\nGranola\nLeite em pó')
   await escreverNaPrevia(produtoNaPrevia.locator('[data-placeholder="R$ 0,00"]'), 'R$ 22,00')

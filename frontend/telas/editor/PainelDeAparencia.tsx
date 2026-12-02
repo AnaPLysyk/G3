@@ -8,7 +8,10 @@ import type {
 import {
   FONTES_DO_SITE,
   PALETAS_SUGERIDAS,
+  acompanharFundo,
+  avisosDeContraste,
   chaveDeFonte,
+  corrigirContraste,
   coresDaPaleta,
   paletaDoSegmento,
   surpreender,
@@ -170,8 +173,17 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
   const [harmonia, definirHarmonia] = useState<HarmoniaDeCores>('analogas')
   const [todasAsPaletas, definirTodasAsPaletas] = useState(false)
 
+  // Ao trocar o fundo (cor, degradê, foto, sobreposição) o texto acompanha se ficar ilegível.
+  const CAMPOS_DE_FUNDO: ReadonlyArray<keyof AparenciaDoSite> = ['tipoDeFundo', 'corDeFundo', 'imagemDeFundo', 'inicioDoDegrade', 'fimDoDegrade', 'corSobreposta', 'opacidadeSobreposta']
   function mudarSite<K extends keyof AparenciaDoSite>(campo: K, valor: AparenciaDoSite[K]) {
-    edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, [campo]: valor } }))
+    edicao.atualizarSite((atual) => {
+      const proximo = { ...atual, aparencia: { ...atual.aparencia, [campo]: valor } }
+      return CAMPOS_DE_FUNDO.includes(campo) ? acompanharFundo(proximo) : proximo
+    })
+  }
+  // Paleta nova: aplica as cores e, se o fundo escureceu, o texto clareia junto.
+  function aplicarCores(cores: Partial<AparenciaDoSite>) {
+    edicao.atualizarSite((atual) => acompanharFundo({ ...atual, aparencia: { ...atual.aparencia, ...cores } }))
   }
 
   // Nos níveis seção e elemento só o estilo local muda; no nível do site muda a identidade inteira.
@@ -210,7 +222,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
     if (!arquivo) return
     try {
       const endereco = await importarImagem(arquivo)
-      edicao.atualizarSite((atual) => ({
+      edicao.atualizarSite((atual) => acompanharFundo({
         ...atual,
         aparencia: {
           ...atual.aparencia,
@@ -245,12 +257,24 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
         <button type="button" aria-pressed={escopo === 'secao'} disabled={!edicao.pagina?.secoes.length} onClick={() => edicao.selecionar(secao?.id ?? edicao.pagina?.secoes[0]?.id ?? '', '')}>Seção</button>
         <button type="button" aria-pressed={escopo === 'elemento'} disabled={!secao?.componentes.length} onClick={() => edicao.selecionar(secao?.id ?? '', componente?.id ?? secao?.componentes[0]?.id ?? '')}>Elemento</button>
       </div>
+      {avisosDeContraste(site).length > 0 && (
+        <div className="aviso-contraste" role="alert">
+          <strong>Texto difícil de ler</strong>
+          <ul>
+            {avisosDeContraste(site).slice(0, 3).map((aviso) => (
+              <li key={`${aviso.alvo}-${aviso.oQue}`}>{aviso.onde}: {aviso.oQue === 'texto' ? 'texto' : 'títulos'} com contraste {aviso.razao.toFixed(1).replace('.', ',')}:1 (mínimo {aviso.minimo.toString().replace('.', ',')}:1)</li>
+            ))}
+          </ul>
+          <button type="button" className="botao-destaque" onClick={() => edicao.atualizarSite((atual) => corrigirContraste(atual))}>Corrigir automaticamente</button>
+          <small className="dica">Ajusta a cor do texto e, se houver foto de fundo, escurece ou clareia a sobreposição.</small>
+        </div>
+      )}
       {escopo !== 'site' && <p className="dica">Os ajustes abaixo valem só para {escopo === 'secao' ? `a seção “${secao?.titulo}”` : 'o elemento selecionado'}; o resto herda do site.</p>}
 
       {escopo === 'site' && (
         <Grupo titulo="Identidade visual" apoio="Paletas prontas, cor base e sugestão automática" aberto>
           <div className="duas-colunas">
-            <button type="button" className="botao-destaque" onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, ...surpreender() } }))}>✦ Surpreenda-me</button>
+            <button type="button" className="botao-destaque" onClick={() => aplicarCores(surpreender())}>✦ Surpreenda-me</button>
             <small className="dica">Combina paleta, fontes, hero, cards e botões de forma coerente.</small>
           </div>
           <fieldset className="visuais">
@@ -260,13 +284,13 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
               <select aria-label="Harmonia" value={harmonia} onChange={(evento) => definirHarmonia(evento.target.value as HarmoniaDeCores)}>
                 {HARMONIAS.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
               </select>
-              <button type="button" onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, ...coresDaPaleta(paletaDeCor(corBase, harmonia)) } }))}>Aplicar</button>
+              <button type="button" onClick={() => aplicarCores(coresDaPaleta(paletaDeCor(corBase, harmonia)))}>Aplicar</button>
             </div>
           </fieldset>
           <ul className="paletas" aria-label="Paletas sugeridas">
             {(todasAsPaletas ? paletas : paletas.slice(0, 8)).map((paleta) => (
               <li key={paleta.chave}>
-                <button type="button" title={`Aplicar paleta: ${paleta.rotulo}`} onClick={() => edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, ...coresDaPaleta(paleta.cores) } }))}>
+                <button type="button" title={`Aplicar paleta: ${paleta.rotulo}`} onClick={() => aplicarCores(coresDaPaleta(paleta.cores))}>
                   <span className="paleta__amostras">{paleta.cores.map((cor) => <i key={cor} style={{ background: cor }} />)}</span>
                   <span className="paleta__nome">{paleta.rotulo}{paleta.clima ? <small> · {paleta.clima}</small> : null}</span>
                 </button>
@@ -474,6 +498,79 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           <Opcoes titulo="Rodapé" lista={VARIANTES_DO_RODAPE} valor={a.varianteDoRodape} classe="rod" aoMudar={(v) => mudarSite('varianteDoRodape', v)} />
         </Grupo>
       )}
+      {escopo === 'secao' && secao && (() => {
+        const e = secao.estilo ?? {}
+        const tipo = e.tipoDeFundo
+        // Fundo próprio da seção: foto, cor ou degradê só aqui; "Do site" volta a herdar.
+        const mudarFundo = (parcial: Partial<EstiloDoSite>) => edicao.atualizarSite((atual) => acompanharFundo({
+          ...atual,
+          paginas: atual.paginas.map((pagina) => ({
+            ...pagina,
+            secoes: pagina.secoes.map((item) => item.id !== secao.id ? item : { ...item, estilo: { ...item.estilo, ...parcial } }),
+          })),
+        }))
+        const herdar = () => mudarFundo({ tipoDeFundo: undefined, imagemDeFundo: undefined, inicioDoDegrade: undefined, fimDoDegrade: undefined, corSobreposta: undefined, opacidadeSobreposta: undefined, posicaoDoFundo: undefined, ajusteDoFundo: undefined })
+        const opcoes = LADRILHOS_DE_FUNDO.filter((ladrilho) => ['solido', 'degrade', 'degrade-radial', 'imagem', 'malha', 'pontos', 'aurora', 'mesh'].includes(ladrilho.valor))
+        async function importarFundoDaSecao(evento: ChangeEvent<HTMLInputElement>) {
+          const arquivo = evento.target.files?.[0]
+          evento.target.value = ''
+          if (!arquivo) return
+          try {
+            mudarFundo({ tipoDeFundo: arquivo.type === 'image/gif' ? 'gif' : 'imagem', imagemDeFundo: await importarImagem(arquivo) })
+            aoErrar('')
+          } catch (falha) {
+            aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar o arquivo.')
+          }
+        }
+        return (
+          <Grupo titulo="Fundo da seção" apoio="Foto, cor ou degradê só nesta seção" aberto>
+            <ul className="ladrilhos" aria-label="Fundo da seção">
+              <li>
+                <button type="button" aria-pressed={!tipo} onClick={herdar}><span className="ladrilho-herdar" aria-hidden="true">↺</span>Do site</button>
+              </li>
+              {opcoes.map((ladrilho) => (
+                <li key={ladrilho.valor}>
+                  <button type="button" aria-pressed={tipo === ladrilho.valor} onClick={() => mudarFundo({ tipoDeFundo: ladrilho.valor })}>
+                    <span style={ladrilho.estilo} aria-hidden="true" />{ladrilho.rotulo}
+                  </button>
+                </li>
+              ))}
+              <li>
+                <label className="ladrilho-arquivo">
+                  <span aria-hidden="true">⇪</span>Importar foto
+                  <input type="file" aria-label="Importar foto de fundo da seção" accept="image/png,image/jpeg,image/webp,image/gif" onChange={importarFundoDaSecao} />
+                </label>
+              </li>
+            </ul>
+            {tipo === 'solido' && <div className="cores"><Cor rotulo="Cor do fundo" valor={e.corDeFundo ?? a.corDeFundo} aoMudar={(v) => mudarFundo({ corDeFundo: v })} /></div>}
+            {(tipo === 'degrade' || tipo === 'degrade-radial') && (
+              <div className="cores">
+                <Cor rotulo="Início" valor={e.inicioDoDegrade ?? a.inicioDoDegrade} aoMudar={(v) => mudarFundo({ inicioDoDegrade: v })} />
+                <Cor rotulo="Fim" valor={e.fimDoDegrade ?? a.fimDoDegrade} aoMudar={(v) => mudarFundo({ fimDoDegrade: v })} />
+              </div>
+            )}
+            {tipo === 'imagem' && (
+              <>
+                <input type="url" aria-label="Endereço da foto de fundo da seção" placeholder="https://… ou importe uma foto" value={(e.imagemDeFundo ?? '').startsWith('data:') ? '' : (e.imagemDeFundo ?? '')} onChange={(evento) => mudarFundo({ imagemDeFundo: evento.target.value })} />
+                {(e.imagemDeFundo ?? '').startsWith('data:') && <p className="dica">Foto importada.</p>}
+              </>
+            )}
+            {tipo && (
+              <div className="sobreposicao">
+                <span className="sobreposicao__titulo">Camada de cor por cima <output>{(e.corSobreposta ?? '#000000').toUpperCase()}</output></span>
+                <div className="amostras" role="group" aria-label="Cores de sobreposição da seção">
+                  {SOBREPOSICOES.map((cor) => (
+                    <button key={cor} type="button" aria-label={`Sobrepor na seção ${cor}`} aria-pressed={(e.corSobreposta ?? '#000000').toLowerCase() === cor} style={{ background: cor }} onClick={() => mudarFundo({ corSobreposta: cor })} />
+                  ))}
+                  <input type="color" aria-label="Outra cor de sobreposição da seção" value={e.corSobreposta ?? '#000000'} onChange={(evento) => mudarFundo({ corSobreposta: evento.target.value })} />
+                </div>
+                <Deslizante rotulo="Intensidade da camada" valor={Math.round((e.opacidadeSobreposta ?? 0) * 100)} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFundo({ opacidadeSobreposta: v / 100 })} />
+              </div>
+            )}
+          </Grupo>
+        )
+      })()}
+
       {escopo === 'secao' && (
         <Grupo titulo="Layout da seção" apoio="Sobrescreve o site só nesta seção" aberto>
           {secao?.componentes[0]?.tipo === 'titulo' && <Opcoes titulo="Hero desta seção" herdar lista={VARIANTES_DO_HERO} valor={secao.estilo?.varianteDoHero} classe="hero" aoMudar={(v) => mudarEstilo('varianteDoHero', v)} />}

@@ -12,7 +12,7 @@ export type AcaoDoElemento = 'subir' | 'descer' | 'duplicar' | 'excluir' | 'ocul
 export interface AlvoDeImagem {
   secaoId: string
   componenteId: string | null
-  campo: 'midia' | 'logo'
+  campo: 'midia' | 'logo' | 'fundoDaSecao'
   acao: 'trocar' | 'adicionar' | 'remover'
   // Posição em `itens` (galeria); -1 é a mídia principal e -2 significa "nova foto".
   indice: number
@@ -190,7 +190,7 @@ export default function PreviaInterativa(props: Props) {
     }
     const alvoDeSoltura = (origem: EventTarget | null) => {
       const el = origem as HTMLElement | null
-      return el?.closest?.('[data-aceita-imagem]') ?? el?.closest?.('[data-logo-acao]') ?? null
+      return el?.closest?.('[data-aceita-imagem]') ?? el?.closest?.('[data-logo-acao]') ?? el?.closest?.('[data-acao-fundo-secao]') ?? null
     }
     const aoArrastarSobre = (evento: DragEvent) => {
       if (!evento.dataTransfer?.types.includes('Files')) return
@@ -205,6 +205,10 @@ export default function PreviaInterativa(props: Props) {
       const arquivos = Array.from(evento.dataTransfer?.files ?? []).filter((arquivo) => arquivo.type.startsWith('image/'))
       if (!destino || !arquivos.length) return
       evento.preventDefault()
+      if (destino.hasAttribute('data-acao-fundo-secao')) {
+        propriedades.current.aoImagem({ secaoId: destino.dataset.acaoFundoSecao ?? '', componenteId: null, campo: 'fundoDaSecao', acao: 'trocar', indice: -1 }, arquivos[0])
+        return
+      }
       if (destino.hasAttribute('data-logo-acao')) {
         propriedades.current.aoImagem({ secaoId: '', componenteId: null, campo: 'logo', acao: 'trocar', indice: -1 }, arquivos[0])
         return
@@ -470,6 +474,8 @@ export default function PreviaInterativa(props: Props) {
             </>
           ) : (
             <>
+              <button type="button" className="pi-texto" onClick={() => pedirImagem({ secaoId: secao.id, componenteId: null, campo: 'fundoDaSecao', acao: 'trocar', indice: -1 })}>Trocar imagem de fundo</button>
+              {secao.estilo?.imagemDeFundo && <button type="button" className="pi-texto" onClick={() => props.aoImagem({ secaoId: secao.id, componenteId: null, campo: 'fundoDaSecao', acao: 'remover', indice: -1 }, null)}>Remover fundo</button>}
               {botao('Mover seção para cima', '↑', () => props.aoAcao('subir', secao.id, null))}
               {botao('Mover seção para baixo', '↓', () => props.aoAcao('descer', secao.id, null))}
               {botao('Duplicar seção', '⧉', () => props.aoAcao('duplicar', secao.id, null))}
@@ -491,13 +497,20 @@ export default function PreviaInterativa(props: Props) {
         >⠿</button>
       )}
 
-      {alvo && componente && redimensionavel && limites && alvo.top + alvo.height < limites.top + limites.height - 4 && alvo.top > limites.top && (
-        <>
-          <button type="button" className="pi-alca pi-alca--largura" aria-label="Redimensionar a largura" style={{ left: alvo.left + alvo.width - 6, top: alvo.top + alvo.height / 2 - 14 }} onPointerDown={(e) => aoComecarTamanho(e, 'largura')} />
-          <button type="button" className="pi-alca pi-alca--altura" aria-label="Redimensionar a altura" style={{ left: alvo.left + alvo.width / 2 - 14, top: alvo.top + alvo.height - 6 }} onPointerDown={(e) => aoComecarTamanho(e, 'altura')} />
-          <button type="button" className="pi-alca pi-alca--canto" aria-label="Redimensionar largura e altura" style={{ left: alvo.left + alvo.width - 8, top: alvo.top + alvo.height - 8 }} onPointerDown={(e) => aoComecarTamanho(e, 'ambos')} />
-        </>
-      )}
+      {alvo && componente && redimensionavel && limites && alvo.top + alvo.height > limites.top + 4 && alvo.top < limites.top + limites.height - RESERVA_INFERIOR && (() => {
+        // As alças ficam sempre dentro da área visível: se o elemento passa da borda, elas encostam na borda.
+        const base = Math.min(alvo.top + alvo.height, limites.top + limites.height - 20)
+        const direita = Math.min(alvo.left + alvo.width, limites.left + limites.width - 4)
+        const meioY = Math.max(limites.top + 16, Math.min(alvo.top + alvo.height / 2, base - 20))
+        const meioX = Math.max(limites.left + 16, Math.min(alvo.left + alvo.width / 2, direita - 20))
+        return (
+          <>
+            <button type="button" className="pi-alca pi-alca--largura" aria-label="Redimensionar a largura" style={{ left: direita - 6, top: meioY - 14 }} onPointerDown={(e) => aoComecarTamanho(e, 'largura')} />
+            <button type="button" className="pi-alca pi-alca--altura" aria-label="Redimensionar a altura" style={{ left: meioX - 14, top: base - 6 }} onPointerDown={(e) => aoComecarTamanho(e, 'altura')} />
+            <button type="button" className="pi-alca pi-alca--canto" aria-label="Redimensionar largura e altura" style={{ left: direita - 8, top: base - 8 }} onPointerDown={(e) => aoComecarTamanho(e, 'ambos')} />
+          </>
+        )
+      })()}
 
       {indicador && <div className={`pi-indicador${indicador.tracejado ? ' pi-indicador--vazio' : ''}`} style={indicador} aria-hidden="true" />}
       {guias?.x !== undefined && <div className="pi-guia pi-guia--vertical" style={{ left: guias.x, top: guias.caixa.top, height: guias.caixa.height }} aria-hidden="true" />}

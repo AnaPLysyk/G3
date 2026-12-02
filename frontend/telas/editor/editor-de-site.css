@@ -652,3 +652,28 @@
 .site-editor__rodape .site-editor__botao-principal { padding: 0 16px; }
 .site-editor__rodape .site-editor__botao-principal { margin-left: auto; }
 .site-editor .site-editor__situacao { color: var(--suave); }
+
+/* ---------- Contraste, exemplos, biblioteca com busca, tamanho e espaço ---------- */
+.site-editor .aviso-contraste,
+.site-editor .aviso-exemplos {
+  display: grid; gap: 8px; margin: 4px 0 8px; padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: 12px;
+  color: var(--texto); background: color-mix(in srgb, var(--aviso) 10%, transparent);
+}
+.site-editor .aviso-contraste strong { color: var(--aviso); font-size: 0.82rem; }
+.site-editor .aviso-contraste ul, .site-editor .aviso-exemplos ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 0.78rem; }
+.site-editor .aviso-exemplos { padding: 8px 12px; }
+.site-editor .aviso-exemplos > summary { color: var(--aviso); font-size: 0.8rem; font-weight: 650; cursor: pointer; }
+.site-editor .dica--exemplo { padding: 8px 10px; border-radius: 8px; color: var(--aviso); background: color-mix(in srgb, var(--aviso) 10%, transparent); }
+
+.site-editor .detalhes--site { margin: 2px 0 6px; }
+.site-editor .detalhes--site > summary { display: block; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--campo); font-weight: 650; }
+
+.site-editor .numericos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.site-editor .biblioteca > input[type='search'] { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--linha); border-radius: 8px; color: var(--texto); background: var(--campo); }
+.site-editor .biblioteca__secoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.site-editor .biblioteca__secoes button { display: grid; gap: 3px; width: 100%; padding: 10px; border: 1px solid var(--linha); border-radius: 10px; color: var(--texto); background: var(--campo); text-align: left; cursor: pointer; }
+.site-editor .biblioteca__secoes button:hover { border-color: var(--acento); }
+.site-editor .biblioteca__secoes small { color: var(--suave); font-size: 0.72rem; }
+.site-editor .ladrilho-herdar { display: grid; place-items: center; height: 52px; border: 1px dashed var(--suave); border-radius: 9px; font-size: 1.2rem; }

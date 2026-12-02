@@ -5,7 +5,7 @@ import type {
   SecaoDoSite,
   WebsiteDocument,
 } from '../../compartilhado/modelo-site'
-import { MODELOS_DE_SITE, obterSite } from '../../compartilhado/modelo-site'
+import { MODELOS_DE_SITE, acompanharFundo, obterSite } from '../../compartilhado/modelo-site'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/RenderizadorDeSite'
 import { salvarMeuPortfolio, type MeuPortfolio } from '../login/sessao'
@@ -135,6 +135,25 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
     return () => window.removeEventListener('beforeunload', avisar)
   }, [alterado])
 
+  // Esc limpa a seleção (quando não se está digitando em um campo ou texto da prévia).
+  useEffect(() => {
+    function aoSair(evento: KeyboardEvent) {
+      if (evento.key !== 'Escape') return
+      const alvo = evento.target
+      if (alvo instanceof HTMLElement && (alvo.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(alvo.tagName))) return
+      setSecaoId('')
+      setComponenteId('')
+    }
+    window.addEventListener('keydown', aoSair)
+    return () => window.removeEventListener('keydown', aoSair)
+  }, [])
+
+  // Ao escolher um elemento (por exemplo, ao adicioná-lo), a prévia rola até ele.
+  useEffect(() => {
+    if (!componenteId) return
+    moldura.current?.querySelector(`[data-cid="${CSS.escape(componenteId)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [componenteId])
+
   // Ao escolher uma seção na lista, a prévia rola até ela.
   useEffect(() => {
     if (!secaoId) return
@@ -203,12 +222,14 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
             ...itemSecao,
             componentes: itemSecao.componentes.map((itemComponente) => {
               if (itemComponente.id !== alvo.componenteId) return itemComponente
-              if (alvo.campo === 'titulo') return { ...itemComponente, titulo: valor.slice(0, 160) }
-              if (alvo.campo === 'texto') return { ...itemComponente, texto: valor.slice(0, 10000) }
-              if (alvo.campo === 'preco') return { ...itemComponente, preco: valor.slice(0, 80) }
+              // Escrever na prévia tira o elemento da condição de "exemplo".
+              if (alvo.campo === 'titulo') return { ...itemComponente, titulo: valor.slice(0, 160), exemplo: false }
+              if (alvo.campo === 'texto') return { ...itemComponente, texto: valor.slice(0, 10000), exemplo: false }
+              if (alvo.campo === 'subtitulo') return { ...itemComponente, subtitulo: valor.slice(0, 300), exemplo: false }
+              if (alvo.campo === 'preco') return { ...itemComponente, preco: valor.slice(0, 80), exemplo: false }
               const itens = [...itemComponente.itens]
               if (alvo.indice !== undefined && alvo.indice < itens.length) itens[alvo.indice] = valor.slice(0, 500)
-              return { ...itemComponente, itens }
+              return { ...itemComponente, itens, exemplo: false }
             }),
           }
         }),
@@ -322,6 +343,29 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
     }
     if (alvo.campo === 'logo') {
       atualizarSite((atual) => ({ ...atual, logo: endereco }))
+      return
+    }
+    // Fundo próprio da seção: a foto vira o fundo dela (ou volta a herdar o do site se for removida).
+    if (alvo.campo === 'fundoDaSecao') {
+      atualizarSite((atual) => {
+        const trocado: WebsiteDocument = {
+          ...atual,
+          paginas: atual.paginas.map((itemPagina) => itemPagina.id !== pagina?.id ? itemPagina : {
+            ...itemPagina,
+            secoes: itemPagina.secoes.map((item) => {
+              if (item.id !== alvo.secaoId) return item
+              if (!endereco) {
+                const { tipoDeFundo, imagemDeFundo, corSobreposta, opacidadeSobreposta, ...resto } = item.estilo ?? {}
+                void tipoDeFundo; void imagemDeFundo; void corSobreposta; void opacidadeSobreposta
+                return { ...item, estilo: resto }
+              }
+              return { ...item, estilo: { ...item.estilo, tipoDeFundo: 'imagem', imagemDeFundo: endereco } }
+            }),
+          }),
+        }
+        // Foto nova pode deixar o texto ilegível: o texto da seção acompanha sozinho.
+        return acompanharFundo(trocado)
+      })
       return
     }
     atualizarSite((atual) => ({

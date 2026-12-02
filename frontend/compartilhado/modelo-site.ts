@@ -4,6 +4,7 @@ import {
   PALETAS_EXTRAS,
   PARES_DE_FONTE,
   ehPaletaEscura,
+  luminancia,
   misturarCores,
   parDeFonte,
   type CaixaDeTexto,
@@ -798,7 +799,8 @@ export function criarComponente(tipo: TipoDeComponente): ComponenteDoSite {
     faq: 'Perguntas frequentes',
     indicadores: 'Indicadores',
   }
-  return { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '' }
+  // Todo elemento novo nasce como exemplo: o editor avisa e o site publicado não o mostra até ser editado.
+  return { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
 }
 
 // Itens de exemplo para o site já nascer com cara de pronto; a pessoa só troca pelos dados dela.
@@ -996,6 +998,7 @@ export function obterSite(
       visivel: true,
       componentes: [{
         ...criarComponente('texto'),
+        exemplo: false,
         titulo: textoLegado(secao.title) || 'Texto',
         texto: textoLegado(secao.body),
       }],
@@ -1004,4 +1007,207 @@ export function obterSite(
 
   if (Object.keys(legado).length) site.legacyBackup = JSON.stringify(legado)
   return site
+}
+
+// ---------- Contraste (WCAG): avisa e corrige texto ilegível sobre o fundo ----------
+
+export function razaoDeContraste(corA: string, corB: string) {
+  const [la, lb] = [luminancia(corA), luminancia(corB)]
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
+type CamposDeFundo = Pick<AparenciaDoSite, 'tipoDeFundo' | 'corDeFundo' | 'imagemDeFundo' | 'inicioDoDegrade' | 'fimDoDegrade' | 'corSobreposta' | 'opacidadeSobreposta'>
+
+const COR_ESCURA = '#111827'
+const COR_CLARA = '#f9fafb'
+
+// Cores que o fundo pode ter atrás do texto, no pior caso. Foto: não dá para medir, então
+// supomos tons médios; a sobreposição colorida é misturada por cima.
+export function coresDoFundo(fundo: CamposDeFundo): string[] {
+  const tipo = fundo.tipoDeFundo
+  let base: string[]
+  if (tipo === 'degrade' || tipo === 'degrade-radial' || tipo === 'animado') base = [fundo.inicioDoDegrade, fundo.fimDoDegrade]
+  else if (tipo === 'estrelas') base = ['#070a1c']
+  else if ((tipo === 'imagem' || tipo === 'gif' || tipo === 'video') && fundo.imagemDeFundo) base = ['#6b6b6b', '#9a9a9a']
+  else base = [fundo.corDeFundo]
+  const opacidade = Math.max(0, Math.min(1, fundo.opacidadeSobreposta || 0))
+  return opacidade > 0 ? base.map((cor) => misturarCores(cor, fundo.corSobreposta || '#000000', opacidade)) : base
+}
+
+function piorContraste(texto: string, fundos: string[]) {
+  return Math.min(...fundos.map((fundo) => razaoDeContraste(texto, fundo)))
+}
+
+export interface AvisoDeContraste {
+  // 'site' ou o id da seção afetada.
+  alvo: string
+  onde: string
+  razao: number
+  minimo: number
+  oQue: 'texto' | 'titulos'
+}
+
+function fundoDaSecaoParaContraste(site: WebsiteDocument, estilo: EstiloDoSite | undefined): string[] {
+  const a = site.aparencia
+  if (estilo?.tipoDeFundo) {
+    return coresDoFundo({
+      tipoDeFundo: estilo.tipoDeFundo,
+      corDeFundo: estilo.corDeFundo ?? a.corDeFundo,
+      imagemDeFundo: estilo.imagemDeFundo ?? '',
+      inicioDoDegrade: estilo.inicioDoDegrade ?? a.inicioDoDegrade,
+      fimDoDegrade: estilo.fimDoDegrade ?? a.fimDoDegrade,
+      corSobreposta: estilo.corSobreposta ?? '#000000',
+      opacidadeSobreposta: estilo.opacidadeSobreposta ?? 0,
+    })
+  }
+  if (estilo?.corDeFundo) return [estilo.corDeFundo]
+  return coresDoFundo(a)
+}
+
+export function avisosDeContraste(site: WebsiteDocument): AvisoDeContraste[] {
+  const a = site.aparencia
+  const avisos: AvisoDeContraste[] = []
+  const conferir = (alvo: string, onde: string, fundos: string[], texto: string, titulos: string) => {
+    const razaoTexto = piorContraste(texto, fundos)
+    if (razaoTexto < 4.5) avisos.push({ alvo, onde, razao: razaoTexto, minimo: 4.5, oQue: 'texto' })
+    const razaoTitulos = piorContraste(titulos, fundos)
+    if (razaoTitulos < 3) avisos.push({ alvo, onde, razao: razaoTitulos, minimo: 3, oQue: 'titulos' })
+  }
+  conferir('site', 'Site inteiro', coresDoFundo(a), a.corDoTexto, a.corDosTitulos)
+  for (const pagina of site.paginas) {
+    for (const secao of pagina.secoes) {
+      const e = secao.estilo
+      if (!e || !(e.tipoDeFundo || e.corDeFundo || e.corDoTexto || e.corDosTitulos)) continue
+      conferir(secao.id, `Seção “${secao.titulo || 'sem nome'}”`, fundoDaSecaoParaContraste(site, e), e.corDoTexto ?? a.corDoTexto, e.corDosTitulos ?? a.corDosTitulos)
+    }
+  }
+  return avisos
+}
+
+// Escolhe a cor de texto que mais contrasta com o fundo; se ainda faltar (foto), escurece/clareia a sobreposição.
+function textoLegivel(fundo: CamposDeFundo, titulos: string, ajustarSobreposicao = true) {
+  const fundos = coresDoFundo(fundo)
+  const escuro = piorContraste(COR_ESCURA, fundos)
+  const claro = piorContraste(COR_CLARA, fundos)
+  const usarClaro = claro > escuro
+  let sobreposta = fundo
+  const ehFoto = ['imagem', 'gif', 'video'].includes(fundo.tipoDeFundo) && Boolean(fundo.imagemDeFundo)
+  if (ajustarSobreposicao && ehFoto && Math.max(escuro, claro) < 4.5) {
+    for (const opacidade of [0.4, 0.5, 0.6, 0.7]) {
+      sobreposta = { ...fundo, corSobreposta: usarClaro ? '#000000' : '#ffffff', opacidadeSobreposta: Math.max(opacidade, fundo.opacidadeSobreposta) }
+      if (piorContraste(usarClaro ? COR_CLARA : COR_ESCURA, coresDoFundo(sobreposta)) >= 4.5) break
+    }
+  }
+  const texto = usarClaro ? COR_CLARA : COR_ESCURA
+  // Mantém a cor dos títulos da identidade quando ela já é legível; senão usa a mesma do texto.
+  const titulosLegiveis = piorContraste(titulos, coresDoFundo(sobreposta)) >= 3
+  return { texto, titulos: titulosLegiveis ? titulos : (usarClaro ? '#ffffff' : '#000000'), sobreposta }
+}
+
+// "Corrigir automaticamente": ajusta cor do texto e, em foto de fundo, a sobreposição. Só toca no que está ilegível.
+export function corrigirContraste(site: WebsiteDocument, ajustarSobreposicao = true): WebsiteDocument {
+  const avisos = avisosDeContraste(site)
+  if (!avisos.length) return site
+  const a = site.aparencia
+  let proximo = site
+  if (avisos.some((aviso) => aviso.alvo === 'site')) {
+    const certo = textoLegivel(a, a.corDosTitulos, ajustarSobreposicao)
+    proximo = {
+      ...proximo,
+      aparencia: {
+        ...a,
+        corDoTexto: certo.texto,
+        corDosTitulos: certo.titulos,
+        corSobreposta: certo.sobreposta.corSobreposta,
+        opacidadeSobreposta: certo.sobreposta.opacidadeSobreposta,
+      },
+    }
+  }
+  const secoesComAviso = new Set(avisos.filter((aviso) => aviso.alvo !== 'site').map((aviso) => aviso.alvo))
+  if (secoesComAviso.size) {
+    proximo = {
+      ...proximo,
+      paginas: proximo.paginas.map((pagina) => ({
+        ...pagina,
+        secoes: pagina.secoes.map((secao) => {
+          if (!secoesComAviso.has(secao.id) || !secao.estilo) return secao
+          const e = secao.estilo
+          const fundos = fundoDaSecaoParaContraste(proximo, e)
+          const [primeiro] = fundos
+          const certo = textoLegivel({
+            tipoDeFundo: e.tipoDeFundo ?? 'solido',
+            corDeFundo: e.corDeFundo ?? primeiro,
+            imagemDeFundo: e.imagemDeFundo ?? '',
+            inicioDoDegrade: e.inicioDoDegrade ?? proximo.aparencia.inicioDoDegrade,
+            fimDoDegrade: e.fimDoDegrade ?? proximo.aparencia.fimDoDegrade,
+            corSobreposta: e.corSobreposta ?? '#000000',
+            opacidadeSobreposta: e.opacidadeSobreposta ?? 0,
+          }, e.corDosTitulos ?? proximo.aparencia.corDosTitulos, ajustarSobreposicao)
+          return {
+            ...secao,
+            estilo: {
+              ...e,
+              corDoTexto: certo.texto,
+              corDosTitulos: certo.titulos,
+              ...(e.tipoDeFundo ? { corSobreposta: certo.sobreposta.corSobreposta, opacidadeSobreposta: certo.sobreposta.opacidadeSobreposta } : {}),
+            },
+          }
+        }),
+      })),
+    }
+  }
+  return proximo
+}
+
+// Quando a pessoa troca fundo ou paleta e o texto fica claramente ilegível (< 3:1), o texto acompanha sozinho.
+export function acompanharFundo(site: WebsiteDocument): WebsiteDocument {
+  const graves = avisosDeContraste(site).filter((aviso) => aviso.razao < 3)
+  // Só o texto acompanha; a sobreposição da foto muda apenas quando a pessoa pede "Corrigir automaticamente".
+  return graves.length ? corrigirContraste(site, false) : site
+}
+
+// ---------- Textos de exemplo ----------
+
+export function contarExemplos(site: WebsiteDocument) {
+  return site.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => secao.componentes)).filter((componente) => componente.exemplo).length
+}
+
+// Lista, para o aviso antes de publicar, onde ainda há texto de modelo.
+export function listarExemplos(site: WebsiteDocument) {
+  return site.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) =>
+    secao.componentes.filter((componente) => componente.exemplo).map((componente) => ({
+      secao: secao.titulo || 'Seção sem nome',
+      elemento: componente.titulo || componente.tipo,
+    }))))
+}
+
+// Troca só os textos que a pessoa ainda não editou pelos do novo segmento (mesmo tipo de elemento, na ordem).
+export function atualizarExemplosDoSegmento(site: WebsiteDocument, segmento: string): WebsiteDocument {
+  const novo = criarSite(site.tipo, segmento, site.nome)
+  const antigo = criarSite(site.tipo, site.segmento, site.nome)
+  const disponiveis = novo.paginas[0].secoes.flatMap((secao) => secao.componentes)
+  const titulosAntigos = antigo.paginas[0].secoes.map((secao) => secao.titulo)
+  const titulosNovos = novo.paginas[0].secoes.map((secao) => secao.titulo)
+  return {
+    ...site,
+    paginas: site.paginas.map((pagina, indicePagina) => ({
+      ...pagina,
+      secoes: pagina.secoes.map((secao) => {
+        const posicao = titulosAntigos.indexOf(secao.titulo)
+        const tituloDaSecao = indicePagina === 0 && posicao >= 0 && secao.componentes.some((componente) => componente.exemplo)
+          && titulosNovos[posicao] ? titulosNovos[posicao] : secao.titulo
+        return {
+          ...secao,
+          titulo: tituloDaSecao,
+          componentes: secao.componentes.map((componente) => {
+            if (!componente.exemplo) return componente
+            const indice = disponiveis.findIndex((candidato) => candidato.tipo === componente.tipo)
+            if (indice < 0) return componente
+            const [modelo] = disponiveis.splice(indice, 1)
+            return { ...componente, titulo: modelo.titulo, texto: modelo.texto, itens: modelo.itens, subtitulo: modelo.subtitulo, nota: modelo.nota, preco: modelo.preco, exemplo: true }
+          }),
+        }
+      }),
+    })),
+  }
 }

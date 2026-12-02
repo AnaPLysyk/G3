@@ -1605,6 +1605,13 @@ components:
                                   - experiencia
                                   - linha-do-tempo
                                   - contato
+                                  - depoimento
+                                  - equipe
+                                  - mapa
+                                  - cta-fixo
+                                  - planos
+                                  - faq
+                                  - indicadores
                               titulo:
                                 type: string
                                 maxLength: 160
@@ -1635,6 +1642,25 @@ components:
                               preco:
                                 type: string
                                 maxLength: 80
+                              subtitulo:
+                                type: string
+                                maxLength: 300
+                                description: Cargo, função, endereço ou horários, conforme o tipo.
+                              nota:
+                                type: integer
+                                minimum: 1
+                                maximum: 5
+                                description: Nota do depoimento.
+                              alt:
+                                type: string
+                                maxLength: 300
+                                description: Texto alternativo da imagem.
+                              decorativa:
+                                type: boolean
+                                description: "Imagem só decorativa: leitores de tela a ignoram."
+                              exemplo:
+                                type: boolean
+                                description: Texto de modelo ainda não editado; não aparece no site publicado.
                               estilo:
                                 type: object
                                 additionalProperties: false
@@ -1780,6 +1806,54 @@ components:
                                       - 3/4
                                   textoEmDegrade:
                                     type: boolean
+                                  tipoDeFundo:
+                                    type: string
+                                    enum:
+                                      - solido
+                                      - degrade
+                                      - degrade-radial
+                                      - imagem
+                                      - gif
+                                      - video
+                                      - textura
+                                      - padrao
+                                      - estrelas
+                                      - animado
+                                      - malha
+                                      - pontos
+                                      - grade
+                                      - ondas
+                                      - papel
+                                      - granulado
+                                      - aurora
+                                      - mesh
+                                  imagemDeFundo:
+                                    type: string
+                                    maxLength: 700000
+                                  inicioDoDegrade:
+                                    type: string
+                                    maxLength: 30
+                                  fimDoDegrade:
+                                    type: string
+                                    maxLength: 30
+                                  corSobreposta:
+                                    type: string
+                                    maxLength: 30
+                                  opacidadeSobreposta:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 1
+                                  posicaoDoFundo:
+                                    type: string
+                                    enum:
+                                      - centro
+                                      - topo
+                                      - base
+                                  ajusteDoFundo:
+                                    type: string
+                                    enum:
+                                      - cobrir
+                                      - conter
                         estilo:
                           type: object
                           additionalProperties: false
@@ -1925,6 +1999,54 @@ components:
                                 - 3/4
                             textoEmDegrade:
                               type: boolean
+                            tipoDeFundo:
+                              type: string
+                              enum:
+                                - solido
+                                - degrade
+                                - degrade-radial
+                                - imagem
+                                - gif
+                                - video
+                                - textura
+                                - padrao
+                                - estrelas
+                                - animado
+                                - malha
+                                - pontos
+                                - grade
+                                - ondas
+                                - papel
+                                - granulado
+                                - aurora
+                                - mesh
+                            imagemDeFundo:
+                              type: string
+                              maxLength: 700000
+                            inicioDoDegrade:
+                              type: string
+                              maxLength: 30
+                            fimDoDegrade:
+                              type: string
+                              maxLength: 30
+                            corSobreposta:
+                              type: string
+                              maxLength: 30
+                            opacidadeSobreposta:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            posicaoDoFundo:
+                              type: string
+                              enum:
+                                - centro
+                                - topo
+                                - base
+                            ajusteDoFundo:
+                              type: string
+                              enum:
+                                - cobrir
+                                - conter
             aparencia:
               type: object
               additionalProperties: false

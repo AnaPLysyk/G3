@@ -72,7 +72,7 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     case 'experiencia': return [titulo('Cargo e organização'), texto('Responsabilidades'), itens('Períodos e resultados', 'Um por linha')]
     case 'linha-do-tempo': return [titulo('Título'), itens('Marcos', 'Um por linha. Ex.: 2024 — Lançamento')]
     case 'contato': return [titulo('Texto do botão'), link('WhatsApp, e-mail ou link de pedido', 'https://wa.me/55...  ou  mailto:...'), texto('Observação')]
-    case 'depoimento': return [imagem('Foto da pessoa'), titulo('Nome'), { chave: 'subtitulo', rotulo: 'Cargo ou empresa', forma: 'linha' }, texto('Depoimento'), { chave: 'preco', rotulo: 'Nota', forma: 'nota' }]
+    case 'depoimento': return [imagem('Foto da pessoa'), titulo('Nome'), { chave: 'subtitulo', rotulo: 'Cargo ou empresa', forma: 'linha' }, texto('Depoimento'), { chave: 'nota', rotulo: 'Nota (1 a 5)', forma: 'nota' }]
     case 'equipe': return [titulo('Título'), itens('Pessoas', 'Nome | Função | link opcional | foto https opcional')]
     case 'mapa': return [titulo('Nome do local'), texto('Endereço'), { chave: 'subtitulo', rotulo: 'Horários', forma: 'linha' }, link('Link do mapa (Google Maps etc.)')]
     case 'cta-fixo': return [titulo('Texto do botão'), texto('Frase de apoio'), link('Para onde leva (WhatsApp, e-mail ou página)')]

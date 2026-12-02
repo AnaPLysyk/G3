@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
+import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
 import type {
   AparenciaDoSite,
@@ -161,6 +161,27 @@ function camadaDePadrao(aparencia: AparenciaDoSite, fundo: string, destaque: str
   }
 }
 
+// A seção só tem fundo próprio quando a pessoa escolheu um tipo de fundo para ela.
+function fundoDaSecao(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSite) {
+  if (!estilo?.tipoDeFundo) return null
+  const propria: AparenciaDoSite = {
+    ...aparencia,
+    tipoDeFundo: estilo.tipoDeFundo,
+    corDeFundo: estilo.corDeFundo ?? aparencia.corDeFundo,
+    imagemDeFundo: estilo.imagemDeFundo ?? '',
+    inicioDoDegrade: estilo.inicioDoDegrade ?? aparencia.inicioDoDegrade,
+    fimDoDegrade: estilo.fimDoDegrade ?? aparencia.fimDoDegrade,
+    posicaoDoFundo: estilo.posicaoDoFundo ?? 'centro',
+    ajusteDoFundo: estilo.ajusteDoFundo ?? 'cobrir',
+    corSobreposta: estilo.corSobreposta ?? '#000000',
+    corFinalDaSobreposicao: estilo.corSobreposta ?? '#000000',
+    sobreposicao: 'uniforme',
+    opacidadeSobreposta: estilo.opacidadeSobreposta ?? 0,
+    paralaxe: false,
+  }
+  return { fundo: camadaDeFundo(propria), sobreposicao: propria.opacidadeSobreposta > 0 ? camadaDeSobreposicao(propria) : null }
+}
+
 function camadaDeSobreposicao(aparencia: AparenciaDoSite): CSSProperties {
   const inicio = corSegura(aparencia.corSobreposta, '#000000')
   const fim = corSegura(aparencia.corFinalDaSobreposicao, inicio)
@@ -202,7 +223,7 @@ function estiloDaPagina(aparencia: AparenciaDoSite): CSSProperties {
   }
 }
 
-export type CampoEditavel = 'nomeDoSite' | 'tituloDaSecao' | 'titulo' | 'texto' | 'preco' | 'item'
+export type CampoEditavel = 'nomeDoSite' | 'tituloDaSecao' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
 export interface AlvoDeTexto {
   secaoId: string
   componenteId: string | null
@@ -213,7 +234,7 @@ export interface AlvoDeTexto {
 export type EditarTexto = (alvo: AlvoDeTexto, valor: string) => void
 
 // Elementos que aceitam foto: clicar em "adicionar imagem" ou soltar um arquivo sobre eles troca a mídia.
-export const TIPOS_QUE_ACEITAM_IMAGEM = new Set(['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container'])
+export const TIPOS_QUE_ACEITAM_IMAGEM = new Set(['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento'])
 
 // Valores de estilo livre sempre dentro dos limites do contrato da API.
 function limitar(valor: unknown, minimo: number, maximo: number) {
@@ -304,6 +325,15 @@ function Editavel({ valor, aoConfirmar, placeholder, multilinha = false, bloco =
 }
 
 // Troca uma célula de uma linha "a | b | c" sem mexer nas outras.
+// Imagem decorativa não tem texto alternativo; as demais usam o texto escrito ou, na falta dele, o título.
+function textoAlternativo(componente: ComponenteDoSite) {
+  return componente.decorativa ? '' : (componente.alt?.trim() || componente.titulo.trim())
+}
+
+function iniciais(nome: string) {
+  return nome.trim().split(/\s+/).slice(0, 2).map((parte) => parte[0]?.toUpperCase() ?? '').join('') || '·'
+}
+
 function trocarCelula(linha: string, coluna: number, valor: string) {
   const partes = linha.split('|').map((parte) => parte.trim())
   while (partes.length <= coluna) partes.push('')
@@ -404,7 +434,7 @@ function renderizarComponente({
   if (componente.tipo === 'imagem' || componente.tipo === 'gif') {
     if (!media && !modoEdicao) return null
     return media
-      ? <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={titulo} loading="lazy" /><figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Legenda" /></figcaption></figure>
+      ? <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={textoAlternativo(componente)} loading="lazy" /><figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Legenda" /></figcaption></figure>
       : <div className={`${classe} site-midia-vazia`} role="img" aria-label="Imagem ainda não configurada" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar imagem</div>
   }
   if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {
@@ -418,7 +448,7 @@ function renderizarComponente({
       <div className={classe} style={estilo} aria-label={titulo || 'Galeria de imagens'} onClick={selecionar}>
         {fotos.map((foto, index) => (
           <figure key={`${index}-${foto.url.slice(-24)}`}>
-            <img src={foto.url} alt={`${titulo || 'Imagem'} ${index + 1}`} loading="lazy" />
+            <img src={foto.url} alt={componente.decorativa ? '' : `${componente.alt || titulo || 'Imagem'} ${index + 1}`} loading="lazy" />
             {modoEdicao && (
               <span className="site-foto-acoes">
                 <button type="button" data-acao-imagem="trocar" data-indice={foto.indice} aria-label={`Trocar imagem ${index + 1}`}>Trocar</button>
@@ -558,6 +588,127 @@ function renderizarComponente({
       </form>
     )
   }
+  if (componente.tipo === 'depoimento') {
+    if (!modoEdicao && !texto && !titulo) return null
+    const nota = Math.max(0, Math.min(5, Math.round(Number(componente.nota ?? 0))))
+    return (
+      <figure className={classe} style={estilo} onClick={selecionar}>
+        {media
+          ? <img className="site-depoimento__foto" src={media} alt={componente.decorativa ? '' : (componente.alt?.trim() || `Foto de ${titulo}`)} loading="lazy" />
+          : <span className="site-avatar" aria-hidden="true" data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar a foto' : undefined}>{iniciais(titulo)}</span>}
+        {nota > 0 && <span className="site-estrelas" role="img" aria-label={`Nota ${nota} de 5`}>{'★'.repeat(nota)}{'☆'.repeat(5 - nota)}</span>}
+        <blockquote><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Escreva o depoimento" multilinha bloco /></blockquote>
+        <figcaption>
+          <strong><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Nome" /></strong>
+          {(componente.subtitulo || modoEdicao) && <span><Editavel valor={componente.subtitulo ?? ''} aoConfirmar={editar('subtitulo')} placeholder="Cargo ou empresa" /></span>}
+        </figcaption>
+      </figure>
+    )
+  }
+  if (componente.tipo === 'equipe') {
+    if (!linhas.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+        <ul className="site-equipe">
+          {linhas.map((linha) => {
+            const [nome = '', funcao = '', endereco = '', foto = ''] = linha.texto.split('|').map((parte) => parte.trim())
+            const fotoSegura = /^https:\/\//i.test(foto) ? urlSegura(foto) : ''
+            const perfil = urlSegura(endereco)
+            return (
+              <li key={linha.indice}>
+                {fotoSegura ? <img src={fotoSegura} alt={`Foto de ${nome}`} loading="lazy" /> : <span className="site-avatar" aria-hidden="true">{iniciais(nome)}</span>}
+                <strong><Editavel valor={nome} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="Nome" /></strong>
+                <span><Editavel valor={funcao} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Função" /></span>
+                {perfil && <a href={modoEdicao ? undefined : perfil} target="_blank" rel="noopener noreferrer" onClick={selecionar}>Perfil</a>}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    )
+  }
+  if (componente.tipo === 'mapa') {
+    if (!modoEdicao && !texto && !titulo) return null
+    // Sem link próprio, o botão abre a busca do endereço no mapa; nada de iframe de terceiros.
+    const destino = link.startsWith('https://') ? link
+      : texto ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(texto)}` : ''
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Nome do local" /></h3>
+        <p className="site-mapa__endereco"><span aria-hidden="true">📍</span> <Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Endereço" multilinha bloco /></p>
+        {(componente.subtitulo || modoEdicao) && <p className="site-mapa__horarios"><span aria-hidden="true">🕒</span> <Editavel valor={componente.subtitulo ?? ''} aoConfirmar={editar('subtitulo')} placeholder="Horários de atendimento" /></p>}
+        {destino && <a className="site-mapa__botao" href={modoEdicao ? undefined : destino} target="_blank" rel="noopener noreferrer" onClick={selecionar}>Como chegar</a>}
+      </div>
+    )
+  }
+  if (componente.tipo === 'cta-fixo') {
+    const destino = link || linkPadrao
+    if (!modoEdicao && !(titulo && destino)) return null
+    return (
+      <aside className={`${classe}${modoEdicao ? '' : ' site-cta-fixo--publicado'}`} style={estilo} onClick={selecionar} aria-label="Chamada fixa">
+        {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Frase de apoio" /></p>}
+        {modoEdicao
+          ? <span className="site-cta-fixo__botao"><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Texto do botão" /></span>
+          : <a className="site-cta-fixo__botao" href={destino} target={destino.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{titulo}</a>}
+        {modoEdicao && <small>Fica fixa no rodapé do site publicado.</small>}
+      </aside>
+    )
+  }
+  if (componente.tipo === 'planos') {
+    if (!linhas.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+        <div className="site-planos">
+          {linhas.map((linha) => {
+            const destaque = linha.texto.trim().startsWith('*')
+            const [nome = '', valor = '', detalhes = ''] = linha.texto.replace(/^\s*\*\s*/, '').split('|').map((parte) => parte.trim())
+            const marca = destaque ? '* ' : ''
+            return (
+              <article key={linha.indice} className={destaque ? 'is-destaque' : undefined}>
+                {destaque && <span className="site-planos__selo">Mais escolhido</span>}
+                <h4><Editavel valor={nome} aoConfirmar={aoEditar ? (v) => aoEditar('item', marca + trocarCelula(linha.texto.replace(/^\s*\*\s*/, ''), 0, v), linha.indice) : undefined} placeholder="Plano" /></h4>
+                <strong><Editavel valor={valor} aoConfirmar={aoEditar ? (v) => aoEditar('item', marca + trocarCelula(linha.texto.replace(/^\s*\*\s*/, ''), 1, v), linha.indice) : undefined} placeholder="R$ 0" /></strong>
+                {(detalhes || modoEdicao) && <p><Editavel valor={detalhes} aoConfirmar={aoEditar ? (v) => aoEditar('item', marca + trocarCelula(linha.texto.replace(/^\s*\*\s*/, ''), 2, v), linha.indice) : undefined} placeholder="Detalhes" /></p>}
+              </article>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+  if (componente.tipo === 'faq') {
+    if (!linhas.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+        <div className="site-faq">
+          {linhas.map((linha) => {
+            const [pergunta = '', resposta = ''] = linha.texto.split('|').map((parte) => parte.trim())
+            // Na edição tudo fica aberto para poder escrever; no site publicado abre e fecha.
+            return modoEdicao
+              ? <div key={linha.indice} className="site-faq__item"><strong><Editavel valor={pergunta} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="Pergunta" /></strong><p><Editavel valor={resposta} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Resposta" multilinha bloco /></p></div>
+              : <details key={linha.indice} className="site-faq__item"><summary>{pergunta}</summary><p>{resposta}</p></details>
+          })}
+        </div>
+      </div>
+    )
+  }
+  if (componente.tipo === 'indicadores') {
+    if (!linhas.length && !modoEdicao) return null
+    return (
+      <div className={classe} style={estilo} onClick={selecionar}>
+        {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+        <ul className="site-indicadores">
+          {linhas.map((linha) => {
+            const [numero = '', rotulo = ''] = linha.texto.split('|').map((parte) => parte.trim())
+            return <li key={linha.indice}><strong><Editavel valor={numero} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="0" /></strong><span><Editavel valor={rotulo} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Descrição" /></span></li>
+          })}
+        </ul>
+      </div>
+    )
+  }
   if (componente.tipo === 'botao' || componente.tipo === 'link' || componente.tipo === 'contato') {
     const label = titulo || texto || 'Saiba mais'
     // Na edição o rótulo é digitável; por isso o botão vira um bloco simples, sem href nem submit.
@@ -576,7 +727,7 @@ function renderizarComponente({
   return (
     <article className={classe} style={estilo} onClick={selecionar}>
       {media
-        ? <img src={media} alt={titulo} loading="lazy" />
+        ? <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
         : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
       {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>}
@@ -603,6 +754,7 @@ function Componente(props: PropsDoComponente) {
     extra['data-cid'] = props.componente.id
     extra['data-sid'] = props.secaoId
     extra['data-tipo-elemento'] = props.componente.tipo
+    if (props.componente.exemplo) extra['data-exemplo'] = '1'
     extra.tabIndex = 0
     if (TIPOS_QUE_ACEITAM_IMAGEM.has(props.componente.tipo)) extra['data-aceita-imagem'] = '1'
   }
@@ -628,12 +780,16 @@ export default function RenderizadorDeSite({
     ?? paginasVisiveis[0]
     ?? site.paginas[0]
   // No site publicado, seção que só tem mídia ainda não enviada não aparece como título solto.
-  const secoes = pagina?.secoes.filter((secao) => secao.visivel && (modoEdicao || !soTemMidiaVazia(secao))) ?? []
+  // Texto de modelo ainda não editado (exemplo) aparece só no editor: o site publicado nunca mostra placeholders.
+  const componentesDaSecao = (secao: SecaoDoSite) => modoEdicao ? secao.componentes : secao.componentes.filter((componente) => !componente.exemplo)
+  const secoes = pagina?.secoes.filter((secao) => secao.visivel
+    && (modoEdicao || secao.componentes.length === 0 || (componentesDaSecao(secao).length > 0 && !soTemMidiaVazia({ ...secao, componentes: componentesDaSecao(secao) })))) ?? []
+  const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesDaSecao(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
   const digitos = (site.whatsapp ?? '').replace(/\D/g, '')
   const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
   const emoji = EMOJI_POR_SEGMENTO[site.segmento] ?? EMOJI_POR_TIPO[site.tipo] ?? '✦'
   const linkPadrao = numeroDoWhatsapp ? `https://wa.me/${numeroDoWhatsapp}` : ''
-  const heroEscuroDaPagina = secoes[0]?.componentes[0]?.tipo === 'titulo'
+  const heroEscuroDaPagina = componentesDaSecao(secoes[0] ?? { id: '', titulo: '', visivel: true, componentes: [] })[0]?.tipo === 'titulo'
     && heroEscuro(secoes[0].estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao)
   const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
 
@@ -662,6 +818,29 @@ export default function RenderizadorDeSite({
     }
   }, [anima, idDaPaginaAtiva, site])
 
+  // Botão colocado em posição livre nunca pode cobrir texto no site publicado: se ao medir ele
+  // cair sobre um texto vizinho, volta para o lugar normal da seção (na edição a pessoa vê e decide).
+  useLayoutEffect(() => {
+    const elemento = raiz.current
+    if (!elemento || modoEdicao) return
+    const conferir = () => {
+      elemento.querySelectorAll<HTMLElement>('.site-livre.site-componente--botao, .site-livre.site-componente--contato, .site-livre.site-componente--link').forEach((botao) => {
+        botao.classList.remove('site-livre--encaixado')
+        const caixa = botao.getBoundingClientRect()
+        const textos = botao.parentElement?.querySelectorAll<HTMLElement>('.site-componente--titulo, .site-componente--texto, .site-componente--lista li, .site-componente--cartao p') ?? []
+        const cobre = Array.from(textos).some((texto) => {
+          if (texto === botao || texto.contains(botao)) return false
+          const t = texto.getBoundingClientRect()
+          return Math.min(caixa.right, t.right) - Math.max(caixa.left, t.left) > 2 && Math.min(caixa.bottom, t.bottom) - Math.max(caixa.top, t.top) > 2
+        })
+        if (cobre) botao.classList.add('site-livre--encaixado')
+      })
+    }
+    conferir()
+    window.addEventListener('resize', conferir)
+    return () => window.removeEventListener('resize', conferir)
+  }, [modoEdicao, site, idDaPaginaAtiva])
+
   useEffect(() => {
     const elemento = raiz.current
     if (!elemento || !aparencia.paralaxe || semMovimento) return
@@ -685,7 +864,7 @@ export default function RenderizadorDeSite({
   return (
     <div
       ref={raiz}
-      className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}`}
+      className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}${temCtaFixo ? ' site-tem-cta' : ''}`}
       data-tipo-site={site.tipo}
       data-fundo={aparencia.tipoDeFundo}
       data-cabecalho={aparencia.varianteDoCabecalho}
@@ -750,22 +929,27 @@ export default function RenderizadorDeSite({
           </header>
         )}
         {pagina && <main id="site-inicio" className="site-renderer__pagina">
-          {secoes.map((secao) => (
+          {secoes.map((secao) => {
+            const itensDaSecao = componentesDaSecao(secao)
+            const fundoProprio = fundoDaSecao(secao.estilo, aparencia)
+            return (
             <section
               key={secao.id}
               id={secao.id}
               data-sid={modoEdicao ? secao.id : undefined}
-              data-hero={secao.componentes[0]?.tipo === 'titulo' ? (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) : undefined}
+              data-hero={itensDaSecao[0]?.tipo === 'titulo' ? (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) : undefined}
               data-cards={secao.estilo?.estiloDosCards ?? aparencia.estiloDosCards}
               data-botoes={secao.estilo?.estiloDosBotoes ?? aparencia.estiloDosBotoes}
               data-divisor={secao.estilo?.divisorDeSecao ?? aparencia.divisorDeSecao}
-              className={`site-renderer__secao${secao.componentes[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${secao.componentes[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
+              className={`site-renderer__secao${fundoProprio ? ' site-renderer__secao--fundo-proprio' : ''}${itensDaSecao[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${itensDaSecao[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
               style={estiloLocal(secao.estilo, aparencia)}
               onClick={(evento) => aoClicarNaSecao(evento, secao, modoEdicao, aoSelecionarSecao)}
             >
-              {(secao.titulo || modoEdicao) && secao.componentes[0]?.tipo !== 'titulo' && <h1><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h1>}
+              {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
+              {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
+              {(secao.titulo || modoEdicao) && itensDaSecao[0]?.tipo !== 'titulo' && <h1><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h1>}
               <div className="site-renderer__componentes">
-                {secao.componentes.map((componente) => (
+                {itensDaSecao.map((componente) => (
                   <Componente
                     key={componente.id}
                     secaoId={secao.id}
@@ -780,10 +964,11 @@ export default function RenderizadorDeSite({
                     aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
                   />
                 ))}
-                {modoEdicao && secao.componentes.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
+                {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
             </section>
-          ))}
+            )
+          })}
           {modoEdicao && secoes.length === 0 && <p className="site-renderer__vazio">Este site está em branco.</p>}
         </main>}
         {site.nome && (
