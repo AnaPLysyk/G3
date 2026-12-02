@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { criarSite, obterSite } from '../../frontend/compartilhado/modelo-site.ts'
+import { atualizarConteudoDoComponente, criarSite, obterSite } from '../../frontend/compartilhado/modelo-site.ts'
 
 test('site em branco começa sem seção e sem aparência do portfólio da Ana', () => {
   const site = criarSite()
@@ -8,6 +8,56 @@ test('site em branco começa sem seção e sem aparência do portfólio da Ana',
   assert.deepEqual(site.paginas[0].secoes, [])
   assert.equal(site.aparencia.tipoDeFundo, 'solido')
   assert.equal(site.aparencia.corDeFundo, '#ffffff')
+})
+
+test('editar um elemento de exemplo promove só o conteúdo alterado', () => {
+  const componente = {
+    id: 'catalogo-exemplo',
+    tipo: 'catalogo',
+    titulo: 'Produtos e preços',
+    texto: '',
+    link: '',
+    midia: '',
+    itens: [
+      'Item de exemplo | R$ 20,00 | Descrição curta',
+      'Outro item | R$ 28,00 | Troque pelos seus produtos',
+    ],
+    preco: '',
+    exemplo: true,
+  }
+
+  const atualizado = atualizarConteudoDoComponente(componente, {
+    titulo: 'Cardápio real',
+    itens: [
+      'Açaí da casa | R$ 32,00 | Frutas frescas',
+      ...componente.itens,
+    ],
+  })
+
+  assert.equal(atualizado.exemplo, false)
+  assert.equal(atualizado.titulo, 'Cardápio real')
+  assert.equal(atualizado.texto, '')
+  assert.deepEqual(atualizado.itens.filter(Boolean), ['Açaí da casa | R$ 32,00 | Frutas frescas'])
+})
+
+test('editar uma célula de exemplo não publica as outras células fictícias da linha', () => {
+  const componente = {
+    id: 'produto-exemplo',
+    tipo: 'produto',
+    titulo: 'Produto demonstrativo',
+    texto: '',
+    link: '',
+    midia: '',
+    itens: ['Produto de exemplo | R$ 20,00 | Descrição de exemplo'],
+    preco: '',
+    exemplo: true,
+  }
+
+  const atualizado = atualizarConteudoDoComponente(componente, {
+    itens: ['Açaí da casa | R$ 20,00 | Descrição de exemplo'],
+  })
+
+  assert.deepEqual(atualizado.itens.filter(Boolean), ['Açaí da casa'])
 })
 
 test('modelos sugerem composições próprias sem misturar campos profissionais', () => {

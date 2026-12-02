@@ -5,7 +5,7 @@ import type {
   SecaoDoSite,
   WebsiteDocument,
 } from '../../compartilhado/modelo-site'
-import { MODELOS_DE_SITE, acompanharFundo, obterSite } from '../../compartilhado/modelo-site'
+import { MODELOS_DE_SITE, atualizarConteudoDoComponente, acompanharFundo, obterSite } from '../../compartilhado/modelo-site'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/RenderizadorDeSite'
 import { salvarMeuPortfolio, type MeuPortfolio } from '../login/sessao'
@@ -73,6 +73,7 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
   const [aba, setAba] = useState<AbaEditor>('conteudo')
   const [tema] = useState<'claro' | 'escuro'>(temaInicial)
   const [dispositivo, setDispositivo] = useState<Dispositivo>('computador')
+  const [previsualizandoPublicacao, setPrevisualizandoPublicacao] = useState(false)
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
   const [componenteId, setComponenteId] = useState('')
@@ -82,6 +83,11 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
   // Instantâneo do que está salvo: serve para avisar sobre alterações não salvas.
   const [textoSalvo, setTextoSalvo] = useState(() => JSON.stringify(site))
   const moldura = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('modo-previa-publicacao', previsualizandoPublicacao)
+    return () => document.documentElement.classList.remove('modo-previa-publicacao')
+  }, [previsualizandoPublicacao])
 
   const pagina = site.paginas.find((item) => item.id === paginaId) ?? site.paginas[0]
   const secao = pagina?.secoes.find((item) => item.id === secaoId)
@@ -223,13 +229,13 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
             componentes: itemSecao.componentes.map((itemComponente) => {
               if (itemComponente.id !== alvo.componenteId) return itemComponente
               // Escrever na prévia tira o elemento da condição de "exemplo".
-              if (alvo.campo === 'titulo') return { ...itemComponente, titulo: valor.slice(0, 160), exemplo: false }
-              if (alvo.campo === 'texto') return { ...itemComponente, texto: valor.slice(0, 10000), exemplo: false }
-              if (alvo.campo === 'subtitulo') return { ...itemComponente, subtitulo: valor.slice(0, 300), exemplo: false }
-              if (alvo.campo === 'preco') return { ...itemComponente, preco: valor.slice(0, 80), exemplo: false }
+              if (alvo.campo === 'titulo') return atualizarConteudoDoComponente(itemComponente, { titulo: valor.slice(0, 160) })
+              if (alvo.campo === 'texto') return atualizarConteudoDoComponente(itemComponente, { texto: valor.slice(0, 10000) })
+              if (alvo.campo === 'subtitulo') return atualizarConteudoDoComponente(itemComponente, { subtitulo: valor.slice(0, 300) })
+              if (alvo.campo === 'preco') return atualizarConteudoDoComponente(itemComponente, { preco: valor.slice(0, 80) })
               const itens = [...itemComponente.itens]
               if (alvo.indice !== undefined && alvo.indice < itens.length) itens[alvo.indice] = valor.slice(0, 500)
-              return { ...itemComponente, itens, exemplo: false }
+              return atualizarConteudoDoComponente(itemComponente, { itens })
             }),
           }
         }),
@@ -331,6 +337,7 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
   }
 
   async function trocarImagem(alvo: AlvoDeImagem, arquivo: File | null) {
+    if (!arquivo && alvo.acao !== 'remover') return
     let endereco = ''
     if (arquivo) {
       try {
@@ -376,14 +383,20 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
           ...item,
           componentes: item.componentes.map((filho) => {
             if (filho.id !== alvo.componenteId) return filho
-            if (alvo.acao === 'adicionar') return { ...filho, itens: [...filho.itens, endereco] }
+            if (alvo.acao === 'adicionar') {
+              if (!endereco) return filho
+              return atualizarConteudoDoComponente(filho, { itens: [...filho.itens, endereco] })
+            }
             if (alvo.acao === 'remover') {
               return alvo.indice >= 0
                 ? { ...filho, itens: filho.itens.filter((_, posicao) => posicao !== alvo.indice) }
                 : { ...filho, midia: '' }
             }
-            if (alvo.indice >= 0) return { ...filho, itens: filho.itens.map((valor, posicao) => posicao === alvo.indice ? endereco : valor) }
-            return { ...filho, midia: endereco }
+            if (alvo.indice >= 0) {
+              const itens = filho.itens.map((valor, posicao) => posicao === alvo.indice ? endereco : valor)
+              return atualizarConteudoDoComponente(filho, { itens })
+            }
+            return atualizarConteudoDoComponente(filho, { midia: endereco })
           }),
         }),
       }),
@@ -423,37 +436,50 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
   ] as const
 
   return (
-    <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}`} data-tema={tema}>
+    <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}${previsualizandoPublicacao ? ' site-editor--previsualizacao' : ''}`} data-tema={tema}>
       {aba !== 'ia' && (
         <section className="site-editor__previa" aria-label="Prévia do site">
           <div className="site-editor__moldura" ref={moldura}>
             <RenderizadorDeSite
+              key={previsualizandoPublicacao ? 'publicacao' : 'edicao'}
               site={site}
-              modoEdicao
-              paginaId={pagina?.id}
-              secaoSelecionada={secaoId}
-              componenteSelecionado={componenteId}
-              aoSelecionarSecao={(id) => edicao.selecionar(id, '')}
-              aoSelecionarComponente={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
-              aoEditarTexto={editarTexto}
+              modoEdicao={!previsualizandoPublicacao}
+              paginaId={previsualizandoPublicacao ? undefined : pagina?.id}
+              secaoSelecionada={previsualizandoPublicacao ? undefined : secaoId}
+              componenteSelecionado={previsualizandoPublicacao ? undefined : componenteId}
+              aoSelecionarSecao={previsualizandoPublicacao ? undefined : (id) => edicao.selecionar(id, '')}
+              aoSelecionarComponente={previsualizandoPublicacao ? undefined : (idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
+              aoEditarTexto={previsualizandoPublicacao ? undefined : editarTexto}
             />
           </div>
-          <PreviaInterativa
-            moldura={moldura}
-            site={site}
-            paginaId={pagina?.id}
-            secaoId={secaoId}
-            componenteId={componenteId}
-            aoSelecionar={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
-            aoMover={moverComponente}
-            aoAjustarEstilo={ajustarEstilo}
-            aoAcao={acaoDoElemento}
-            aoImagem={(alvo, arquivo) => { void trocarImagem(alvo, arquivo) }}
-          />
+          {!previsualizandoPublicacao && (
+            <PreviaInterativa
+              moldura={moldura}
+              site={site}
+              paginaId={pagina?.id}
+              secaoId={secaoId}
+              componenteId={componenteId}
+              aoSelecionar={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
+              aoMover={moverComponente}
+              aoAjustarEstilo={ajustarEstilo}
+              aoAcao={acaoDoElemento}
+              aoImagem={(alvo, arquivo) => { void trocarImagem(alvo, arquivo) }}
+            />
+          )}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">
-            <div role="group" aria-label="Histórico de alterações">
-              <button type="button" onClick={desfazer} disabled={!historico.anterior.length} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
-              <button type="button" onClick={refazer} disabled={!historico.futuro.length} title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+            {!previsualizandoPublicacao && (
+              <div role="group" aria-label="Histórico de alterações">
+                <button type="button" onClick={desfazer} disabled={!historico.anterior.length} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+                <button type="button" onClick={refazer} disabled={!historico.futuro.length} title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+              </div>
+            )}
+            <div role="group" aria-label="Modo de visualização">
+              <button
+                type="button"
+                aria-label={previsualizandoPublicacao ? 'Voltar à edição' : 'Ver prévia da publicação'}
+                title={previsualizandoPublicacao ? 'Voltar à edição' : 'Ver prévia da publicação'}
+                onClick={() => setPrevisualizandoPublicacao(!previsualizandoPublicacao)}
+              >{previsualizandoPublicacao ? '✎' : '◉'}</button>
             </div>
             <div role="group" aria-label="Tamanho da prévia">
               {dispositivos.map((item) => (

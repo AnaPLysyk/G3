@@ -468,13 +468,13 @@ function renderizarComponente({
       : <div className={`${classe} site-midia-vazia`} onClick={selecionar}>Adicionar vídeo</div>
   }
   if (componente.tipo === 'tabela') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título da tabela" /></h3>}
         <table>
           <tbody>{linhas.length === 0
-            ? <tr><td>Use “Itens” no painel para adicionar linhas</td></tr>
+            ? modoEdicao ? <tr><td>Use “Itens” no painel para adicionar linhas</td></tr> : null
             : linhas.map((linha) => (
               <tr key={linha.indice}>
                 {linha.texto.split('|').map((celula, coluna) => (
@@ -489,12 +489,12 @@ function renderizarComponente({
   if (componente.tipo === 'catalogo') {
     const produtos = linhas.map((linha) => ({ indice: linha.indice, partes: linha.texto.split('|').map((parte) => parte.trim()) }))
     if (!produtos.length && componente.preco) produtos.push({ indice: -1, partes: [titulo, componente.preco, texto] })
-    if (!produtos.length && !modoEdicao) return null
+    if (!produtos.length && !titulo && !modoEdicao) return null
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do catálogo" /></h3>}
         <div className="site-catalogo">
-          {(produtos.length ? produtos : [{ indice: -1, partes: ['Produto', 'Preço', 'Descrição'] }]).map((produto, posicao) => {
+          {(produtos.length ? produtos : modoEdicao ? [{ indice: -1, partes: ['Produto', 'Preço', 'Descrição'] }] : []).map((produto, posicao) => {
             const editavel = produto.indice >= 0
             return (
               <article key={`${posicao}-${produto.indice}`}>
@@ -510,11 +510,11 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'grafico') {
-    if (!itens.length && !modoEdicao) return null
+    if (!itens.length && !titulo && !modoEdicao) return null
     return (
       <figure className={`${classe} site-grafico`} style={estilo} aria-label={titulo || 'Gráfico'} onClick={selecionar}>
         {titulo && <figcaption>{titulo}</figcaption>}
-        {(itens.length ? itens : ['Exemplo | 50']).map((linha, index) => {
+        {(itens.length ? itens : modoEdicao ? ['Exemplo | 50'] : []).map((linha, index) => {
           const [rotulo, valorTexto] = linha.split('|').map((parte) => parte.trim())
           const valor = Math.max(0, Math.min(100, Number(valorTexto) || 0))
           return <div className="site-grafico__linha" key={`${index}-${rotulo}`}>
@@ -525,21 +525,21 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'linha-do-tempo') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     return <div className={classe} style={estilo} onClick={selecionar}>
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
       <ol className="site-timeline">{linhas.length === 0
-        ? <li>Use “Itens” no painel para adicionar marcos</li>
+        ? modoEdicao ? <li>Use “Itens” no painel para adicionar marcos</li> : null
         : linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Marco" /></li>)}</ol>
     </div>
   }
   if (componente.tipo === 'lista' || componente.tipo === 'grade' || componente.tipo === 'colunas') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     const vazio = <p className="site-renderer__vazio">Use “Itens” no painel para adicionar itens</p>
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
-        {linhas.length === 0 ? vazio : componente.tipo === 'lista'
+        {linhas.length === 0 ? modoEdicao ? vazio : null : componente.tipo === 'lista'
           ? <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>
           : <div className="site-grade">{linhas.map((linha) => <article key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
       </div>
@@ -606,7 +606,7 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'equipe') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
@@ -656,7 +656,7 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'planos') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
@@ -679,7 +679,7 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'faq') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
@@ -696,7 +696,7 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'indicadores') {
-    if (!linhas.length && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao) return null
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}

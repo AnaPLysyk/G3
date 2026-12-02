@@ -1,9 +1,17 @@
 .site-renderer {
   position: relative;
   isolation: isolate;
+  font-size: 1rem;
   min-height: 100%;
   overflow: clip;
   line-height: 1.6;
+}
+
+.site-renderer,
+.site-renderer *,
+.site-renderer *::before,
+.site-renderer *::after {
+  box-sizing: border-box;
 }
 
 .site-renderer__overlay {

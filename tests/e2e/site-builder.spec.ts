@@ -642,11 +642,13 @@ test('imagem: clique abre o seletor de arquivo, solta arquivo substitui e a barr
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   const vazia = page.locator('.site-renderer [data-vazio-imagem]').first()
+  await expect(vazia).toHaveAttribute('data-exemplo', '1')
   await expect(vazia).toContainText('Clique para adicionar imagem')
   const [seletor] = await Promise.all([page.waitForEvent('filechooser'), vazia.click()])
   await seletor.setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG_DE_TESTE })
   const imagem = page.locator('.site-componente--imagem img').first()
   await expect(imagem).toHaveAttribute('src', /^data:image\//)
+  await expect(page.locator('.site-componente--imagem')).not.toHaveAttribute('data-exemplo', '1')
 
   // Barra contextual: "Trocar imagem" e "Remover imagem" ficam junto do elemento.
   await selecionarNaPrevia(page, '.site-componente--imagem')
@@ -676,6 +678,68 @@ test('imagem: clique abre o seletor de arquivo, solta arquivo substitui e a barr
   expect(String(salvo.logo)).toMatch(/^data:image\//)
   const componentes = salvo.paginas[0].secoes.flatMap((secao) => secao.componentes)
   expect(componentes.find((componente) => componente.tipo === 'imagem')?.midia).toMatch(/^data:image\//)
+  expect(componentes.find((componente) => componente.tipo === 'imagem')?.exemplo).toBe(false)
+})
+
+test('prévia da publicação usa o renderizador público e não mostra exemplos nem ferramentas de edição', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const estado = await abrirEditor(page)
+  await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
+
+  const lista = page.locator('.site-componente--lista').first()
+  await expect(lista).toHaveAttribute('data-exemplo', '1')
+  await escreverNaPrevia(lista.locator('h3 .site-editavel'), 'Benefícios escolhidos')
+  await expect(lista).not.toHaveAttribute('data-exemplo', '1')
+  await expect(lista).toContainText('Benefícios escolhidos')
+  await expect(lista).not.toContainText('Benefício principal')
+  await expect(lista).not.toContainText('Outro benefício')
+
+  await page.getByRole('button', { name: 'Ver prévia da publicação' }).click()
+  const renderizador = page.locator('.site-renderer')
+  await expect(renderizador).not.toHaveClass(/site-renderer--edicao/)
+  await expect(renderizador.locator('[data-cid], [data-exemplo]')).toHaveCount(0)
+  await expect(renderizador.locator('.site-componente--lista')).toContainText('Benefícios escolhidos')
+  await expect(renderizador.locator('.site-renderer__vazio')).toHaveCount(0)
+  await expect(renderizador.locator('.site-componente--lista')).not.toContainText('Outro benefício')
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toHaveCount(0)
+  await expect(page.locator('.barra-conta')).toBeHidden()
+  await page.evaluate(() => document.fonts.ready.then(() => true))
+  const conteudoDaPrevia = renderizador.locator('.site-renderer__conteudo')
+  const imagemDaPrevia = await conteudoDaPrevia.screenshot({ path: `${PASTA_DE_CAPTURAS}/previa-final-publicacao.png` })
+  const dimensoesDaPrevia = await conteudoDaPrevia.evaluate((elemento) => {
+    const caixa = elemento.getBoundingClientRect()
+    return { largura: caixa.width, altura: caixa.height }
+  })
+  await page.getByRole('button', { name: 'Voltar à edição' }).click()
+  await expect(page.locator('.site-renderer--edicao')).toBeVisible()
+  await expect(page.locator('.barra-conta')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas e publicadas.' })).toBeVisible()
+  const listaSalva = (estado.obterUltimoConteudoSalvo()?.website as WebsiteFixture).paginas[0].secoes
+    .flatMap((secao) => secao.componentes)
+    .find((componente) => componente.tipo === 'lista')
+  expect(listaSalva?.titulo).toBe('Benefícios escolhidos')
+  expect(listaSalva?.exemplo).toBe(false)
+  expect(listaSalva?.itens.filter(Boolean)).toEqual([])
+
+  await page.route('**/api/v1/portfolios/site-teste', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(estado.obterPortfolio()) })
+  })
+  await page.goto('/site-generico.html?portfolio=site-teste')
+  await page.evaluate(() => document.fonts.ready.then(() => true))
+  const publicado = page.locator('.site-renderer')
+  await expect(publicado.locator('.site-componente--lista')).toContainText('Benefícios escolhidos')
+  await expect(publicado.locator('.site-renderer__vazio')).toHaveCount(0)
+  const conteudoPublicado = publicado.locator('.site-renderer__conteudo')
+  const dimensoesPublicadas = await conteudoPublicado.evaluate((elemento) => {
+    const caixa = elemento.getBoundingClientRect()
+    return { largura: caixa.width, altura: caixa.height }
+  })
+  expect(dimensoesPublicadas).toEqual(dimensoesDaPrevia)
+  const imagemPublicada = await conteudoPublicado.screenshot({ path: `${PASTA_DE_CAPTURAS}/site-publicado-equivalente.png` })
+  expect(imagemPublicada.equals(imagemDaPrevia)).toBe(true)
 })
 
 test('arrastar pela alça muda a ordem entre seções e entra no desfazer', async ({ page }) => {

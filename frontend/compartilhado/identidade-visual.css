@@ -1131,6 +1131,8 @@ body {
   font-size: 0.8rem;
 }
 
+html.modo-previa-publicacao .barra-conta { display: none; }
+
 .barra-conta button,
 .barra-conta a {
   padding: 7px 12px;

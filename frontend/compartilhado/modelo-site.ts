@@ -253,6 +253,53 @@ export interface ComponenteDoSite {
   estilo?: EstiloDoSite
 }
 
+type CamposDeConteudoDoComponente = Pick<
+  ComponenteDoSite,
+  'titulo' | 'texto' | 'link' | 'midia' | 'itens' | 'preco' | 'subtitulo' | 'nota'
+>
+
+function itensEditados(originais: string[], novos: string[]) {
+  return novos.map((novo, indice) => {
+    if (originais.includes(novo)) return ''
+    const original = originais[indice]
+    if (!original) return novo
+
+    const partesOriginais = original.split('|').map((parte) => parte.trim())
+    const partesNovas = novo.split('|').map((parte) => parte.trim())
+    if (partesOriginais.length !== partesNovas.length) return novo
+
+    const partesAlteradas = partesNovas.map((parte, posicao) =>
+      parte === partesOriginais[posicao] ? '' : parte,
+    )
+    return partesAlteradas.join(' | ').replace(/(?:\s*\|\s*)+\s*$/, '').trim()
+  })
+}
+
+// Ao transformar um exemplo, conserva só o conteúdo alterado; os outros campos eram demonstração.
+export function atualizarConteudoDoComponente(
+  componente: ComponenteDoSite,
+  alteracao: Partial<CamposDeConteudoDoComponente>,
+): ComponenteDoSite {
+  if (!componente.exemplo) return { ...componente, ...alteracao }
+
+  const conteudoAtualizado: ComponenteDoSite = {
+    ...componente,
+    titulo: '',
+    texto: '',
+    link: '',
+    midia: '',
+    itens: [],
+    preco: '',
+    subtitulo: undefined,
+    nota: undefined,
+    exemplo: false,
+    ...alteracao,
+  }
+
+  if (alteracao.itens) conteudoAtualizado.itens = itensEditados(componente.itens, alteracao.itens)
+  return conteudoAtualizado
+}
+
 export interface SecaoDoSite {
   id: string
   titulo: string

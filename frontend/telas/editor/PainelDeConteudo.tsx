@@ -15,6 +15,7 @@ import {
   criarComponente,
   criarSite,
   idNovo,
+  atualizarConteudoDoComponente,
   paletaDoSegmento,
   atualizarExemplosDoSegmento,
   contarExemplos,
@@ -174,8 +175,13 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
   const camposDeItens = campos.filter((definicao) => definicao.forma === 'itens')
   const camposDoPainel = campos.filter((definicao) => definicao.forma !== 'itens')
   // Qualquer conteúdo digitado tira o elemento da condição de "exemplo"; só o formato não conta.
-  const mudar = (parcial: Partial<ComponenteDoSite>) =>
-    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, ...parcial, ...(Object.keys(parcial).every((chave) => chave === 'formato' || chave === 'alt' || chave === 'decorativa') ? {} : { exemplo: false }) }))
+  const mudar = (parcial: Partial<ComponenteDoSite>) => {
+    const conteudoFoiEditado = Object.keys(parcial).some((chave) => !['formato', 'alt', 'decorativa'].includes(chave))
+    edicao.atualizarComponente(componente.id, (atual) => {
+      if (!atual.exemplo || !conteudoFoiEditado) return { ...atual, ...parcial }
+      return atualizarConteudoDoComponente(atual, parcial)
+    })
+  }
   const mudarEstilo = (parcial: Partial<EstiloDoSite>) =>
     edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, ...parcial } }))
   const temImagem = ['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento'].includes(componente.tipo)
