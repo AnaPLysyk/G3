@@ -168,17 +168,17 @@ BASE_URL=https://g3-api-hml.onrender.com EXEMPLOS_SENHA='<senha>' npm run seed:e
 
 O comando é idempotente: reexecutar atualiza os mesmos nove sites e não toca em outras contas. Se a API limitar cadastros (429), aguarde 15 minutos ou aumente `AUTH_LIMITE_TENTATIVAS` no servidor; as contas já criadas são reaproveitadas. As definições ficam em `backend/site-publico/banco/exemplos-de-sites.ts` e o script em `semear-exemplos.ts` (rodam com `tsx`, fora do build do servidor). O teste `tests/e2e/exemplos-galeria.spec.ts` semeia, confere a galeria, abre cada site e o editor da dona.
 
-## Render Web Service (ainda não publicado)
+## Render Web Service (homologação)
 
-Mantenha o Static Site atual ativo até validar o Web Service. Configuração mínima no novo serviço:
+Mantenha o Static Site de produção ativo durante a homologação. O Web Service usa a branch `dev` e faz deploy automático:
 
 - build: `npm ci && npm run build`;
 - start: `npm run db:migrate && npm start`;
 - health check: `/api/v1/health`;
 - variáveis privadas: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET`;
-- branch: `dev` durante a homologação, com auto-deploy desabilitado.
+- branch: `dev`, com auto-deploy habilitado para homologação.
 
-O servidor usa `PORT` e escuta `0.0.0.0` automaticamente no Render. Nenhum serviço foi criado ou publicado por esta implementação.
+O servidor usa `PORT` e escuta `0.0.0.0` automaticamente no Render. Não publique em produção sem autorização explícita.
 
 ## Build
 

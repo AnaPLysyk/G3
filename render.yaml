@@ -7,7 +7,7 @@ services:
     runtime: node
     plan: free
     branch: dev
-    autoDeploy: false
+    autoDeploy: true
     buildCommand: npm ci && npm run build
     startCommand: npm run db:migrate && npm start
     healthCheckPath: /api/v1/health
