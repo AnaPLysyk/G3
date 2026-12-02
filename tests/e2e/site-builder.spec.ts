@@ -559,6 +559,9 @@ test('dinamismo: entrada ao rolar, efeito ao passar, flutuação e paralaxe acon
   // Ao passar o mouse, o botão cresce.
   const botao = quadro.locator('.site-componente--botao')
   expect(await botao.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+  // O cabeçalho do site é fixo: se o Playwright rolar o botão para o topo, ele fica debaixo do cabeçalho
+  // e o ponteiro não chega nele. Um visitante real também veria o botão no meio da tela.
+  await botao.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await botao.hover()
   await expect.poll(() => botao.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix\(1\.0[1-9]/)
 
@@ -754,6 +757,15 @@ test('arrastar pela alça muda a ordem entre seções e entra no desfazer', asyn
   const secaoDestino = page.locator('.site-renderer__secao').nth(1)
   await secaoDestino.scrollIntoViewIfNeeded()
   const alvo = (await page.locator('.site-renderer__secao').nth(1).locator('.site-renderer__componentes').boundingBox())!
+  // A alça é reposicionada pela camada de edição depois da rolagem: só vale a posição que parou de mudar.
+  let ultimaPosicao = ''
+  await expect.poll(async () => {
+    const caixa = await alca.boundingBox()
+    const posicao = caixa ? `${Math.round(caixa.x)},${Math.round(caixa.y)}` : ''
+    const estavel = posicao !== '' && posicao === ultimaPosicao
+    ultimaPosicao = posicao
+    return estavel
+  }, { intervals: [100] }).toBe(true)
   const origemAtual = (await alca.boundingBox())!
   await page.mouse.move(origemAtual.x + origemAtual.width / 2, origemAtual.y + origemAtual.height / 2)
   await page.mouse.down()
