@@ -81,3 +81,26 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await expect(publicado).toContainText('Versão 2', { timeout: 20_000 })
   expect(new URL(await linkDoSite()).pathname).toBe(caminho)
 })
+
+test('publicar sem conteúdo próprio avisa que a página pública fica vazia, e texto longo avisa que foi reduzido', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Criar conta' }).click()
+  await page.getByLabel('Nome completo').fill('Aviso da Ana')
+  await page.getByLabel('E-mail').fill(`aviso-${Date.now()}@teste.local`)
+  await page.getByLabel('Senha').fill('senha-segura-123')
+  await page.getByRole('button', { name: 'Enviar código de confirmação' }).click()
+  await page.getByLabel('Código recebido por e-mail').fill('123456')
+  await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+
+  await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: /^Cardápio/ }).first().click()
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'a página pública aparece vazia' })).toBeVisible()
+
+  // Texto acima do limite do campo: a pessoa é avisada em vez de perder o excedente em silêncio.
+  const titulo = page.locator('.site-renderer__secao--hero .site-componente--titulo .site-editavel').first()
+  await titulo.click()
+  await titulo.fill('A'.repeat(400))
+  await titulo.evaluate((elemento) => (elemento as HTMLElement).blur())
+  await expect(page.getByRole('status').filter({ hasText: 'aceita até 160 caracteres' })).toBeVisible()
+})

@@ -213,8 +213,15 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
 
   // Texto escrito direto na prévia: entra no histórico (desfazer/refazer) como qualquer outra alteração.
   function editarTexto(alvo: AlvoDeTexto, valor: string) {
+    const limite = alvo.campo === 'nomeDoSite' || alvo.campo === 'tituloDaSecao' ? 120
+      : alvo.campo === 'titulo' ? 160 : alvo.campo === 'texto' ? 10000 : alvo.campo === 'subtitulo' ? 300
+      : alvo.campo === 'preco' ? 80 : 500
+    // O corte não pode ser silencioso: quem colou um texto grande precisa saber que parte ficou de fora.
+    // atualizarSite limpa a mensagem, por isso o aviso é definido depois da atualização.
+    const avisarCorte = () => { if (valor.length > limite) setMensagem(`Este campo aceita até ${limite} caracteres. O texto foi reduzido.`) }
     if (alvo.campo === 'nomeDoSite') {
       atualizarSite((atual) => ({ ...atual, nome: valor.slice(0, 120) }))
+      avisarCorte()
       return
     }
     atualizarSite((atual) => ({
@@ -241,6 +248,7 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
         }),
       }),
     }))
+    avisarCorte()
   }
 
 
@@ -411,11 +419,14 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
     try {
       const atualizado = await salvarMeuPortfolio(portfolio, site, publicar)
       aoSalvar(atualizado)
+      // Elementos que ainda são exemplo não vão ao ar: sem conteúdo próprio, a página pública fica em branco.
+      const temConteudoProprio = site.paginas.some((itemPagina) => itemPagina.secoes.some((itemSecao) =>
+        itemSecao.visivel !== false && itemSecao.componentes.some((itemComponente) => !itemComponente.exemplo)))
       const salvo = atualizado.conteudo.website ?? site
       setHistorico({ anterior: [], atual: salvo, futuro: [] })
       setTextoSalvo(JSON.stringify(salvo))
       setMensagem(publicar
-        ? 'Alterações salvas e publicadas.'
+        ? `Alterações salvas e publicadas.${temConteudoProprio ? '' : ' Atenção: o site ainda não tem conteúdo próprio, então a página pública aparece vazia. Escreva ou importe algo nos elementos de exemplo.'}`
         : 'Rascunho salvo. O site publicado não mudou.')
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar as alterações.')
