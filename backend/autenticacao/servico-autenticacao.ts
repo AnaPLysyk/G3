@@ -72,6 +72,10 @@ export class AutenticacaoService {
     private readonly registrador: RegistradorDeEventos = console,
   ) {}
 
+  // Envios aceitos pelo Brevo cuja gravação no banco falhou. Entram na contagem do limite por e-mail
+  // até a janela vencer, para uma falha de persistência não liberar reenvios e gastar crédito.
+  private enviosSemRegistro: { emailHash: string; em: number }[] = []
+
   // O contador mora no repositório, não no serviço: reiniciar o processo não zera o limite.
   private async verificarLimite(chave: string) {
     const recentes = await this.repositorio.contarTentativasAutenticacao(chave, JANELA_TENTATIVAS_MS)
@@ -101,7 +105,9 @@ export class AutenticacaoService {
         desde: desde(filtro.janelaMs),
       })
 
-    if (await contar({ emailHash, janelaMs: JANELA_ENVIOS_EMAIL_MS }) >= LIMITE_ENVIOS_EMAIL_JANELA) return 'email-10min'
+    this.enviosSemRegistro = this.enviosSemRegistro.filter((envio) => envio.em > Date.now() - JANELA_ENVIOS_EMAIL_MS)
+    const naoRegistrados = this.enviosSemRegistro.filter((envio) => envio.emailHash === emailHash).length
+    if (await contar({ emailHash, janelaMs: JANELA_ENVIOS_EMAIL_MS }) + naoRegistrados >= LIMITE_ENVIOS_EMAIL_JANELA) return 'email-10min'
     if (await contar({ emailHash, janelaMs: JANELA_DIA_MS }) >= LIMITE_ENVIOS_EMAIL_DIA) return 'email-dia'
     if (ip && await contar({ ipHash: this.hashIdentificador(ip), janelaMs: JANELA_HORA_MS }) >= LIMITE_ENVIOS_IP_HORA) return 'ip-hora'
     if (await contar({ janelaMs: JANELA_HORA_MS }) >= LIMITE_ENVIOS_GLOBAL_HORA) return 'global-hora'
@@ -116,21 +122,10 @@ export class AutenticacaoService {
     const emailHash = this.hashIdentificador(email.para)
     const ipHash = contexto.ip ? this.hashIdentificador(contexto.ip) : undefined
     const correlacao = contexto.correlacao?.slice(0, 60)
+    let identificadorProvedor: string | undefined
     try {
       const resultado = await this.enviadorEmail.enviar(email)
-      const identificadorProvedor = resultado?.identificadorProvedor
-      await this.repositorio.registrarEventoEnvioEmail({
-        emailHash,
-        ipHash,
-        operacao,
-        situacao: 'aceito',
-        identificadorProvedor,
-        correlacao,
-      })
-      this.registrador.info(
-        { provedor: 'brevo', operacao, situacao: 'aceito-pelo-provedor', identificadorProvedor, correlacao },
-        'O provedor aceitou o envio do e-mail de autenticação.',
-      )
+      identificadorProvedor = resultado?.identificadorProvedor
     } catch (erro) {
       const falha = erro instanceof ErroEnvioEmail
         ? erro
@@ -158,6 +153,33 @@ export class AutenticacaoService {
       )
       throw falha
     }
+    this.registrador.info(
+      { provedor: 'brevo', operacao, situacao: 'aceito-pelo-provedor', identificadorProvedor, correlacao },
+      'O provedor aceitou o envio do e-mail de autenticação.',
+    )
+    // O e-mail já saiu: falha ao gravar o evento não pode virar "envio rejeitado" nem apagar o código.
+    try {
+      await this.repositorio.registrarEventoEnvioEmail({
+        emailHash,
+        ipHash,
+        operacao,
+        situacao: 'aceito',
+        identificadorProvedor,
+        correlacao,
+      })
+    } catch {
+      this.enviosSemRegistro.push({ emailHash, em: Date.now() })
+      this.registrador.error(
+        { provedor: 'brevo', operacao, situacao: 'aceito-sem-registro', identificadorProvedor, correlacao },
+        'O provedor aceitou o envio, mas o evento não foi gravado no banco.',
+      )
+    }
+  }
+
+  private falhaDoServicoDeEmail(falha: ErroEnvioEmail) {
+    if (falha.categoria !== 'rejeitado') return true
+    const status = falha.statusHttp ?? 0
+    return status === 401 || status === 402 || status === 403 || status === 429 || status >= 500
   }
 
   private async solicitarCodigo(
@@ -169,6 +191,14 @@ export class AutenticacaoService {
   ) {
     if (!this.enviadorEmail.estaConfigurado()) throw new ErroAutenticacao('EMAIL_NAO_CONFIGURADO')
     const limiteAtingido = await this.verificarLimiteDeEnvio(email, contexto.ip)
+    if (limiteAtingido === 'ip-hora' || limiteAtingido === 'global-hora') {
+      // Estes limites valem para qualquer e-mail, então avisar a pessoa não revela nada sobre contas.
+      this.registrador.warn(
+        { operacao: tipo, situacao: 'bloqueado-por-limite', escopo: limiteAtingido, correlacao: contexto.correlacao },
+        'Pedido de código não enviado: limite de envios atingido.',
+      )
+      throw new ErroAutenticacao('MUITAS_TENTATIVAS')
+    }
     if (limiteAtingido) {
       // Sem erro público: a resposta continua igual para não revelar nada sobre a conta.
       this.registrador.warn(
@@ -189,9 +219,12 @@ export class AutenticacaoService {
 
     try {
       await this.enviarEmail({ para: email, tipo: tipoEmail, codigo }, tipo, contexto)
-    } catch {
+    } catch (falha) {
       // O motivo já foi registrado e persistido em enviarEmail; aqui só não deixa o código órfão.
       await this.repositorio.removerCodigoAutenticacao(email, tipo)
+      // Problema do serviço de e-mail (chave, conta, rede) afeta qualquer endereço: pode ser dito à pessoa.
+      // Problema do destinatário (endereço recusado) continua em 202 para não revelar contas.
+      if (falha instanceof ErroEnvioEmail && this.falhaDoServicoDeEmail(falha)) throw new ErroAutenticacao('EMAIL_INDISPONIVEL')
       throw new ErroAutenticacao('EMAIL_ENVIO_FALHOU')
     }
   }

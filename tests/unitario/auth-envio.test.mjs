@@ -243,7 +243,7 @@ test('limites por IP e global também bloqueiam o envio e registram o escopo', a
   const emailsIp = []
   const registradorIp = criarRegistrador()
   const servicoIp = new AutenticacaoService(porIp, enviadorQueAceita(emailsIp), () => '123456', registradorIp)
-  await servicoIp.solicitarCadastro('Pessoa Teste', email, 'senha-segura-123', ip)
+  await assert.rejects(servicoIp.solicitarCadastro('Pessoa Teste', email, 'senha-segura-123', ip), { codigo: 'MUITAS_TENTATIVAS' })
   assert.equal(emailsIp.length, 0)
   assert.equal(registradorIp.registros.find((item) => item.objeto.situacao === 'bloqueado-por-limite').objeto.escopo, 'ip-hora')
 
@@ -259,17 +259,17 @@ test('limites por IP e global também bloqueiam o envio e registram o escopo', a
   const emailsGlobal = []
   const registradorGlobal = criarRegistrador()
   const servicoGlobal = new AutenticacaoService(global, enviadorQueAceita(emailsGlobal), () => '123456', registradorGlobal)
-  await servicoGlobal.solicitarCadastro('Pessoa Teste', email, 'senha-segura-123', '203.0.113.14')
+  await assert.rejects(servicoGlobal.solicitarCadastro('Pessoa Teste', email, 'senha-segura-123', '203.0.113.14'), { codigo: 'MUITAS_TENTATIVAS' })
   assert.equal(emailsGlobal.length, 0)
   assert.equal(registradorGlobal.registros.find((item) => item.objeto.situacao === 'bloqueado-por-limite').objeto.escopo, 'global-hora')
 })
 
-test('falha no envio mantém 202 público e liga o log do provedor à requisição pela correlação', async () => {
+test('recusa do endereço pelo provedor mantém 202 público e liga o log do provedor à requisição pela correlação', async () => {
   const repositorio = new RepositorioPlataformaEmMemoria()
   const app = await buildApp({
     repositorioPlataforma: repositorio,
     autenticacao: {
-      enviadorEmail: enviadorQueRejeita(401, 'IP not authorized'),
+      enviadorEmail: enviadorQueRejeita(400, 'recipient refused'),
       gerarCodigo: () => '123456',
     },
   })
@@ -288,7 +288,7 @@ test('falha no envio mantém 202 público e liga o log do provedor à requisiç�
       message: 'Se a solicitação puder ser atendida, enviaremos um código para o e-mail informado.',
     })
 
-    const erroDoProvedor = linhas.find((item) => item.level === 50 && item.statusHttp === 401)
+    const erroDoProvedor = linhas.find((item) => item.level === 50 && item.statusHttp === 400)
     assert.ok(erroDoProvedor, 'a rejeição do provedor precisa ser registrada com o status original')
     assert.equal(erroDoProvedor.provedor, 'brevo')
     assert.equal(erroDoProvedor.operacao, 'cadastro')
@@ -362,4 +362,56 @@ test('a migração dos limites persistentes só cria estrutura, nunca altera ou 
   assert.match(comandos, /CREATE TABLE IF NOT EXISTS EVENTOS_ENVIO_EMAIL/)
   assert.match(comandos, /CREATE INDEX IF NOT EXISTS TENTATIVAS_AUTENTICACAO_CHAVE_IDX/)
   assert.match(comandos, /CREATE INDEX IF NOT EXISTS EVENTOS_ENVIO_EMAIL_EMAIL_IDX/)
+})
+test('envio aceito pelo provedor não vira falha quando o banco não grava o evento', async () => {
+  const repositorio = new RepositorioPlataformaEmMemoria()
+  repositorio.registrarEventoEnvioEmail = async () => { throw new Error('banco indisponível') }
+  const emails = []
+  const registrador = criarRegistrador()
+  const servico = new AutenticacaoService(repositorio, enviadorQueAceita(emails), () => '123456', registrador)
+  const email = 'evento-sem-banco@teste.local'
+
+  await servico.solicitarCadastro('Pessoa Teste', email, 'senha-segura-123', '203.0.113.30')
+
+  assert.equal(emails.length, 1)
+  assert.ok(registrador.registros.some((item) => item.objeto.situacao === 'aceito-sem-registro'))
+  assert.ok(!registrador.registros.some((item) => item.objeto.situacao === 'falha'))
+  // O código continua válido: a pessoa recebeu o e-mail e consegue confirmar o cadastro.
+  await servico.confirmarCadastro(email, '123456')
+})
+
+test('falha do serviço de e-mail responde 503 e limpa o código; falha só do destinatário segue em 202', async () => {
+  const repositorio = new RepositorioPlataformaEmMemoria()
+  const app = await buildApp({
+    repositorioPlataforma: repositorio,
+    autenticacao: { enviadorEmail: enviadorQueRejeita(401, 'IP not authorized'), gerarCodigo: () => '123456' },
+  })
+  await app.ready()
+  try {
+    const resposta = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      payload: { nome: 'Pessoa Teste', email: 'servico-fora@teste.local', password: 'senha-segura-123' },
+    })
+    assert.equal(resposta.statusCode, 503)
+    assert.equal(resposta.json().code, 'EMAIL_INDISPONIVEL')
+    assert.equal((await repositorio.verificarCodigoAutenticacao('servico-fora@teste.local', 'cadastro', '123456')).valido, false)
+    // O pedido que falhou foi registrado e conta para o limite: não dá para repetir sem fim e gastar cota.
+    assert.equal(await repositorio.contarEventosEnvioEmail({ emailHash: hashDeTeste('servico-fora@teste.local'), desde: desde(60_000) }), 1)
+  } finally {
+    await app.close()
+  }
+})
+
+test('envios aceitos mas não gravados no banco continuam contando para o limite por e-mail', async () => {
+  const repositorio = new RepositorioPlataformaEmMemoria()
+  repositorio.registrarEventoEnvioEmail = async () => { throw new Error('banco indisponível') }
+  const emails = []
+  const servico = new AutenticacaoService(repositorio, enviadorQueAceita(emails), () => '123456', criarRegistrador())
+  for (let pedido = 0; pedido < 5; pedido += 1) {
+    // Remove o código anterior só para ultrapassar o intervalo de um minuto entre reenvios.
+    await repositorio.removerCodigoAutenticacao('sem-registro@teste.local', 'cadastro')
+    await servico.solicitarCadastro('Pessoa Teste', 'sem-registro@teste.local', 'senha-segura-123', '203.0.113.31')
+  }
+  assert.equal(emails.length, 3)
 })

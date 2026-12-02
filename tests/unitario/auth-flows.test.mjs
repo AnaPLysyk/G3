@@ -204,7 +204,8 @@ test('falha no envio não cria conta nem permite confirmar código inexistente',
       url: '/api/v1/auth/register',
       payload: { nome: 'Envio com falha', email: 'falha-email@teste.local', password: 'senha-segura-123' },
     })
-    assert.equal(solicitacao.statusCode, 202)
+    assert.equal(solicitacao.statusCode, 503)
+    assert.equal(solicitacao.json().code, 'EMAIL_INDISPONIVEL')
     assert.equal(await repositorioComFalha.buscarUsuarioPorEmail('falha-email@teste.local'), undefined)
     const confirmacao = await appComFalha.inject({
       method: 'POST',

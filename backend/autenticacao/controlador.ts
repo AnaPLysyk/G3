@@ -63,7 +63,7 @@ const erroAutenticacao = (erro: unknown) => {
   if (!(erro instanceof ErroAutenticacao)) throw erro
   const status = erro.codigo === 'MUITAS_TENTATIVAS'
     ? 429
-    : erro.codigo === 'EMAIL_NAO_CONFIGURADO' || erro.codigo === 'GOOGLE_NAO_CONFIGURADO'
+    : erro.codigo === 'EMAIL_NAO_CONFIGURADO' || erro.codigo === 'EMAIL_INDISPONIVEL' || erro.codigo === 'GOOGLE_NAO_CONFIGURADO'
       ? 503
       : erro.codigo === 'EMAIL_GOOGLE_DIFERENTE'
         ? 400
@@ -75,6 +75,7 @@ const erroAutenticacao = (erro: unknown) => {
     CREDENCIAIS_INVALIDAS: 'E-mail, senha ou código inválidos.',
     CODIGO_INVALIDO: 'E-mail ou código inválidos, expirados ou já utilizados.',
     USUARIO_BLOQUEADO: 'Esta conta não pode iniciar uma sessão.',
+    EMAIL_INDISPONIVEL: 'Não foi possível enviar o código agora. Tente novamente em alguns minutos.',
     EMAIL_NAO_CONFIGURADO: 'O envio de e-mails não está configurado neste ambiente.',
     GOOGLE_NAO_CONFIGURADO: 'O login Google não está configurado neste ambiente.',
     EMAIL_GOOGLE_DIFERENTE: 'A conta Google precisa usar o mesmo e-mail da conta Prumo.',
