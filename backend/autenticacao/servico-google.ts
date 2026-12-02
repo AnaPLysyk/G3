@@ -41,6 +41,8 @@ export class GoogleOAuthService implements GoogleOAuth {
     if (!this.estaConfigurado()) throw new Error('GOOGLE_NAO_CONFIGURADO')
     const respostaToken = await this.enviarRequisicao('https://oauth2.googleapis.com/token', {
       method: 'POST',
+      // Seguir um redirecionamento levaria o client_secret para outro destino; melhor falhar.
+      redirect: 'error',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code,
@@ -52,11 +54,17 @@ export class GoogleOAuthService implements GoogleOAuth {
       }),
       signal: AbortSignal.timeout(10_000),
     })
-    if (!respostaToken.ok) throw new Error(`GOOGLE_TOKEN_FALHOU_${respostaToken.status}`)
+    if (!respostaToken.ok) {
+      // O Google devolve um código curto (ex.: redirect_uri_mismatch); o corpo nunca traz segredo.
+      const corpo = await respostaToken.json().catch(() => ({})) as { error?: unknown }
+      const codigo = typeof corpo.error === 'string' ? `: ${corpo.error.slice(0, 80)}` : ''
+      throw new Error(`GOOGLE_TOKEN_FALHOU_${respostaToken.status}${codigo}`)
+    }
     const token = await respostaToken.json() as { access_token?: string }
     if (!token.access_token) throw new Error('GOOGLE_TOKEN_INVALIDO')
 
     const respostaPerfil = await this.enviarRequisicao('https://openidconnect.googleapis.com/v1/userinfo', {
+      redirect: 'error',
       headers: { authorization: `Bearer ${token.access_token}` },
       signal: AbortSignal.timeout(10_000),
     })

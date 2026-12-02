@@ -84,6 +84,33 @@ export interface ResultadoCodigoAutenticacao {
   dados?: Record<string, string>
 }
 
+/**
+ * Situação de um envio de e-mail, do ponto de vista do servidor.
+ * 'aceito' = o provedor recebeu o pedido (201 + messageId); não prova entrega na caixa de entrada.
+ * 'rejeitado' = o provedor respondeu com erro HTTP; 'falha' = nem houve resposta (rede, timeout, configuração).
+ */
+export type SituacaoEnvioEmail = 'aceito' | 'rejeitado' | 'falha'
+
+/** Registro de observabilidade e de limite de envios. Guarda hashes, nunca o endereço ou o IP em texto. */
+export interface EventoEnvioEmail {
+  emailHash: string
+  ipHash?: string
+  operacao: string
+  situacao: SituacaoEnvioEmail
+  categoria?: string
+  statusHttp?: number
+  codigoProvedor?: string
+  mensagemSanitizada?: string
+  identificadorProvedor?: string
+  correlacao?: string
+}
+
+export interface FiltroEventosEnvioEmail {
+  emailHash?: string
+  ipHash?: string
+  desde: string
+}
+
 export interface EstadoOAuthGoogle {
   hashEstado: string
   modo: 'login' | 'vincular'

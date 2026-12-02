@@ -52,7 +52,8 @@ export const buildApp = async (options: {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const app = Fastify({
     // O token nunca deve aparecer em log, mesmo que um dia os cabeçalhos passem a ser registrados.
-    logger: { redact: ['req.headers.authorization', 'req.headers.cookie'] },
+    // O IP do visitante também fica fora: os limites de envio guardam apenas o hash dele.
+    logger: { redact: ['req.headers.authorization', 'req.headers.cookie', 'req.remoteAddress'] },
     trustProxy: process.env.RENDER === 'true',
   })
 

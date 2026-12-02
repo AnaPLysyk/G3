@@ -10,9 +10,86 @@ export interface EmailAutenticacao {
   codigo?: string
 }
 
+/** O que o provedor devolveu ao aceitar o envio. Aceito não significa entregue na caixa de entrada. */
+export interface ResultadoEnvioEmail {
+  identificadorProvedor?: string
+}
+
+/** Por que o envio não aconteceu. Cada categoria aponta para uma ação de correção diferente. */
+export type CategoriaFalhaEmail =
+  | 'configuracao'
+  | 'validacao'
+  | 'rejeitado'
+  | 'rede'
+  | 'tempo-esgotado'
+  | 'inesperado'
+
+export interface DetalhesFalhaEmail {
+  provedor: 'brevo'
+  categoria: CategoriaFalhaEmail
+  statusHttp?: number
+  codigoProvedor?: string
+  mensagemSanitizada?: string
+}
+
+/** Erro de envio que carrega apenas campos seguros para log e banco. */
+export class ErroEnvioEmail extends Error {
+  constructor(
+    public readonly categoria: CategoriaFalhaEmail,
+    public readonly statusHttp?: number,
+    public readonly codigoProvedor?: string,
+    public readonly mensagemSanitizada?: string,
+  ) {
+    super(`EMAIL_FALHOU_${categoria.toUpperCase()}`)
+  }
+
+  get detalhes(): DetalhesFalhaEmail {
+    return {
+      provedor: 'brevo',
+      categoria: this.categoria,
+      statusHttp: this.statusHttp,
+      codigoProvedor: this.codigoProvedor,
+      mensagemSanitizada: this.mensagemSanitizada,
+    }
+  }
+}
+
 export interface EnviadorEmail {
   estaConfigurado(): boolean
-  enviar(email: EmailAutenticacao): Promise<void>
+  enviar(email: EmailAutenticacao): Promise<ResultadoEnvioEmail>
+}
+
+const EMAIL_SEGURO = /^[A-Z0-9._%+-]+@[A-Z0-9](?:[A-Z0-9.-]*[A-Z0-9])?\.[A-Z]{2,}$/i
+
+// A mensagem de erro do provedor pode ecoar o endereço, a chave ou o código enviado.
+// Nada disso pode chegar ao log ou ao banco: o texto é mascarado antes de qualquer registro.
+export const sanitizarMensagemProvedor = (texto: string) =>
+  texto
+    .replace(/xkeysib-[A-Za-z0-9-]+/gi, '[chave-oculta]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email-oculto]')
+    .replace(/\b[A-Fa-f0-9]{32,}\b/g, '[hash-oculto]')
+    .replace(/\b\d{4,}\b/g, '[numero-oculto]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200)
+
+const lerErroProvedor = async (resposta: Response) => {
+  const texto = (await resposta.text().catch(() => '')).slice(0, 2_000)
+  let codigoProvedor: string | undefined
+  let mensagem = texto
+  try {
+    const corpo = JSON.parse(texto) as { code?: unknown; message?: unknown }
+    if (typeof corpo.code === 'string') codigoProvedor = corpo.code.slice(0, 80)
+    if (typeof corpo.message === 'string') mensagem = corpo.message
+  } catch {
+    // Resposta fora do JSON esperado: o texto bruto, já sanitizado, ainda serve de evidência.
+  }
+  return { codigoProvedor, mensagemSanitizada: sanitizarMensagemProvedor(mensagem) }
+}
+
+const categoriaDaFalhaDeTransporte = (erro: unknown): CategoriaFalhaEmail => {
+  const nome = erro instanceof Error ? erro.name : ''
+  return nome === 'TimeoutError' || nome === 'AbortError' ? 'tempo-esgotado' : 'rede'
 }
 
 const conteudoEmail = (email: EmailAutenticacao) => {
@@ -86,31 +163,60 @@ export class BrevoEmailSender implements EnviadorEmail {
   ) {}
 
   estaConfigurado() {
-    return Boolean(this.apiKey && this.senderEmail)
+    const remetente = this.senderEmail?.trim() ?? ''
+    return Boolean(this.apiKey?.trim() && EMAIL_SEGURO.test(remetente))
   }
 
-  async enviar(email: EmailAutenticacao) {
-    if (!this.estaConfigurado()) throw new Error('EMAIL_NAO_CONFIGURADO')
+  async enviar(email: EmailAutenticacao): Promise<ResultadoEnvioEmail> {
+    if (!this.estaConfigurado()) throw new ErroEnvioEmail('configuracao')
+
+    // Validação antes de chamar o provedor: pedido inválido não gasta cota nem gera erro externo.
+    const destinatario = String(email.para ?? '').trim()
+    if (!EMAIL_SEGURO.test(destinatario) || destinatario.length > 254) throw new ErroEnvioEmail('validacao')
     const conteudo = montarEmailAutenticacao(email)
-    const resposta = await this.enviarRequisicao('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': this.apiKey!,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { email: this.senderEmail, name: this.senderName },
-        to: [{ email: email.para }],
-        subject: conteudo.assunto,
-        textContent: conteudo.texto,
-        htmlContent: conteudo.html,
-      }),
-      signal: AbortSignal.timeout(10_000),
-    })
+    if (!conteudo.assunto || conteudo.assunto.length > 200 || /[\r\n]/.test(conteudo.assunto)) {
+      throw new ErroEnvioEmail('validacao')
+    }
+    if (!conteudo.texto || !conteudo.html || conteudo.texto.length > 150_000 || conteudo.html.length > 150_000) {
+      throw new ErroEnvioEmail('validacao')
+    }
+
+    let resposta: Response
+    try {
+      resposta = await this.enviarRequisicao('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        // Um redirecionamento levaria a chave da API para outro destino; melhor falhar.
+        redirect: 'error',
+        headers: {
+          'api-key': this.apiKey!.trim(),
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { email: this.senderEmail!.trim(), name: this.senderName },
+          to: [{ email: destinatario }],
+          subject: conteudo.assunto,
+          textContent: conteudo.texto,
+          htmlContent: conteudo.html,
+        }),
+        signal: AbortSignal.timeout(15_000),
+      })
+    } catch (erro) {
+      throw new ErroEnvioEmail(
+        categoriaDaFalhaDeTransporte(erro),
+        undefined,
+        undefined,
+        sanitizarMensagemProvedor(erro instanceof Error ? erro.message : 'falha de transporte'),
+      )
+    }
 
     if (!resposta.ok) {
-      const detalhes = (await resposta.text()).slice(0, 500)
-      throw new Error(`BREVO_ENVIO_FALHOU_${resposta.status}: ${detalhes}`)
+      const { codigoProvedor, mensagemSanitizada } = await lerErroProvedor(resposta)
+      throw new ErroEnvioEmail('rejeitado', resposta.status, codigoProvedor, mensagemSanitizada)
+    }
+
+    const corpo = await resposta.json().catch(() => ({})) as { messageId?: unknown }
+    return {
+      identificadorProvedor: typeof corpo.messageId === 'string' ? corpo.messageId.slice(0, 120) : undefined,
     }
   }
 }

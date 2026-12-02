@@ -5,7 +5,7 @@ const app = await buildApp({
   autenticacao: {
     enviadorEmail: {
       estaConfigurado: () => true,
-      enviar: async () => {},
+      enviar: async () => ({}),
     },
     gerarCodigo: () => '123456',
   },

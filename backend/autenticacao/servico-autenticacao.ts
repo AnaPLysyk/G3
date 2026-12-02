@@ -4,17 +4,41 @@ import { criarPortfolioInicialEmBranco, portfolioSeed } from '../site-publico/ba
 import type { PapelUsuario, PerfilGoogle, StatusUsuario, Usuario, UsuarioPublico } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
-import { BrevoEmailSender, type EnviadorEmail, type TipoEmailAutenticacao } from './servico-email.js'
+import { BrevoEmailSender, ErroEnvioEmail, sanitizarMensagemProvedor, type EmailAutenticacao, type EnviadorEmail, type TipoEmailAutenticacao } from './servico-email.js'
 
 const scrypt = promisify(scryptCallback)
 const LIMITE_TENTATIVAS = Number(process.env.AUTH_LIMITE_TENTATIVAS) > 0 ? Number(process.env.AUTH_LIMITE_TENTATIVAS) : 5
 const JANELA_TENTATIVAS_MS = 15 * 60 * 1000
 const DURACAO_CODIGO_MS = 10 * 60 * 1000
 
+// Limites de envio de e-mail, contados no banco a partir dos eventos registrados.
+const LIMITE_ENVIOS_EMAIL_JANELA = 3
+const JANELA_ENVIOS_EMAIL_MS = 10 * 60 * 1000
+const LIMITE_ENVIOS_EMAIL_DIA = 10
+const JANELA_DIA_MS = 24 * 60 * 60 * 1000
+const LIMITE_ENVIOS_IP_HORA = 30
+const LIMITE_ENVIOS_GLOBAL_HORA = 40
+const JANELA_HORA_MS = 60 * 60 * 1000
+
+const segredoPrivado = () => process.env.JWT_SECRET ?? 'local-development-jwt-secret-only'
+
 export class ErroAutenticacao extends Error {
   constructor(public readonly codigo: string) {
     super(codigo)
   }
+}
+
+/** Quem registra o que aconteceu. Em produção é o logger do Fastify; nos testes, o console. */
+export interface RegistradorDeEventos {
+  info(objeto: Record<string, unknown>, mensagem?: string): void
+  warn(objeto: Record<string, unknown>, mensagem?: string): void
+  error(objeto: Record<string, unknown>, mensagem?: string): void
+}
+
+/** De onde veio o pedido: o IP alimenta os limites e a correlação liga o log à requisição HTTP. */
+interface ContextoEnvio {
+  ip?: string
+  correlacao?: string
 }
 
 const normalizarEmail = (email: string) => email.trim().toLowerCase()
@@ -41,30 +65,99 @@ export const conferirSenha = async (senha: string, senhaHash: string) => {
 }
 
 export class AutenticacaoService {
-  private tentativas = new Map<string, number[]>()
-
   constructor(
     private readonly repositorio: RepositorioPlataforma,
     private readonly enviadorEmail: EnviadorEmail = new BrevoEmailSender(),
     private readonly gerarCodigo: () => string = () => randomInt(0, 1_000_000).toString().padStart(6, '0'),
+    private readonly registrador: RegistradorDeEventos = console,
   ) {}
 
-  private verificarLimite(chave: string) {
-    const agora = Date.now()
-    const recentes = (this.tentativas.get(chave) ?? []).filter(
-      (instante) => agora - instante < JANELA_TENTATIVAS_MS,
-    )
-    this.tentativas.set(chave, recentes)
-    if (recentes.length >= LIMITE_TENTATIVAS) throw new ErroAutenticacao('MUITAS_TENTATIVAS')
+  // O contador mora no repositório, não no serviço: reiniciar o processo não zera o limite.
+  private async verificarLimite(chave: string) {
+    const recentes = await this.repositorio.contarTentativasAutenticacao(chave, JANELA_TENTATIVAS_MS)
+    if (recentes >= LIMITE_TENTATIVAS) throw new ErroAutenticacao('MUITAS_TENTATIVAS')
   }
 
-  private registrarTentativa(chave: string) {
-    this.tentativas.set(chave, [...(this.tentativas.get(chave) ?? []), Date.now()])
+  private async registrarTentativa(chave: string) {
+    await this.repositorio.registrarTentativaAutenticacao(chave)
   }
 
   private hashCodigo(email: string, tipo: string, codigo: string) {
-    const segredo = process.env.JWT_SECRET ?? 'local-development-jwt-secret-only'
-    return createHmac('sha256', segredo).update(`${email}:${tipo}:${codigo}`).digest('hex')
+    return createHmac('sha256', segredoPrivado()).update(`${email}:${tipo}:${codigo}`).digest('hex')
+  }
+
+  /** Resumo do endereço ou do IP: banco e log nunca guardam o valor em texto. */
+  private hashIdentificador(valor: string) {
+    return createHmac('sha256', segredoPrivado()).update(valor).digest('hex')
+  }
+
+  private async verificarLimiteDeEnvio(email: string, ip?: string) {
+    const emailHash = this.hashIdentificador(email)
+    const desde = (janelaMs: number) => new Date(Date.now() - janelaMs).toISOString()
+    const contar = (filtro: { emailHash?: string; ipHash?: string; janelaMs: number }) =>
+      this.repositorio.contarEventosEnvioEmail({
+        emailHash: filtro.emailHash,
+        ipHash: filtro.ipHash,
+        desde: desde(filtro.janelaMs),
+      })
+
+    if (await contar({ emailHash, janelaMs: JANELA_ENVIOS_EMAIL_MS }) >= LIMITE_ENVIOS_EMAIL_JANELA) return 'email-10min'
+    if (await contar({ emailHash, janelaMs: JANELA_DIA_MS }) >= LIMITE_ENVIOS_EMAIL_DIA) return 'email-dia'
+    if (ip && await contar({ ipHash: this.hashIdentificador(ip), janelaMs: JANELA_HORA_MS }) >= LIMITE_ENVIOS_IP_HORA) return 'ip-hora'
+    if (await contar({ janelaMs: JANELA_HORA_MS }) >= LIMITE_ENVIOS_GLOBAL_HORA) return 'global-hora'
+    return undefined
+  }
+
+  /**
+   * Envia e registra o resultado. 'aceito' quer dizer que o provedor recebeu o pedido,
+   * não que a pessoa recebeu a mensagem: confirmar entrega exigiria webhook do provedor.
+   */
+  private async enviarEmail(email: EmailAutenticacao, operacao: string, contexto: ContextoEnvio) {
+    const emailHash = this.hashIdentificador(email.para)
+    const ipHash = contexto.ip ? this.hashIdentificador(contexto.ip) : undefined
+    const correlacao = contexto.correlacao?.slice(0, 60)
+    try {
+      const resultado = await this.enviadorEmail.enviar(email)
+      const identificadorProvedor = resultado?.identificadorProvedor
+      await this.repositorio.registrarEventoEnvioEmail({
+        emailHash,
+        ipHash,
+        operacao,
+        situacao: 'aceito',
+        identificadorProvedor,
+        correlacao,
+      })
+      this.registrador.info(
+        { provedor: 'brevo', operacao, situacao: 'aceito-pelo-provedor', identificadorProvedor, correlacao },
+        'O provedor aceitou o envio do e-mail de autenticação.',
+      )
+    } catch (erro) {
+      const falha = erro instanceof ErroEnvioEmail
+        ? erro
+        : new ErroEnvioEmail(
+            'inesperado',
+            undefined,
+            undefined,
+            sanitizarMensagemProvedor(erro instanceof Error ? erro.message : 'erro desconhecido'),
+          )
+      const situacao = falha.statusHttp ? 'rejeitado' : 'falha'
+      await this.repositorio.registrarEventoEnvioEmail({
+        emailHash,
+        ipHash,
+        operacao,
+        situacao,
+        categoria: falha.categoria,
+        statusHttp: falha.statusHttp,
+        codigoProvedor: falha.codigoProvedor,
+        mensagemSanitizada: falha.mensagemSanitizada,
+        correlacao,
+      })
+      this.registrador.error(
+        { ...falha.detalhes, operacao, situacao, correlacao },
+        'Falha no envio de e-mail de autenticação pelo provedor.',
+      )
+      throw falha
+    }
   }
 
   private async solicitarCodigo(
@@ -72,8 +165,18 @@ export class AutenticacaoService {
     tipo: 'cadastro' | 'login' | 'redefinir_senha',
     tipoEmail: TipoEmailAutenticacao,
     dados?: Record<string, string>,
+    contexto: ContextoEnvio = {},
   ) {
     if (!this.enviadorEmail.estaConfigurado()) throw new ErroAutenticacao('EMAIL_NAO_CONFIGURADO')
+    const limiteAtingido = await this.verificarLimiteDeEnvio(email, contexto.ip)
+    if (limiteAtingido) {
+      // Sem erro público: a resposta continua igual para não revelar nada sobre a conta.
+      this.registrador.warn(
+        { operacao: tipo, situacao: 'bloqueado-por-limite', escopo: limiteAtingido, correlacao: contexto.correlacao },
+        'Pedido de código não enviado: limite de envios atingido.',
+      )
+      return
+    }
     const codigo = this.gerarCodigo()
     const criado = await this.repositorio.criarCodigoAutenticacao({
       email,
@@ -85,19 +188,18 @@ export class AutenticacaoService {
     if (!criado) return
 
     try {
-      await this.enviadorEmail.enviar({ para: email, tipo: tipoEmail, codigo })
-    } catch (erro) {
+      await this.enviarEmail({ para: email, tipo: tipoEmail, codigo }, tipo, contexto)
+    } catch {
+      // O motivo já foi registrado e persistido em enviarEmail; aqui só não deixa o código órfão.
       await this.repositorio.removerCodigoAutenticacao(email, tipo)
-      const codigoErro = erro instanceof Error ? erro.message.split(':')[0] : 'ERRO_DESCONHECIDO'
-      console.error(`Falha no envio de e-mail de autenticação pelo Brevo: ${codigoErro}`)
       throw new ErroAutenticacao('EMAIL_ENVIO_FALHOU')
     }
   }
 
-  async solicitarCadastro(nome: string, email: string, senha: string, ip: string) {
+  async solicitarCadastro(nome: string, email: string, senha: string, ip: string, correlacao?: string) {
     const chave = `cadastro:${ip}`
-    this.verificarLimite(chave)
-    this.registrarTentativa(chave)
+    await this.verificarLimite(chave)
+    await this.registrarTentativa(chave)
     const emailNormalizado = normalizarEmail(email)
     if (!this.enviadorEmail.estaConfigurado()) throw new ErroAutenticacao('EMAIL_NAO_CONFIGURADO')
     if (await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)) return
@@ -106,7 +208,7 @@ export class AutenticacaoService {
     await this.solicitarCodigo(emailNormalizado, 'cadastro', 'confirmar-cadastro', {
       nome: nome.trim(),
       senhaHash,
-    })
+    }, { ip, correlacao })
   }
 
   async confirmarCadastro(email: string, codigo: string) {
@@ -143,7 +245,7 @@ export class AutenticacaoService {
   async autenticar(email: string, senha: string, ip: string) {
     const emailNormalizado = normalizarEmail(email)
     const chave = `login:${ip}:${emailNormalizado}`
-    this.verificarLimite(chave)
+    await this.verificarLimite(chave)
     const usuario = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
     let senhaValida = false
     if (usuario) {
@@ -153,32 +255,32 @@ export class AutenticacaoService {
     }
 
     if (!usuario || !senhaValida) {
-      this.registrarTentativa(chave)
+      await this.registrarTentativa(chave)
       throw new ErroAutenticacao('CREDENCIAIS_INVALIDAS')
     }
     if (usuario.status !== 'ativo') throw new ErroAutenticacao('CREDENCIAIS_INVALIDAS')
     if (usuario.emailVerificado === false) throw new ErroAutenticacao('CREDENCIAIS_INVALIDAS')
 
-    this.tentativas.delete(chave)
+    await this.repositorio.limparTentativasAutenticacao(chave)
     return usuarioPublico(usuario)
   }
 
-  async solicitarCodigoLogin(email: string, ip: string) {
+  async solicitarCodigoLogin(email: string, ip: string, correlacao?: string) {
     const emailNormalizado = normalizarEmail(email)
     const chave = `codigo-login:${ip}`
-    this.verificarLimite(chave)
-    this.registrarTentativa(chave)
+    await this.verificarLimite(chave)
+    await this.registrarTentativa(chave)
     if (!this.enviadorEmail.estaConfigurado()) throw new ErroAutenticacao('EMAIL_NAO_CONFIGURADO')
     const usuario = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
     if (!usuario || usuario.status !== 'ativo' || usuario.emailVerificado === false) return
-    await this.solicitarCodigo(emailNormalizado, 'login', 'codigo-login')
+    await this.solicitarCodigo(emailNormalizado, 'login', 'codigo-login', undefined, { ip, correlacao })
   }
 
   async autenticarComCodigo(email: string, codigo: string, ip: string) {
     const emailNormalizado = normalizarEmail(email)
     const chave = `verificar-login:${ip}`
-    this.verificarLimite(chave)
-    this.registrarTentativa(chave)
+    await this.verificarLimite(chave)
+    await this.registrarTentativa(chave)
     const desafio = await this.repositorio.verificarCodigoAutenticacao(
       emailNormalizado,
       'login',
@@ -192,29 +294,29 @@ export class AutenticacaoService {
     return usuarioPublico(usuario)
   }
 
-  async solicitarRedefinicaoSenha(email: string, ip: string) {
+  async solicitarRedefinicaoSenha(email: string, ip: string, correlacao?: string) {
     const emailNormalizado = normalizarEmail(email)
     const chave = `redefinir-senha:${ip}`
-    this.verificarLimite(chave)
-    this.registrarTentativa(chave)
+    await this.verificarLimite(chave)
+    await this.registrarTentativa(chave)
     if (!this.enviadorEmail.estaConfigurado()) throw new ErroAutenticacao('EMAIL_NAO_CONFIGURADO')
     const usuario = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
     if (!usuario || usuario.status !== 'ativo' || usuario.emailVerificado === false) return
-    await this.solicitarCodigo(emailNormalizado, 'redefinir_senha', 'redefinir-senha')
+    await this.solicitarCodigo(emailNormalizado, 'redefinir_senha', 'redefinir-senha', undefined, { ip, correlacao })
   }
 
-  async redefinirSenha(email: string, codigo: string, senhaNova: string, ip: string) {
+  async redefinirSenha(email: string, codigo: string, senhaNova: string, ip: string, correlacao?: string) {
     const emailNormalizado = normalizarEmail(email)
     const chave = `confirmar-redefinicao:${ip}`
-    this.verificarLimite(chave)
-    this.registrarTentativa(chave)
+    await this.verificarLimite(chave)
+    await this.registrarTentativa(chave)
     const emailNotificacao = await this.repositorio.redefinirSenhaComCodigo(
       emailNormalizado,
       this.hashCodigo(emailNormalizado, 'redefinir_senha', codigo),
       await criarHashSenha(senhaNova),
     )
     if (!emailNotificacao) throw new ErroAutenticacao('CODIGO_INVALIDO')
-    return this.enviarNotificacaoSenha(emailNotificacao)
+    return this.enviarNotificacaoSenha(emailNotificacao, { ip, correlacao })
   }
 
   async registrarSessaoAssinada(id: string, usuarioId: string, token: string, expiraEm: string) {
@@ -226,24 +328,29 @@ export class AutenticacaoService {
     })
   }
 
-  async alterarSenha(usuarioId: string, senhaAtual: string, senhaNova: string) {
+  async alterarSenha(usuarioId: string, senhaAtual: string, senhaNova: string, ip?: string, correlacao?: string) {
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
     if (!usuario || !(await conferirSenha(senhaAtual, usuario.senhaHash))) {
       throw new ErroAutenticacao('CREDENCIAIS_INVALIDAS')
     }
     await this.repositorio.atualizarSenha(usuarioId, await criarHashSenha(senhaNova))
     await this.repositorio.encerrarSessoesDoUsuario(usuarioId)
-    return this.enviarNotificacaoSenha(usuario.email)
+    return this.enviarNotificacaoSenha(usuario.email, { ip, correlacao })
   }
 
-  private async enviarNotificacaoSenha(email: string) {
+  private async enviarNotificacaoSenha(email: string, contexto: ContextoEnvio = {}) {
+    if (!this.enviadorEmail.estaConfigurado()) {
+      this.registrador.warn(
+        { operacao: 'senha-alterada', situacao: 'nao-configurado', correlacao: contexto.correlacao },
+        'Notificação de alteração de senha não enviada: o provedor não está configurado.',
+      )
+      return false
+    }
     try {
-      if (!this.enviadorEmail.estaConfigurado()) throw new Error('EMAIL_NAO_CONFIGURADO')
-      await this.enviadorEmail.enviar({ para: email, tipo: 'senha-alterada' })
+      // A senha já foi alterada; a falha do e-mail é registrada e não desfaz a operação.
+      await this.enviarEmail({ para: email, tipo: 'senha-alterada' }, 'senha-alterada', contexto)
       return true
-    } catch (erro) {
-      const codigoErro = erro instanceof Error ? erro.message.split(':')[0] : 'ERRO_DESCONHECIDO'
-      console.error(`Falha no envio da notificação de alteração de senha pelo Brevo: ${codigoErro}`)
+    } catch {
       return false
     }
   }

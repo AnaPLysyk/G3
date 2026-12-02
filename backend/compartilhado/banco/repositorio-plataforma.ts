@@ -6,6 +6,8 @@ import type {
   PortfolioUsuario,
   DesafioCodigoAutenticacao,
   EstadoOAuthGoogle,
+  EventoEnvioEmail,
+  FiltroEventosEnvioEmail,
   PerfilGoogle,
   ResultadoCodigoAutenticacao,
   SessaoUsuario,
@@ -48,6 +50,12 @@ export interface RepositorioPlataforma {
   ): Promise<ResultadoCodigoAutenticacao>
   redefinirSenhaComCodigo(email: string, codigoHash: string, senhaHash: string): Promise<string | undefined>
   removerCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao): Promise<void>
+  /** Limites de tentativa e de envio ficam no banco: reiniciar o serviço não zera a proteção. */
+  registrarTentativaAutenticacao(chave: string): Promise<void>
+  contarTentativasAutenticacao(chave: string, janelaMs: number): Promise<number>
+  limparTentativasAutenticacao(chave: string): Promise<void>
+  registrarEventoEnvioEmail(evento: EventoEnvioEmail): Promise<void>
+  contarEventosEnvioEmail(filtro: FiltroEventosEnvioEmail): Promise<number>
   buscarUsuarioPorGoogle(subject: string): Promise<Usuario | undefined>
   vincularGoogle(usuarioId: string, subject: string, email: string): Promise<void>
   criarUsuarioGoogleComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario, subject: string): Promise<void>
@@ -59,6 +67,10 @@ export interface RepositorioPlataforma {
 }
 
 const copiar = <T>(valor: T): T => structuredClone(valor)
+
+// Mesma retenção usada nas tabelas do PostgreSQL, para os dois repositórios se comportarem igual.
+const RETENCAO_TENTATIVAS_MS = 24 * 60 * 60 * 1000
+const RETENCAO_EVENTOS_ENVIO_MS = 7 * 24 * 60 * 60 * 1000
 
 // Para o visitante e para a galeria, o "conteúdo" do site é a versão publicada, não o rascunho.
 function comVersaoPublicada(portfolio: PortfolioUsuario): PortfolioUsuario {
@@ -74,6 +86,8 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private identidadesGoogle = new Map<string, { usuarioId: string; email: string }>()
   private estadosGoogle = new Map<string, EstadoOAuthGoogle & { consumido: boolean }>()
   private ticketsGoogle = new Map<string, TicketLoginGoogle & { consumido: boolean }>()
+  private tentativasAutenticacao = new Map<string, number[]>()
+  private eventosEnvioEmail: (EventoEnvioEmail & { criadoEm: number })[] = []
 
   async buscarUsuarioPorEmail(email: string) {
     const usuario = [...this.usuarios.values()].find((item) => item.email === email)
@@ -269,6 +283,41 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   async removerCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao) {
     this.codigos.delete(`${email}:${tipo}`)
+  }
+
+  async registrarTentativaAutenticacao(chave: string) {
+    const agora = Date.now()
+    const recentes = (this.tentativasAutenticacao.get(chave) ?? []).filter(
+      (instante) => agora - instante < RETENCAO_TENTATIVAS_MS,
+    )
+    recentes.push(agora)
+    this.tentativasAutenticacao.set(chave, recentes)
+  }
+
+  async contarTentativasAutenticacao(chave: string, janelaMs: number) {
+    const agora = Date.now()
+    return (this.tentativasAutenticacao.get(chave) ?? []).filter((instante) => agora - instante < janelaMs).length
+  }
+
+  async limparTentativasAutenticacao(chave: string) {
+    this.tentativasAutenticacao.delete(chave)
+  }
+
+  async registrarEventoEnvioEmail(evento: EventoEnvioEmail) {
+    const agora = Date.now()
+    this.eventosEnvioEmail = this.eventosEnvioEmail.filter(
+      (item) => agora - item.criadoEm < RETENCAO_EVENTOS_ENVIO_MS,
+    )
+    this.eventosEnvioEmail.push({ ...copiar(evento), criadoEm: agora })
+  }
+
+  async contarEventosEnvioEmail(filtro: FiltroEventosEnvioEmail) {
+    const desde = new Date(filtro.desde).getTime()
+    return this.eventosEnvioEmail.filter((item) =>
+      item.criadoEm > desde &&
+      (!filtro.emailHash || item.emailHash === filtro.emailHash) &&
+      (!filtro.ipHash || item.ipHash === filtro.ipHash),
+    ).length
   }
 
   async buscarUsuarioPorGoogle(subject: string) {
@@ -637,6 +686,57 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
 
   async removerCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao) {
     await this.pool.query('DELETE FROM codigos_autenticacao WHERE email = $1 AND tipo = $2', [email, tipo])
+  }
+
+  async registrarTentativaAutenticacao(chave: string) {
+    await this.pool.query("DELETE FROM tentativas_autenticacao WHERE criado_em <= NOW() - INTERVAL '1 day'")
+    await this.pool.query('INSERT INTO tentativas_autenticacao (chave) VALUES ($1)', [chave])
+  }
+
+  async contarTentativasAutenticacao(chave: string, janelaMs: number) {
+    const result = await this.pool.query(
+      `SELECT COUNT(*)::int AS total FROM tentativas_autenticacao
+        WHERE chave = $1 AND criado_em > NOW() - make_interval(secs => $2::double precision / 1000)`,
+      [chave, janelaMs],
+    )
+    return result.rows[0].total as number
+  }
+
+  async limparTentativasAutenticacao(chave: string) {
+    await this.pool.query('DELETE FROM tentativas_autenticacao WHERE chave = $1', [chave])
+  }
+
+  async registrarEventoEnvioEmail(evento: EventoEnvioEmail) {
+    await this.pool.query("DELETE FROM eventos_envio_email WHERE criado_em <= NOW() - INTERVAL '7 days'")
+    await this.pool.query(
+      `INSERT INTO eventos_envio_email
+         (email_hash, ip_hash, operacao, situacao, categoria, status_http, codigo_provedor,
+          mensagem_sanitizada, identificador_provedor, correlacao)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        evento.emailHash,
+        evento.ipHash ?? null,
+        evento.operacao,
+        evento.situacao,
+        evento.categoria ?? null,
+        evento.statusHttp ?? null,
+        evento.codigoProvedor ?? null,
+        evento.mensagemSanitizada ?? null,
+        evento.identificadorProvedor ?? null,
+        evento.correlacao ?? null,
+      ],
+    )
+  }
+
+  async contarEventosEnvioEmail(filtro: FiltroEventosEnvioEmail) {
+    const result = await this.pool.query(
+      `SELECT COUNT(*)::int AS total FROM eventos_envio_email
+        WHERE criado_em > $1
+          AND ($2::text IS NULL OR email_hash = $2)
+          AND ($3::text IS NULL OR ip_hash = $3)`,
+      [filtro.desde, filtro.emailHash ?? null, filtro.ipHash ?? null],
+    )
+    return result.rows[0].total as number
   }
 
   async buscarUsuarioPorGoogle(subject: string) {

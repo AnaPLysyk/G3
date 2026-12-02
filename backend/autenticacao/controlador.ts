@@ -96,6 +96,7 @@ export const registerAuthRoutes = async (
     repositorio,
     dependencias.enviadorEmail ?? new BrevoEmailSender(),
     dependencias.gerarCodigo,
+    app.log,
   )
   const googleOAuth = dependencias.googleOAuth ?? new GoogleOAuthService()
 
@@ -113,14 +114,19 @@ export const registerAuthRoutes = async (
   const executarSolicitacaoDeCodigo = async (
     request: FastifyRequest,
     reply: FastifyReply,
-    operacao: () => Promise<void>,
+    operacao: string,
+    acao: () => Promise<void>,
   ) => {
     try {
-      await operacao()
+      await acao()
       return reply.code(202).send(respostaCodigoSolicitado)
     } catch (erro) {
       if (erro instanceof ErroAutenticacao && erro.codigo === 'EMAIL_ENVIO_FALHOU') {
-        request.log.error({ err: erro }, 'Falha ao enviar e-mail de autenticação pelo Brevo.')
+        // O detalhe do provedor já foi registrado pelo serviço com esta mesma correlação.
+        request.log.warn(
+          { correlacao: request.id, operacao, situacao: 'solicitacao-aceita-sem-envio', statusPublico: 202 },
+          'Solicitação aceita publicamente, mas o envio do e-mail falhou.',
+        )
         return reply.code(202).send(respostaCodigoSolicitado)
       }
       const resposta = erroAutenticacao(erro)
@@ -167,8 +173,8 @@ export const registerAuthRoutes = async (
         },
       },
     },
-    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, () =>
-      autenticacao.solicitarCadastro(request.body.nome, request.body.email, request.body.password, request.ip)),
+    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, 'cadastro', () =>
+      autenticacao.solicitarCadastro(request.body.nome, request.body.email, request.body.password, request.ip, request.id)),
   )
 
   app.post<{ Body: CodigoBody }>(
@@ -239,8 +245,8 @@ export const registerAuthRoutes = async (
         response: { 202: { type: 'object', properties: { message: { type: 'string' } } }, 400: err400, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
       },
     },
-    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, () =>
-      autenticacao.solicitarCodigoLogin(request.body.email, request.ip)),
+    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, 'codigo-login', () =>
+      autenticacao.solicitarCodigoLogin(request.body.email, request.ip, request.id)),
   )
 
   app.post<{ Body: CodigoBody }>(
@@ -276,8 +282,8 @@ export const registerAuthRoutes = async (
         response: { 202: { type: 'object', properties: { message: { type: 'string' } } }, 400: err400, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
       },
     },
-    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, () =>
-      autenticacao.solicitarRedefinicaoSenha(request.body.email, request.ip)),
+    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, 'redefinir-senha', () =>
+      autenticacao.solicitarRedefinicaoSenha(request.body.email, request.ip, request.id)),
   )
 
   app.post<{ Body: RedefinirSenhaBody }>(
@@ -303,6 +309,7 @@ export const registerAuthRoutes = async (
           request.body.codigo,
           request.body.senhaNova,
           request.ip,
+          request.id,
         )
         return reply.code(200).send(notificationSent
           ? { message: 'Senha redefinida. Enviamos uma notificação para seu e-mail.', notificationSent: true }
@@ -562,6 +569,8 @@ export const registerAuthRoutes = async (
           sessao.usuarioId,
           request.body.senhaAtual,
           request.body.senhaNova,
+          request.ip,
+          request.id,
         )
         return reply.code(200).send(notificationSent
           ? { message: 'Senha alterada. Enviamos uma notificação para seu e-mail.', notificationSent: true }
