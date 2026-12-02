@@ -388,6 +388,7 @@ function renderizarComponente({
   emoji,
   estiloDaSecao,
   linkPadrao,
+  tituloPrincipal,
   aoEditar,
   secaoId,
 }: {
@@ -400,6 +401,7 @@ function renderizarComponente({
   emoji: string
   estiloDaSecao?: EstiloDoSite
   linkPadrao: string
+  tituloPrincipal: boolean
   aoEditar?: (campo: CampoEditavel, valor: string, indice?: number) => void
 }) {
   const texto = componente.texto.trim()
@@ -441,7 +443,11 @@ function renderizarComponente({
   }
 
   if (componente.tipo === 'divisor') return <hr className={classe} onClick={selecionar} />
-  if (componente.tipo === 'titulo') return <h2 className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco /></h2>
+  if (componente.tipo === 'titulo') {
+    // Uma página tem um único h1: o título de abertura. Os demais títulos são h2.
+    const Nivel = tituloPrincipal ? 'h1' : 'h2'
+    return <Nivel className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco /></Nivel>
+  }
   if (componente.tipo === 'texto') return <p className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>
   if (componente.tipo === 'imagem' || componente.tipo === 'gif') {
     if (!media && !modoEdicao) return null
@@ -796,6 +802,8 @@ export default function RenderizadorDeSite({
   const componentesDaSecao = (secao: SecaoDoSite) => modoEdicao ? secao.componentes : secao.componentes.filter((componente) => !componente.exemplo)
   const secoes = pagina?.secoes.filter((secao) => secao.visivel
     && (modoEdicao || secao.componentes.length === 0 || (componentesDaSecao(secao).length > 0 && !soTemMidiaVazia({ ...secao, componentes: componentesDaSecao(secao) })))) ?? []
+  // O primeiro título de componente da página é o h1; sem ele, a página fica sem h1 em vez de ter vários.
+  const idDoTituloPrincipal = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'titulo')?.id
   const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesDaSecao(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
   const digitos = (site.whatsapp ?? '').replace(/\D/g, '')
   const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
@@ -959,7 +967,7 @@ export default function RenderizadorDeSite({
             >
               {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
               {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
-              {(secao.titulo || modoEdicao) && itensDaSecao[0]?.tipo !== 'titulo' && <h1><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h1>}
+              {(secao.titulo || modoEdicao) && itensDaSecao[0]?.tipo !== 'titulo' && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
                 {itensDaSecao.map((componente) => (
                   <Componente
@@ -973,6 +981,7 @@ export default function RenderizadorDeSite({
                     emoji={emoji}
                     estiloDaSecao={secao.estilo}
                     linkPadrao={linkPadrao}
+                    tituloPrincipal={componente.id === idDoTituloPrincipal}
                     aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
                   />
                 ))}

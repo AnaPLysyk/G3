@@ -28,3 +28,15 @@ body {
 .site-generico__erro {
   border-color: #b42318;
 }
+
+/* Ocupa a tela inteira: o site entra no mesmo espaço e a página não dá um salto ao terminar de carregar. */
+.site-generico__carregando {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}

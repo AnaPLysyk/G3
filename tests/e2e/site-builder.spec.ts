@@ -473,7 +473,7 @@ test('CT08: tipos e segmentos diferentes produzem composições realmente difere
     await expect(renderer).toHaveAttribute('data-tipo-site', tipo)
     const assinatura = await renderer.evaluate((raiz) => {
       const primeira = raiz.querySelector('.site-renderer__secao')!
-      const titulo = raiz.querySelector('.site-renderer__secao > h1')!
+      const titulo = raiz.querySelector('.site-renderer__secao > h2')!
       const estilo = getComputedStyle(raiz)
       return JSON.stringify({
         composicao: raiz.className.match(/site-renderer--(\w+)/)?.[1],
