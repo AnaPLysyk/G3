@@ -12,5 +12,7 @@
     "rootDir": "backend",
     "types": ["node"]
   },
-  "include": ["backend/**/*.ts"]
+  "include": ["backend/**/*.ts"],
+  // A semeadura dos exemplos importa o catálogo do front e roda só com tsx (npm run seed:exemplos).
+  "exclude": ["backend/site-publico/banco/semear-exemplos.ts", "backend/site-publico/banco/exemplos-de-sites.ts", "backend/site-publico/banco/imagens-de-exemplo.ts"]
 }

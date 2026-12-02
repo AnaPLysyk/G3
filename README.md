@@ -18,6 +18,8 @@ O front já cobre:
 - tema claro/escuro;
 - responsividade e prévia por aparelho;
 - editor visual;
+- catálogo inicial com dez tipos de site, segmentos e segmentos personalizados;
+- criação, edição, duplicação, exclusão e organização de seções simples de texto;
 - edição de texto/estilos;
 - elementos livres;
 - assistente visual;
@@ -152,6 +154,20 @@ O motor não usa IA externa. Ele normaliza a pergunta, calcula uma pontuação d
 - `POST /api/v1/me/assistant/lab/tests` executa os cenários PASS/FAIL;
 - `POST /api/v1/portfolios/:endereco/assistant/messages` conversa somente com a versão pública.
 
+## Sites de exemplo da galeria
+
+Nove sites demonstrativos (portfólio, açaí, restaurante, loja de roupas, software, apresentação, projeto open-source, serviços e institucional) são documentos do próprio editor, com dados fictícios e imagens desenhadas por código. Cada um vive numa conta demonstrativa (`exemplo-<chave>@exemplos.g3.invalid`) e pode ser aberto e editado por ela.
+
+```bash
+# local (API em http://127.0.0.1:3333, senha padrão só para ambiente local)
+npm run seed:exemplos
+
+# homologação (informe a senha das contas demonstrativas; nunca versionar)
+BASE_URL=https://g3-api-hml.onrender.com EXEMPLOS_SENHA='<senha>' npm run seed:exemplos
+```
+
+O comando é idempotente: reexecutar atualiza os mesmos nove sites e não toca em outras contas. Se a API limitar cadastros (429), aguarde 15 minutos ou aumente `AUTH_LIMITE_TENTATIVAS` no servidor; as contas já criadas são reaproveitadas. As definições ficam em `backend/site-publico/banco/exemplos-de-sites.ts` e o script em `semear-exemplos.ts` (rodam com `tsx`, fora do build do servidor). O teste `tests/e2e/exemplos-galeria.spec.ts` semeia, confere a galeria, abre cada site e o editor da dona.
+
 ## Render Web Service (ainda não publicado)
 
 Mantenha o Static Site atual ativo até validar o Web Service. Configuração mínima no novo serviço:
@@ -207,11 +223,14 @@ Principais endpoints (lista completa em `/docs` e `docs/openapi.yaml`):
 
 Front (telas em `frontend/telas/`, compartilhados em `frontend/compartilhado/`):
 
-- `frontend/compartilhado/App.tsx` — rotas: `/` (tela inicial ou área do usuário) e `/p/:endereco` (portfólio público)
+- `frontend/compartilhado/App.tsx` — `/` (tela inicial ou área do usuário), `/exemplos` e `/p/:endereco` (página pública)
 - `frontend/telas/login/TelaInicial.tsx` — Entrar / Criar conta; `frontend/telas/login/sessao.ts` — login e cadastro
 - `frontend/telas/exemplos/ExemplosDeSites.tsx` — página pública `/exemplos`, com todos os sites publicados que não foram ocultados
-- `frontend/prototipo.html` — protótipo visual aprovado (página + editor), carregado em um iframe
-- `frontend/telas/editor/`, `frontend/telas/site-publico/` — CSS e JS de cada tela, com os mesmos nomes do backend
+- `frontend/telas/editor/EditorDeSite.tsx` — editor declarativo das contas comuns, com estrutura, componentes, aparência, prévia responsiva e histórico
+- `frontend/compartilhado/modelo-site.ts` — tipos, modelos iniciais e sugestões por segmento; `frontend/telas/site-publico/RenderizadorDeSite.tsx` — renderizador compartilhado por prévia e publicação
+- `frontend/site-generico.html` — entrada pública de sites genéricos; `/p/ana` mantém `frontend/prototipo.html` e sua aparência original
+- `frontend/prototipo.html` — protótipo original da Ana e integração legada usada pela aba IA
+- `frontend/telas/editor/`, `frontend/telas/site-publico/` — estilos e telas React organizados por responsabilidade
 - `frontend/compartilhado/` — base (`base.css`, `identidade-visual.css`), ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado e login do protótipo), `refinamentos/` e `assistente/` (chat e gerenciador de IA, usados pelo editor e pelo site publicado)
 - `administracao` existe só no backend: ainda não tem tela
 
@@ -232,7 +251,7 @@ Backend (uma pasta por módulo):
 Só existem dois tipos de teste:
 
 - `tests/unitario/` — roda em memória, sem rede e sem navegador: `npm run test:unit`
-- `tests/e2e/` — Playwright contra a aplicação compilada (API + front) na porta 3333: `npm run test:e2e`
+- `tests/e2e/` — Playwright contra a aplicação compilada (API + front) na porta 3333: `npm run test:e2e`; `tests/e2e/site-builder.spec.ts` usa respostas de API isoladas para validar criação, edição, publicação e responsividade
 - `tests/carga/` — carga na parte pública (visitantes lendo sites e exemplos), sem dependência nova: `npm run test:carga` (ou `BASE_URL=... npm run test:carga` contra um ambiente no ar)
 
 O `npm run validate:api` continua como verificação rápida dos endpoints usada no GitHub Actions.
