@@ -1,7 +1,8 @@
 window.__portfolioEditorAuthMessage = 'Senha inválida.';
 window.__portfolioApiEndpoint = (path) => {
   const local = ['localhost','127.0.0.1','::1'].includes(window.location.hostname);
-  return `${local ? 'http://127.0.0.1:3333' : ''}/api/v1${path}`;
+  const apiOrigin = local && window.location.port === '5173' ? 'http://127.0.0.1:3333' : '';
+  return `${apiOrigin}/api/v1${path}`;
 };
 window.__portfolioAuthenticateEditor = async (email, password) => {
   try {

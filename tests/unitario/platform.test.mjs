@@ -5,30 +5,60 @@ process.env.API_HOST = '127.0.0.1'
 process.env.ADMIN_EMAIL = 'admin@teste.local'
 process.env.ADMIN_PASSWORD = 'senha-forte-da-admin-local'
 process.env.JWT_SECRET = 'segredo-de-teste-com-mais-de-trinta-e-dois-caracteres'
+process.env.AUTH_LIMITE_TENTATIVAS = '5'
 
 const { buildApp } = await import('../../backend/compartilhado/aplicacao.ts')
 const { RepositorioPlataformaEmMemoria } = await import('../../backend/compartilhado/banco/repositorio-plataforma.ts')
 const { AutenticacaoService } = await import('../../backend/autenticacao/servico-autenticacao.ts')
+const { conferirSenha } = await import('../../backend/autenticacao/servico-autenticacao.ts')
 
 const repositorio = new RepositorioPlataformaEmMemoria()
+const emailsEnviados = []
 let app
 let tokenAdmin
 let tokenA
 let tokenB
+let numeroIpCadastro = 0
 
 const login = (email, password) =>
   app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password } })
 
+const criarContaConfirmada = async ({ nome, email, password }) => {
+  const remoteAddress = `198.51.100.${++numeroIpCadastro}`
+  const solicitacao = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/register',
+    remoteAddress,
+    payload: { nome, email, password },
+  })
+  assert.equal(solicitacao.statusCode, 202)
+  const confirmacao = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/register/verify',
+    payload: { email, codigo: '123456' },
+  })
+  assert.equal(confirmacao.statusCode, 200, confirmacao.body)
+  return confirmacao.json()
+}
+
 before(async () => {
-  app = await buildApp({ repositorioPlataforma: repositorio })
+  app = await buildApp({
+    repositorioPlataforma: repositorio,
+    autenticacao: {
+      enviadorEmail: {
+        estaConfigurado: () => true,
+        enviar: async (email) => emailsEnviados.push(email),
+      },
+      gerarCodigo: () => '123456',
+    },
+  })
   await app.ready()
 
   for (const usuario of [
     { nome: 'Usuário A', email: 'a@teste.local', password: 'senha-segura-a' },
     { nome: 'Usuário B', email: 'b@teste.local', password: 'senha-segura-b' },
   ]) {
-    const cadastro = await app.inject({ method: 'POST', url: '/api/v1/auth/register', payload: usuario })
-    assert.equal(cadastro.statusCode, 201)
+    await criarContaConfirmada(usuario)
   }
 
   tokenAdmin = (await login('admin@teste.local', 'senha-forte-da-admin-local')).json().accessToken
@@ -719,14 +749,16 @@ test('logout revoga a sessão no servidor', async () => {
   assert.equal(depois.statusCode, 401)
 })
 
-test('alteração de senha revoga sessões e exige a nova senha', async () => {
+test('alteração de senha revoga sessões, exige a nova senha e notifica por e-mail', async () => {
   const alteracao = await app.inject({
     method: 'PUT',
     url: '/api/v1/auth/password',
     headers: auth(tokenA),
     payload: { senhaAtual: 'senha-segura-a', senhaNova: 'nova-senha-segura-a' },
   })
-  assert.equal(alteracao.statusCode, 204)
+  assert.equal(alteracao.statusCode, 200)
+  assert.equal(alteracao.json().notificationSent, true)
+  assert.equal(emailsEnviados.at(-1).tipo, 'senha-alterada')
 
   const sessaoAntiga = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: auth(tokenA) })
   assert.equal(sessaoAntiga.statusCode, 401)
@@ -734,14 +766,19 @@ test('alteração de senha revoga sessões e exige a nova senha', async () => {
   assert.equal((await login('a@teste.local', 'nova-senha-segura-a')).statusCode, 200)
 })
 
-test('e-mail e senha da administradora podem ser redefinidos pela configuração privada', async () => {
-  await new AutenticacaoService(repositorio).garantirAdministradora(
-    'Administradora',
-    'ana@teste.local',
-    'nova-senha-da-admin-configurada',
-  )
-  assert.equal((await login('admin@teste.local', 'senha-forte-da-admin-local')).statusCode, 401)
-  assert.equal((await login('ana@teste.local', 'nova-senha-da-admin-configurada')).statusCode, 200)
+test('o boot preserva a senha alterada da administradora para permitir recuperação segura', async () => {
+  const repositorioAdmin = new RepositorioPlataformaEmMemoria()
+  const autenticacaoAdmin = new AutenticacaoService(repositorioAdmin, {
+    estaConfigurado: () => true,
+    enviar: async () => {},
+  })
+  await autenticacaoAdmin.garantirAdministradora('Administradora', 'admin-isolado@teste.local', 'senha-inicial-admin')
+  const administradora = await repositorioAdmin.buscarUsuarioPorEmail('admin-isolado@teste.local')
+  await autenticacaoAdmin.alterarSenha(administradora.id, 'senha-inicial-admin', 'senha-recuperada-admin')
+  await autenticacaoAdmin.garantirAdministradora('Administradora', 'admin-isolado@teste.local', 'senha-inicial-admin')
+  const persistida = await repositorioAdmin.buscarUsuarioPorEmail('admin-isolado@teste.local')
+  assert.equal(await conferirSenha('senha-recuperada-admin', persistida.senhaHash), true)
+  assert.equal(await conferirSenha('senha-inicial-admin', persistida.senhaHash), false)
 })
 
 test('tentativas excessivas de login são limitadas', async () => {
@@ -752,22 +789,24 @@ test('tentativas excessivas de login são limitadas', async () => {
 })
 
 test('criação abusiva de contas pelo mesmo IP é limitada', async () => {
-  for (let numero = 1; numero <= 3; numero += 1) {
+  for (let numero = 1; numero <= 5; numero += 1) {
     const resposta = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/register',
+      remoteAddress: '198.51.100.200',
       payload: {
         nome: `Conta limite ${numero}`,
         email: `cadastro-limite-${numero}@teste.local`,
         password: 'senha-segura-limite',
       },
     })
-    assert.equal(resposta.statusCode, 201)
+    assert.equal(resposta.statusCode, 202)
   }
 
   const bloqueada = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/register',
+    remoteAddress: '198.51.100.200',
     payload: {
       nome: 'Conta bloqueada',
       email: 'cadastro-bloqueado@teste.local',
@@ -779,8 +818,7 @@ test('criação abusiva de contas pelo mesmo IP é limitada', async () => {
 
 test('rascunho é independente da versão publicada: salvar não muda o site, publicar atualiza na mesma URL', async () => {
   const [email, senha] = [`rascunho-${Date.now()}@teste.local`, 'senha-segura-r']
-  const cadastro = await app.inject({ method: 'POST', url: '/api/v1/auth/register', remoteAddress: '10.20.30.40', payload: { nome: 'Rascunho', email, password: senha } })
-  assert.equal(cadastro.statusCode, 201, cadastro.body)
+  await criarContaConfirmada({ nome: 'Rascunho', email, password: senha })
   const token = (await login(email, senha)).json().accessToken
   const proprio = async () => (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(token) })).json()
   const publico = (endereco) => app.inject({ method: 'GET', url: `/api/v1/portfolios/${endereco}` })
@@ -837,8 +875,7 @@ test('rascunho é independente da versão publicada: salvar não muda o site, pu
 
   // Outra conta só age sobre o próprio site: a identidade vem da sessão, não de um id enviado.
   const emailOutro = `outra-${Date.now()}@teste.local`
-  const cadastroOutro = await app.inject({ method: 'POST', url: '/api/v1/auth/register', remoteAddress: '10.20.30.41', payload: { nome: 'Outra', email: emailOutro, password: senha } })
-  assert.equal(cadastroOutro.statusCode, 201)
+  await criarContaConfirmada({ nome: 'Outra', email: emailOutro, password: senha })
   const tokenOutro = (await login(emailOutro, senha)).json().accessToken
   const dela = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenOutro) })).json()
   assert.notEqual(dela.endereco, inicial.endereco)

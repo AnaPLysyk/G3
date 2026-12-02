@@ -23,7 +23,9 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await page.getByLabel('Nome completo').fill('Rascunho da Rita')
   await page.getByLabel('E-mail').fill(`rita-${Date.now()}@teste.local`)
   await page.getByLabel('Senha').fill('senha-segura-123')
-  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+  await page.getByRole('button', { name: 'Enviar código de confirmação' }).click()
+  await page.getByLabel('Código recebido por e-mail').fill('123456')
+  await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 
   const marca = page.locator('.site-renderer__marca .site-editavel')
@@ -45,7 +47,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await expect(await linkDoSite()).toBe('')
   const caminho = `/p/${(await page.evaluate(async () => {
     const token = sessionStorage.getItem('portfolio_access_token')
-    const resposta = await fetch('http://127.0.0.1:3333/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${token}` } })
+    const resposta = await fetch('/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${token}` } })
     return (await resposta.json()).endereco
   }))}`
 

@@ -24,7 +24,9 @@ async function criarContaPelaTela(page: Page, nome: string, email: string, senha
   await page.getByLabel('Nome completo').fill(nome)
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill(senha)
-  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+  await page.getByRole('button', { name: 'Enviar código de confirmação' }).click()
+  await page.getByLabel('Código recebido por e-mail').fill('123456')
+  await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
 }
 
 async function entrarPelaTela(page: Page, email: string, senha: string) {
@@ -197,6 +199,7 @@ test('a Ana entra, cai no editor com o portfólio publicado e consegue compartil
 })
 
 test('conta comum cria, publica e compartilha um website genérico sem herdar dados da Ana', async ({ page, browser }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo usa código de e-mail determinístico apenas no ambiente local de testes.')
   const email = `maria-${Date.now()}@teste.local`
   const senha = 'senha-segura-123'
   await criarContaPelaTela(page, 'Maria da Silva', email, senha)
@@ -277,6 +280,7 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
 })
 
 test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carrega', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo usa código de e-mail determinístico apenas no ambiente local de testes.')
   const instante = Date.now()
   const senha = 'senha-segura-123'
   await criarContaPelaTela(page, 'Conta Um', `conta-um-${instante}@teste.local`, senha)
@@ -308,7 +312,9 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   await page.getByLabel('Nome completo').fill('Conta Dois')
   await page.getByLabel('E-mail').fill(`conta-dois-${instante}@teste.local`)
   await page.getByLabel('Senha').fill(senha)
-  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+  await page.getByRole('button', { name: 'Enviar código de confirmação' }).click()
+  await page.getByLabel('Código recebido por e-mail').fill('123456')
+  await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
 
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('')
@@ -324,6 +330,7 @@ const senhaDaContaVazia = 'senha-segura-123'
 test.describe.configure({ mode: 'serial' })
 
 test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscilar', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo usa código de e-mail determinístico apenas no ambiente local de testes.')
   await criarContaPelaTela(page, 'Conta Vazia', emailDaContaVazia, senhaDaContaVazia)
 
   const editor = page.locator('.site-editor')
@@ -337,6 +344,7 @@ test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscila
 })
 
 test('escolher um tipo monta a estrutura e permite editar o segmento', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo depende de uma conta criada no teste local anterior.')
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
@@ -351,6 +359,7 @@ test('escolher um tipo monta a estrutura e permite editar o segmento', async ({ 
 })
 
 test('site de segmento publicado mantém conteúdo e responsividade', async ({ page, browser }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo depende de uma conta criada no teste local anterior.')
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })

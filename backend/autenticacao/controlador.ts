@@ -1,9 +1,12 @@
-import { randomUUID } from 'node:crypto'
-import type { FastifyInstance } from 'fastify'
-import type { DadosSessao } from '../compartilhado/contratos.js'
+import { randomBytes, randomUUID } from 'node:crypto'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type { DadosSessao, TipoCodigoAutenticacao, UsuarioPublico } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
-import { AutenticacaoService, ErroAutenticacao } from './servico-autenticacao.js'
+import { config } from '../compartilhado/configuracao.js'
 import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
+import { AutenticacaoService, ErroAutenticacao } from './servico-autenticacao.js'
+import { BrevoEmailSender, type EnviadorEmail } from './servico-email.js'
+import { criarDesafioPkce, criarSegredoPkce, GoogleOAuthService, hashSha256, type GoogleOAuth } from './servico-google.js'
 
 interface CadastroBody {
   nome: string
@@ -16,9 +19,31 @@ interface LoginBody {
   password: string
 }
 
+interface EmailBody {
+  email: string
+}
+
+interface CodigoBody extends EmailBody {
+  codigo: string
+}
+
+interface RedefinirSenhaBody extends CodigoBody {
+  senhaNova: string
+}
+
 interface AlterarSenhaBody {
   senhaAtual: string
   senhaNova: string
+}
+
+interface TicketGoogleBody {
+  ticket: string
+}
+
+export interface DependenciasRotasAutenticacao {
+  enviadorEmail?: EnviadorEmail
+  googleOAuth?: GoogleOAuth
+  gerarCodigo?: () => string
 }
 
 const schemaSenha = {
@@ -28,58 +53,144 @@ const schemaSenha = {
   description: 'Senha com pelo menos 8 caracteres.',
 }
 
+const schemaEmail = { type: 'string', format: 'email', maxLength: 254 }
+const schemaCodigo = { type: 'string', pattern: '^\\d{6}$', description: 'Código de seis dígitos recebido por e-mail.' }
+const respostaCodigoSolicitado = {
+  message: 'Se a solicitação puder ser atendida, enviaremos um código para o e-mail informado.',
+}
+
 const erroAutenticacao = (erro: unknown) => {
   if (!(erro instanceof ErroAutenticacao)) throw erro
-  const status = erro.codigo === 'MUITAS_TENTATIVAS' ? 429 : erro.codigo === 'EMAIL_EM_USO' ? 409 : 401
+  const status = erro.codigo === 'MUITAS_TENTATIVAS'
+    ? 429
+    : erro.codigo === 'EMAIL_NAO_CONFIGURADO' || erro.codigo === 'GOOGLE_NAO_CONFIGURADO'
+      ? 503
+      : erro.codigo === 'EMAIL_GOOGLE_DIFERENTE'
+        ? 400
+        : erro.codigo === 'USUARIO_BLOQUEADO'
+          ? 403
+          : 401
   const mensagens: Record<string, string> = {
     MUITAS_TENTATIVAS: 'Muitas tentativas. Aguarde antes de tentar novamente.',
-    EMAIL_EM_USO: 'Este e-mail já está cadastrado.',
-    CREDENCIAIS_INVALIDAS: 'E-mail ou senha inválidos.',
-    USUARIO_BLOQUEADO: 'Esta conta está bloqueada.',
+    CREDENCIAIS_INVALIDAS: 'E-mail, senha ou código inválidos.',
+    CODIGO_INVALIDO: 'E-mail ou código inválidos, expirados ou já utilizados.',
+    USUARIO_BLOQUEADO: 'Esta conta não pode iniciar uma sessão.',
+    EMAIL_NAO_CONFIGURADO: 'O envio de e-mails não está configurado neste ambiente.',
+    GOOGLE_NAO_CONFIGURADO: 'O login Google não está configurado neste ambiente.',
+    EMAIL_GOOGLE_DIFERENTE: 'A conta Google precisa usar o mesmo e-mail da conta Prumo.',
   }
   return { status, body: { code: erro.codigo, message: mensagens[erro.codigo] ?? 'Acesso negado.' } }
+}
+
+const mensagemFalhaNotificacao = {
+  message: 'A senha foi alterada, mas não foi possível enviar o e-mail de notificação.',
+  notificationSent: false,
 }
 
 export const registerAuthRoutes = async (
   app: FastifyInstance,
   repositorio: RepositorioPlataforma,
+  dependencias: DependenciasRotasAutenticacao = {},
 ) => {
-  const autenticacao = new AutenticacaoService(repositorio)
+  const autenticacao = new AutenticacaoService(
+    repositorio,
+    dependencias.enviadorEmail ?? new BrevoEmailSender(),
+    dependencias.gerarCodigo,
+  )
+  const googleOAuth = dependencias.googleOAuth ?? new GoogleOAuthService()
+
+  const criarSessao = async (reply: FastifyReply, usuario: UsuarioPublico) => {
+    const sessaoId = randomUUID()
+    const expiraEm = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
+    const accessToken = await reply.jwtSign(
+      { usuarioId: usuario.id, papel: usuario.papel, sessaoId, email: usuario.email },
+      { sign: { sub: usuario.id, jti: sessaoId, expiresIn: '2h' } },
+    )
+    await autenticacao.registrarSessaoAssinada(sessaoId, usuario.id, accessToken, expiraEm)
+    return { accessToken, tokenType: 'Bearer', expiresAt: expiraEm, usuario }
+  }
+
+  const executarSolicitacaoDeCodigo = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    operacao: () => Promise<void>,
+  ) => {
+    try {
+      await operacao()
+      return reply.code(202).send(respostaCodigoSolicitado)
+    } catch (erro) {
+      if (erro instanceof ErroAutenticacao && erro.codigo === 'EMAIL_ENVIO_FALHOU') {
+        request.log.error({ err: erro }, 'Falha ao enviar e-mail de autenticação pelo Brevo.')
+        return reply.code(202).send(respostaCodigoSolicitado)
+      }
+      const resposta = erroAutenticacao(erro)
+      return reply.code(resposta.status).send(resposta.body)
+    }
+  }
+
+  const criarUrlGoogle = async (modo: 'login' | 'vincular', usuarioId?: string) => {
+    if (!googleOAuth.estaConfigurado()) throw new ErroAutenticacao('GOOGLE_NAO_CONFIGURADO')
+    const estado = randomBytes(32).toString('base64url')
+    const verificadorPkce = criarSegredoPkce()
+    await repositorio.criarEstadoOAuthGoogle({
+      hashEstado: hashSha256(estado),
+      modo,
+      usuarioId,
+      verificadorPkce,
+      expiraEm: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+    })
+    return googleOAuth.criarUrlAutorizacao(estado, criarDesafioPkce(verificadorPkce))
+  }
 
   app.post<{ Body: CadastroBody }>(
     '/api/v1/auth/register',
     {
       schema: {
         tags: ['Auth'],
-        summary: 'Cria uma conta e um portfólio inicial',
-        description: publicDoc('Cria uma conta comum. Não envia e-mail e nunca cria permissão administrativa.'),
+        summary: 'Solicita a criação de uma conta',
+        description: publicDoc('Envia um código de confirmação. A conta e o portfólio só são criados após a validação do código; a resposta não revela se o e-mail já está cadastrado. Repetir a solicitação após o intervalo mínimo reenvia o código.'),
         body: {
           type: 'object',
           required: ['nome', 'email', 'password'],
           additionalProperties: false,
           properties: {
-            nome: { type: 'string', minLength: 2, maxLength: 120 },
-            email: { type: 'string', format: 'email', maxLength: 254 },
+            nome: { type: 'string', minLength: 2, maxLength: 120, examples: ['Maria da Silva'] },
+            email: { ...schemaEmail, examples: ['maria@exemplo.com'] },
             password: schemaSenha,
           },
         },
         response: {
-          201: { type: 'object', additionalProperties: true },
+          202: { type: 'object', properties: { message: { type: 'string' } } },
           400: err400,
-          409: { $ref: 'ErrorResponse#' },
           429: { $ref: 'ErrorResponse#' },
+          503: { $ref: 'ErrorResponse#' },
         },
+      },
+    },
+    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, () =>
+      autenticacao.solicitarCadastro(request.body.nome, request.body.email, request.body.password, request.ip)),
+  )
+
+  app.post<{ Body: CodigoBody }>(
+    '/api/v1/auth/register/verify',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Confirma o cadastro e inicia uma sessão',
+        description: publicDoc('Valida o código temporário, cria a conta comum e seu portfólio vazio e devolve uma sessão revogável. O código expira em 10 minutos, permite até cinco tentativas e só pode ser usado uma vez.'),
+        body: {
+          type: 'object',
+          required: ['email', 'codigo'],
+          additionalProperties: false,
+          properties: { email: schemaEmail, codigo: schemaCodigo },
+        },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
       },
     },
     async (request, reply) => {
       try {
-        const cadastro = await autenticacao.cadastrar(
-          request.body.nome,
-          request.body.email,
-          request.body.password,
-          request.ip,
-        )
-        return reply.code(201).send(cadastro)
+        const usuario = await autenticacao.confirmarCadastro(request.body.email, request.body.codigo)
+        return criarSessao(reply, usuario)
       } catch (erro) {
         const resposta = erroAutenticacao(erro)
         return reply.code(resposta.status).send(resposta.body)
@@ -92,44 +203,256 @@ export const registerAuthRoutes = async (
     {
       schema: {
         tags: ['Auth'],
-        summary: 'Autentica uma conta',
+        summary: 'Autentica uma conta com senha',
         description: publicDoc('Valida e-mail e senha no backend e cria uma sessão revogável.'),
         body: {
           type: 'object',
           required: ['email', 'password'],
           additionalProperties: false,
           properties: {
-            email: { type: 'string', format: 'email', maxLength: 254 },
+            email: schemaEmail,
             password: { type: 'string', minLength: 1, maxLength: 128 },
           },
         },
-        response: {
-          200: { type: 'object', additionalProperties: true },
-          400: err400,
-          401: err401,
-          429: { $ref: 'ErrorResponse#' },
-        },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
       try {
-        const usuario = await autenticacao.autenticar(
-          request.body.email,
-          request.body.password,
-          request.ip,
-        )
-        const sessaoId = randomUUID()
-        const expiraEm = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
-        const accessToken = await reply.jwtSign(
-          { usuarioId: usuario.id, papel: usuario.papel, sessaoId, email: usuario.email },
-          { sign: { sub: usuario.id, jti: sessaoId, expiresIn: '2h' } },
-        )
-        await autenticacao.registrarSessaoAssinada(sessaoId, usuario.id, accessToken, expiraEm)
-        return { accessToken, tokenType: 'Bearer', expiresAt: expiraEm, usuario }
+        const usuario = await autenticacao.autenticar(request.body.email, request.body.password, request.ip)
+        return criarSessao(reply, usuario)
       } catch (erro) {
         const resposta = erroAutenticacao(erro)
         return reply.code(resposta.status).send(resposta.body)
       }
+    },
+  )
+
+  app.post<{ Body: EmailBody }>(
+    '/api/v1/auth/login/code',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Solicita um código para entrar',
+        description: publicDoc('Envia um código de uso único ao e-mail de uma conta ativa. A resposta é igual para e-mails existentes e inexistentes. Repetir após o intervalo mínimo solicita um novo código.'),
+        body: { type: 'object', required: ['email'], additionalProperties: false, properties: { email: schemaEmail } },
+        response: { 202: { type: 'object', properties: { message: { type: 'string' } } }, 400: err400, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, () =>
+      autenticacao.solicitarCodigoLogin(request.body.email, request.ip)),
+  )
+
+  app.post<{ Body: CodigoBody }>(
+    '/api/v1/auth/login/code/verify',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Valida o código de acesso',
+        description: publicDoc('Valida e consome o código de acesso por e-mail e cria uma sessão revogável.'),
+        body: { type: 'object', required: ['email', 'codigo'], additionalProperties: false, properties: { email: schemaEmail, codigo: schemaCodigo } },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const usuario = await autenticacao.autenticarComCodigo(request.body.email, request.body.codigo, request.ip)
+        return criarSessao(reply, usuario)
+      } catch (erro) {
+        const resposta = erroAutenticacao(erro)
+        return reply.code(resposta.status).send(resposta.body)
+      }
+    },
+  )
+
+  app.post<{ Body: EmailBody }>(
+    '/api/v1/auth/password/forgot',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Solicita a recuperação de senha',
+        description: publicDoc('Envia um código temporário para redefinir a senha. A resposta não revela se o e-mail está cadastrado. Repetir após o intervalo mínimo solicita um novo código.'),
+        body: { type: 'object', required: ['email'], additionalProperties: false, properties: { email: schemaEmail } },
+        response: { 202: { type: 'object', properties: { message: { type: 'string' } } }, 400: err400, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => executarSolicitacaoDeCodigo(request, reply, () =>
+      autenticacao.solicitarRedefinicaoSenha(request.body.email, request.ip)),
+  )
+
+  app.post<{ Body: RedefinirSenhaBody }>(
+    '/api/v1/auth/password/reset',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Redefine a senha com um código de e-mail',
+        description: publicDoc('Consome o código, atualiza a senha, encerra todas as sessões existentes e envia uma notificação de segurança.'),
+        body: {
+          type: 'object',
+          required: ['email', 'codigo', 'senhaNova'],
+          additionalProperties: false,
+          properties: { email: schemaEmail, codigo: schemaCodigo, senhaNova: schemaSenha },
+        },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const notificationSent = await autenticacao.redefinirSenha(
+          request.body.email,
+          request.body.codigo,
+          request.body.senhaNova,
+          request.ip,
+        )
+        return reply.code(200).send(notificationSent
+          ? { message: 'Senha redefinida. Enviamos uma notificação para seu e-mail.', notificationSent: true }
+          : mensagemFalhaNotificacao)
+      } catch (erro) {
+        const resposta = erroAutenticacao(erro)
+        return reply.code(resposta.status).send(resposta.body)
+      }
+    },
+  )
+
+  app.get(
+    '/api/v1/auth/google',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Inicia o login com Google',
+        description: publicDoc('Redireciona ao Google usando OAuth no servidor, state de uso único e PKCE. Exige GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET.'),
+        response: { 302: { description: 'Redireciona para a página de autorização do Google.' }, 503: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (_request, reply) => {
+      if (!googleOAuth.estaConfigurado()) {
+        return reply.code(503).send({ code: 'GOOGLE_NAO_CONFIGURADO', message: 'O login Google não está configurado neste ambiente.' })
+      }
+      return reply.redirect(await criarUrlGoogle('login'))
+    },
+  )
+
+  app.post(
+    '/api/v1/auth/google/start',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Prepara o login com Google',
+        description: publicDoc('Cria um state de uso único e um desafio PKCE; devolve a URL para abrir a autorização do Google.'),
+        response: { 200: { type: 'object', properties: { authorizationUrl: { type: 'string', format: 'uri' } } }, 503: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (_request, reply) => {
+      if (!googleOAuth.estaConfigurado()) {
+        return reply.code(503).send({ code: 'GOOGLE_NAO_CONFIGURADO', message: 'O login Google não está configurado neste ambiente.' })
+      }
+      return { authorizationUrl: await criarUrlGoogle('login') }
+    },
+  )
+
+  app.post(
+    '/api/v1/auth/google/link',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Inicia a vinculação da conta Google autenticada',
+        description: privateDoc('Exige uma sessão ativa e que o Google use o mesmo e-mail verificado da conta Prumo.'),
+        security: secured,
+        response: { 200: { type: 'object', properties: { authorizationUrl: { type: 'string', format: 'uri' } } }, 401: err401, 503: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => {
+      if (!googleOAuth.estaConfigurado()) {
+        return reply.code(503).send({ code: 'GOOGLE_NAO_CONFIGURADO', message: 'O login Google não está configurado neste ambiente.' })
+      }
+      const sessao = await request.jwtVerify<DadosSessao>()
+      return {
+        authorizationUrl: await criarUrlGoogle('vincular', sessao.usuarioId),
+      }
+    },
+  )
+
+  app.get<{ Querystring: { code?: string; state?: string; error?: string } }>(
+    '/api/v1/auth/google/callback',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Recebe a resposta do Google OAuth',
+        description: publicDoc('Valida state e PKCE, confirma o e-mail Google e conclui login ou vinculação. A sessão de login é trocada por um ticket curto de uso único; o JWT não aparece na URL.'),
+        querystring: {
+          type: 'object',
+          properties: {
+            code: { type: 'string' },
+            state: { type: 'string' },
+            error: { type: 'string' },
+          },
+        },
+        response: { 302: { description: 'Retorna à aplicação após o fluxo Google.' } },
+      },
+    },
+    async (request, reply) => {
+      const base = process.env.RENDER_EXTERNAL_URL ?? config.frontendOrigin
+      const destino = (chave: string, valor: string) => {
+        const url = new URL('/', base)
+        url.searchParams.set(chave, valor)
+        return reply.redirect(url.toString())
+      }
+      if (request.query.error || !request.query.code || !request.query.state) return destino('google_error', 'cancelado')
+      const estado = await repositorio.consumirEstadoOAuthGoogle(hashSha256(request.query.state))
+      if (!estado) return destino('google_error', 'solicitacao_invalida')
+
+      try {
+        const perfil = await googleOAuth.obterPerfilGoogle(request.query.code, estado.verificadorPkce)
+        if (estado.modo === 'vincular') {
+          if (!estado.usuarioId) throw new ErroAutenticacao('SOLICITACAO_INVALIDA')
+          await autenticacao.vincularContaGoogle(estado.usuarioId, perfil)
+          return destino('google', 'vinculado')
+        }
+
+        const usuario = await autenticacao.autenticarGoogle(perfil)
+        const ticket = randomBytes(32).toString('base64url')
+        await repositorio.criarTicketLoginGoogle({
+          hashTicket: hashSha256(ticket),
+          usuarioId: usuario.id,
+          expiraEm: new Date(Date.now() + 60_000).toISOString(),
+        })
+        return destino('google_ticket', ticket)
+      } catch (erro) {
+        request.log.error({ err: erro }, 'Falha ao concluir autenticação Google.')
+        return destino('google_error', 'falha')
+      }
+    },
+  )
+
+  app.post<{ Body: TicketGoogleBody }>(
+    '/api/v1/auth/google/session',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Troca um ticket Google por uma sessão',
+        description: publicDoc('Consome um ticket de curta duração e uso único, criado no callback OAuth, e devolve um JWT revogável.'),
+        body: {
+          type: 'object',
+          required: ['ticket'],
+          additionalProperties: false,
+          properties: { ticket: { type: 'string', minLength: 32, maxLength: 128 } },
+        },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
+      },
+    },
+    async (request, reply) => {
+      const usuarioId = await repositorio.consumirTicketLoginGoogle(hashSha256(request.body.ticket))
+      const usuario = usuarioId ? await repositorio.buscarUsuarioPorId(usuarioId) : undefined
+      if (!usuario || usuario.status !== 'ativo') {
+        return reply.code(401).send({ code: 'TICKET_INVALIDO', message: 'A autorização expirou ou já foi utilizada. Tente novamente.' })
+      }
+      return criarSessao(reply, {
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        papel: usuario.papel,
+        status: usuario.status,
+      })
     },
   )
 
@@ -150,6 +473,47 @@ export const registerAuthRoutes = async (
       return usuario
         ? { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel, status: usuario.status }
         : null
+    },
+  )
+
+  app.get(
+    '/api/v1/auth/sessions',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Lista as sessões ativas da conta',
+        description: privateDoc('Retorna somente identificador, data de criação, expiração e indicação da sessão atual. Tokens e hashes nunca são expostos.'),
+        security: secured,
+        response: { 200: { type: 'array', items: { type: 'object', additionalProperties: true } }, 401: err401 },
+      },
+    },
+    async (request) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      return (await repositorio.listarSessoes(sessao.usuarioId)).map((item) => ({
+        id: item.id,
+        criadoEm: item.criadoEm,
+        expiraEm: item.expiraEm,
+        atual: item.id === sessao.sessaoId,
+      }))
+    },
+  )
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/v1/auth/sessions/:id',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Revoga uma sessão da conta',
+        description: privateDoc('Só pode revogar uma sessão pertencente à conta autenticada.'),
+        security: secured,
+        params: { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },
+        response: { 204: { type: 'null' }, 400: err400, 401: err401 },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      await repositorio.encerrarSessao(request.params.id, sessao.usuarioId)
+      return reply.code(204).send()
     },
   )
 
@@ -176,8 +540,8 @@ export const registerAuthRoutes = async (
     {
       schema: {
         tags: ['Auth'],
-        summary: 'Altera a senha da conta',
-        description: privateDoc('Exige a senha atual e encerra todas as sessões após a alteração.'),
+        summary: 'Altera a senha da conta autenticada',
+        description: privateDoc('Exige a senha atual e revoga todas as sessões. Envia uma notificação de segurança por e-mail.'),
         security: secured,
         body: {
           type: 'object',
@@ -188,14 +552,20 @@ export const registerAuthRoutes = async (
             senhaNova: schemaSenha,
           },
         },
-        response: { 204: { type: 'null' }, 400: err400, 401: err401 },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
       },
     },
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
       try {
-        await autenticacao.alterarSenha(sessao.usuarioId, request.body.senhaAtual, request.body.senhaNova)
-        return reply.code(204).send()
+        const notificationSent = await autenticacao.alterarSenha(
+          sessao.usuarioId,
+          request.body.senhaAtual,
+          request.body.senhaNova,
+        )
+        return reply.code(200).send(notificationSent
+          ? { message: 'Senha alterada. Enviamos uma notificação para seu e-mail.', notificationSent: true }
+          : mensagemFalhaNotificacao)
       } catch (erro) {
         const resposta = erroAutenticacao(erro)
         return reply.code(resposta.status).send(resposta.body)

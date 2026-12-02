@@ -12,6 +12,7 @@ export interface OpcoesDaSemeadura {
   baseUrl: string
   senha: string
   dominio?: string
+  codigoConfirmacao?: string
 }
 
 export interface ExemploSemeado {
@@ -40,7 +41,12 @@ async function entrar(baseUrl: string, email: string, senha: string) {
   return login.status === 200 ? String(login.dados.accessToken) : null
 }
 
-export async function semearExemplos({ baseUrl, senha, dominio = 'exemplos.g3.invalid' }: OpcoesDaSemeadura): Promise<ExemploSemeado[]> {
+export async function semearExemplos({
+  baseUrl,
+  senha,
+  dominio = 'exemplos.g3.invalid',
+  codigoConfirmacao,
+}: OpcoesDaSemeadura): Promise<ExemploSemeado[]> {
   const semeados: ExemploSemeado[] = []
   for (const exemplo of EXEMPLOS_DE_SITES) {
     const email = `exemplo-${exemplo.chave}@${dominio}`
@@ -54,8 +60,18 @@ export async function semearExemplos({ baseUrl, senha, dominio = 'exemplos.g3.in
       if (cadastro.status === 409) {
         throw new Error(`O e-mail ${email} já existe com outra senha. Use a senha original em EXEMPLOS_SENHA.`)
       }
-      if (cadastro.status !== 201) throw new Error(`Cadastro de ${email} falhou (${cadastro.status}): ${cadastro.dados.message ?? ''}`)
-      token = await entrar(baseUrl, email, senha)
+      if (cadastro.status !== 202) throw new Error(`Cadastro de ${email} falhou (${cadastro.status}): ${cadastro.dados.message ?? ''}`)
+      if (!codigoConfirmacao) {
+        throw new Error(`A conta ${email} precisa ser confirmada por e-mail antes de semear os exemplos.`)
+      }
+      const confirmacao = await chamar(baseUrl, '/auth/register/verify', {
+        metodo: 'POST',
+        corpo: { email, codigo: codigoConfirmacao },
+      })
+      if (confirmacao.status !== 200) {
+        throw new Error(`Confirmação de ${email} falhou (${confirmacao.status}): ${confirmacao.dados.message ?? ''}`)
+      }
+      token = String(confirmacao.dados.accessToken)
     }
     if (!token) throw new Error(`Não foi possível entrar com ${email}.`)
 

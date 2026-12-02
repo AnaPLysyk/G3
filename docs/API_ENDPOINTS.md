@@ -22,13 +22,25 @@ http://localhost:3333/docs
 
 | Método | Endpoint | Auth | Objetivo |
 |---|---|---:|---|
-| POST | `/auth/register` | Não | Criar conta comum e portfólio inicial |
+| POST | `/auth/register` | Não | Solicitar cadastro e enviar código de confirmação |
+| POST | `/auth/register/verify` | Não | Confirmar cadastro, criar conta/portfólio e iniciar sessão |
 | POST | `/auth/login` | Não | Validar e-mail/senha e criar sessão |
+| POST | `/auth/login/code` | Não | Solicitar código de acesso por e-mail |
+| POST | `/auth/login/code/verify` | Não | Validar código e criar sessão |
+| POST | `/auth/password/forgot` | Não | Solicitar código de recuperação sem revelar se a conta existe |
+| POST | `/auth/password/reset` | Não | Redefinir senha, encerrar sessões e notificar a conta |
+| GET | `/auth/google` | Não | Iniciar login Google OAuth por redirecionamento |
+| POST | `/auth/google/start` | Não | Obter URL de autorização Google para o frontend |
+| GET | `/auth/google/callback` | Não | Validar state/PKCE e concluir login ou vinculação |
+| POST | `/auth/google/session` | Não | Trocar ticket curto de uso único por sessão |
+| POST | `/auth/google/link` | Sim | Iniciar vinculação Google da conta autenticada |
 | GET | `/auth/me` | Sim | Validar sessão/token |
-| POST | `/auth/logout` | Sim | Encerrar sessão no cliente |
+| GET | `/auth/sessions` | Sim | Listar sessões ativas sem expor tokens |
+| DELETE | `/auth/sessions/:id` | Sim | Revogar uma sessão da conta autenticada |
+| POST | `/auth/logout` | Sim | Revogar a sessão atual |
 | PUT | `/auth/password` | Sim | Alterar senha e revogar sessões |
 
-Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, credenciais e segredo JWT são configurações privadas.
+Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, credenciais e segredo JWT são configurações privadas. Os códigos expiram em 10 minutos, aceitam até cinco tentativas e têm intervalo mínimo de 60 segundos para reenvio. OAuth usa state de uso único e PKCE; o ticket de login expira em 60 segundos.
 
 ## Portfólios por conta
 

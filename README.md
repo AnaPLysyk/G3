@@ -25,9 +25,9 @@ O front já cobre:
 - assistente visual;
 - fluxo de visualizar/editar.
 
-O cadeado permite entrar com e-mail e senha ou criar um portfólio. O editor mantém `localStorage` apenas como cache de prévia; ao confirmar, o estado visual é enviado ao backend e publicado no PostgreSQL. Outro navegador carrega o estado publicado pela API.
+O cadeado permite criar uma conta com confirmação por e-mail, entrar com senha, código de acesso ou Google e recuperar a senha. Cada sessão pode ser encerrada individualmente; alterar ou redefinir a senha encerra as demais sessões. O editor mantém `localStorage` apenas como cache de prévia; ao confirmar, o estado visual é enviado ao backend e publicado no PostgreSQL. Outro navegador carrega o estado publicado pela API.
 
-Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET` ficam somente nas variáveis privadas do servidor. Senhas de contas são armazenadas com `scrypt`, sessões expiram e podem ser revogadas no logout ou na alteração de senha.
+Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, credenciais e segredos ficam somente nas variáveis privadas do servidor. Senhas são armazenadas com `scrypt`; o JWT expira em duas horas e sua sessão pode ser revogada no servidor.
 
 ### Backend
 Base implementada:
@@ -36,6 +36,10 @@ Base implementada:
 - contrato OpenAPI;
 - Swagger UI;
 - autenticação JWT;
+- confirmação de cadastro, códigos de acesso e recuperação de senha por e-mail via Brevo;
+- login Google OAuth no servidor, com state de uso único e PKCE;
+- vinculação de conta Google somente após autenticação e confirmação do mesmo e-mail;
+- listagem e revogação individual de sessões;
 - leitura pública do portfólio;
 - save autenticado com controle de revisão;
 - endpoint do assistente;
@@ -97,7 +101,14 @@ DATABASE_URL_UNPOOLED=postgresql://...
 ADMIN_EMAIL=seu-email
 ADMIN_PASSWORD=sua-senha-forte
 JWT_SECRET=um-segredo-com-pelo-menos-32-caracteres
+BREVO_API_KEY=chave-da-api
+EMAIL_FROM=remetente-verificado-no-brevo
+EMAIL_FROM_NAME=Prumo | G3
+GOOGLE_CLIENT_ID=cliente-oauth
+GOOGLE_CLIENT_SECRET=segredo-oauth
 ```
+
+Brevo e Google são opcionais no desenvolvimento local; os respectivos fluxos só funcionam quando configurados. Para Google, o callback local é `http://127.0.0.1:3333/api/v1/auth/google/callback`.
 
 Suba a API:
 
@@ -134,7 +145,13 @@ Sem `DATABASE_URL`, a API usa memória somente para desenvolvimento e testes.
 ## Plataforma multiusuário
 
 - `POST /api/v1/auth/register` cria conta e portfólio inicial;
-- `POST /api/v1/auth/login` cria sessão revogável;
+- `POST /api/v1/auth/register/verify` confirma o e-mail e cria a sessão;
+- `POST /api/v1/auth/login` cria sessão revogável por senha;
+- `/api/v1/auth/login/code` permite solicitar e validar um código de acesso;
+- `/api/v1/auth/password/forgot` e `/api/v1/auth/password/reset` recuperam a senha;
+- `/api/v1/auth/google` inicia OAuth; `/api/v1/auth/google/session` troca o ticket de uso único por uma sessão;
+- `/api/v1/auth/sessions` lista sessões, e `/api/v1/auth/sessions/:id` revoga uma sessão;
+- `PUT /api/v1/auth/password` altera a senha autenticada;
 - `GET/PUT /api/v1/me/portfolio` acessa somente o portfólio da sessão;
 - `GET /api/v1/portfolios/:endereco` expõe somente conteúdo publicado;
 - `/api/v1/admin/users` permite à administradora listar e bloquear contas;
@@ -175,10 +192,13 @@ Mantenha o Static Site de produção ativo durante a homologação. O Web Servic
 - build: `npm ci && npm run build`;
 - start: `npm run db:migrate && npm start`;
 - health check: `/api/v1/health`;
-- variáveis privadas: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET`;
+- variáveis privadas obrigatórias: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `JWT_SECRET`;
+- autenticação por e-mail: `BREVO_API_KEY`, `EMAIL_FROM` (remetente verificado no Brevo) e, opcionalmente, `EMAIL_FROM_NAME`;
+- OAuth Google: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`;
+- callback Google: `https://g3-api-hml.onrender.com/api/v1/auth/google/callback`;
 - branch: `dev`, com auto-deploy habilitado para homologação.
 
-O servidor usa `PORT` e escuta `0.0.0.0` automaticamente no Render. Não publique em produção sem autorização explícita.
+O OAuth é concluído no backend; não requer origem JavaScript autorizada no Google Cloud. Cadastre o callback acima como URI de redirecionamento autorizada no cliente OAuth Web. A migration `005-autenticacao-completa.sql` é executada pelo comando de start. Se `ADMIN_EMAIL` já existir como administradora, mudar `ADMIN_PASSWORD` no Render não substitui a senha armazenada; use o fluxo de recuperação para alterá-la. O servidor usa `PORT` e escuta `0.0.0.0` automaticamente no Render. Não publique em produção sem autorização explícita.
 
 ## Build
 

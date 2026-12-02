@@ -18,7 +18,9 @@ async function criarContaPelaTela(page: Page, nome: string, email: string, senha
   await page.getByLabel('Nome completo').fill(nome)
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill(senha)
-  await page.getByRole('button', { name: 'Criar conta e começar' }).click()
+  await page.getByRole('button', { name: 'Enviar código de confirmação' }).click()
+  await page.getByLabel('Código recebido por e-mail').fill('123456')
+  await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
 }
 
 async function abrirComoVisitante(browser: Browser, caminho: string) {

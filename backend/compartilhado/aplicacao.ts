@@ -27,6 +27,7 @@ import { registerProfileRoutes } from '../editor/controlador-perfil.js'
 import { registerProjectRoutes } from '../editor/controlador-projetos.js'
 import { registerUsuarioRoutes } from '../administracao/controlador-usuarios.js'
 import { AutenticacaoService } from '../autenticacao/servico-autenticacao.js'
+import type { DependenciasRotasAutenticacao } from '../autenticacao/controlador.js'
 import { ErroPortfolioUsuario } from '../site-publico/servico-usuario.js'
 import {
   InvalidOrderError,
@@ -44,11 +45,15 @@ function caminhoDecodificado(url: string) {
   }
 }
 
-export const buildApp = async (options: { repositorioPlataforma?: RepositorioPlataforma } = {}) => {
+export const buildApp = async (options: {
+  repositorioPlataforma?: RepositorioPlataforma
+  autenticacao?: DependenciasRotasAutenticacao
+} = {}) => {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const app = Fastify({
     // O token nunca deve aparecer em log, mesmo que um dia os cabeçalhos passem a ser registrados.
     logger: { redact: ['req.headers.authorization', 'req.headers.cookie'] },
+    trustProxy: process.env.RENDER === 'true',
   })
 
   // Cabeçalhos de segurança básicos. Não há CSP ainda: o protótipo usa scripts e estilos
@@ -196,10 +201,7 @@ export const buildApp = async (options: { repositorioPlataforma?: RepositorioPla
     // olhar o mesmo caminho decodificado e sem query string, senão a rota passa sem proteção.
     const caminho = caminhoDecodificado(request.url)
 
-    if (
-      !plataformaAuthConfigurada() &&
-      (caminho === '/api/v1/auth/register' || caminho === '/api/v1/auth/login')
-    ) {
+    if (!plataformaAuthConfigurada() && caminho.startsWith('/api/v1/auth/')) {
       return reply.code(503).send({
         code: 'AUTH_NOT_CONFIGURED',
         message: 'A autenticação ainda não foi configurada neste ambiente.',
@@ -224,7 +226,7 @@ export const buildApp = async (options: { repositorioPlataforma?: RepositorioPla
     }
   })
 
-  await registerAuthRoutes(app, repositorioPlataforma)
+  await registerAuthRoutes(app, repositorioPlataforma, options.autenticacao)
   await registerUsuarioRoutes(app, repositorioPlataforma)
   await registerPortfolioUsuarioRoutes(app, repositorioPlataforma)
   await registerPortfolioRoutes(app)

@@ -3,7 +3,7 @@ import { EXEMPLOS_DE_SITES } from '../../backend/site-publico/banco/exemplos-de-
 import { semearExemplos, type ExemploSemeado } from '../../backend/site-publico/banco/semear-exemplos.ts'
 
 // Os nove sites de exemplo são semeados pela API real e depois conferidos como uma visitante e como a dona.
-const baseUrl = (process.env.BASE_URL ?? 'http://127.0.0.1:3333').replace(/\/$/, '')
+const baseUrl = (process.env.BASE_URL ?? `http://127.0.0.1:${process.env.E2E_PORT ?? 3333}`).replace(/\/$/, '')
 const senha = process.env.EXEMPLOS_SENHA ?? 'exemplo-demonstrativo-123'
 const dominio = 'exemplos.g3.invalid'
 const PROIBIDO = /Ana Paula|Lysyk|Prumo|Testing Company|A9 Tecnologia|uTest|Sunglass/i
@@ -14,14 +14,14 @@ test.setTimeout(180_000)
 let semeados: ExemploSemeado[] = []
 
 test.beforeAll(async () => {
-  semeados = await semearExemplos({ baseUrl, senha, dominio })
+  semeados = await semearExemplos({ baseUrl, senha, dominio, codigoConfirmacao: '123456' })
 })
 
 const quadro = (page: Page) => page.frameLocator('iframe.prototype-frame')
 
 test('a semeadura é idempotente: reexecutar atualiza os mesmos nove sites', async ({ request }) => {
   expect(semeados).toHaveLength(9)
-  const outraVez = await semearExemplos({ baseUrl, senha, dominio })
+  const outraVez = await semearExemplos({ baseUrl, senha, dominio, codigoConfirmacao: '123456' })
   expect(outraVez.map((item) => item.endereco)).toEqual(semeados.map((item) => item.endereco))
   const lista = await (await request.get('/api/v1/exemplos')).json() as Array<{ endereco: string }>
   for (const item of semeados) expect(lista.filter((exemplo) => exemplo.endereco === item.endereco)).toHaveLength(1)

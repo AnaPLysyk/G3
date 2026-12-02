@@ -2,7 +2,8 @@ import type { WebsiteDocument } from '../../compartilhado/modelo-site'
 
 // Fala com a API e guarda a sessão na mesma chave que o editor (frontend/compartilhado/ponte-api.js) já usa.
 const emLocalhost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
-const api = (caminho: string) => `${emLocalhost ? 'http://127.0.0.1:3333' : ''}/api/v1${caminho}`
+const origemApi = emLocalhost && window.location.port === '5173' ? 'http://127.0.0.1:3333' : ''
+const api = (caminho: string) => `${origemApi}/api/v1${caminho}`
 
 export interface MeuPortfolio {
   endereco: string
@@ -28,6 +29,13 @@ export interface ExemploDeSite {
   atualizadoEm: string
 }
 
+export interface SessaoAtiva {
+  id: string
+  criadoEm: string
+  expiraEm: string
+  atual: boolean
+}
+
 export const temSessao = () => Boolean(sessionStorage.getItem('portfolio_access_token'))
 
 const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
@@ -46,19 +54,25 @@ const mensagemDeErro = async (resposta: Response) => {
   return corpo.message || 'Não foi possível concluir. Tente novamente.'
 }
 
-export async function entrar(email: string, senha: string) {
+const solicitar = async (caminho: string, dados: Record<string, string>, autenticada = false) => {
   let resposta: Response
   try {
-    resposta = await fetch(api('/auth/login'), {
+    resposta = await fetch(api(caminho), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim().toLowerCase(), password: senha }),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(autenticada ? cabecalho() : {}),
+      },
+      body: JSON.stringify(dados),
     })
   } catch {
     throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
   }
-  if (resposta.status === 503) throw new Error('Serviço indisponível neste ambiente.')
   if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta
+}
+
+const guardarSessao = async (resposta: Response) => {
   const sessao = await resposta.json()
   // As chaves do protótipo ainda são compartilhadas pelo navegador. Remove o
   // perfil anterior antes de montar o iframe da nova sessão.
@@ -67,27 +81,126 @@ export async function entrar(email: string, senha: string) {
   sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
 }
 
+export async function entrar(email: string, senha: string) {
+  const resposta = await solicitar('/auth/login', { email: email.trim().toLowerCase(), password: senha })
+  await guardarSessao(resposta)
+}
+
 export async function criarConta(nome: string, email: string, senha: string) {
-  let resposta: Response
-  try {
-    resposta = await fetch(api('/auth/register'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nome: nome.trim(), email: email.trim().toLowerCase(), password: senha }),
-    })
-  } catch {
-    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  await solicitar('/auth/register', {
+    nome: nome.trim(),
+    email: email.trim().toLowerCase(),
+    password: senha,
+  })
+}
+
+export async function confirmarCadastro(email: string, codigo: string) {
+  const resposta = await solicitar('/auth/register/verify', { email: email.trim().toLowerCase(), codigo })
+  await guardarSessao(resposta)
+}
+
+export async function solicitarCodigoLogin(email: string) {
+  await solicitar('/auth/login/code', { email: email.trim().toLowerCase() })
+}
+
+export async function entrarComCodigo(email: string, codigo: string) {
+  const resposta = await solicitar('/auth/login/code/verify', { email: email.trim().toLowerCase(), codigo })
+  await guardarSessao(resposta)
+}
+
+export async function solicitarRedefinicaoSenha(email: string) {
+  await solicitar('/auth/password/forgot', { email: email.trim().toLowerCase() })
+}
+
+export async function redefinirSenha(email: string, codigo: string, senhaNova: string) {
+  const resposta = await solicitar('/auth/password/reset', {
+    email: email.trim().toLowerCase(),
+    codigo,
+    senhaNova,
+  })
+  return resposta.json() as Promise<{ message: string; notificationSent: boolean }>
+}
+
+export async function trocarTicketGoogle(ticket: string) {
+  const resposta = await solicitar('/auth/google/session', { ticket })
+  await guardarSessao(resposta)
+}
+
+export async function iniciarLoginGoogle() {
+  const resposta = await solicitar('/auth/google/start', {})
+  const corpo = await resposta.json()
+  if (typeof corpo.authorizationUrl !== 'string') {
+    throw new Error('O serviço não retornou o endereço de autorização Google.')
   }
+  return corpo.authorizationUrl
+}
+
+export async function iniciarVinculacaoGoogle() {
+  const resposta = await fetch(api('/auth/google/link'), {
+    method: 'POST',
+    headers: cabecalho(),
+  }).catch(() => {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  })
   if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
-  await entrar(email, senha)
+  const corpo = await resposta.json()
+  if (typeof corpo.authorizationUrl !== 'string') {
+    throw new Error('O serviço não retornou o endereço de autorização Google.')
+  }
+  return corpo.authorizationUrl
+}
+
+export async function listarSessoes(): Promise<SessaoAtiva[]> {
+  const resposta = await fetch(api('/auth/sessions'), { headers: cabecalho(), cache: 'no-store' }).catch(() => {
+    throw new Error('Não foi possível consultar as sessões. Tente novamente.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta.json()
+}
+
+export async function revogarSessao(id: string) {
+  const resposta = await fetch(api(`/auth/sessions/${encodeURIComponent(id)}`), {
+    method: 'DELETE',
+    headers: cabecalho(),
+  }).catch(() => {
+    throw new Error('Não foi possível encerrar a sessão. Tente novamente.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+}
+
+export async function alterarSenha(senhaAtual: string, senhaNova: string) {
+  const resposta = await fetch(api('/auth/password'), {
+    method: 'PUT',
+    headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ senhaAtual, senhaNova }),
+  }).catch(() => {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta.json() as Promise<{ message: string; notificationSent: boolean }>
+}
+
+export function limparSessaoLocal() {
+  sessionStorage.removeItem('portfolio_access_token')
+  sessionStorage.removeItem('portfolio_user')
+  limparCacheDoPortfolio()
 }
 
 export function sair() {
   const cabecalhoAtual = temSessao() ? cabecalho() : undefined
-  if (cabecalhoAtual) fetch(api('/auth/logout'), { method: 'POST', headers: cabecalhoAtual }).catch(() => {})
-  sessionStorage.removeItem('portfolio_access_token')
-  sessionStorage.removeItem('portfolio_user')
-  limparCacheDoPortfolio()
+  if (!cabecalhoAtual) {
+    limparSessaoLocal()
+    return Promise.resolve(true)
+  }
+  return fetch(api('/auth/logout'), { method: 'POST', headers: cabecalhoAtual })
+    .then((resposta) => {
+      limparSessaoLocal()
+      return resposta.ok
+    })
+    .catch(() => {
+      limparSessaoLocal()
+      return false
+    })
 }
 
 export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {

@@ -8,6 +8,7 @@ export interface Usuario {
   nome: string
   email: string
   senhaHash: string
+  emailVerificado?: boolean
   papel: PapelUsuario
   status: StatusUsuario
   criadoEm: string
@@ -57,6 +58,7 @@ export interface SessaoUsuario {
   usuarioId: string
   tokenHash: string
   expiraEm: string
+  criadoEm?: string
   encerradaEm?: string
 }
 
@@ -65,4 +67,39 @@ export interface DadosSessao {
   papel: PapelUsuario
   sessaoId: string
   email: string
+}
+
+export type TipoCodigoAutenticacao = 'cadastro' | 'login' | 'redefinir_senha'
+
+export interface DesafioCodigoAutenticacao {
+  email: string
+  tipo: TipoCodigoAutenticacao
+  codigoHash: string
+  expiraEm: string
+  dados?: Record<string, string>
+}
+
+export interface ResultadoCodigoAutenticacao {
+  valido: boolean
+  dados?: Record<string, string>
+}
+
+export interface EstadoOAuthGoogle {
+  hashEstado: string
+  modo: 'login' | 'vincular'
+  usuarioId?: string
+  verificadorPkce: string
+  expiraEm: string
+}
+
+export interface PerfilGoogle {
+  subject: string
+  nome: string
+  email: string
+}
+
+export interface TicketLoginGoogle {
+  hashTicket: string
+  usuarioId: string
+  expiraEm: string
 }

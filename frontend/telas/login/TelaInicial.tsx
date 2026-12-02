@@ -1,29 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { criarConta, entrar } from './sessao'
+import {
+  confirmarCadastro,
+  criarConta,
+  entrar,
+  entrarComCodigo,
+  iniciarLoginGoogle,
+  redefinirSenha,
+  solicitarCodigoLogin,
+  solicitarRedefinicaoSenha,
+  trocarTicketGoogle,
+} from './sessao'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 
 interface Props {
   aoEntrar: () => void
 }
 
-// Espelha o schema de backend/autenticacao/controlador.ts: o handler global devolve mensagem genérica.
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-function validarAcesso(criando: boolean, nome: string, email: string, senha: string) {
-  const nomeLimpo = nome.trim()
-  const emailLimpo = email.trim().toLowerCase()
-  if (criando) {
-    if (nomeLimpo.length < 2) return 'Informe seu nome completo.'
-    if (nomeLimpo.length > 120) return 'Nome muito longo (máximo 120 caracteres).'
-  }
-  if (!emailLimpo) return 'Informe seu e-mail.'
-  if (!EMAIL_VALIDO.test(emailLimpo)) return 'Digite um e-mail válido.'
-  if (emailLimpo.length > 254) return 'E-mail muito longo (máximo 254 caracteres).'
-  if (!senha) return 'Informe sua senha.'
-  if (criando && senha.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.'
-  if (senha.length > 128) return 'Senha muito longa (máximo 128 caracteres).'
-  return ''
-}
+type EtapaAcesso = 'credenciais' | 'confirmar-cadastro' | 'codigo-login' | 'recuperar-senha' | 'redefinir-senha'
 
 export default function TelaInicial({ aoEntrar }: Props) {
   const [tema, setTema] = useState<'claro' | 'escuro'>(() => {
@@ -41,8 +36,16 @@ export default function TelaInicial({ aoEntrar }: Props) {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [codigo, setCodigo] = useState('')
+  const [senhaNova, setSenhaNova] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [etapa, setEtapa] = useState<EtapaAcesso>('credenciais')
   const [erro, setErro] = useState('')
+  const [mensagem, setMensagem] = useState(() => {
+    const aviso = sessionStorage.getItem('aviso_logout') ?? ''
+    sessionStorage.removeItem('aviso_logout')
+    return aviso
+  })
   const [enviando, setEnviando] = useState(false)
 
   // A aba inicial é do Prumo; cada site publicado define o próprio título ao carregar.
@@ -51,23 +54,79 @@ export default function TelaInicial({ aoEntrar }: Props) {
     if (new URLSearchParams(window.location.search).get('criar') === 'conta') {
       document.querySelector('.inicio-acesso')?.scrollIntoView({ block: 'center' })
     }
+    const parametros = new URLSearchParams(window.location.search)
+    const ticket = parametros.get('google_ticket')
+    const erroGoogle = parametros.get('google_error')
+    if (ticket) {
+      window.history.replaceState({}, '', '/')
+      setEnviando(true)
+      trocarTicketGoogle(ticket)
+        .then(aoEntrar)
+        .catch((falha) => setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir o login Google.'))
+        .finally(() => setEnviando(false))
+    } else if (erroGoogle) {
+      window.history.replaceState({}, '', '/')
+      setErro('Não foi possível concluir o login Google. Tente novamente.')
+    }
   }, [])
 
   const criando = modo === 'criar'
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
-    const invalido = validarAcesso(criando, nome, email, senha)
-    if (invalido) {
-      setErro(invalido)
+    setErro('')
+    setMensagem('')
+    if (!email.trim() || !EMAIL_VALIDO.test(email.trim().toLowerCase())) {
+      setErro('Digite um e-mail válido.')
       return
     }
-    setErro('')
+    if (email.trim().length > 254) {
+      setErro('E-mail muito longo (máximo 254 caracteres).')
+      return
+    }
+    if (etapa === 'credenciais') {
+      if (criando && nome.trim().length < 2) return setErro('Informe seu nome completo.')
+      if (nome.trim().length > 120) return setErro('Nome muito longo (máximo 120 caracteres).')
+      if (!senha) return setErro('Informe sua senha.')
+      if (criando && senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
+      if (senha.length > 128) return setErro('Senha muito longa (máximo 128 caracteres).')
+    }
+    if (etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha') {
+      if (!/^\d{6}$/.test(codigo)) return setErro('Informe o código de seis dígitos recebido por e-mail.')
+    }
+    if (etapa === 'redefinir-senha') {
+      if (senhaNova.length < 8) return setErro('A nova senha precisa ter pelo menos 8 caracteres.')
+      if (senhaNova.length > 128) return setErro('Senha muito longa (máximo 128 caracteres).')
+    }
+
     setEnviando(true)
     try {
-      if (criando) await criarConta(nome, email, senha)
-      else await entrar(email, senha)
-      aoEntrar()
+      if (etapa === 'credenciais' && criando) {
+        await criarConta(nome, email, senha)
+        setEtapa('confirmar-cadastro')
+        setMensagem('Se o e-mail puder ser cadastrado, enviaremos um código de confirmação.')
+      } else if (etapa === 'credenciais') {
+        await entrar(email, senha)
+        aoEntrar()
+      } else if (etapa === 'confirmar-cadastro') {
+        await confirmarCadastro(email, codigo)
+        aoEntrar()
+      } else if (etapa === 'codigo-login') {
+        await entrarComCodigo(email, codigo)
+        aoEntrar()
+      } else if (etapa === 'recuperar-senha') {
+        await solicitarRedefinicaoSenha(email)
+        setEtapa('redefinir-senha')
+        setMensagem('Se houver uma conta com este e-mail, enviaremos um código para redefinir a senha.')
+      } else {
+        const resultado = await redefinirSenha(email, codigo, senhaNova)
+        setEtapa('credenciais')
+        setModo('entrar')
+        setCodigo('')
+        setSenhaNova('')
+        setSenha('')
+        setMensagem(resultado.message)
+      }
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir.')
     } finally {
@@ -77,7 +136,56 @@ export default function TelaInicial({ aoEntrar }: Props) {
 
   function escolherModo(novo: 'entrar' | 'criar') {
     setModo(novo)
+    setEtapa('credenciais')
     setErro('')
+    setMensagem('')
+  }
+
+  async function reenviarCodigo() {
+    setErro('')
+    setMensagem('')
+    setEnviando(true)
+    try {
+      if (etapa === 'confirmar-cadastro') await criarConta(nome, email, senha)
+      else if (etapa === 'codigo-login') await solicitarCodigoLogin(email)
+      else await solicitarRedefinicaoSenha(email)
+      setMensagem('Se o e-mail puder ser atendido, enviaremos outro código. Aguarde até um minuto para solicitar novamente.')
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível reenviar o código.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function entrarPorCodigo() {
+    setErro('')
+    setMensagem('')
+    if (!email.trim() || !EMAIL_VALIDO.test(email.trim().toLowerCase())) {
+      setErro('Digite um e-mail válido.')
+      return
+    }
+    setEnviando(true)
+    try {
+      await solicitarCodigoLogin(email)
+      setEtapa('codigo-login')
+      setMensagem('Se houver uma conta com este e-mail, enviaremos um código de acesso.')
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível solicitar o código.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function entrarComGoogle() {
+    setErro('')
+    setEnviando(true)
+    try {
+      const url = await iniciarLoginGoogle()
+      window.location.assign(url)
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível iniciar o login Google.')
+      setEnviando(false)
+    }
   }
 
   function alternarTema() {
@@ -161,9 +269,21 @@ export default function TelaInicial({ aoEntrar }: Props) {
             </button>
           </div>
 
-          <h2>{criando ? 'Crie seu espaço no Prumo' : 'Bem-vindo de volta'}</h2>
+          <h2>
+            {etapa === 'confirmar-cadastro'
+              ? 'Confirme seu e-mail'
+              : etapa === 'codigo-login'
+                ? 'Entre com seu código'
+                : etapa === 'recuperar-senha'
+                  ? 'Recupere sua senha'
+                  : etapa === 'redefinir-senha'
+                    ? 'Crie uma nova senha'
+                    : criando
+                      ? 'Crie seu espaço no Prumo'
+                      : 'Bem-vindo de volta'}
+          </h2>
 
-          {criando && (
+          {criando && etapa === 'credenciais' && (
             <label>
               Nome completo
               <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" />
@@ -178,32 +298,139 @@ export default function TelaInicial({ aoEntrar }: Props) {
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               placeholder="seu@email.com"
+              readOnly={etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha'}
             />
           </label>
 
-          <label>
-            Senha
-            <span className="inicio-senha">
+          {etapa === 'credenciais' && (
+            <label>
+              Senha
+              <span className="inicio-senha">
+                <input
+                  type={mostrarSenha ? 'text' : 'password'}
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  autoComplete={criando ? 'new-password' : 'current-password'}
+                  placeholder={criando ? 'Mínimo de 8 caracteres' : 'Sua senha'}
+                />
+                <button type="button" onClick={() => setMostrarSenha(!mostrarSenha)} aria-pressed={mostrarSenha}>
+                  {mostrarSenha ? 'Ocultar' : 'Mostrar'}
+                </button>
+              </span>
+            </label>
+          )}
+
+          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha') && (
+            <label>
+              Código recebido por e-mail
               <input
-                type={mostrarSenha ? 'text' : 'password'}
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                autoComplete={criando ? 'new-password' : 'current-password'}
-                placeholder={criando ? 'Mínimo de 8 caracteres' : 'Sua senha'}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
               />
-              <button type="button" onClick={() => setMostrarSenha(!mostrarSenha)} aria-pressed={mostrarSenha}>
-                {mostrarSenha ? 'Ocultar' : 'Mostrar'}
-              </button>
-            </span>
-          </label>
+            </label>
+          )}
+
+          {etapa === 'redefinir-senha' && (
+            <label>
+              Nova senha
+              <input
+                type="password"
+                value={senhaNova}
+                onChange={(e) => setSenhaNova(e.target.value)}
+                autoComplete="new-password"
+                placeholder="Mínimo de 8 caracteres"
+              />
+            </label>
+          )}
 
           <p className="inicio-erro" role="alert">
             {erro}
           </p>
 
           <button className="inicio-enviar" type="submit" disabled={enviando}>
-            {enviando ? 'Aguarde…' : criando ? 'Criar conta e começar' : 'Entrar'}
+            {enviando
+              ? 'Aguarde…'
+              : etapa === 'confirmar-cadastro'
+                ? 'Confirmar e criar conta'
+                : etapa === 'codigo-login'
+                  ? 'Confirmar e entrar'
+                  : etapa === 'recuperar-senha'
+                    ? 'Enviar código de recuperação'
+                    : etapa === 'redefinir-senha'
+                      ? 'Redefinir senha'
+                      : criando
+                        ? 'Enviar código de confirmação'
+                        : 'Entrar'}
           </button>
+
+          {mensagem && <p className="inicio-rodape" role="status">{mensagem}</p>}
+
+          {etapa === 'credenciais' && !criando && (
+            <>
+              <p className="inicio-rodape">
+                <button className="inicio-link" type="button" onClick={entrarPorCodigo} disabled={enviando}>
+                  Entrar com código por e-mail
+                </button>
+                {' · '}
+                <button
+                  className="inicio-link"
+                  type="button"
+                  onClick={() => {
+                    setEtapa('recuperar-senha')
+                    setErro('')
+                    setMensagem('')
+                  }}
+                >
+                  Esqueci minha senha
+                </button>
+              </p>
+              <button className="inicio-secundario" type="button" onClick={entrarComGoogle} disabled={enviando}>
+                Continuar com Google
+              </button>
+            </>
+          )}
+
+          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha') && (
+            <p className="inicio-rodape">
+              <button className="inicio-link" type="button" onClick={reenviarCodigo} disabled={enviando}>
+                Reenviar código
+              </button>
+              {' · '}
+              <button
+                className="inicio-link"
+                type="button"
+                onClick={() => {
+                  setEtapa('credenciais')
+                  setCodigo('')
+                  setErro('')
+                  setMensagem('')
+                }}
+              >
+                Voltar
+              </button>
+            </p>
+          )}
+
+          {etapa === 'recuperar-senha' && (
+            <p className="inicio-rodape">
+              <button
+                className="inicio-link"
+                type="button"
+                onClick={() => {
+                  setEtapa('credenciais')
+                  setErro('')
+                  setMensagem('')
+                }}
+              >
+                Voltar ao login
+              </button>
+            </p>
+          )}
 
           <p className="inicio-rodape">
             <a href="/exemplos">Ver exemplos de sites</a>

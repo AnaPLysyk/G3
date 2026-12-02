@@ -77,11 +77,17 @@ O token vem de:
 POST /api/v1/auth/login
 ```
 
-O login recebe e-mail e senha. Contas comuns são criadas por `POST /api/v1/auth/register`. Não existe recuperação por e-mail.
+O login aceita e-mail e senha, código enviado por e-mail ou Google OAuth. Contas comuns só são criadas depois da confirmação do endereço de e-mail. Cadastro, login por código e recuperação usam códigos temporários de uso único; códigos expiram em 10 minutos, aceitam até cinco tentativas e têm intervalo mínimo de 60 segundos para reenvio.
+
+Solicitações de cadastro, login por código e recuperação respondem de forma equivalente para endereços existentes e inexistentes. Falhas no envio de código também não confirmam se o endereço possui conta. Alteração e recuperação de senha encerram as sessões anteriores e enviam uma notificação de segurança; o estado do código, a nova senha e a revogação de sessões são atualizados na mesma transação PostgreSQL durante a recuperação.
+
+O Google OAuth é executado pelo backend com `state` de uso único, PKCE e e-mail Google verificado. Vincular uma identidade exige uma sessão Prumo ativa e o mesmo endereço de e-mail. O JWT não é colocado na URL: o callback cria um ticket curto e de uso único, trocado por sessão no backend.
+
+Sessões JWT expiram em duas horas. O banco guarda somente o hash do token, e a conta pode listar e revogar sessões individualmente.
 
 Em desenvolvimento local, a administradora usa `ana@ana.com` / `dev123`. Fora do ambiente local, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e o segredo JWT devem existir apenas em variáveis privadas do servidor.
 
-No Render, a autenticação permanece indisponível sem `ADMIN_PASSWORD` de pelo menos 16 caracteres e `JWT_SECRET` de pelo menos 32 caracteres. As rotas públicas continuam acessíveis sem login.
+No Render, a autenticação base permanece indisponível sem `ADMIN_PASSWORD` de pelo menos 16 caracteres e `JWT_SECRET` de pelo menos 32 caracteres. Cadastro e recuperação por e-mail exigem `BREVO_API_KEY` e `EMAIL_FROM`; OAuth exige `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. As rotas públicas continuam acessíveis sem login.
 
 ## 4. Controle de revisão
 
@@ -282,7 +288,9 @@ Códigos principais:
 - `VALIDATION_ERROR` — 400;
 - `INVALID_ORDER` — 400;
 - `RESOURCE_ID_MISMATCH` — 400;
-- `INVALID_CREDENTIALS` — 401;
+- `CREDENCIAIS_INVALIDAS` — 401;
+- `CODIGO_INVALIDO` — 401;
+- `MUITAS_TENTATIVAS` — 429;
 - `UNAUTHORIZED` — 401;
 - `RESOURCE_NOT_FOUND` — 404;
 - `REVISION_CONFLICT` — 409;
@@ -292,7 +300,7 @@ Códigos principais:
 
 ## 14. Banco
 
-PostgreSQL já está conectado (`DATABASE_URL`, migrations em `backend/compartilhado/banco/migracoes/`).
+PostgreSQL já está conectado (`DATABASE_URL`, migrations em `backend/compartilhado/banco/migracoes/`). A migration `005-autenticacao-completa.sql` adiciona o estado de verificação de e-mail e as tabelas para códigos temporários, identidades Google, state OAuth e tickets de login.
 
 Critérios que foram cumpridos antes de ligar o banco:
 

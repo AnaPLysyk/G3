@@ -2581,15 +2581,17 @@ paths:
                     example: 2025-01-15T12:00:00.000Z
   /api/v1/auth/register:
     post:
-      summary: Cria uma conta e um portfólio inicial
+      summary: Solicita a criação de uma conta
       tags:
         - Auth
       description: >-
         🔓 **Não precisa de login.**
 
 
-        Cria uma conta comum. Não envia e-mail e nunca cria permissão
-        administrativa.
+        Envia um código de confirmação. A conta e o portfólio só são criados
+        após a validação do código; a resposta não revela se o e-mail já está
+        cadastrado. Repetir a solicitação após o intervalo mínimo reenvia o
+        código.
       requestBody:
         required: true
         content:
@@ -2606,17 +2608,98 @@ paths:
                   type: string
                   minLength: 2
                   maxLength: 120
+                  example: Maria da Silva
                 email:
                   type: string
                   format: email
                   maxLength: 254
+                  example: maria@exemplo.com
                 password:
                   type: string
                   minLength: 8
                   maxLength: 128
                   description: Senha com pelo menos 8 caracteres.
       responses:
-        "201":
+        "202":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/register/verify:
+    post:
+      summary: Confirma o cadastro e inicia uma sessão
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Valida o código temporário, cria a conta comum e seu portfólio vazio e
+        devolve uma sessão revogável. O código expira em 10 minutos, permite até
+        cinco tentativas e só pode ser usado uma vez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - codigo
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                codigo:
+                  type: string
+                  pattern: ^\d{6}$
+                  description: Código de seis dígitos recebido por e-mail.
+      responses:
+        "200":
           description: Default Response
           content:
             application/json:
@@ -2649,21 +2732,35 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: A requisição não atende ao contrato da API.
-        "409":
-          description: Formato padrão de erro da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/def-0"
-        "429":
-          description: Formato padrão de erro da API.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/def-0"
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
   /api/v1/auth/login:
     post:
-      summary: Autentica uma conta
+      summary: Autentica uma conta com senha
       tags:
         - Auth
       description: |-
@@ -2755,15 +2852,415 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
-  /api/v1/auth/me:
-    get:
-      summary: Retorna a conta autenticada
+  /api/v1/auth/login/code:
+    post:
+      summary: Solicita um código para entrar
       tags:
         - Auth
-      description: |-
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Envia um código de uso único ao e-mail de uma conta ativa. A resposta é
+        igual para e-mails existentes e inexistentes. Repetir após o intervalo
+        mínimo solicita um novo código.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+      responses:
+        "202":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/login/code/verify:
+    post:
+      summary: Valida o código de acesso
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Valida e consome o código de acesso por e-mail e cria uma sessão
+        revogável.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - codigo
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                codigo:
+                  type: string
+                  pattern: ^\d{6}$
+                  description: Código de seis dígitos recebido por e-mail.
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/password/forgot:
+    post:
+      summary: Solicita a recuperação de senha
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Envia um código temporário para redefinir a senha. A resposta não revela
+        se o e-mail está cadastrado. Repetir após o intervalo mínimo solicita um
+        novo código.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+      responses:
+        "202":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/password/reset:
+    post:
+      summary: Redefine a senha com um código de e-mail
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Consome o código, atualiza a senha, encerra todas as sessões existentes
+        e envia uma notificação de segurança.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - codigo
+                - senhaNova
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                codigo:
+                  type: string
+                  pattern: ^\d{6}$
+                  description: Código de seis dígitos recebido por e-mail.
+                senhaNova:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  description: Senha com pelo menos 8 caracteres.
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/google:
+    get:
+      summary: Inicia o login com Google
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Redireciona ao Google usando OAuth no servidor, state de uso único e
+        PKCE. Exige GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET.
+      responses:
+        "302":
+          description: Redireciona para a página de autorização do Google.
+          content:
+            application/json:
+              schema:
+                description: Redireciona para a página de autorização do Google.
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/google/start:
+    post:
+      summary: Prepara o login com Google
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Cria um state de uso único e um desafio PKCE; devolve a URL para abrir a
+        autorização do Google.
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authorizationUrl:
+                    type: string
+                    format: uri
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/google/link:
+    post:
+      summary: Inicia a vinculação da conta Google autenticada
+      tags:
+        - Auth
+      description: >-
         🔒 **Precisa de login.**
 
-        Confirma a sessão e retorna somente dados públicos da conta.
+
+        Exige uma sessão ativa e que o Google use o mesmo e-mail verificado da
+        conta Prumo.
       security: &a1
         - bearerAuth: []
       responses:
@@ -2773,7 +3270,300 @@ paths:
             application/json:
               schema:
                 type: object
+                properties:
+                  authorizationUrl:
+                    type: string
+                    format: uri
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/google/callback:
+    get:
+      summary: Recebe a resposta do Google OAuth
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Valida state e PKCE, confirma o e-mail Google e conclui login ou
+        vinculação. A sessão de login é trocada por um ticket curto de uso
+        único; o JWT não aparece na URL.
+      parameters:
+        - schema:
+            type: string
+          in: query
+          name: code
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: state
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: error
+          required: false
+      responses:
+        "302":
+          description: Retorna à aplicação após o fluxo Google.
+          content:
+            application/json:
+              schema:
+                description: Retorna à aplicação após o fluxo Google.
+  /api/v1/auth/google/session:
+    post:
+      summary: Troca um ticket Google por uma sessão
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Consome um ticket de curta duração e uso único, criado no callback
+        OAuth, e devolve um JWT revogável.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ticket
+              additionalProperties: false
+              properties:
+                ticket:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
                 additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/auth/me:
+    get:
+      summary: Retorna a conta autenticada
+      tags:
+        - Auth
+      description: |-
+        🔒 **Precisa de login.**
+
+        Confirma a sessão e retorna somente dados públicos da conta.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/auth/sessions:
+    get:
+      summary: Lista as sessões ativas da conta
+      tags:
+        - Auth
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Retorna somente identificador, data de criação, expiração e indicação da
+        sessão atual. Tokens e hashes nunca são expostos.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/auth/sessions/{id}:
+    delete:
+      summary: Revoga uma sessão da conta
+      tags:
+        - Auth
+      description: |-
+        🔒 **Precisa de login.**
+
+        Só pode revogar uma sessão pertencente à conta autenticada.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: id
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
         "401":
           description: Precisa fazer login ou o token não é mais válido.
           content:
@@ -2841,13 +3631,15 @@ paths:
                 message: Autenticação obrigatória ou token inválido.
   /api/v1/auth/password:
     put:
-      summary: Altera a senha da conta
+      summary: Altera a senha da conta autenticada
       tags:
         - Auth
-      description: |-
+      description: >-
         🔒 **Precisa de login.**
 
-        Exige a senha atual e encerra todas as sessões após a alteração.
+
+        Exige a senha atual e revoga todas as sessões. Envia uma notificação de
+        segurança por e-mail.
       requestBody:
         required: true
         content:
@@ -2870,8 +3662,13 @@ paths:
                   description: Senha com pelo menos 8 caracteres.
       security: *a1
       responses:
-        "204":
+        "200":
           description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:

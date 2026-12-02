@@ -596,6 +596,8 @@ body {
 .inicio-abas button:focus-visible,
 .inicio-enviar:focus-visible,
 .inicio-senha button:focus-visible,
+.inicio-link:focus-visible,
+.inicio-secundario:focus-visible,
 .inicio-logo:focus-visible,
 .inicio-tema:focus-visible,
 .inicio-rodape a:focus-visible {
@@ -674,6 +676,32 @@ body {
 
 .inicio-rodape a {
   color: var(--acento);
+}
+
+.inicio-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acento);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.inicio-link:disabled,
+.inicio-secundario:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.inicio-secundario {
+  padding: 12px 20px;
+  border: 1px solid color-mix(in srgb, var(--acento) 40%, var(--linha));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--painel) 84%, transparent);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
 }
 
 @keyframes inicio-estrelas-pulso {
@@ -1146,6 +1174,99 @@ body {
   word-break: break-all;
 }
 
+.barra-conta-seguranca {
+  position: fixed;
+  left: 16px;
+  bottom: 72px;
+  z-index: 2147483000;
+  display: grid;
+  gap: 12px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 100px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 18px;
+  border: 1px solid rgba(155, 176, 219, 0.25);
+  border-radius: 16px;
+  background: #0a1122;
+  color: #f3f6fc;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 0.85rem;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.38);
+}
+
+.barra-seguranca-cabecalho,
+.barra-conta-seguranca li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.barra-conta-seguranca h2,
+.barra-conta-seguranca h3,
+.barra-conta-seguranca p {
+  margin: 0;
+}
+
+.barra-conta-seguranca h2 {
+  font-size: 1.05rem;
+}
+
+.barra-conta-seguranca h3 {
+  margin-top: 4px;
+  color: #b7c8e4;
+  font-size: 0.9rem;
+}
+
+.barra-conta-seguranca ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra-conta-seguranca li span {
+  overflow-wrap: anywhere;
+}
+
+.barra-conta-seguranca form,
+.barra-conta-seguranca label {
+  display: grid;
+  gap: 8px;
+}
+
+.barra-conta-seguranca form {
+  gap: 10px;
+}
+
+.barra-conta-seguranca input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #263957;
+  border-radius: 8px;
+  background: #070d1d;
+  color: #f3f6fc;
+  font: inherit;
+}
+
+.barra-conta-seguranca button {
+  padding: 8px 11px;
+  border: 1px solid rgba(110, 168, 255, 0.36);
+  border-radius: 999px;
+  background: rgba(110, 168, 255, 0.08);
+  color: #dbe6ff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.barra-conta-seguranca button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* ===== Exemplos de sites ===== */
 .exemplos {
   min-height: 100vh;
@@ -1559,6 +1680,13 @@ body {
     right: 8px;
     left: 8px;
     bottom: 84px;
+  }
+
+  .barra-conta-seguranca {
+    right: 8px;
+    left: 8px;
+    bottom: 112px;
+    width: auto;
   }
 }
 

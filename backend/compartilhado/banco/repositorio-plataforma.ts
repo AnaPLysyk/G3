@@ -4,8 +4,14 @@ import type {
   DestinoDoSalvamento,
   LinhaDeExemplo,
   PortfolioUsuario,
+  DesafioCodigoAutenticacao,
+  EstadoOAuthGoogle,
+  PerfilGoogle,
+  ResultadoCodigoAutenticacao,
   SessaoUsuario,
   StatusUsuario,
+  TicketLoginGoogle,
+  TipoCodigoAutenticacao,
   Usuario,
 } from '../contratos.js'
 import type { PortfolioDocument } from '../tipos.js'
@@ -31,8 +37,24 @@ export interface RepositorioPlataforma {
   listarExemplos(): Promise<LinhaDeExemplo[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
   sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
+  listarSessoes(usuarioId: string): Promise<SessaoUsuario[]>
   encerrarSessao(sessaoId: string, usuarioId: string): Promise<void>
   encerrarSessoesDoUsuario(usuarioId: string): Promise<void>
+  criarCodigoAutenticacao(desafio: DesafioCodigoAutenticacao): Promise<boolean>
+  verificarCodigoAutenticacao(
+    email: string,
+    tipo: TipoCodigoAutenticacao,
+    codigoHash: string,
+  ): Promise<ResultadoCodigoAutenticacao>
+  redefinirSenhaComCodigo(email: string, codigoHash: string, senhaHash: string): Promise<string | undefined>
+  removerCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao): Promise<void>
+  buscarUsuarioPorGoogle(subject: string): Promise<Usuario | undefined>
+  vincularGoogle(usuarioId: string, subject: string, email: string): Promise<void>
+  criarUsuarioGoogleComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario, subject: string): Promise<void>
+  criarEstadoOAuthGoogle(estado: EstadoOAuthGoogle): Promise<void>
+  consumirEstadoOAuthGoogle(hashEstado: string): Promise<EstadoOAuthGoogle | undefined>
+  criarTicketLoginGoogle(ticket: TicketLoginGoogle): Promise<void>
+  consumirTicketLoginGoogle(hashTicket: string): Promise<string | undefined>
   fechar(): Promise<void>
 }
 
@@ -48,6 +70,10 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private usuarios = new Map<string, Usuario>()
   private portfolios = new Map<string, PortfolioUsuario>()
   private sessoes = new Map<string, SessaoUsuario>()
+  private codigos = new Map<string, DesafioCodigoAutenticacao & { tentativas: number; criadoEm: string; consumido: boolean }>()
+  private identidadesGoogle = new Map<string, { usuarioId: string; email: string }>()
+  private estadosGoogle = new Map<string, EstadoOAuthGoogle & { consumido: boolean }>()
+  private ticketsGoogle = new Map<string, TicketLoginGoogle & { consumido: boolean }>()
 
   async buscarUsuarioPorEmail(email: string) {
     const usuario = [...this.usuarios.values()].find((item) => item.email === email)
@@ -159,7 +185,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   }
 
   async criarSessao(sessao: SessaoUsuario) {
-    this.sessoes.set(sessao.id, copiar(sessao))
+    this.sessoes.set(sessao.id, copiar({ ...sessao, criadoEm: sessao.criadoEm ?? new Date().toISOString() }))
   }
 
   async sessaoAtiva(sessaoId: string, usuarioId: string) {
@@ -170,6 +196,13 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
         !sessao.encerradaEm &&
         new Date(sessao.expiraEm).getTime() > Date.now(),
     )
+  }
+
+  async listarSessoes(usuarioId: string) {
+    return [...this.sessoes.values()]
+      .filter((sessao) => sessao.usuarioId === usuarioId && !sessao.encerradaEm && new Date(sessao.expiraEm).getTime() > Date.now())
+      .sort((a, b) => (b.criadoEm ?? '').localeCompare(a.criadoEm ?? ''))
+      .map(copiar)
   }
 
   async encerrarSessao(sessaoId: string, usuarioId: string) {
@@ -187,6 +220,106 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     }
   }
 
+  async criarCodigoAutenticacao(desafio: DesafioCodigoAutenticacao) {
+    for (const [chave, atual] of this.codigos) {
+      if (new Date(atual.expiraEm).getTime() <= Date.now()) this.codigos.delete(chave)
+    }
+    const chave = `${desafio.email}:${desafio.tipo}`
+    const atual = this.codigos.get(chave)
+    if (atual && Date.now() - new Date(atual.criadoEm).getTime() < 60_000) return false
+    this.codigos.set(chave, { ...copiar(desafio), tentativas: 0, criadoEm: new Date().toISOString(), consumido: false })
+    return true
+  }
+
+  async verificarCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao, codigoHash: string) {
+    const chave = `${email}:${tipo}`
+    const desafio = this.codigos.get(chave)
+    if (!desafio || desafio.consumido || new Date(desafio.expiraEm).getTime() <= Date.now() || desafio.tentativas >= 5) {
+      return { valido: false }
+    }
+    desafio.tentativas += 1
+    if (desafio.codigoHash !== codigoHash) return { valido: false }
+    desafio.consumido = true
+    return { valido: true, dados: copiar(desafio.dados) }
+  }
+
+  async redefinirSenhaComCodigo(email: string, codigoHash: string, senhaHash: string) {
+    const desafio = this.codigos.get(`${email}:redefinir_senha`)
+    if (!desafio || desafio.consumido || new Date(desafio.expiraEm).getTime() <= Date.now() || desafio.tentativas >= 5) {
+      return undefined
+    }
+
+    desafio.tentativas += 1
+    if (desafio.codigoHash !== codigoHash) return undefined
+    desafio.consumido = true
+
+    const usuario = [...this.usuarios.values()].find(
+      (item) => item.email === email && item.status === 'ativo' && item.emailVerificado !== false,
+    )
+    if (!usuario) return undefined
+
+    this.usuarios.set(usuario.id, { ...usuario, senhaHash })
+    for (const [id, sessao] of this.sessoes) {
+      if (sessao.usuarioId === usuario.id && !sessao.encerradaEm) {
+        this.sessoes.set(id, { ...sessao, encerradaEm: new Date().toISOString() })
+      }
+    }
+    return usuario.email
+  }
+
+  async removerCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao) {
+    this.codigos.delete(`${email}:${tipo}`)
+  }
+
+  async buscarUsuarioPorGoogle(subject: string) {
+    const identidade = this.identidadesGoogle.get(subject)
+    return identidade ? this.buscarUsuarioPorId(identidade.usuarioId) : undefined
+  }
+
+  async vincularGoogle(usuarioId: string, subject: string, email: string) {
+    const existente = this.identidadesGoogle.get(subject)
+    if (existente && existente.usuarioId !== usuarioId) throw new Error('IDENTIDADE_GOOGLE_EM_USO')
+    if ([...this.identidadesGoogle.entries()].some(([id, identidade]) => id !== subject && identidade.usuarioId === usuarioId)) {
+      throw new Error('IDENTIDADE_GOOGLE_EM_USO')
+    }
+    this.identidadesGoogle.set(subject, { usuarioId, email })
+  }
+
+  async criarUsuarioGoogleComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario, subject: string) {
+    if (this.identidadesGoogle.has(subject)) throw new Error('IDENTIDADE_GOOGLE_EM_USO')
+    await this.criarUsuarioComPortfolio(usuario, portfolio)
+    this.identidadesGoogle.set(subject, { usuarioId: usuario.id, email: usuario.email })
+  }
+
+  async criarEstadoOAuthGoogle(estado: EstadoOAuthGoogle) {
+    for (const [hash, atual] of this.estadosGoogle) {
+      if (new Date(atual.expiraEm).getTime() <= Date.now()) this.estadosGoogle.delete(hash)
+    }
+    this.estadosGoogle.set(estado.hashEstado, { ...copiar(estado), consumido: false })
+  }
+
+  async consumirEstadoOAuthGoogle(hashEstado: string) {
+    const estado = this.estadosGoogle.get(hashEstado)
+    if (!estado || estado.consumido || new Date(estado.expiraEm).getTime() <= Date.now()) return undefined
+    estado.consumido = true
+    const { consumido: _consumido, ...resultado } = estado
+    return copiar(resultado)
+  }
+
+  async criarTicketLoginGoogle(ticket: TicketLoginGoogle) {
+    for (const [hash, atual] of this.ticketsGoogle) {
+      if (new Date(atual.expiraEm).getTime() <= Date.now()) this.ticketsGoogle.delete(hash)
+    }
+    this.ticketsGoogle.set(ticket.hashTicket, { ...copiar(ticket), consumido: false })
+  }
+
+  async consumirTicketLoginGoogle(hashTicket: string) {
+    const ticket = this.ticketsGoogle.get(hashTicket)
+    if (!ticket || ticket.consumido || new Date(ticket.expiraEm).getTime() <= Date.now()) return undefined
+    ticket.consumido = true
+    return ticket.usuarioId
+  }
+
   async fechar() {}
 }
 
@@ -195,6 +328,7 @@ const mapearUsuario = (linha: any): Usuario => ({
   nome: linha.nome,
   email: linha.email,
   senhaHash: linha.senha_hash,
+  emailVerificado: linha.email_verificado !== false,
   papel: linha.papel,
   status: linha.status,
   criadoEm: linha.criado_em.toISOString(),
@@ -241,9 +375,9 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     try {
       await client.query('BEGIN')
       await client.query(
-        `INSERT INTO usuarios (id, nome, email, senha_hash, papel, status, criado_em)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.papel, usuario.status, usuario.criadoEm],
+        `INSERT INTO usuarios (id, nome, email, senha_hash, email_verificado, papel, status, criado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.emailVerificado !== false, usuario.papel, usuario.status, usuario.criadoEm],
       )
       await client.query(
         `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
@@ -365,6 +499,24 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     )
   }
 
+  async listarSessoes(usuarioId: string) {
+    const result = await this.pool.query(
+      `SELECT id, usuario_id, token_hash, expiracao, criado_em, encerrada_em
+         FROM sessoes
+        WHERE usuario_id = $1 AND encerrada_em IS NULL AND expiracao > NOW()
+        ORDER BY criado_em DESC`,
+      [usuarioId],
+    )
+    return result.rows.map((linha): SessaoUsuario => ({
+      id: linha.id,
+      usuarioId: linha.usuario_id,
+      tokenHash: linha.token_hash,
+      expiraEm: linha.expiracao.toISOString(),
+      criadoEm: linha.criado_em.toISOString(),
+      encerradaEm: linha.encerrada_em?.toISOString(),
+    }))
+  }
+
   async sessaoAtiva(sessaoId: string, usuarioId: string) {
     const result = await this.pool.query(
       `SELECT 1 FROM sessoes
@@ -386,6 +538,221 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       'UPDATE sessoes SET encerrada_em = NOW() WHERE usuario_id = $1 AND encerrada_em IS NULL',
       [usuarioId],
     )
+  }
+
+  async criarCodigoAutenticacao(desafio: DesafioCodigoAutenticacao) {
+    await this.pool.query('DELETE FROM codigos_autenticacao WHERE expira_em <= NOW()')
+    const result = await this.pool.query(
+      `INSERT INTO codigos_autenticacao
+         (email, tipo, codigo_hash, dados, expira_em, enviado_em, tentativas, consumido_em)
+       VALUES ($1, $2, $3, $4, $5, NOW(), 0, NULL)
+       ON CONFLICT (email, tipo) DO UPDATE
+         SET codigo_hash = EXCLUDED.codigo_hash,
+             dados = EXCLUDED.dados,
+             expira_em = EXCLUDED.expira_em,
+             enviado_em = NOW(),
+             tentativas = 0,
+             consumido_em = NULL
+       WHERE codigos_autenticacao.enviado_em <= NOW() - INTERVAL '60 seconds'
+       RETURNING email`,
+      [desafio.email, desafio.tipo, desafio.codigoHash, desafio.dados ?? null, desafio.expiraEm],
+    )
+    return result.rowCount === 1
+  }
+
+  async verificarCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao, codigoHash: string) {
+    const result = await this.pool.query(
+      `UPDATE codigos_autenticacao
+          SET tentativas = tentativas + 1,
+              consumido_em = CASE WHEN codigo_hash = $3 THEN NOW() ELSE consumido_em END
+        WHERE email = $1 AND tipo = $2 AND expira_em > NOW()
+          AND consumido_em IS NULL AND tentativas < 5
+        RETURNING dados, (codigo_hash = $3) AS valido`,
+      [email, tipo, codigoHash],
+    )
+    const linha = result.rows[0]
+    return linha?.valido
+      ? { valido: true, dados: linha.dados ?? undefined }
+      : { valido: false }
+  }
+
+  async redefinirSenhaComCodigo(email: string, codigoHash: string, senhaHash: string) {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      const resultadoCodigo = await client.query(
+        `SELECT codigo_hash, tentativas
+           FROM codigos_autenticacao
+          WHERE email = $1 AND tipo = 'redefinir_senha'
+            AND expira_em > NOW() AND consumido_em IS NULL
+          FOR UPDATE`,
+        [email],
+      )
+      const codigo = resultadoCodigo.rows[0]
+      if (!codigo || codigo.tentativas >= 5) {
+        await client.query('COMMIT')
+        return undefined
+      }
+
+      await client.query(
+        `UPDATE codigos_autenticacao SET tentativas = tentativas + 1
+          WHERE email = $1 AND tipo = 'redefinir_senha'`,
+        [email],
+      )
+      if (codigo.codigo_hash !== codigoHash) {
+        await client.query('COMMIT')
+        return undefined
+      }
+
+      const usuario = await client.query(
+        `UPDATE usuarios SET senha_hash = $2
+          WHERE email = $1 AND status = 'ativo' AND email_verificado = TRUE
+          RETURNING id`,
+        [email, senhaHash],
+      )
+      await client.query(
+        `UPDATE codigos_autenticacao SET consumido_em = NOW()
+          WHERE email = $1 AND tipo = 'redefinir_senha'`,
+        [email],
+      )
+      const linha = usuario.rows[0]
+      if (!linha) {
+        await client.query('COMMIT')
+        return undefined
+      }
+
+      await client.query(
+        'UPDATE sessoes SET encerrada_em = NOW() WHERE usuario_id = $1 AND encerrada_em IS NULL',
+        [linha.id],
+      )
+      await client.query('COMMIT')
+      return email
+    } catch (erro) {
+      await client.query('ROLLBACK')
+      throw erro
+    } finally {
+      client.release()
+    }
+  }
+
+  async removerCodigoAutenticacao(email: string, tipo: TipoCodigoAutenticacao) {
+    await this.pool.query('DELETE FROM codigos_autenticacao WHERE email = $1 AND tipo = $2', [email, tipo])
+  }
+
+  async buscarUsuarioPorGoogle(subject: string) {
+    const result = await this.pool.query(
+      `SELECT u.* FROM usuarios u
+         JOIN identidades_externas i ON i.usuario_id = u.id
+        WHERE i.provedor = 'google' AND i.id_externo = $1`,
+      [subject],
+    )
+    return result.rows[0] ? mapearUsuario(result.rows[0]) : undefined
+  }
+
+  async vincularGoogle(usuarioId: string, subject: string, email: string) {
+    try {
+      await this.pool.query(
+        `INSERT INTO identidades_externas (provedor, id_externo, usuario_id, email)
+         VALUES ('google', $1, $2, $3)
+         ON CONFLICT (provedor, id_externo) DO NOTHING`,
+        [subject, usuarioId, email],
+      )
+      const result = await this.pool.query(
+        `SELECT usuario_id FROM identidades_externas
+          WHERE provedor = 'google' AND id_externo = $1`,
+        [subject],
+      )
+      if (result.rows[0]?.usuario_id !== usuarioId) throw new Error('IDENTIDADE_GOOGLE_EM_USO')
+    } catch (error: any) {
+      if (error.code === '23505') throw new Error('IDENTIDADE_GOOGLE_EM_USO')
+      throw error
+    }
+  }
+
+  async criarUsuarioGoogleComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario, subject: string) {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query(
+        `INSERT INTO usuarios (id, nome, email, senha_hash, email_verificado, papel, status, criado_em)
+         VALUES ($1, $2, $3, $4, TRUE, $5, $6, $7)`,
+        [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.papel, usuario.status, usuario.criadoEm],
+      )
+      await client.query(
+        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          portfolio.id,
+          portfolio.usuarioId,
+          portfolio.endereco,
+          portfolio.conteudo,
+          portfolio.conteudoPublicado ?? null,
+          portfolio.publicado,
+          portfolio.emExemplos,
+          portfolio.revisao,
+          portfolio.atualizadoEm,
+        ],
+      )
+      await client.query(
+        `INSERT INTO identidades_externas (provedor, id_externo, usuario_id, email)
+         VALUES ('google', $1, $2, $3)`,
+        [subject, usuario.id, usuario.email],
+      )
+      await client.query('COMMIT')
+    } catch (error: any) {
+      await client.query('ROLLBACK')
+      if (error.code === '23505') throw new Error('IDENTIDADE_GOOGLE_OU_EMAIL_EM_USO')
+      throw error
+    } finally {
+      client.release()
+    }
+  }
+
+  async criarEstadoOAuthGoogle(estado: EstadoOAuthGoogle) {
+    await this.pool.query('DELETE FROM estados_oauth_google WHERE expira_em <= NOW()')
+    await this.pool.query(
+      `INSERT INTO estados_oauth_google (hash_estado, modo, usuario_id, verificador_pkce, expira_em)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [estado.hashEstado, estado.modo, estado.usuarioId ?? null, estado.verificadorPkce, estado.expiraEm],
+    )
+  }
+
+  async consumirEstadoOAuthGoogle(hashEstado: string) {
+    const result = await this.pool.query(
+      `UPDATE estados_oauth_google SET consumido_em = NOW()
+        WHERE hash_estado = $1 AND consumido_em IS NULL AND expira_em > NOW()
+        RETURNING hash_estado, modo, usuario_id, verificador_pkce, expira_em`,
+      [hashEstado],
+    )
+    const linha = result.rows[0]
+    return linha
+      ? {
+          hashEstado: linha.hash_estado,
+          modo: linha.modo,
+          usuarioId: linha.usuario_id ?? undefined,
+          verificadorPkce: linha.verificador_pkce,
+          expiraEm: linha.expira_em.toISOString(),
+        } satisfies EstadoOAuthGoogle
+      : undefined
+  }
+
+  async criarTicketLoginGoogle(ticket: TicketLoginGoogle) {
+    await this.pool.query('DELETE FROM tickets_login_google WHERE expira_em <= NOW()')
+    await this.pool.query(
+      `INSERT INTO tickets_login_google (hash_ticket, usuario_id, expira_em)
+       VALUES ($1, $2, $3)`,
+      [ticket.hashTicket, ticket.usuarioId, ticket.expiraEm],
+    )
+  }
+
+  async consumirTicketLoginGoogle(hashTicket: string) {
+    const result = await this.pool.query(
+      `UPDATE tickets_login_google SET consumido_em = NOW()
+        WHERE hash_ticket = $1 AND consumido_em IS NULL AND expira_em > NOW()
+        RETURNING usuario_id`,
+      [hashTicket],
+    )
+    return result.rows[0]?.usuario_id
   }
 
   async fechar() {

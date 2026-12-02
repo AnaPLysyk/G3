@@ -1,14 +1,20 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
 import EditorDeSite from '../telas/editor/EditorDeSite'
 import {
   buscarMeuPortfolio,
   definirEmExemplos,
+  alterarSenha,
+  iniciarVinculacaoGoogle,
+  limparSessaoLocal,
+  listarSessoes,
   portfolioPublicadoExiste,
+  revogarSessao,
   sair,
   temSessao,
   type MeuPortfolio,
+  type SessaoAtiva,
 } from '../telas/login/sessao'
 
 const refinamentos = '/compartilhado/refinamentos'
@@ -150,12 +156,26 @@ function PortfolioPublico({ endereco }: { endereco: string }) {
 function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [meu, setMeu] = useState<MeuPortfolio | null>(null)
   const [aviso, setAviso] = useState('')
+  const [painelSeguranca, setPainelSeguranca] = useState(false)
+  const [sessoes, setSessoes] = useState<SessaoAtiva[]>([])
+  const [senhaAtual, setSenhaAtual] = useState('')
+  const [senhaNova, setSenhaNova] = useState('')
+  const [mensagemSeguranca, setMensagemSeguranca] = useState('')
+  const [processandoSeguranca, setProcessandoSeguranca] = useState(false)
   const temporizador = useRef<number | undefined>(undefined)
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('google') === 'vinculado') {
+      window.history.replaceState({}, '', '/')
+      setMensagemSeguranca('Sua conta Google foi vinculada com segurança.')
+      setPainelSeguranca(true)
+      listarSessoes().then(setSessoes).catch((falha) => {
+        setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível consultar as sessões.')
+      })
+    }
     buscarMeuPortfolio().then((portfolio) => {
       if (portfolio) return setMeu(portfolio)
-      sair()
+      void sair()
       aoSair()
     })
     const atualizarAposPublicacao = (evento: MessageEvent) => {
@@ -217,8 +237,63 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   }
 
   function sairDaConta() {
-    sair()
-    aoSair()
+    void sair().then((confirmada) => {
+      if (!confirmada) {
+        sessionStorage.setItem('aviso_logout', 'A sessão foi removida deste navegador, mas não confirmamos a revogação no servidor. Verifique as sessões ativas.')
+      }
+      aoSair()
+    })
+  }
+
+  async function abrirPainelSeguranca() {
+    const abrir = !painelSeguranca
+    setPainelSeguranca(abrir)
+    setMensagemSeguranca('')
+    if (!abrir) return
+    try {
+      setSessoes(await listarSessoes())
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível consultar as sessões.')
+    }
+  }
+
+  async function conectarGoogle() {
+    setMensagemSeguranca('')
+    setProcessandoSeguranca(true)
+    try {
+      const url = await iniciarVinculacaoGoogle()
+      window.location.assign(url)
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível iniciar a vinculação Google.')
+      setProcessandoSeguranca(false)
+    }
+  }
+
+  async function encerrarOutraSessao(sessao: SessaoAtiva) {
+    setMensagemSeguranca('')
+    try {
+      await revogarSessao(sessao.id)
+      setSessoes((atuais) => atuais.filter((item) => item.id !== sessao.id))
+      setMensagemSeguranca('A sessão selecionada foi encerrada.')
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível encerrar a sessão.')
+    }
+  }
+
+  async function salvarNovaSenha(evento: FormEvent) {
+    evento.preventDefault()
+    setMensagemSeguranca('')
+    if (senhaNova.length < 8) return setMensagemSeguranca('A nova senha precisa ter pelo menos 8 caracteres.')
+    setProcessandoSeguranca(true)
+    try {
+      const resultado = await alterarSenha(senhaAtual, senhaNova)
+      sessionStorage.setItem('aviso_logout', resultado.message)
+      limparSessaoLocal()
+      aoSair()
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível alterar a senha.')
+      setProcessandoSeguranca(false)
+    }
   }
 
   if (!meu) return <main className="prototype-shell" />
@@ -242,10 +317,73 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           <input type="checkbox" checked={meu.emExemplos} onChange={alternarEmExemplos} />
           Em exemplos
         </label>
+        <button type="button" onClick={abrirPainelSeguranca} aria-expanded={painelSeguranca}>
+          Segurança
+        </button>
         <button type="button" onClick={sairDaConta}>
           Sair
         </button>
       </nav>
+      {painelSeguranca && (
+        <section className="barra-conta-seguranca" aria-label="Segurança da conta">
+          <div className="barra-seguranca-cabecalho">
+            <h2>Segurança da conta</h2>
+            <button type="button" onClick={() => setPainelSeguranca(false)} aria-label="Fechar segurança da conta">×</button>
+          </div>
+          {mensagemSeguranca && <p role="status">{mensagemSeguranca}</p>}
+          <button type="button" onClick={conectarGoogle} disabled={processandoSeguranca}>
+            Conectar conta Google
+          </button>
+          <h3>Sessões ativas</h3>
+          {sessoes.length === 0
+            ? <p>Nenhuma sessão ativa encontrada.</p>
+            : (
+              <ul>
+                {sessoes.map((sessao) => (
+                  <li key={sessao.id}>
+                    <span>
+                      {sessao.atual ? 'Esta sessão' : 'Outra sessão'}
+                      {sessao.criadoEm ? ` · ${new Date(sessao.criadoEm).toLocaleString('pt-BR')}` : ''}
+                    </span>
+                    {!sessao.atual && (
+                      <button type="button" onClick={() => encerrarOutraSessao(sessao)}>
+                        Encerrar
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          <form onSubmit={salvarNovaSenha}>
+            <h3>Alterar senha</h3>
+            <label>
+              Senha atual
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={senhaAtual}
+                onChange={(evento) => setSenhaAtual(evento.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Nova senha
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={senhaNova}
+                onChange={(evento) => setSenhaNova(evento.target.value)}
+                minLength={8}
+                maxLength={128}
+                required
+              />
+            </label>
+            <button type="submit" disabled={processandoSeguranca}>
+              {processandoSeguranca ? 'Aguarde…' : 'Salvar nova senha'}
+            </button>
+          </form>
+        </section>
+      )}
       {aviso && (
         <p className="barra-aviso" role="status">
           {aviso}

@@ -31,7 +31,7 @@ test('senha inválida: 401 CREDENCIAIS_INVALIDAS e nenhum token emitido', async 
   assert.equal(resposta.statusCode, 401)
   const corpo = resposta.json()
   assert.equal(corpo.code, 'CREDENCIAIS_INVALIDAS')
-  assert.equal(corpo.message, 'E-mail ou senha inválidos.')
+  assert.equal(corpo.message, 'E-mail, senha ou código inválidos.')
   assert.equal(corpo.accessToken, undefined)
   assert.doesNotMatch(resposta.body, /eyJ[\w-]+\./, 'o corpo não pode conter um JWT')
 })
