@@ -1331,3 +1331,9 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-marca__controles button { background: none; border: 0; padding: 6px 0; color: inherit; opacity: 0.75; font: inherit; font-size: 0.78rem; cursor: pointer; }
 .site-marca__controles button:hover { opacity: 1; text-decoration: underline; }
 .site-componente--marca-animada { display: block; width: 100%; grid-column: 1 / -1; }
+/* Marca animada no modo edição (imagem parada): nunca maior que a coluna, em qualquer tela. */
+.site-componente--marca-animada figure,
+.site-componente--marca-animada { max-width: 100%; margin-inline: auto; }
+.site-componente--marca-animada > img,
+.site-componente--marca-animada figure > img { display: block; width: min(100%, 920px); height: auto; margin-inline: auto; }
+.site-componente--marca-animada .site-marca { max-width: 100%; }

@@ -32,6 +32,7 @@ export function criarSiteG3Institucional(): WebsiteDocument {
     fonte: 'sans',
     fonteDosTitulos: 'sans',
     composicao: 'minimalista' as const,
+    varianteDoHero: 'minimalista' as const,
     pesoDosTitulos: 500,
     larguraMaxima: 1180,
   }

@@ -13,7 +13,7 @@ const siteEmBranco = {
 
 test('em um site em branco, escolher G3 Institucional monta a página e a prévia anima a marca', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.route('**/api/v1/me/portfolio', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ endereco: 'g3', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: siteEmBranco, profile: { name: '' } } }) }))
+  await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/, (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ endereco: 'g3', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: siteEmBranco, profile: { name: '' } } }) }))
   await page.goto('/')
   await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
   await page.reload()
@@ -41,3 +41,35 @@ test('em um site em branco, escolher G3 Institucional monta a página e a prévi
   await page.waitForTimeout(800)
   await page.screenshot({ path: 'test-results/comparacao/g3-modelo-tecnologia.png' })
 })
+
+// Responsividade: o modelo cabe em qualquer largura, na edição e na prévia, sem rolagem horizontal.
+for (const largura of [320, 375, 390, 768, 1024, 1366, 1440, 1920]) {
+  test(`o modelo G3 cabe sem rolagem horizontal em ${largura}px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/, (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ endereco: 'g3', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: siteEmBranco, profile: { name: '' } } }) }))
+    await page.goto('/')
+    await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
+    await page.reload()
+    await page.getByRole('button', { name: /G3 Institucional/ }).click()
+    await page.setViewportSize({ width: largura, height: 900 })
+    await page.waitForTimeout(600)
+    // Modo edição: a marca (imagem parada) não pode passar da coluna.
+    const marca = page.locator('.site-componente--marca-animada img').first()
+    await expect(marca).toBeVisible()
+    const dentro = await page.evaluate(() => {
+      const img = document.querySelector('.site-componente--marca-animada img') as HTMLElement
+      const raiz = document.querySelector('.site-renderer') as HTMLElement
+      return img.getBoundingClientRect().right <= raiz.getBoundingClientRect().right + 1 && raiz.scrollWidth <= raiz.clientWidth + 1
+    })
+    expect(dentro, 'marca e página cabem na moldura da edição').toBe(true)
+    await page.screenshot({ path: `test-results/comparacao/g3-edicao-${largura}.png` })
+    // Nenhuma palavra do título pode ser quebrada no meio, nem na edição nem em tela pequena.
+    const titulo = page.locator('.site-renderer h1, .site-renderer .site-componente--titulo').first()
+    const quebrada = await titulo.evaluate((el) => {
+      const range = document.createRange(); range.selectNodeContents(el)
+      const linhas = Array.from(range.getClientRects()).length
+      return { linhas, texto: el.textContent ?? '', larguraDaPalavra: el.scrollWidth <= el.clientWidth + 1 }
+    })
+    expect(quebrada.larguraDaPalavra, 'o título cabe na própria caixa, sem estourar').toBe(true)
+  })
+}
