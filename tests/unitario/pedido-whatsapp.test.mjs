@@ -134,12 +134,12 @@ const itemMvp = (id) => cardapioMvp.produtos.find((p) => p.id === id)
 test('MVP Açaí: valores, combos e complementos do cardápio real', () => {
   assert.equal(mvp.nome, 'MVP Açaí')
   assert.deepEqual(cardapioMvp.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos, p.precoOriginalCentavos ?? null]), [
-    ['Açaí', '330 ml', 1700, null], ['Açaí', '550 ml', 2200, null], ['Açaí', '700 ml', 2800, null],
+    ['Pequeno', '330 ml', 1700, null], ['Médio', '550 ml', 2200, null], ['Grande', '700 ml', 2800, null],
     ['Combo', 'Super 01', 3500, 3900], ['Combo', 'Casal', 4000, 4400], ['Combo', 'Família 01', 5499, 6100], ['Combo', 'Super 02', 4700, 5000],
   ])
   assert.deepEqual(cardapioMvp.produtos.slice(0, 3).map((p) => p.complementosInclusos), [2, 3, 4])
   const pagos = cardapioMvp.complementos.filter((c) => c.precoCentavos > 0).map((c) => [c.nome, c.precoCentavos])
-  assert.deepEqual(pagos, [['Nutella Original®', 890], ['Bis Preto®', 590], ['Creme Leitinho®', 490], ['Creme Avelã®', 490]])
+  assert.deepEqual(pagos, [['Nutella Original®', 890], ['Bis Preto ®', 590], ['Creme Leitinho®', 490], ['Creme Avelã®', 490]])
   assert.equal(cardapioMvp.complementos.filter((c) => c.precoCentavos === 0).length, 10)
   assert.ok(cardapioMvp.categorias.some((c) => c.nome === 'Combos'))
 })

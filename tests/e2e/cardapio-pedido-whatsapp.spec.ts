@@ -325,6 +325,7 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   await expect(publicado.locator('.acai-thais__marca')).toContainText('MVP')
   await expect(publicado.locator('.cardapio__produto')).toHaveCount(4) // 3 tamanhos + o aviso "Entrega grátis"
   await expect(publicado.locator('.cardapio__nota')).toContainText('Entrega grátis')
+  await expect(publicado.getByText('02 Açaís de 550 ml · 15% OFF')).toHaveCount(0) // só na aba Combos
 
   // Açaí de 330 ml leva 2 complementos inclusos; o terceiro fica bloqueado, mas os premium (pagos) continuam livres.
   await publicado.locator('[data-adicionar="acai-330"]').click()
@@ -346,7 +347,7 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
 
   const href = (await publicado.locator('a.site-whatsapp').getAttribute('href')) ?? ''
   const mensagem = decodeURIComponent(href.split('?text=')[1])
-  for (const linha of ['1) Açaí 330 ml', 'Adicionais por copo: Banana, Granola, Nutella Original®', 'Subtotal: R$ 25,90', '2) Combo Super 01', 'Subtotal: R$ 35,00', 'Total estimado: R$ 60,90']) {
+  for (const linha of ['1) Pequeno 330 ml', 'Adicionais por copo: Banana, Granola, Nutella Original®', 'Subtotal: R$ 25,90', '2) Combo Super 01', 'Subtotal: R$ 35,00', 'Total estimado: R$ 60,90']) {
     expect(mensagem, linha).toContain(linha)
   }
   await pagina.screenshot({ path: 'test-results/evidencias/mvp-acai-pedido.png' })
