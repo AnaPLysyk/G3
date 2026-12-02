@@ -443,13 +443,13 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
                   <div className="barra-site-acoes">
                     {!atual && <button type="button" onClick={() => abrirSite(site.endereco)}>Editar</button>}
                     {site.publicado && <a href={`/p/${site.endereco}`} target="_blank" rel="noreferrer">Visitar</a>}
-                    {sites.length > 1 && <button type="button" className="barra-site-excluir" onClick={() => excluirSite(site, nome)} aria-label={`Excluir ${nome}`}>×</button>}
+                    {sites.length > 1 && <button type="button" className="barra-site-excluir" onClick={() => excluirSite(site, nome)}>Excluir</button>}
                   </div>
                 </li>
               )
             })}
           </ul>
-          <button type="button" onClick={criarSite} disabled={sites.length >= 5}>
+          <button type="button" className="barra-site-novo" onClick={criarSite} disabled={sites.length >= 5}>
             {sites.length >= 5 ? 'Limite de 5 sites' : '+ Novo site'}
           </button>
         </section>

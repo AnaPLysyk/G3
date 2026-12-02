@@ -1302,33 +1302,44 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   color: #ffb3b3;
 }
 
-/* Meus sites: uma linha por site, com o que está sendo editado em destaque. */
+/* Meus sites: lista leve, sem cartões. Ações em forma de link; o site aberto leva um marcador. */
+.barra-sites { width: min(320px, calc(100vw - 32px)); gap: 6px; padding: 12px 14px; }
+
+.barra-sites ul { gap: 2px; }
+
 .barra-sites .barra-site {
-  padding: 8px 10px;
-  border: 1px solid rgba(155, 176, 219, 0.16);
-  border-radius: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(155, 176, 219, 0.1);
 }
 
-.barra-sites .barra-site-atual {
-  border-color: rgba(110, 168, 255, 0.55);
-  background: rgba(110, 168, 255, 0.08);
-}
+.barra-sites .barra-site:last-child { border-bottom: 0; }
 
 .barra-site-nome { display: grid; min-width: 0; }
-.barra-site-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-site-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .barra-site-nome small { color: #9aa8c2; }
-.barra-site-acoes { display: flex; align-items: center; gap: 6px; }
+.barra-sites .barra-site-atual .barra-site-nome strong::before { content: '● '; color: #6ea8ff; font-size: 0.85em; }
 
+.barra-site-acoes { display: flex; align-items: center; gap: 10px; padding-top: 1px; }
+
+.barra-sites button,
 .barra-sites .barra-site-acoes a {
-  padding: 7px 12px;
-  border: 1px solid rgba(110, 168, 255, 0.36);
-  border-radius: 999px;
-  color: #dbe6ff;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #8fb6ff;
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
-.barra-sites .barra-site-acoes a:hover { background: rgba(110, 168, 255, 0.18); }
-.barra-sites .barra-site-excluir { padding: 5px 9px; border-color: rgba(255, 120, 120, 0.35); color: #ffb3b3; }
+.barra-sites button:hover:not(:disabled),
+.barra-sites .barra-site-acoes a:hover { background: none; text-decoration: underline; }
+.barra-sites .barra-site-excluir { color: #b88a8a; }
+.barra-sites .barra-site-novo { justify-self: start; margin-top: 4px; }
+.barra-sites .barra-seguranca-cabecalho button { color: #9aa8c2; font-size: 1.2rem; }
 
 /* Carrossel de sites de uma mesma pessoa na galeria de exemplos. */
 .exemplo-carrossel {
