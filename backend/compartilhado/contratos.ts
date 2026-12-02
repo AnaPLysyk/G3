@@ -47,6 +47,7 @@ export interface PortfolioUsuario {
 export const DOMINIO_DAS_CONTAS_DE_EXEMPLO = 'exemplos.g3.invalid'
 
 export interface LinhaDeExemplo {
+  usuarioId: string
   endereco: string
   atualizadoEm: string
   ehAdministradora: boolean

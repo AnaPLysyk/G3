@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { DestinoDoSalvamento, PortfolioUsuario } from '../compartilhado/contratos.js'
 import type { PortfolioDocument } from '../compartilhado/tipos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
@@ -51,6 +51,8 @@ export interface ExemploDeSite {
   titulo: string
   tipo: string | null
   destaque: boolean
+  // Identifica o dono sem expor o id da conta: sites com o mesmo "dono" formam um carrossel na galeria.
+  dono: string
   atualizadoEm: string
 }
 
@@ -84,9 +86,8 @@ export class PortfolioUsuarioService {
   }
 
   async listarExemplos(): Promise<ExemploDeSite[]> {
-    // A galeria é curada: só o portfólio da administradora e os sites-modelo oficiais. Os demais sites
-    // publicados continuam no ar pelo próprio endereço, apenas não entram na lista.
-    const linhas = (await this.repositorio.listarExemplos()).filter((linha) => linha.ehAdministradora || linha.ehContaDeExemplo)
+    // Todo site publicado entra na galeria, a menos que o dono tenha desmarcado "Em exemplos".
+    const linhas = await this.repositorio.listarExemplos()
     return linhas.map((linha) => {
       const { nome, tipo } = dadosDoEditor(linha.estadoDoEditor)
       const nomeDoSite = linha.nomeDoSite?.trim() || nome?.trim()
@@ -97,6 +98,7 @@ export class PortfolioUsuarioService {
         titulo,
         tipo: tipoDoSite && TIPOS_DE_SITE.includes(tipoDoSite) ? tipoDoSite : null,
         destaque: linha.ehAdministradora,
+        dono: createHash('sha256').update(linha.usuarioId).digest('hex').slice(0, 12),
         atualizadoEm: linha.atualizadoEm,
       }
     })

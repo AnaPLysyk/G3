@@ -688,12 +688,13 @@ test('exemplos de sites: publicados aparecem por padrão e cada dona pode oculta
   assert.equal(apareceAna(await listar()), false)
   assert.equal((await mostrarAna(true)).statusCode, 200)
   lista = await listar()
-  // A galeria pública é curada: só a administradora e as contas-modelo oficiais. A conta comum fica de fora.
+  // A galeria pública mostra todo site publicado (a administradora primeiro), sem expor o id da conta.
   const galeria = await listarPublica()
-  assert.equal(galeria.some((exemplo) => exemplo.endereco === proprio.endereco), false)
-  assert.deepEqual(galeria.map((exemplo) => exemplo.endereco), ['ana'])
-  assert.deepEqual(Object.keys(galeria[0]).sort(), ['atualizadoEm', 'destaque', 'endereco', 'tipo', 'titulo'])
+  assert.equal(galeria[0].endereco, 'ana')
   assert.equal(galeria[0].destaque, true)
+  assert.equal(galeria.some((exemplo) => exemplo.endereco === proprio.endereco), true)
+  assert.deepEqual(Object.keys(galeria[0]).sort(), ['atualizadoEm', 'destaque', 'dono', 'endereco', 'tipo', 'titulo'])
+  assert.equal(JSON.stringify(galeria).includes(proprio.usuarioId), false)
 
   // A escolha não é desfeita ao salvar o site pelo editor, nem muda a revisão.
   const antes = (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })).json()
@@ -948,4 +949,28 @@ test('uma conta tem vários sites: cada um com rascunho e publicação próprios
 
   // A administradora não cria sites novos.
   assert.equal((await chamar('POST', '/me/portfolios', undefined, tokenAdmin)).statusCode, 403)
+})
+
+test('exemplos: os sites publicados da mesma conta compartilham o dono e sites de contas diferentes não', async () => {
+  const [email, senha] = [`carrossel-${Date.now()}@teste.local`, 'senha-segura-c']
+  await criarContaConfirmada({ nome: 'Carrossel', email, password: senha })
+  const token = (await login(email, senha)).json().accessToken
+  const chamar = (method, url, payload) => app.inject({ method, url: `/api/v1${url}`, headers: auth(token), payload })
+  const segundo = (await chamar('POST', '/me/portfolios')).json()
+  const [primeiro] = (await chamar('GET', '/me/portfolios')).json()
+  for (const site of [primeiro, { endereco: segundo.endereco }]) {
+    const atual = (await chamar('GET', `/me/portfolio?endereco=${site.endereco}`)).json()
+    await chamar('PUT', `/me/portfolio?endereco=${site.endereco}`, { revisaoEsperada: atual.revisao, conteudo: atual.conteudo, publicado: true })
+  }
+  const galeria = (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json()
+  const doGrupo = galeria.filter((item) => [primeiro.endereco, segundo.endereco].includes(item.endereco))
+  assert.equal(doGrupo.length, 2)
+  assert.equal(doGrupo[0].dono, doGrupo[1].dono)
+  assert.notEqual(doGrupo[0].dono, galeria.find((item) => item.endereco === 'ana').dono)
+
+  // Desmarcar "Em exemplos" tira só o site escolhido.
+  await chamar('PUT', `/me/exemplo?endereco=${segundo.endereco}`, { mostrar: false })
+  const depois = (await app.inject({ method: 'GET', url: '/api/v1/exemplos' })).json().map((item) => item.endereco)
+  assert.equal(depois.includes(primeiro.endereco), true)
+  assert.equal(depois.includes(segundo.endereco), false)
 })

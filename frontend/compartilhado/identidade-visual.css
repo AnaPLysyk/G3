@@ -1330,6 +1330,31 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .barra-sites .barra-site-acoes a:hover { background: rgba(110, 168, 255, 0.18); }
 .barra-sites .barra-site-excluir { padding: 5px 9px; border-color: rgba(255, 120, 120, 0.35); color: #ffb3b3; }
 
+/* Carrossel de sites de uma mesma pessoa na galeria de exemplos. */
+.exemplo-carrossel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  color: #9aa8c2;
+  font-size: 0.85rem;
+}
+
+.exemplo-carrossel button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(110, 168, 255, 0.36);
+  border-radius: 999px;
+  background: rgba(110, 168, 255, 0.08);
+  color: #dbe6ff;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.exemplo-carrossel button:hover { background: rgba(110, 168, 255, 0.2); }
+
 /* ===== Exemplos de sites ===== */
 .exemplos {
   min-height: 100vh;

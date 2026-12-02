@@ -245,12 +245,11 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await expect(publicado).not.toContainText('Ana Paula')
   await expect(publicado).not.toContainText('Prumo QA')
 
-  // Exemplos de sites é uma galeria curada: o site de uma conta comum fica no ar pelo próprio endereço,
-  // mas não entra na lista, que mostra só o portfólio da Ana e os sites-modelo oficiais.
+  // Exemplos de sites mostra todo site publicado, a equipe primeiro; o site da Maria entra sem ela fazer nada.
   const enderecoDaMaria = new URL(link).pathname
   await visitante.goto('/exemplos')
   await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
-  await expect(visitante.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)).toHaveCount(0)
+  await expect(visitante.locator(`.exemplo-cartao[href="${enderecoDaMaria}"]`)).toHaveCount(1)
   await expect(visitante.locator('.exemplo-cartao').first()).toContainText('Site da equipe')
 
   // Sair e entrar de novo: o editor devolve o que foi salvo.
@@ -425,4 +424,35 @@ test('conta comum cria um segundo site, alterna entre os dois e visita o publica
   await painel.locator('li', { hasText: 'Site Um' }).getByRole('button', { name: 'Editar' }).click()
   await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Site Um')
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
+})
+
+test('exemplos: quem tem dois sites publicados aparece num carrossel e ocultar um tira só aquele', async ({ page, browser }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo usa código de e-mail determinístico apenas no ambiente local de testes.')
+  await criarContaPelaTela(page, 'Carla Carrossel', `carla-${Date.now()}@teste.local`, 'senha-segura-123')
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Carla Um')
+  await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
+
+  await page.getByRole('button', { name: /Meus sites/ }).click()
+  await page.getByRole('region', { name: 'Meus sites' }).getByRole('button', { name: '+ Novo site' }).click()
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Carla Dois')
+  await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
+
+  const visitante = await abrirComoVisitante(browser, '/exemplos')
+  const cartaoDaCarla = visitante.locator('.exemplos-lista li').filter({ has: visitante.getByRole('group', { name: 'Outros sites desta pessoa' }) })
+  await expect(cartaoDaCarla).toHaveCount(1)
+  await expect(cartaoDaCarla).toContainText('1 / 2')
+  const primeiro = await cartaoDaCarla.locator('.exemplo-info strong').innerText()
+  await cartaoDaCarla.getByRole('button', { name: 'Próximo site' }).click()
+  await expect(cartaoDaCarla).toContainText('2 / 2')
+  expect(await cartaoDaCarla.locator('.exemplo-info strong').innerText()).not.toBe(primeiro)
+
+  // Ocultar o site aberto (Carla Dois) deixa só um: o carrossel some.
+  await page.getByLabel('Em exemplos').uncheck()
+  await visitante.reload()
+  await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
+  await expect(visitante.getByRole('group', { name: 'Outros sites desta pessoa' })).toHaveCount(0)
 })

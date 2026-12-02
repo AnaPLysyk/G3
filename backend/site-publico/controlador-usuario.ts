@@ -62,14 +62,14 @@ export const registerPortfolioUsuarioRoutes = async (
         tags: ['Portfolio'],
         summary: 'Lista os sites de exemplo',
         description: publicDoc(
-          'Galeria curada: mostra apenas o portfólio da administradora e os sites-modelo oficiais publicados (contas @exemplos.g3.invalid), exceto os que a dona ocultou. Sites de outras contas continuam acessíveis pelo próprio endereço, mas não aparecem aqui. O site da administradora fica primeiro. Cada item traz apenas o endereço, o título e o tipo.',
+          'Mostra todos os sites publicados, exceto os que o dono ocultou desmarcando "Em exemplos". O site da administradora fica primeiro. Cada item traz o endereço, o título, o tipo e um identificador anônimo do "dono": quem tem mais de um site publicado aparece como um carrossel.',
         ),
         response: {
           200: {
             type: 'array',
             items: {
               type: 'object',
-              required: ['endereco', 'titulo', 'tipo', 'destaque', 'atualizadoEm'],
+              required: ['endereco', 'titulo', 'tipo', 'destaque', 'dono', 'atualizadoEm'],
               properties: {
                 endereco: { type: 'string', examples: ['ana'] },
                 titulo: { type: 'string', examples: ['Café Grão de Ouro'] },
@@ -78,6 +78,7 @@ export const registerPortfolioUsuarioRoutes = async (
                   enum: ['portfolio', 'produto', 'cardapio', 'loja', 'software', 'apresentacao', 'projeto', 'servicos', 'institucional', 'branco', null],
                 },
                 destaque: { type: 'boolean', description: 'Verdadeiro para o site da administradora.' },
+                dono: { type: 'string', description: 'Identificador anônimo de quem publicou; igual em todos os sites da mesma conta.', examples: ['a1b2c3d4e5f6'] },
                 atualizadoEm: { type: 'string', format: 'date-time' },
               },
             },

@@ -26,6 +26,8 @@ export interface ExemploDeSite {
   titulo: string
   tipo: string | null
   destaque: boolean
+  // Sites com o mesmo dono aparecem juntos, num carrossel.
+  dono: string
   atualizadoEm: string
 }
 
@@ -342,7 +344,7 @@ export async function excluirMeuSite(endereco: string) {
 // Sem API (site estático), a página de exemplos mostra só o site da Ana, que vive no protótipo.
 export async function buscarExemplos(): Promise<ExemploDeSite[]> {
   const soAna: ExemploDeSite[] = [
-    { endereco: 'ana', titulo: 'Ana Paula Lysyk', tipo: 'portfolio', destaque: true, atualizadoEm: '' },
+    { endereco: 'ana', titulo: 'Ana Paula Lysyk', tipo: 'portfolio', destaque: true, dono: 'ana', atualizadoEm: '' },
   ]
   try {
     const resposta = await fetch(api('/exemplos'), { cache: 'no-store' })

@@ -45,7 +45,7 @@ export interface RepositorioPlataforma {
     endereco?: string,
   ): Promise<PortfolioUsuario>
   definirEmExemplos(usuarioId: string, valor: boolean, endereco?: string): Promise<void>
-  /** Todos os sites publicados de contas ativas, exceto os que a dona ocultou. */
+  /** Todos os sites publicados de contas ativas, exceto os que o dono ocultou. */
   listarExemplos(): Promise<LinhaDeExemplo[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
   sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
@@ -230,6 +230,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       if (!usuario || usuario.status !== 'ativo' || !portfolio.publicado || !portfolio.conteudoPublicado) continue
       if (!portfolio.emExemplos) continue
       linhas.push({
+        usuarioId: portfolio.usuarioId,
         endereco: portfolio.endereco,
         atualizadoEm: portfolio.atualizadoEm,
         ehAdministradora,
@@ -603,6 +604,7 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
   async listarExemplos(): Promise<LinhaDeExemplo[]> {
     const result = await this.pool.query(
       `SELECT p.endereco,
+              p.usuario_id,
               p.atualizado_em,
               (u.papel = 'administradora') AS eh_administradora,
               (u.email LIKE $1) AS eh_conta_de_exemplo,
@@ -618,6 +620,7 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       [`%@${DOMINIO_DAS_CONTAS_DE_EXEMPLO}`],
     )
     return result.rows.map((linha): LinhaDeExemplo => ({
+      usuarioId: linha.usuario_id,
       endereco: linha.endereco,
       atualizadoEm: linha.atualizado_em.toISOString(),
       ehAdministradora: linha.eh_administradora,
