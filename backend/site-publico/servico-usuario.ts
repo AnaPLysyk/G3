@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import type { DestinoDoSalvamento, PortfolioUsuario } from '../compartilhado/contratos.js'
 import type { PortfolioDocument } from '../compartilhado/tipos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
+import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
+import { criarPortfolioInicialEmBranco } from './banco/semente-portfolio.js'
 import { sanitizarEstadoVisual } from './sanitizar-estado-visual.js'
 
 // Duas barreiras: ao salvar (nada sujo entra) e ao ler (limpa também o que foi salvo antes
@@ -39,6 +42,8 @@ export class ErroPortfolioUsuario extends Error {
   }
 }
 
+export const LIMITE_DE_SITES_POR_CONTA = 5
+
 const TIPOS_DE_SITE = ['portfolio', 'produto', 'cardapio', 'loja', 'software', 'apresentacao', 'projeto', 'servicos', 'institucional', 'branco']
 
 export interface ExemploDeSite {
@@ -66,9 +71,9 @@ function dadosDoEditor(estadoDoEditor?: string): { nome?: string; tipo?: string 
 export class PortfolioUsuarioService {
   constructor(private readonly repositorio: RepositorioPlataforma) {}
 
-  async definirEmExemplos(usuarioId: string, mostrar: boolean) {
+  async definirEmExemplos(usuarioId: string, mostrar: boolean, endereco?: string) {
     try {
-      await this.repositorio.definirEmExemplos(usuarioId, mostrar)
+      await this.repositorio.definirEmExemplos(usuarioId, mostrar, endereco)
     } catch (error: any) {
       if (error.message === 'PORTFOLIO_NAO_ENCONTRADO') {
         throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
@@ -104,10 +109,48 @@ export class PortfolioUsuarioService {
     return comEstadoVisualSeguro(portfolio)
   }
 
-  async buscarProprio(usuarioId: string) {
-    const portfolio = await this.repositorio.buscarPortfolioPorUsuario(usuarioId)
+  // Sem endereço, vale o site principal (o mais antigo) da conta.
+  async buscarProprio(usuarioId: string, endereco?: string) {
+    const portfolio = await this.repositorio.buscarPortfolioPorUsuario(usuarioId, endereco)
     if (!portfolio) throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
     return paraADona(portfolio)
+  }
+
+  // Resumo de cada site da conta para o seletor "Meus sites": sem o conteúdo completo.
+  async listarDaConta(usuarioId: string) {
+    const portfolios = await this.repositorio.listarPortfoliosDoUsuario(usuarioId)
+    return portfolios.map((portfolio) => {
+      const dona = paraADona(portfolio)
+      const { nome } = dadosDoEditor(portfolio.conteudo.prototypeState?.ana_portfolio_editor_v106)
+      return {
+        endereco: dona.endereco,
+        nome: (dona.conteudo.website?.nome?.trim() || nome?.trim() || dona.conteudo.profile?.name?.trim() || '').slice(0, 80),
+        publicado: dona.publicado,
+        alteracoesNaoPublicadas: dona.alteracoesNaoPublicadas,
+        emExemplos: dona.emExemplos,
+        atualizadoEm: dona.atualizadoEm,
+      }
+    })
+  }
+
+  // Todo site novo nasce em branco e como rascunho; o dono escolhe o tipo e o nome no editor.
+  async criarSite(usuarioId: string) {
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (!usuario || usuario.papel === 'administradora') throw new ErroPortfolioUsuario('SITE_NAO_PERMITIDO')
+    const atuais = await this.repositorio.listarPortfoliosDoUsuario(usuarioId)
+    if (atuais.length >= LIMITE_DE_SITES_POR_CONTA) throw new ErroPortfolioUsuario('LIMITE_DE_SITES')
+
+    const portfolio = criarPortfolioInicial(usuarioId, `site-${randomUUID().slice(0, 8)}`, criarPortfolioInicialEmBranco())
+    await this.repositorio.criarPortfolio(portfolio)
+    return paraADona(portfolio)
+  }
+
+  // A conta sempre fica com pelo menos um site, e o site da administradora nunca é apagado.
+  async excluirSite(usuarioId: string, endereco: string) {
+    const atuais = await this.repositorio.listarPortfoliosDoUsuario(usuarioId)
+    if (!atuais.some((item) => item.endereco === endereco)) throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
+    if (atuais.length <= 1) throw new ErroPortfolioUsuario('ULTIMO_SITE')
+    await this.repositorio.excluirPortfolio(usuarioId, endereco)
   }
 
   // publicar=false grava só o rascunho; publicar=true também atualiza a versão que o visitante vê.
@@ -116,19 +159,20 @@ export class PortfolioUsuarioService {
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
     publicar: boolean,
+    endereco?: string,
   ) {
-    return this.gravar(usuarioId, revisaoEsperada, conteudo, publicar ? 'publicar' : 'rascunho')
+    return this.gravar(usuarioId, revisaoEsperada, conteudo, publicar ? 'publicar' : 'rascunho', endereco)
   }
 
   // Tira o site do ar. O rascunho continua intacto e a mesma URL volta ao publicar de novo.
-  async despublicar(usuarioId: string, revisaoEsperada: number) {
-    const atual = await this.buscarProprio(usuarioId)
-    return this.gravar(usuarioId, revisaoEsperada, atual.conteudo, 'despublicar')
+  async despublicar(usuarioId: string, revisaoEsperada: number, endereco?: string) {
+    const atual = await this.buscarProprio(usuarioId, endereco)
+    return this.gravar(usuarioId, revisaoEsperada, atual.conteudo, 'despublicar', endereco)
   }
 
   // Publicar o assistente leva só a parte do assistente para a versão pública do site.
-  async salvarAssistentePublicado(usuarioId: string, revisaoEsperada: number, conteudo: PortfolioDocument) {
-    return this.gravar(usuarioId, revisaoEsperada, conteudo, 'assistente')
+  async salvarAssistentePublicado(usuarioId: string, revisaoEsperada: number, conteudo: PortfolioDocument, endereco?: string) {
+    return this.gravar(usuarioId, revisaoEsperada, conteudo, 'assistente', endereco)
   }
 
   private async gravar(
@@ -136,6 +180,7 @@ export class PortfolioUsuarioService {
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
+    endereco?: string,
   ) {
     try {
       const salvo = await this.repositorio.salvarPortfolio(
@@ -143,6 +188,7 @@ export class PortfolioUsuarioService {
         revisaoEsperada,
         { ...conteudo, prototypeState: sanitizarEstadoVisual(conteudo.prototypeState) },
         destino,
+        endereco,
       )
       return paraADona(salvo)
     } catch (error: any) {

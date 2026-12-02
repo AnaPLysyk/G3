@@ -899,3 +899,53 @@ test('rascunho é independente da versão publicada: salvar não muda o site, pu
   assert.equal((await publico(inicial.endereco)).statusCode, 200)
   assert.equal((await app.inject({ method: 'POST', url: '/api/v1/me/portfolio/despublicar', payload: { revisaoEsperada: 1 } })).statusCode, 401)
 })
+
+test('uma conta tem vários sites: cada um com rascunho e publicação próprios, isolados de outras contas', async () => {
+  const [email, senha] = [`varios-${Date.now()}@teste.local`, 'senha-segura-v']
+  await criarContaConfirmada({ nome: 'Varios Sites', email, password: senha })
+  const token = (await login(email, senha)).json().accessToken
+  const chamar = (method, url, payload, t = token) => app.inject({ method, url: `/api/v1${url}`, headers: auth(t), payload })
+
+  const [principal] = (await chamar('GET', '/me/portfolios')).json()
+  const segundo = (await chamar('POST', '/me/portfolios')).json()
+  assert.notEqual(segundo.endereco, principal.endereco)
+  assert.equal(segundo.publicado, false)
+  assert.equal((await chamar('GET', '/me/portfolios')).json().length, 2)
+
+  // Sem ?endereco= vale o site principal; com ele, o escolhido.
+  assert.equal((await chamar('GET', '/me/portfolio')).json().endereco, principal.endereco)
+  assert.equal((await chamar('GET', `/me/portfolio?endereco=${segundo.endereco}`)).json().endereco, segundo.endereco)
+
+  // Publicar o segundo não publica o principal.
+  const publicado = await chamar('PUT', `/me/portfolio?endereco=${segundo.endereco}`, {
+    revisaoEsperada: segundo.revisao, conteudo: segundo.conteudo, publicado: true,
+  })
+  assert.equal(publicado.statusCode, 200, publicado.body)
+  assert.equal((await app.inject({ method: 'GET', url: `/api/v1/portfolios/${segundo.endereco}` })).statusCode, 200)
+  assert.equal((await app.inject({ method: 'GET', url: `/api/v1/portfolios/${principal.endereco}` })).statusCode, 404)
+  const lista = (await chamar('GET', '/me/portfolios')).json()
+  assert.deepEqual(lista.map((site) => site.publicado), [false, true])
+
+  // Outra conta não enxerga nem edita estes sites.
+  const tokenOutra = await (async () => {
+    const [emailOutra, senhaOutra] = [`outra-${Date.now()}@teste.local`, 'senha-segura-o']
+    await criarContaConfirmada({ nome: 'Outra Conta', email: emailOutra, password: senhaOutra })
+    return (await login(emailOutra, senhaOutra)).json().accessToken
+  })()
+  assert.equal((await chamar('GET', `/me/portfolio?endereco=${segundo.endereco}`, undefined, tokenOutra)).statusCode, 404)
+  assert.equal((await chamar('DELETE', `/me/portfolios/${segundo.endereco}`, undefined, tokenOutra)).statusCode, 404)
+
+  // Limite de 5 sites por conta.
+  for (let i = 0; i < 3; i += 1) assert.equal((await chamar('POST', '/me/portfolios')).statusCode, 201)
+  assert.equal((await chamar('POST', '/me/portfolios')).statusCode, 409)
+
+  // Excluir tira o site do ar; o último nunca pode ser excluído.
+  assert.equal((await chamar('DELETE', `/me/portfolios/${segundo.endereco}`)).statusCode, 204)
+  assert.equal((await app.inject({ method: 'GET', url: `/api/v1/portfolios/${segundo.endereco}` })).statusCode, 404)
+  const restantes = (await chamar('GET', '/me/portfolios')).json()
+  for (const site of restantes.slice(1)) assert.equal((await chamar('DELETE', `/me/portfolios/${site.endereco}`)).statusCode, 204)
+  assert.equal((await chamar('DELETE', `/me/portfolios/${principal.endereco}`)).statusCode, 409)
+
+  // A administradora não cria sites novos.
+  assert.equal((await chamar('POST', '/me/portfolios', undefined, tokenAdmin)).statusCode, 403)
+})

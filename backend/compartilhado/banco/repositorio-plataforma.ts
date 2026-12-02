@@ -30,15 +30,21 @@ export interface RepositorioPlataforma {
   /** Apaga a conta e tudo que é dela (site, sessões, vínculo Google). No PostgreSQL o ON DELETE CASCADE faz o resto. */
   excluirUsuario(usuarioId: string): Promise<void>
   atualizarStatusUsuario(usuarioId: string, status: StatusUsuario): Promise<void>
-  buscarPortfolioPorUsuario(usuarioId: string): Promise<PortfolioUsuario | undefined>
+  /** Sem endereço, devolve o site mais antigo da conta (o principal). */
+  buscarPortfolioPorUsuario(usuarioId: string, endereco?: string): Promise<PortfolioUsuario | undefined>
+  /** Todos os sites da conta, do mais antigo para o mais novo. */
+  listarPortfoliosDoUsuario(usuarioId: string): Promise<PortfolioUsuario[]>
+  criarPortfolio(portfolio: PortfolioUsuario): Promise<void>
+  excluirPortfolio(usuarioId: string, endereco: string): Promise<void>
   buscarPortfolioPublicado(endereco: string): Promise<PortfolioUsuario | undefined>
   salvarPortfolio(
     usuarioId: string,
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
+    endereco?: string,
   ): Promise<PortfolioUsuario>
-  definirEmExemplos(usuarioId: string, valor: boolean): Promise<void>
+  definirEmExemplos(usuarioId: string, valor: boolean, endereco?: string): Promise<void>
   /** Todos os sites publicados de contas ativas, exceto os que a dona ocultou. */
   listarExemplos(): Promise<LinhaDeExemplo[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
@@ -113,7 +119,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       throw new Error('ENDERECO_EM_USO')
     }
     this.usuarios.set(usuario.id, copiar(usuario))
-    this.portfolios.set(usuario.id, copiar(portfolio))
+    this.portfolios.set(portfolio.id, copiar(portfolio))
   }
 
   async atualizarSenha(usuarioId: string, senhaHash: string) {
@@ -147,9 +153,31 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     this.usuarios.set(usuarioId, { ...usuario, status })
   }
 
-  async buscarPortfolioPorUsuario(usuarioId: string) {
-    const portfolio = this.portfolios.get(usuarioId)
+  private acharPortfolio(usuarioId: string, endereco?: string) {
+    return [...this.portfolios.values()].find(
+      (item) => item.usuarioId === usuarioId && (!endereco || item.endereco === endereco),
+    )
+  }
+
+  async buscarPortfolioPorUsuario(usuarioId: string, endereco?: string) {
+    const portfolio = this.acharPortfolio(usuarioId, endereco)
     return portfolio ? copiar(portfolio) : undefined
+  }
+
+  async listarPortfoliosDoUsuario(usuarioId: string) {
+    return [...this.portfolios.values()].filter((item) => item.usuarioId === usuarioId).map(copiar)
+  }
+
+  async criarPortfolio(portfolio: PortfolioUsuario) {
+    if ([...this.portfolios.values()].some((item) => item.endereco === portfolio.endereco)) {
+      throw new Error('ENDERECO_EM_USO')
+    }
+    this.portfolios.set(portfolio.id, copiar(portfolio))
+  }
+
+  async excluirPortfolio(usuarioId: string, endereco: string) {
+    const portfolio = this.acharPortfolio(usuarioId, endereco)
+    if (portfolio) this.portfolios.delete(portfolio.id)
   }
 
   async buscarPortfolioPublicado(endereco: string) {
@@ -164,8 +192,9 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
+    endereco?: string,
   ) {
-    const atual = this.portfolios.get(usuarioId)
+    const atual = this.acharPortfolio(usuarioId, endereco)
     if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
     if (atual.revisao !== revisaoEsperada) throw new Error('CONFLITO_REVISAO')
     const salvo: PortfolioUsuario = {
@@ -183,14 +212,14 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     } else if (destino === 'assistente' && atual.conteudoPublicado) {
       salvo.conteudoPublicado = { ...copiar(atual.conteudoPublicado), assistant: copiar(conteudo.assistant) }
     }
-    this.portfolios.set(usuarioId, salvo)
+    this.portfolios.set(atual.id, salvo)
     return copiar(salvo)
   }
 
-  async definirEmExemplos(usuarioId: string, valor: boolean) {
-    const atual = this.portfolios.get(usuarioId)
+  async definirEmExemplos(usuarioId: string, valor: boolean, endereco?: string) {
+    const atual = this.acharPortfolio(usuarioId, endereco)
     if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
-    this.portfolios.set(usuarioId, { ...atual, emExemplos: valor })
+    this.portfolios.set(atual.id, { ...atual, emExemplos: valor })
   }
 
   async listarExemplos(): Promise<LinhaDeExemplo[]> {
@@ -490,9 +519,36 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     await this.pool.query('UPDATE usuarios SET status = $2 WHERE id = $1', [usuarioId, status])
   }
 
-  async buscarPortfolioPorUsuario(usuarioId: string) {
-    const result = await this.pool.query('SELECT * FROM portfolios WHERE usuario_id = $1', [usuarioId])
+  async buscarPortfolioPorUsuario(usuarioId: string, endereco?: string) {
+    const result = await this.pool.query(
+      `SELECT * FROM portfolios WHERE usuario_id = $1 AND ($2::text IS NULL OR endereco = $2)
+       ORDER BY criado_em, id LIMIT 1`,
+      [usuarioId, endereco ?? null],
+    )
     return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+  }
+
+  async listarPortfoliosDoUsuario(usuarioId: string) {
+    const result = await this.pool.query('SELECT * FROM portfolios WHERE usuario_id = $1 ORDER BY criado_em, id', [usuarioId])
+    return result.rows.map(mapearPortfolio)
+  }
+
+  async criarPortfolio(portfolio: PortfolioUsuario) {
+    try {
+      await this.pool.query(
+        `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [portfolio.id, portfolio.usuarioId, portfolio.endereco, portfolio.conteudo, portfolio.conteudoPublicado ?? null,
+          portfolio.publicado, portfolio.emExemplos, portfolio.revisao, portfolio.atualizadoEm],
+      )
+    } catch (error: any) {
+      if (error.code === '23505') throw new Error('ENDERECO_EM_USO')
+      throw error
+    }
+  }
+
+  async excluirPortfolio(usuarioId: string, endereco: string) {
+    await this.pool.query('DELETE FROM portfolios WHERE usuario_id = $1 AND endereco = $2', [usuarioId, endereco])
   }
 
   async buscarPortfolioPublicado(endereco: string) {
@@ -508,6 +564,7 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
+    endereco?: string,
   ) {
     // Cada destino muda só o que precisa: o rascunho (conteudo) sempre; a versão publicada só ao publicar.
     const alteracoesDaPublicacao: Record<DestinoDoSalvamento, string> = {
@@ -520,21 +577,25 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     const result = await this.pool.query(
       `UPDATE portfolios
        SET conteudo = $3, revisao = revisao + 1, atualizado_em = NOW()${alteracoesDaPublicacao[destino]}
-       WHERE usuario_id = $1 AND revisao = $2
+       WHERE id = (SELECT id FROM portfolios WHERE usuario_id = $1 AND ($4::text IS NULL OR endereco = $4)
+                   ORDER BY criado_em, id LIMIT 1)
+         AND revisao = $2
        RETURNING *`,
-      [usuarioId, revisaoEsperada, conteudo],
+      [usuarioId, revisaoEsperada, conteudo, endereco ?? null],
     )
     if (result.rows[0]) return mapearPortfolio(result.rows[0])
-    const atual = await this.buscarPortfolioPorUsuario(usuarioId)
+    const atual = await this.buscarPortfolioPorUsuario(usuarioId, endereco)
     if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
     throw new Error('CONFLITO_REVISAO')
   }
 
-  async definirEmExemplos(usuarioId: string, valor: boolean) {
+  async definirEmExemplos(usuarioId: string, valor: boolean, endereco?: string) {
     // Não mexe em revisao nem em conteudo: é uma escolha da dona, separada da edição do site.
     const result = await this.pool.query(
-      'UPDATE portfolios SET em_exemplos = $2 WHERE usuario_id = $1',
-      [usuarioId, valor],
+      `UPDATE portfolios SET em_exemplos = $2
+        WHERE id = (SELECT id FROM portfolios WHERE usuario_id = $1 AND ($3::text IS NULL OR endereco = $3)
+                    ORDER BY criado_em, id LIMIT 1)`,
+      [usuarioId, valor, endereco ?? null],
     )
     if (result.rowCount === 0) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
   }

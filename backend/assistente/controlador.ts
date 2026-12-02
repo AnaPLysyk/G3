@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type {
   AssistantConfig,
   AssistantFlow,
@@ -19,6 +19,7 @@ import {
 import { answerFromPortfolio, executarLaboratorio } from './motor-de-respostas.js'
 import { prepararAssistentePublicado, publicarAssistente } from './servico-assistente.js'
 import {
+  consultaDoSite,
   err400,
   err401,
   err409Revision,
@@ -29,6 +30,8 @@ import {
   secured,
   snapshotOf as snapshotDoc,
 } from '../compartilhado/documentos/documentos-openapi.js'
+
+const enderecoDaConsulta = (request: FastifyRequest) => (request.query as { endereco?: string }).endereco
 
 interface RascunhoAssistenteBody {
   revisaoEsperada: number
@@ -190,12 +193,13 @@ export const registerAssistantRoutes = async (
         summary: 'Retorna o rascunho do assistente da conta',
         description: privateDoc('A identidade vem da sessão. Testes e rascunhos nunca são expostos ao visitante.'),
         security: secured,
+        querystring: consultaDoSite,
         response: { 200: { type: 'object', additionalProperties: true }, 401: err401 },
       },
     },
     async (request) => {
       const sessao = await request.jwtVerify<DadosSessao>()
-      const portfolio = await portfolios.buscarProprio(sessao.usuarioId)
+      const portfolio = await portfolios.buscarProprio(sessao.usuarioId, enderecoDaConsulta(request))
       return {
         revisao: portfolio.revisao,
         rascunho: prepararRascunhoAssistente(portfolio.conteudo),
@@ -212,6 +216,7 @@ export const registerAssistantRoutes = async (
         summary: 'Salva o rascunho do assistente',
         description: privateDoc('Salva identidade, conhecimentos, fluxos e testes sem alterar a versão pública.'),
         security: secured,
+        querystring: consultaDoSite,
         body: {
           type: 'object',
           required: ['revisaoEsperada', 'identidade', 'conhecimentos', 'fluxos', 'testes'],
@@ -231,7 +236,7 @@ export const registerAssistantRoutes = async (
     },
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
-      const portfolio = await portfolios.buscarProprio(sessao.usuarioId)
+      const portfolio = await portfolios.buscarProprio(sessao.usuarioId, enderecoDaConsulta(request))
       const fluxos = normalizarFluxosAssistente(request.body.fluxos, request.body.conhecimentos)
       const erros = validarFluxosAssistente(fluxos, request.body.conhecimentos)
       if (erros.length) return reply.code(400).send({ code: 'FLUXO_INVALIDO', message: erros.join(' ') })
@@ -249,7 +254,7 @@ export const registerAssistantRoutes = async (
           request.body.usePortfolioKnowledge ?? portfolio.conteudo.assistant.usePortfolioKnowledge ?? true,
       }
       // Rascunho do assistente: nunca muda a versão pública do site.
-      return portfolios.salvar(sessao.usuarioId, request.body.revisaoEsperada, conteudo, false)
+      return portfolios.salvar(sessao.usuarioId, request.body.revisaoEsperada, conteudo, false, enderecoDaConsulta(request))
     },
   )
 
@@ -261,6 +266,7 @@ export const registerAssistantRoutes = async (
         summary: 'Publica o rascunho do assistente',
         description: privateDoc('Valida os fluxos e cria uma cópia pública. O rascunho continua editável.'),
         security: secured,
+        querystring: consultaDoSite,
         body: {
           type: 'object', required: ['revisaoEsperada'], additionalProperties: false,
           properties: { revisaoEsperada: { type: 'integer', minimum: 1 } },
@@ -270,11 +276,11 @@ export const registerAssistantRoutes = async (
     },
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
-      const portfolio = await portfolios.buscarProprio(sessao.usuarioId)
+      const portfolio = await portfolios.buscarProprio(sessao.usuarioId, enderecoDaConsulta(request))
       try {
         const conteudo = structuredClone(portfolio.conteudo)
         conteudo.assistant.published = publicarAssistente(conteudo)
-        return portfolios.salvarAssistentePublicado(sessao.usuarioId, request.body.revisaoEsperada, conteudo)
+        return portfolios.salvarAssistentePublicado(sessao.usuarioId, request.body.revisaoEsperada, conteudo, enderecoDaConsulta(request))
       } catch (erro: any) {
         if (erro.message?.startsWith('FLUXO_INVALIDO:')) {
           return reply.code(400).send({ code: 'FLUXO_INVALIDO', message: erro.message.slice(15).replaceAll('|', ' ') })
@@ -291,6 +297,7 @@ export const registerAssistantRoutes = async (
         tags: ['Assistant'], summary: 'Testa uma mensagem no rascunho',
         description: privateDoc('Retorna intenção, contexto, caminho e motivo da resposta alternativa.'),
         security: secured,
+        querystring: consultaDoSite,
         body: {
           type: 'object', required: ['message'], additionalProperties: false,
           properties: {
@@ -305,7 +312,7 @@ export const registerAssistantRoutes = async (
     },
     async (request) => {
       const sessao = await request.jwtVerify<DadosSessao>()
-      const portfolio = await portfolios.buscarProprio(sessao.usuarioId)
+      const portfolio = await portfolios.buscarProprio(sessao.usuarioId, enderecoDaConsulta(request))
       return answerFromPortfolio(request.body.message, portfolio.conteudo, {
         useDraft: true,
         ignorarAtivacao: true,
@@ -323,12 +330,13 @@ export const registerAssistantRoutes = async (
         tags: ['Assistant'], summary: 'Executa os cenários do laboratório',
         description: privateDoc('Compara respostas normalizadas e informa PASS ou FAIL para cada cenário.'),
         security: secured,
+        querystring: consultaDoSite,
         response: { 200: { type: 'object', additionalProperties: true }, 401: err401 },
       },
     },
     async (request) => {
       const sessao = await request.jwtVerify<DadosSessao>()
-      const portfolio = await portfolios.buscarProprio(sessao.usuarioId)
+      const portfolio = await portfolios.buscarProprio(sessao.usuarioId, enderecoDaConsulta(request))
       const resultados = executarLaboratorio(portfolio.conteudo)
       return {
         total: resultados.length,

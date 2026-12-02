@@ -2,15 +2,17 @@ import type { FastifyInstance } from 'fastify'
 import type { DadosSessao } from '../compartilhado/contratos.js'
 import type { PortfolioDocument } from '../compartilhado/tipos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
-import { ErroPortfolioUsuario, PortfolioUsuarioService } from './servico-usuario.js'
+import { ErroPortfolioUsuario, LIMITE_DE_SITES_POR_CONTA, PortfolioUsuarioService } from './servico-usuario.js'
 import { assistenteParaVisitante } from '../assistente/servico-assistente.js'
-import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
+import { consultaDoSite, err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 
 interface SalvarPortfolioBody {
   revisaoEsperada: number
   conteudo: PortfolioDocument
   publicado: boolean
 }
+
+type ConsultaDoSite = { endereco?: string }
 
 export const registerPortfolioUsuarioRoutes = async (
   app: FastifyInstance,
@@ -86,7 +88,7 @@ export const registerPortfolioUsuarioRoutes = async (
     async () => portfolios.listarExemplos(),
   )
 
-  app.put<{ Body: { mostrar: boolean } }>(
+  app.put<{ Body: { mostrar: boolean }; Querystring: ConsultaDoSite }>(
     '/api/v1/me/exemplo',
     {
       schema: {
@@ -96,6 +98,7 @@ export const registerPortfolioUsuarioRoutes = async (
           'A opção começa ligada para contas novas e existentes. Sites publicados aparecem automaticamente; desmarque para ocultar o seu. Não altera o conteúdo nem a revisão do site.',
         ),
         security: secured,
+        querystring: consultaDoSite,
         body: {
           type: 'object',
           required: ['mostrar'],
@@ -119,7 +122,7 @@ export const registerPortfolioUsuarioRoutes = async (
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
       try {
-        return await portfolios.definirEmExemplos(sessao.usuarioId, request.body.mostrar)
+        return await portfolios.definirEmExemplos(sessao.usuarioId, request.body.mostrar, request.query.endereco)
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario) {
           return reply.code(404).send({ code: erro.codigo, message: 'Portfólio não encontrado.' })
@@ -130,6 +133,110 @@ export const registerPortfolioUsuarioRoutes = async (
   )
 
   app.get(
+    '/api/v1/me/portfolios',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Lista os sites da conta autenticada',
+        description: privateDoc('Um resumo por site (sem o conteúdo), do mais antigo para o mais novo. O primeiro é o site principal, usado quando uma rota "me" não recebe ?endereco=. O campo "nome" vem vazio enquanto o site ainda não foi nomeado.'),
+        security: secured,
+        response: {
+          200: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['endereco', 'nome', 'publicado', 'alteracoesNaoPublicadas', 'emExemplos', 'atualizadoEm'],
+              properties: {
+                endereco: { type: 'string', examples: ['maria-3f9a1c2b'] },
+                nome: { type: 'string', examples: ['Padaria da Maria'] },
+                publicado: { type: 'boolean' },
+                alteracoesNaoPublicadas: { type: 'boolean' },
+                emExemplos: { type: 'boolean' },
+                atualizadoEm: { type: 'string', format: 'date-time' },
+              },
+            },
+          },
+          401: err401,
+        },
+      },
+    },
+    async (request) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      return portfolios.listarDaConta(sessao.usuarioId)
+    },
+  )
+
+  app.post(
+    '/api/v1/me/portfolios',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Cria um novo site em branco na conta',
+        description: privateDoc(`Cria um rascunho novo e devolve o site completo (use o "endereco" retornado em ?endereco= nas demais rotas). Limite de ${LIMITE_DE_SITES_POR_CONTA} sites por conta. A conta da administradora não cria sites por aqui.`),
+        security: secured,
+        response: {
+          201: { type: 'object', additionalProperties: true },
+          401: err401,
+          403: { $ref: 'ErrorResponse#' },
+          409: { $ref: 'ErrorResponse#' },
+        },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        return reply.code(201).send(await portfolios.criarSite(sessao.usuarioId))
+      } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'LIMITE_DE_SITES') {
+          return reply.code(409).send({ code: erro.codigo, message: `Cada conta pode ter até ${LIMITE_DE_SITES_POR_CONTA} sites.` })
+        }
+        if (erro instanceof ErroPortfolioUsuario) {
+          return reply.code(403).send({ code: erro.codigo, message: 'Esta conta não pode criar sites novos.' })
+        }
+        throw erro
+      }
+    },
+  )
+
+  app.delete<{ Params: { endereco: string } }>(
+    '/api/v1/me/portfolios/:endereco',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Exclui um site da conta',
+        description: privateDoc('Apaga o rascunho e a versão publicada do site; o endereço deixa de existir. A conta sempre fica com pelo menos um site: excluir o último devolve 409.'),
+        security: secured,
+        params: {
+          type: 'object',
+          required: ['endereco'],
+          properties: { endereco: { type: 'string', minLength: 1, maxLength: 80 } },
+        },
+        response: {
+          204: { type: 'null' },
+          401: err401,
+          404: { $ref: 'ErrorResponse#' },
+          409: { $ref: 'ErrorResponse#' },
+        },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        await portfolios.excluirSite(sessao.usuarioId, request.params.endereco)
+        return reply.code(204).send()
+      } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'ULTIMO_SITE') {
+          return reply.code(409).send({ code: erro.codigo, message: 'A conta precisa ficar com pelo menos um site.' })
+        }
+        if (erro instanceof ErroPortfolioUsuario) {
+          return reply.code(404).send({ code: erro.codigo, message: 'Site não encontrado nesta conta.' })
+        }
+        throw erro
+      }
+    },
+  )
+
+  app.get<{ Querystring: ConsultaDoSite }>(
     '/api/v1/me/portfolio',
     {
       schema: {
@@ -137,16 +244,24 @@ export const registerPortfolioUsuarioRoutes = async (
         summary: 'Retorna o rascunho do portfólio da conta autenticada',
         description: privateDoc('O usuário sempre recebe o próprio portfólio (o rascunho, que só ele vê); não há ID de terceiro na URL. O campo "publicado" diz se existe versão no ar e "alteracoesNaoPublicadas" diz se o rascunho já difere dela.'),
         security: secured,
-        response: { 200: { type: 'object', additionalProperties: true }, 401: err401 },
+        querystring: consultaDoSite,
+        response: { 200: { type: 'object', additionalProperties: true }, 401: err401, 404: { $ref: 'ErrorResponse#' } },
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
-      return portfolios.buscarProprio(sessao.usuarioId)
+      try {
+        return await portfolios.buscarProprio(sessao.usuarioId, request.query.endereco)
+      } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario) {
+          return reply.code(404).send({ code: erro.codigo, message: 'Site não encontrado nesta conta.' })
+        }
+        throw erro
+      }
     },
   )
 
-  app.put<{ Body: SalvarPortfolioBody }>(
+  app.put<{ Body: SalvarPortfolioBody; Querystring: ConsultaDoSite }>(
     '/api/v1/me/portfolio',
     {
       // O site pode levar imagens importadas (já reduzidas pelo editor); só esta rota aceita corpo maior que 1 MB.
@@ -156,6 +271,7 @@ export const registerPortfolioUsuarioRoutes = async (
         summary: 'Salva o rascunho e, se pedido, publica o próprio portfólio',
         description: privateDoc('A identidade vem da sessão; o body não aceita usuarioId nem portfolioId. Com "publicado": false só o rascunho é gravado e a versão pública não muda (inclusive em quem já está publicado). Com "publicado": true o rascunho vira a versão pública, mantendo o mesmo endereço. Para tirar o site do ar use POST /me/portfolio/despublicar.'),
         security: secured,
+        querystring: consultaDoSite,
         body: {
           type: 'object',
           required: ['revisaoEsperada', 'conteudo', 'publicado'],
@@ -174,6 +290,7 @@ export const registerPortfolioUsuarioRoutes = async (
           200: { type: 'object', additionalProperties: true },
           400: err400,
           401: err401,
+          404: { $ref: 'ErrorResponse#' },
           409: { $ref: 'ErrorResponse#' },
         },
       },
@@ -186,17 +303,21 @@ export const registerPortfolioUsuarioRoutes = async (
           request.body.revisaoEsperada,
           request.body.conteudo,
           request.body.publicado,
+          request.query.endereco,
         )
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONFLITO_REVISAO') {
           return reply.code(409).send({ code: erro.codigo, message: 'O portfólio mudou. Recarregue antes de salvar.' })
+        }
+        if (erro instanceof ErroPortfolioUsuario) {
+          return reply.code(404).send({ code: erro.codigo, message: 'Site não encontrado nesta conta.' })
         }
         throw erro
       }
     },
   )
 
-  app.post<{ Body: { revisaoEsperada: number } }>(
+  app.post<{ Body: { revisaoEsperada: number }; Querystring: ConsultaDoSite }>(
     '/api/v1/me/portfolio/despublicar',
     {
       schema: {
@@ -204,6 +325,7 @@ export const registerPortfolioUsuarioRoutes = async (
         summary: 'Tira o próprio site do ar',
         description: privateDoc('Visitantes passam a receber 404. O rascunho não é apagado e, ao publicar de novo, o endereço é o mesmo.'),
         security: secured,
+        querystring: consultaDoSite,
         body: {
           type: 'object',
           required: ['revisaoEsperada'],
@@ -221,7 +343,7 @@ export const registerPortfolioUsuarioRoutes = async (
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
       try {
-        return await portfolios.despublicar(sessao.usuarioId, request.body.revisaoEsperada)
+        return await portfolios.despublicar(sessao.usuarioId, request.body.revisaoEsperada, request.query.endereco)
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONFLITO_REVISAO') {
           return reply.code(409).send({ code: erro.codigo, message: 'O portfólio mudou. Recarregue antes de continuar.' })

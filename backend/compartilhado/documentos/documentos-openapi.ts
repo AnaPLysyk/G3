@@ -8,6 +8,14 @@ export const publicDoc = (text: string) =>
 export const privateDoc = (text: string) =>
   `🔒 **Precisa de login.**\n\n${text}`
 
+// Quem tem vários sites escolhe qual editar com ?endereco=; sem ele vale o site principal (o mais antigo).
+export const consultaDoSite = {
+  type: 'object',
+  properties: {
+    endereco: { type: 'string', minLength: 1, maxLength: 80, description: 'Endereço do site da conta. Opcional: sem ele, o site principal.' },
+  },
+} as const
+
 export const revisionHint =
   'Use em `expectedRevision` a `revision` do último GET.'
 
