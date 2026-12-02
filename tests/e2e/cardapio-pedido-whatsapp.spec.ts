@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 import { criarSiteAcaiDaThais } from '../../frontend/telas/editor/modelo-acai-da-thais.ts'
 import { configDoWhatsappPadrao } from '../../frontend/compartilhado/pedido.ts'
 import { criarSite } from '../../frontend/compartilhado/modelo-site.ts'
+import { criarSiteMvpAcai } from '../../frontend/telas/editor/modelo-mvp-acai.ts'
 
 // Cardápio com pedido + WhatsApp: múltiplos sites por conta, validação do número, pedido do visitante,
 // mensagem do WhatsApp idêntica ao pedido e isolamento entre visitantes e entre sites.
@@ -311,4 +312,43 @@ test('com "reduzir movimento" a cascata fica parada e o visitante pode pausar o 
   // Sem animação o botão de pausa não é necessário.
   await expect(site.getByRole('button', { name: /movimento/i })).toHaveCount(0)
   await contexto.close()
+})
+
+test('MVP Açaí: cardápio real com combos, preço riscado e limite de complementos inclusos', async ({ request, browser }) => {
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  const site = criarSiteMvpAcai()
+  site.paginas[0].secoes[1].componentes.push({ id: 'whatsapp-da-loja', tipo: 'whatsapp', titulo: 'WhatsApp', texto: '', link: '', midia: '', itens: [], preco: '', whatsapp: configDoWhatsappPadrao(NUMERO_A) })
+  expect((await publicar(request, token, primeiro, site)).status()).toBe(200)
+
+  const { pagina, site: publicado } = await abrirSite(browser, primeiro)
+  await expect(publicado.locator('.acai-thais__marca')).toContainText('MVP')
+  await expect(publicado.locator('.cardapio__produto')).toHaveCount(4) // 3 tamanhos + o aviso "Entrega grátis"
+  await expect(publicado.locator('.cardapio__nota')).toContainText('Entrega grátis')
+
+  // Açaí de 330 ml leva 2 complementos inclusos; o terceiro fica bloqueado, mas os premium (pagos) continuam livres.
+  await publicado.locator('[data-adicionar="acai-330"]').click()
+  const copo = publicado.locator('[data-item]').first()
+  await expect(copo.getByText('Complementos inclusos: 0 de 2')).toBeVisible()
+  await copo.getByLabel('Banana').check()
+  await copo.getByLabel('Granola').check()
+  await expect(copo.getByText('Complementos inclusos: 2 de 2')).toBeVisible()
+  await expect(copo.getByLabel('Amendoim')).toBeDisabled()
+  await copo.getByLabel('Nutella Original®').check()
+  await expect(publicado.locator('[data-total]')).toHaveText('R$ 25,90')
+
+  // Combos: preço antigo riscado e sem escolha de complementos.
+  await publicado.getByRole('button', { name: 'Combos' }).click()
+  await expect(publicado.locator('.cardapio__preco-antigo').first()).toHaveText('De R$ 39,00')
+  await publicado.locator('[data-adicionar="combo-super-01"]').click()
+  await expect(publicado.locator('[data-item]').nth(1).locator('input[type="checkbox"]')).toHaveCount(0)
+  await expect(publicado.locator('[data-total]')).toHaveText('R$ 60,90')
+
+  const href = (await publicado.locator('a.site-whatsapp').getAttribute('href')) ?? ''
+  const mensagem = decodeURIComponent(href.split('?text=')[1])
+  for (const linha of ['1) Açaí 330 ml', 'Adicionais por copo: Banana, Granola, Nutella Original®', 'Subtotal: R$ 25,90', '2) Combo Super 01', 'Subtotal: R$ 35,00', 'Total estimado: R$ 60,90']) {
+    expect(mensagem, linha).toContain(linha)
+  }
+  await pagina.screenshot({ path: 'test-results/evidencias/mvp-acai-pedido.png' })
+  await pagina.context().close()
 })

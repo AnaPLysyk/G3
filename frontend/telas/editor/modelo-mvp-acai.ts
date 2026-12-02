@@ -1,0 +1,47 @@
+import type { ComplementoDoCardapio, ProdutoDoCardapio } from '../../compartilhado/pedido'
+import { criarSiteAcaiDaThais, type DadosDoAcai } from './modelo-acai-da-thais'
+import { ACAI_300, ACAI_500, ACAI_600 } from './modelo-acai-imagens'
+
+// Cardápio real da MVP Açaí (CARDÁPIO MVP.pdf) no mesmo modelo visual do Açaí da Thaís.
+// As fotos continuam ilustrativas; o número de WhatsApp é informado pela loja no editor.
+
+const copo = (id: string, categoriaId: string, nome: string, tamanho: string, descricao: string, precoCentavos: number, imagem: string, extras: Partial<ProdutoDoCardapio> = {}): ProdutoDoCardapio =>
+  ({ id, categoriaId, nome, tamanho, descricao, precoCentavos, imagem, disponivel: true, visivel: true, quantidadeMaxima: 99, ...extras })
+
+const incluso = (id: string, nome: string, grupo: string): ComplementoDoCardapio => ({ id, nome, grupo, precoCentavos: 0, disponivel: true })
+const premium = (id: string, nome: string, precoCentavos: number): ComplementoDoCardapio => ({ id, nome, grupo: 'Premium', precoCentavos, disponivel: true })
+
+export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
+  nome: 'MVP Açaí',
+  texto: 'Você merece o melhor.',
+  botao: 'Peça já ↘',
+  avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
+  categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-combos', nome: 'Combos' }],
+  produtos: [
+    copo('acai-330', 'cat-acai', 'Açaí', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),
+    copo('acai-550', 'cat-acai', 'Açaí', '550 ml', '3 complementos', 2200, ACAI_500, { complementosInclusos: 3 }),
+    copo('acai-700', 'cat-acai', 'Açaí', '700 ml', '4 complementos', 2800, ACAI_600, { complementosInclusos: 4 }),
+    copo('combo-super-01', 'cat-combos', 'Combo', 'Super 01', '01 Açaí de 550 ml e 01 de 330 ml', 3500, ACAI_500, { precoOriginalCentavos: 3900, semComplementos: true }),
+    copo('combo-casal', 'cat-combos', 'Combo', 'Casal', '02 Açaís de 550 ml', 4000, ACAI_600, { precoOriginalCentavos: 4400, semComplementos: true }),
+    copo('combo-familia-01', 'cat-combos', 'Combo', 'Família 01', '02 Açaís de 550 ml e 01 de 330 ml', 5499, ACAI_600, { precoOriginalCentavos: 6100, semComplementos: true }),
+    copo('combo-super-02', 'cat-combos', 'Combo', 'Super 02', '01 Açaí de 700 ml e 01 de 500 ml', 4700, ACAI_500, { precoOriginalCentavos: 5000, semComplementos: true }),
+  ],
+  complementos: [
+    incluso('banana', 'Banana', 'Frutas'),
+    incluso('morango', 'Morango', 'Frutas'),
+    incluso('abacaxi', 'Abacaxi', 'Frutas'),
+    incluso('pacoca', 'Paçoca', 'Acompanhamentos'),
+    incluso('leite-po', 'Leite em pó', 'Acompanhamentos'),
+    incluso('chocoball', 'Chocoball', 'Acompanhamentos'),
+    incluso('mm', 'M&M', 'Acompanhamentos'),
+    incluso('granola', 'Granola', 'Acompanhamentos'),
+    incluso('leite-condensado', 'Leite condensado', 'Acompanhamentos'),
+    incluso('amendoim', 'Amendoim', 'Acompanhamentos'),
+    premium('nutella', 'Nutella Original®', 890),
+    premium('bis-preto', 'Bis Preto®', 590),
+    premium('creme-leitinho', 'Creme Leitinho®', 490),
+    premium('creme-avela', 'Creme Avelã®', 490),
+  ],
+}
+
+export const criarSiteMvpAcai = () => criarSiteAcaiDaThais(DADOS_DA_MVP_ACAI)

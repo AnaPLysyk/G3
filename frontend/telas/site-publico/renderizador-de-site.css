@@ -2445,3 +2445,9 @@ h1.site-componente--titulo { margin-block: 0; }
 @media (max-width: 1400px) { .site-renderer--edicao:has(#g3-abertura) .site-renderer__topo nav a:nth-child(4) { display: none; } }
 /* Edição = publicação: o título vazio da lista do G3 não ocupa linha (o modelo não usa esse título). */
 .site-renderer--edicao:has(#g3-abertura) #g3-tecnologia .site-componente--lista > h3 { display: none; }
+
+/* Cardápio: preço antigo riscado, grupos de complementos e limite de incluídos */
+.cardapio__preco-antigo { display: block; font-size: .8rem; opacity: .7; margin-top: 4px; }
+.cardapio__grupo { display: block; margin: 14px 0 6px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--site-accent); font-weight: 600; }
+.cardapio__limite { margin: 0 0 6px; font-size: .78rem; opacity: .85; }
+.cardapio__complemento input:disabled + span { opacity: .45; }

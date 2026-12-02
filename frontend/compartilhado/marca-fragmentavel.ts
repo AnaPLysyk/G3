@@ -110,6 +110,14 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
   let malha: Triangulo[]
   try { malha = triangular(imagem, config) } catch { return null }
 
+  // A ruptura é uma explosão localizada (no alto à direita da marca, como no logotipo aprovado):
+  // só os triângulos perto desse ponto se soltam; o resto da marca fica inteiro.
+  const xs = malha.flatMap((f) => [f.p[0], f.p[2], f.p[4]]), ys = malha.flatMap((f) => [f.p[1], f.p[3], f.p[5]])
+  const esquerda = Math.min(...xs), larguraDaMarca = Math.max(...xs) - esquerda
+  const topo = Math.min(...ys), alturaDaMarca = Math.max(...ys) - topo
+  const centroDaExplosao = { x: esquerda + larguraDaMarca * 0.84, y: topo + alturaDaMarca * 0.19 }
+  const raioDaExplosao = larguraDaMarca * 0.11
+
   // Posição e tamanho da imagem dentro do canvas (sem `area`, a imagem ocupa o canvas inteiro).
   let caixaDaImagem = { x: 0, y: 0, w: 1, h: 1 }
   const escala = () => caixaDaImagem.w / imagem.naturalWidth
@@ -156,8 +164,12 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     for (const f of malha) {
       const xx = ox + f.x * sc, yy = oy + f.y * sc
       const ex = xx - cx, ey = yy - cy, dist = Math.hypot(ex, ey) || 1
-      const empurrao = abertura * f.dist + (f.rank < 0.23 ? ciclo * f.dist : 0)
-      const alvoX = ex / dist * empurrao * w * 0.37, alvoY = ey / dist * empurrao * h * 0.3
+      const peso = suave(1 - Math.hypot(f.x - centroDaExplosao.x, f.y - centroDaExplosao.y) / raioDaExplosao)
+      const empurrao = abertura * f.dist + ciclo * peso * f.dist
+      const sx = xx - (ox + centroDaExplosao.x * sc), sy = yy - (oy + centroDaExplosao.y * sc), sd = Math.hypot(sx, sy) || 1
+      const forcaDaExplosao = ciclo * peso * f.dist * iw * 0.35
+      const alvoX = ex / dist * abertura * f.dist * w * 0.37 + sx / sd * forcaDaExplosao
+      const alvoY = ey / dist * abertura * f.dist * h * 0.3 + sy / sd * forcaDaExplosao
       const rx = xx + f.dx - px, ry = yy + f.dy - py, dd = Math.hypot(rx, ry) || 1
       const repulsao = proximo && dd < raio ? Math.pow(1 - dd / raio, 1.6) * forcaCursor : 0
       if (dt) {

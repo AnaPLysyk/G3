@@ -1773,6 +1773,20 @@ components:
                                           type: integer
                                           minimum: 1
                                           maximum: 99
+                                        precoOriginalCentavos:
+                                          type: integer
+                                          minimum: 0
+                                          maximum: 100000000
+                                          description: Preço antigo, mostrado riscado.
+                                        complementosInclusos:
+                                          type: integer
+                                          minimum: 0
+                                          maximum: 50
+                                          description: Quantos complementos de preço zero cada copo leva; ausente = sem
+                                            limite.
+                                        semComplementos:
+                                          type: boolean
+                                          description: "Combo ou item fechado: sem escolha de complementos."
                                   complementos:
                                     type: array
                                     maxItems: 100
@@ -1797,6 +1811,9 @@ components:
                                           maximum: 100000000
                                         disponivel:
                                           type: boolean
+                                        grupo:
+                                          type: string
+                                          maxLength: 40
                               whatsapp:
                                 type: object
                                 description: "Só para whatsapp. Um componente ativo exige número válido: 55 +

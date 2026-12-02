@@ -51,6 +51,14 @@ function corSegura(valor: unknown, padrao: string) {
   return typeof valor === 'string' && COR_VALIDA.test(valor) ? valor : padrao
 }
 
+// Marca em duas linhas do modelo Açaí: "Açaí" grande e o resto pequeno ("MVP Açaí" → Açaí / MVP; "Açaí da Thaís" → Açaí / da Thaís).
+function linhasDaMarca(nome: string): [string, string] {
+  const palavras = nome.trim().split(/\s+/)
+  const posicao = palavras.findIndex((palavra) => /^açaí$/i.test(palavra))
+  if (posicao < 0) return [palavras[0] ?? '', palavras.slice(1).join(' ')]
+  return [palavras[posicao], palavras.filter((_, i) => i !== posicao).join(' ')]
+}
+
 function urlSegura(valor: unknown) {
   if (typeof valor !== 'string') return ''
   const limpa = valor.trim()
@@ -1104,7 +1112,7 @@ export default function RenderizadorDeSite({
       className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}${temCtaFixo ? ' site-tem-cta' : ''}`}
       data-tipo-site={site.tipo}
       data-modelo={modeloAcaiDaThais ? 'acai-da-thais' : undefined}
-      data-marca-padrao={modeloAcaiDaThais && site.nome === 'Açaí da Thaís' ? '1' : undefined}
+      data-marca-padrao={modeloAcaiDaThais ? '1' : undefined}
       data-fundo={aparencia.tipoDeFundo}
       data-cabecalho={aparencia.varianteDoCabecalho}
       data-rodape={aparencia.varianteDoRodape}
@@ -1163,8 +1171,8 @@ export default function RenderizadorDeSite({
                 {urlSegura(site.logo)
                   ? <img src={urlSegura(site.logo)} alt={site.nome ? `Logotipo de ${site.nome}` : 'Logotipo'} data-logo-acao={modoEdicao ? 'trocar' : undefined} title={modoEdicao ? 'Clique para trocar o logotipo' : undefined} />
                   : modoEdicao && <span className="site-renderer__logo-vazio" role="button" tabIndex={0} data-logo-acao="trocar">＋ Logo</span>}
-                {modeloAcaiDaThais && site.nome === 'Açaí da Thaís' && !modoEdicao
-                  ? <span className="acai-thais__marca">Açaí<small>da Thaís</small></span>
+                {modeloAcaiDaThais && !modoEdicao
+                  ? <span className="acai-thais__marca">{linhasDaMarca(site.nome)[0]}<small>{linhasDaMarca(site.nome)[1]}</small></span>
                   : <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />}
               </a>
             )}
@@ -1211,7 +1219,7 @@ export default function RenderizadorDeSite({
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
               {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
-                {secao.id === 'acai-da-thais-inicio' && <span className="acai-thais__sobretitulo">Açaí da Thaís</span>}
+                {secao.id === 'acai-da-thais-inicio' && <span className="acai-thais__sobretitulo">{site.nome}</span>}
                 {itensDaSecao.map((componente) => (
                   <Componente
                     key={componente.id}
@@ -1246,8 +1254,8 @@ export default function RenderizadorDeSite({
         )}
         {site.nome && (
           <footer className="site-renderer__rodape">
-            {modeloAcaiDaThais && site.nome === 'Açaí da Thaís'
-              ? <strong className="acai-thais__marca-rodape">Açaí<small>da Thaís</small></strong>
+            {modeloAcaiDaThais
+              ? <strong className="acai-thais__marca-rodape">{linhasDaMarca(site.nome)[0]}<small>{linhasDaMarca(site.nome)[1]}</small></strong>
               : <strong>{site.nome}</strong>}
             {aparencia.varianteDoRodape === 'colunas' && secoes.length > 1 && (
               <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}</nav>
@@ -1260,8 +1268,8 @@ export default function RenderizadorDeSite({
               </nav>
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
-            <small>© {new Date().getFullYear()} {site.nome}{modeloAcaiDaThais ? ' · Demonstração' : ''}</small>
-            {modeloAcaiDaThais && <span className="acai-thais__valores">Valores ilustrativos.</span>}
+            <small>© {new Date().getFullYear()} {site.nome}{modeloAcaiDaThais && site.nome === 'Açaí da Thaís' ? ' · Demonstração' : ''}</small>
+            {modeloAcaiDaThais && <span className="acai-thais__valores">{site.nome === 'Açaí da Thaís' ? 'Valores ilustrativos.' : 'Fotos ilustrativas.'}</span>}
             {modeloAcaiDaThais && configDoFluxo && !semMovimento && (
               <details className="acai-thais__movimento">
                 <summary>Movimento</summary>

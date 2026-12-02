@@ -181,7 +181,9 @@ Três elementos do editor (Conteúdo > Adicionar elemento) servem a qualquer seg
 
 Novas opções de aparência usadas pelo modelo: rodapé "Só navegação", disposição de seção "Conteúdo à direita", "Fundo único" e "Títulos em itálico".
 
-Para criar o Açaí da Thaís como site novo numa conta existente (sem tocar no site principal; limite de 5 sites por conta):
+O cardápio pode ter preço antigo riscado (combos), complementos incluídos com limite por tamanho (ex.: 2, 3 ou 4), grupos de complementos (Frutas, Premium) e combos fechados. O site **MVP Açaí** (`modelo-mvp-acai.ts`) usa o mesmo modelo visual com o cardápio real da empresa.
+
+Para criar a MVP Açaí (modelo visual do Açaí da Thaís) como site novo numa conta existente (sem tocar no site principal; limite de 5 sites por conta):
 
 ```bash
 DATABASE_URL_UNPOOLED='<url do Neon>' npm run seed:exemplos -- --acai-na-conta=<email da conta>

@@ -207,6 +207,13 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
                 <input type="number" min={1} max={99} value={produto.quantidadeMaxima} onChange={(e) => mudarProduto(produto.id, { quantidadeMaxima: Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 1)) })} />
               </label>
             </div>
+            <div className="numericos">
+              <CampoDePreco valor={produto.precoOriginalCentavos ?? 0} rotulo="Preço antigo (R$, opcional)" aoMudar={(centavos) => mudarProduto(produto.id, { precoOriginalCentavos: centavos || undefined })} />
+              <label className="campo">Complementos inclusos
+                <input type="number" min={0} max={50} placeholder="sem limite" value={produto.complementosInclusos ?? ''} disabled={produto.semComplementos} onChange={(e) => mudarProduto(produto.id, { complementosInclusos: e.target.value === '' ? undefined : Math.max(0, Math.min(50, Math.round(Number(e.target.value)) || 0)) })} />
+              </label>
+            </div>
+            <label className="marcar"><input type="checkbox" checked={Boolean(produto.semComplementos)} onChange={(e) => mudarProduto(produto.id, { semComplementos: e.target.checked || undefined })} /> Combo fechado (sem escolha de complementos)</label>
             <label className="campo">Descrição (opcional)
               <textarea rows={2} maxLength={500} value={produto.descricao} onChange={(e) => mudarProduto(produto.id, { descricao: e.target.value })} />
             </label>
@@ -235,6 +242,9 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
           <div key={complemento.id} className="numericos" data-complemento={complemento.id}>
             <input aria-label={`Nome do complemento ${indice + 1}`} maxLength={80} value={complemento.nome} onChange={(e) => mudarComplemento(complemento.id, { nome: e.target.value })} />
             <CampoDePreco valor={complemento.precoCentavos} rotulo="Preço (R$)" aoMudar={(centavos) => mudarComplemento(complemento.id, { precoCentavos: centavos })} />
+            <label className="campo">Grupo
+              <input aria-label={`Grupo do complemento ${indice + 1}`} maxLength={40} placeholder="Ex.: Frutas" value={complemento.grupo ?? ''} onChange={(e) => mudarComplemento(complemento.id, { grupo: e.target.value || undefined })} />
+            </label>
             <label className="marcar"><input type="checkbox" checked={complemento.disponivel} onChange={(e) => mudarComplemento(complemento.id, { disponivel: e.target.checked })} /> Disponível</label>
             <span>
               <button type="button" aria-label={`Subir complemento ${complemento.nome}`} disabled={indice === 0} onClick={() => mudar((c) => ({ ...c, complementos: mover(c.complementos, indice, indice - 1) }))}>↑</button>

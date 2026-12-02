@@ -3,6 +3,8 @@ import {
   achar,
   adicionarAoPedido,
   alternarComplemento,
+  incluidosEscolhidos,
+  podeMarcarComplemento,
   formatarReais,
   montarLinkWhatsapp,
   mudarQuantidade,
@@ -133,6 +135,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                 <span className="cardapio__tipo">{produto.tamanho ? produto.nome : ''}</span>
                 <h3>{produto.tamanho || produto.nome}</h3>
                 {produto.descricao && <p className="cardapio__descricao">{produto.descricao}</p>}
+                {(produto.precoOriginalCentavos ?? 0) > produto.precoCentavos && <s className="cardapio__preco-antigo">De {formatarReais(produto.precoOriginalCentavos ?? 0)}</s>}
                 <div className="cardapio__preco">{formatarReais(produto.precoCentavos)}</div>
                 {produto.disponivel
                   ? <button type="button" className="cardapio__adicionar" data-adicionar={produto.id} aria-label={`Adicionar ${produto.nome} ${produto.tamanho}`.trim()} onClick={(e) => adicionar(e, produto.id)}>{adicionado === produto.id ? 'Adicionado ✓' : <>Adicionar <span aria-hidden="true">＋</span></>}</button>
@@ -168,14 +171,25 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                       <button type="button" aria-label="Aumentar quantidade" onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, 1))}>+</button>
                       <small>copos iguais</small>
                     </div>
-                    {complementos.length > 0 && (
+                    {complementos.length > 0 && !produto?.semComplementos && (
                       <div className="cardapio__complementos">
-                        {complementos.map((complemento) => (
-                          <label key={complemento.id} className="cardapio__complemento">
-                            <input type="checkbox" checked={item.complementoIds.includes(complemento.id)} onChange={(e) => aoMudarPedido(alternarComplemento(pedido, item.id, complemento.id, e.target.checked))} />
-                            <span>{complemento.nome}</span>
-                            <span>+ {formatarReais(complemento.precoCentavos)}</span>
-                          </label>
+                        {produto?.complementosInclusos !== undefined && (
+                          <p className="cardapio__limite" aria-live="polite">Complementos inclusos: {incluidosEscolhidos(cardapio, item)} de {produto.complementosInclusos}</p>
+                        )}
+                        {complementos.map((complemento, indice) => (
+                          <div key={complemento.id} className="cardapio__complemento-bloco">
+                            {complemento.grupo && complemento.grupo !== complementos[indice - 1]?.grupo && <strong className="cardapio__grupo">{complemento.grupo}</strong>}
+                            <label className="cardapio__complemento">
+                              <input
+                                type="checkbox"
+                                checked={item.complementoIds.includes(complemento.id)}
+                                disabled={!podeMarcarComplemento(cardapio, item, complemento.id)}
+                                onChange={(e) => aoMudarPedido(alternarComplemento(pedido, cardapio, item.id, complemento.id, e.target.checked))}
+                              />
+                              <span>{complemento.nome}</span>
+                              <span>{complemento.precoCentavos === 0 ? 'incluso' : `+ ${formatarReais(complemento.precoCentavos)}`}</span>
+                            </label>
+                          </div>
                         ))}
                       </div>
                     )}

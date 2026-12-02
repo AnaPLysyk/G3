@@ -8,6 +8,8 @@ export interface ComplementoDoCardapio {
   nome: string
   precoCentavos: number
   disponivel: boolean
+  // Título do bloco em que o complemento aparece no pedido (ex.: Frutas, Premium).
+  grupo?: string
 }
 
 export interface ProdutoDoCardapio {
@@ -22,6 +24,12 @@ export interface ProdutoDoCardapio {
   visivel: boolean
   // Quantidade máxima por item do pedido (1 a 99).
   quantidadeMaxima: number
+  // Preço antigo, mostrado riscado ("De R$ 39,00") quando maior que o preço atual.
+  precoOriginalCentavos?: number
+  // Quantos complementos de preço R$ 0,00 (incluídos) cada copo leva; ausente = sem limite.
+  complementosInclusos?: number
+  // Combos e itens fechados: o visitante não escolhe complementos.
+  semComplementos?: boolean
 }
 
 export interface ConfigDoCardapio {
@@ -119,11 +127,26 @@ export function mudarQuantidade(pedido: Pedido, cardapio: ConfigDoCardapio, item
   }
 }
 
-export function alternarComplemento(pedido: Pedido, itemId: number, complementoId: string, marcado: boolean): Pedido {
+// Complementos incluídos (preço zero) são limitados pelo produto; os pagos entram sempre.
+export function podeMarcarComplemento(cardapio: ConfigDoCardapio, item: ItemDoPedido, complementoId: string) {
+  const produto = achar(cardapio.produtos, item.produtoId)
+  const complemento = achar(cardapio.complementos, complementoId)
+  if (!produto || !complemento || produto.semComplementos || !complemento.disponivel) return false
+  if (item.complementoIds.includes(complementoId)) return true
+  if (complemento.precoCentavos > 0 || produto.complementosInclusos === undefined) return true
+  return incluidosEscolhidos(cardapio, item) < produto.complementosInclusos
+}
+
+export function incluidosEscolhidos(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
+  return item.complementoIds.filter((id) => achar(cardapio.complementos, id)?.precoCentavos === 0).length
+}
+
+export function alternarComplemento(pedido: Pedido, cardapio: ConfigDoCardapio, itemId: string | number, complementoId: string, marcado: boolean): Pedido {
   return {
     ...pedido,
     itens: pedido.itens.map((item) => {
       if (item.id !== itemId) return item
+      if (marcado && !podeMarcarComplemento(cardapio, item, complementoId)) return item
       const semEste = item.complementoIds.filter((id) => id !== complementoId)
       return { ...item, complementoIds: marcado ? [...semEste, complementoId] : semEste }
     }),
@@ -135,7 +158,7 @@ export function pedidoValido(cardapio: ConfigDoCardapio, pedido: Pedido): Pedido
   const itens = pedido.itens.filter((item) => {
     const produto = achar(cardapio.produtos, item.produtoId)
     return produto && produto.disponivel && produto.visivel
-  }).map((item) => ({ ...item, complementoIds: item.complementoIds.filter((id) => achar(cardapio.complementos, id)?.disponivel) }))
+  }).map((item) => ({ ...item, complementoIds: achar(cardapio.produtos, item.produtoId)?.semComplementos ? [] : item.complementoIds.filter((id) => achar(cardapio.complementos, id)?.disponivel) }))
   return { ...pedido, itens }
 }
 

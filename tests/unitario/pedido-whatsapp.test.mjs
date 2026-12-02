@@ -5,6 +5,8 @@ import {
   adicionarAoPedido,
   alternarComplemento,
   configDoWhatsappPadrao,
+  incluidosEscolhidos,
+  podeMarcarComplemento,
   formatarReais,
   montarLinkWhatsapp,
   montarMensagem,
@@ -16,6 +18,7 @@ import {
   validarNumeroWhatsapp,
 } from '../../frontend/compartilhado/pedido.ts'
 import { criarSiteAcaiDaThais } from '../../frontend/telas/editor/modelo-acai-da-thais.ts'
+import { criarSiteMvpAcai } from '../../frontend/telas/editor/modelo-mvp-acai.ts'
 
 const cardapio = criarSiteAcaiDaThais().paginas[0].secoes[1].componentes[0].cardapio
 const produto = (id) => cardapio.produtos.find((p) => p.id === id)
@@ -33,7 +36,7 @@ test('cálculo do pedido: copos iguais com complementos diferentes, quantidades 
   let pedido = adicionarAoPedido(PEDIDO_VAZIO, produto('acai-500'), 1)
   pedido = adicionarAoPedido(pedido, produto('acai-500'), 2)
   pedido = adicionarAoPedido(pedido, produto('sorvete-300'), 3)
-  pedido = alternarComplemento(pedido, 1, 'morango', true)
+  pedido = alternarComplemento(pedido, cardapio, 1, 'morango', true)
   pedido = mudarQuantidade(pedido, cardapio, 1, 1) // 2 copos de açaí 500 com morango
   assert.equal(pedido.itens[0].quantidade, 2)
   assert.deepEqual(pedido.itens[1].complementoIds, [])
@@ -68,7 +71,7 @@ test('mensagem do WhatsApp reflete exatamente o pedido e não inclui o que foi r
   let pedido = adicionarAoPedido(PEDIDO_VAZIO, produto('acai-500'), 1)
   pedido = adicionarAoPedido(pedido, produto('sorvete-300'), 2)
   pedido = adicionarAoPedido(pedido, produto('sorvete-600'), 3)
-  pedido = alternarComplemento(pedido, 1, 'morango', true)
+  pedido = alternarComplemento(pedido, cardapio, 1, 'morango', true)
   pedido = mudarQuantidade(pedido, cardapio, 1, 1)
   pedido = removerDoPedido(pedido, 3)
   pedido = { ...pedido, observacoes: 'Sem banana, por favor. Ação & coração 100%?' }
@@ -122,4 +125,48 @@ test('o site demonstrativo traz os valores combinados e nenhum número de WhatsA
   assert.equal(componenteDoCardapio.subtitulo, 'Escolha seu tamanho e personalize seu copo.')
   assert.equal(todos.some((c) => c.tipo === 'whatsapp'), false)
   assert.equal(JSON.stringify(site).includes('wa.me'), false)
+})
+
+const mvp = criarSiteMvpAcai()
+const cardapioMvp = mvp.paginas[0].secoes[1].componentes[0].cardapio
+const itemMvp = (id) => cardapioMvp.produtos.find((p) => p.id === id)
+
+test('MVP Açaí: valores, combos e complementos do cardápio real', () => {
+  assert.equal(mvp.nome, 'MVP Açaí')
+  assert.deepEqual(cardapioMvp.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos, p.precoOriginalCentavos ?? null]), [
+    ['Açaí', '330 ml', 1700, null], ['Açaí', '550 ml', 2200, null], ['Açaí', '700 ml', 2800, null],
+    ['Combo', 'Super 01', 3500, 3900], ['Combo', 'Casal', 4000, 4400], ['Combo', 'Família 01', 5499, 6100], ['Combo', 'Super 02', 4700, 5000],
+  ])
+  assert.deepEqual(cardapioMvp.produtos.slice(0, 3).map((p) => p.complementosInclusos), [2, 3, 4])
+  const pagos = cardapioMvp.complementos.filter((c) => c.precoCentavos > 0).map((c) => [c.nome, c.precoCentavos])
+  assert.deepEqual(pagos, [['Nutella Original®', 890], ['Bis Preto®', 590], ['Creme Leitinho®', 490], ['Creme Avelã®', 490]])
+  assert.equal(cardapioMvp.complementos.filter((c) => c.precoCentavos === 0).length, 10)
+  assert.ok(cardapioMvp.categorias.some((c) => c.nome === 'Combos'))
+})
+
+test('complementos inclusos respeitam o limite do tamanho; os pagos entram sempre', () => {
+  let pedido = adicionarAoPedido(PEDIDO_VAZIO, itemMvp('acai-330'), 1) // 2 complementos
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'banana', true)
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'granola', true)
+  // o terceiro incluso é recusado
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'amendoim', true)
+  assert.deepEqual(pedido.itens[0].complementoIds, ['banana', 'granola'])
+  assert.equal(incluidosEscolhidos(cardapioMvp, pedido.itens[0]), 2)
+  assert.equal(podeMarcarComplemento(cardapioMvp, pedido.itens[0], 'amendoim'), false)
+  // desmarcar libera a vaga; o premium não conta no limite
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'banana', false)
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'amendoim', true)
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'nutella', true)
+  assert.deepEqual(pedido.itens[0].complementoIds.sort(), ['amendoim', 'granola', 'nutella'])
+  // 17,00 + Nutella 8,90
+  assert.equal(totalDoPedido(cardapioMvp, pedido), 2590)
+})
+
+test('combo é fechado: não aceita complementos e a mensagem usa o nome do combo', () => {
+  let pedido = adicionarAoPedido(PEDIDO_VAZIO, itemMvp('combo-casal'), 1)
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'nutella', true)
+  assert.deepEqual(pedido.itens[0].complementoIds, [])
+  assert.equal(totalDoPedido(cardapioMvp, pedido), 4000)
+  const mensagem = montarMensagem(configDoWhatsappPadrao('5551999917265'), cardapioMvp, pedido)
+  for (const linha of ['1) Combo Casal', 'Quantidade: 1', 'Adicionais por copo: Nenhum', 'Subtotal: R$ 40,00']) assert.ok(mensagem.includes(linha), linha)
 })

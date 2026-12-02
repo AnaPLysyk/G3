@@ -285,8 +285,11 @@ export interface ConfigDoCardapio {
     disponivel: boolean
     visivel: boolean
     quantidadeMaxima: number
+    precoOriginalCentavos?: number
+    complementosInclusos?: number
+    semComplementos?: boolean
   }>
-  complementos: Array<{ id: string; nome: string; precoCentavos: number; disponivel: boolean }>
+  complementos: Array<{ id: string; nome: string; precoCentavos: number; disponivel: boolean; grupo?: string }>
 }
 
 export interface ConfigDoWhatsapp {
