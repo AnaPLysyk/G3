@@ -1,6 +1,6 @@
 import { aparenciaInicial, criarComponente, idNovo, type ComponenteDoSite, type SecaoDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { MALHA_G3, MALHA_G3_LARGURA } from './modelo-g3-malha'
-import { CAPTURA_PRUMO_G3, CAPTURA_PRUMO_QA, LOGOTIPO_G3 } from './modelo-g3-imagens'
+import { CAPTURA_CARDAPIO, CAPTURA_PRUMO_G3, CAPTURA_PRUMO_QA, LOGOTIPO_G3 } from './modelo-g3-imagens'
 
 // Modelo pronto "G3 Institucional": o mesmo site do protótipo aprovado, montado só com recursos do editor
 // (Marca animada, fragmentos metálicos, fundos por seção). Qualquer conta pode escolhê-lo e editar tudo.
@@ -10,7 +10,7 @@ function componente(tipo: TipoDeComponente, dados: Partial<ComponenteDoSite>): C
 }
 
 // Um campo de fragmentos por seção escura, como no protótipo (cada cena tem o seu).
-const FRAGMENTOS_G3 = { ativo: true, cor: '#7fb9b6', quantidade: 55, tamanhoMaximo: 20, intensidadeMetalica: 85, velocidade: 20, comportamento: 'repulsao' as const, forca: 75, raio: 140, protegerConteudo: true }
+const FRAGMENTOS_G3 = { ativo: true, cor: '#617d80', quantidade: 55, tamanhoMaximo: 20, intensidadeMetalica: 70, velocidade: 20, comportamento: 'repulsao' as const, forca: 75, raio: 140, protegerConteudo: true }
 
 // Seções com identificador fixo: os botões do modelo ("Conheça o Prumo") levam a elas.
 function secao(id: string, titulo: string, componentes: ComponenteDoSite[], estilo?: SecaoDoSite['estilo'], noMenu = true): SecaoDoSite {
@@ -18,6 +18,7 @@ function secao(id: string, titulo: string, componentes: ComponenteDoSite[], esti
 }
 
 const PAINEL_ESCURO = { corDeFundo: '#0c2023', corDoTexto: '#c5d4d4', corDosTitulos: '#ffffff' }
+const PAINEL_CARDAPIO = { corDeFundo: '#2b0720', corDoTexto: '#e9d3c4', corDosTitulos: '#f6e3d2' }
 const PAINEL_CLARO = { corDeFundo: '#e8f2f1', corDoTexto: '#345254', corDosTitulos: '#0f2527', corDeDestaque: '#005862' }
 
 export function criarSiteG3Institucional(): WebsiteDocument {
@@ -73,14 +74,14 @@ export function criarSiteG3Institucional(): WebsiteDocument {
         ], { disposicao: 'rotulo-e-conteudo', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#d5e7e4', fimDoDegrade: '#e8f2f1', corDoTexto: '#345254', corDosTitulos: '#0f2527', corDeDestaque: '#005862' }),
         secao('g3-produtos', 'Produtos', [
           componente('titulo', { titulo: 'Conheça o Prumo.', estilo: { tamanhoDoTexto: 100 } }),
-          componente('texto', { titulo: '', texto: 'Duas soluções, desenvolvidas pela G3, com propósitos distintos.' }),
+          componente('texto', { titulo: '', texto: 'Duas soluções, desenvolvidas pela G3, e um exemplo do que se cria com elas.' }),
           componente('produto', {
             titulo: 'Prumo QA',
             texto: 'Organize testes, automatize rotinas e investigue falhas com o apoio de agentes de IA.',
             preco: '01 / QUALIDADE DE SOFTWARE',
-            subtitulo: 'Interface do Prumo QA · captura de demonstração',
+            subtitulo: 'Tela de entrada do Prumo QA',
             midia: CAPTURA_PRUMO_QA,
-            alt: 'Tela inicial do Prumo QA',
+            alt: 'Tela de login do Prumo QA',
             itens: ['Testes', 'Automação', 'Agentes', 'Métricas'],
             estilo: PAINEL_ESCURO,
           }),
@@ -88,11 +89,21 @@ export function criarSiteG3Institucional(): WebsiteDocument {
             titulo: 'Prumo G3',
             texto: 'Crie, personalize e publique sites com um editor visual, sem escrever código.',
             preco: '02 / CRIAÇÃO DIGITAL',
-            subtitulo: 'Editor do Prumo G3 · ambiente de teste',
+            subtitulo: 'Tela de entrada do Prumo G3',
             midia: CAPTURA_PRUMO_G3,
-            alt: 'Editor visual do Prumo G3',
+            alt: 'Tela de login do Prumo G3',
             itens: ['Modelos', 'Edição visual', 'Aparência', 'Publicação'],
             estilo: PAINEL_CLARO,
+          }),
+          componente('produto', {
+            titulo: 'Cardápio Açaí da Thaís',
+            texto: 'Site de pedidos criado no Prumo G3: cardápio, montagem do copo e pedido pelo WhatsApp.',
+            preco: '03 / EXEMPLO CRIADO NO PRUMO G3',
+            subtitulo: 'Tela inicial do cardápio',
+            midia: CAPTURA_CARDAPIO,
+            alt: 'Tela inicial do cardápio Açaí da Thaís',
+            itens: ['Cardápio', 'Pedido', 'WhatsApp'],
+            estilo: PAINEL_CARDAPIO,
           }),
         ], { disposicao: 'vitrine', tipoDeFundo: 'solido', corDeFundo: '#071313', fragmentos: FRAGMENTOS_G3 }),
         secao('g3-tecnologia', 'Tecnologia', [

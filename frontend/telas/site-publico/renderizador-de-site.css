@@ -2166,7 +2166,7 @@ h1.site-componente--titulo { margin-block: 0; }
 /* ===== Vitrine: cabeçalho em duas colunas e painéis alternados com filete superior ===== */
 .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes {
   grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
-  grid-template-areas: "titulo texto" "prod1 prod1" "prod2 prod2";
+  grid-template-areas: "titulo texto" "prod1 prod1" "prod2 prod2" "prod3 prod3";
   column-gap: 30px;
   row-gap: 0;
   align-items: end;
@@ -2225,7 +2225,6 @@ h1.site-componente--titulo { margin-block: 0; }
   box-shadow: 0 14px 35px #0004;
 }
 .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__midia figcaption { margin-top: 12px; font-size: 11px; color: #9eb9b6; opacity: 1; }
-.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) .site-produto__midia figcaption { color: #426264; }
 .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto {
   display: flex;
   flex-direction: column;
@@ -2264,6 +2263,20 @@ h1.site-componente--titulo { margin-block: 0; }
   opacity: 1;
 }
 .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) .site-produto__texto ul { color: #005862; border-color: #b2d8d6; }
+/* Terceiro painel (cardápio): imagem à direita, como o primeiro. */
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(3) {
+  grid-area: prod3;
+  grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr);
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(3) > :is(img, .site-produto__midia) { grid-column: 2; grid-row: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(3) > .site-produto__texto { grid-column: 1; grid-row: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(3) .site-produto__texto ul { color: #e9d3c4; border-color: #6a3a58; }
+/* Telas de entrada dos produtos de canto a canto: o painel não tem margem e a imagem encosta nas bordas. */
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto { padding: 0; column-gap: 0; align-items: stretch; overflow: hidden; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto { padding: clamp(28px, 4vw, 58px); justify-content: center; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__midia { position: relative; align-self: stretch; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__midia img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 0; border-radius: 0; box-shadow: none; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__midia figcaption { position: absolute; inset: auto 0 0 0; margin: 0; padding: 28px clamp(16px, 2vw, 28px) 10px; color: #e8f2f1; background: linear-gradient(transparent, rgb(0 0 0 / 55%)); }
 
 /* ===== Tecnologia: disciplinas em faixa numerada ===== */
 .site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista { margin-top: 58px; }
@@ -2400,24 +2413,25 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles button { font-size: 10px; }
 
   .site-renderer:has(#g3-abertura) #g3-empresa { min-height: 398px; }
-  .site-renderer:has(#g3-abertura) #g3-produtos { min-height: 1350px; }
+  .site-renderer:has(#g3-abertura) #g3-produtos { min-height: 2050px; }
   .site-renderer:has(#g3-abertura) #g3-tecnologia { min-height: 555px; }
   .site-renderer:has(#g3-abertura) #g3-fechamento { height: 406px; min-height: 406px; padding-bottom: 96px; }
 
   .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "titulo" "texto" "prod1" "prod2";
+    grid-template-areas: "titulo" "texto" "prod1" "prod2" "prod3";
   }
   .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes > .site-componente--titulo { margin: 14px 0 12px; }
   .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes > .site-componente--texto { justify-self: start; max-width: unset; margin: 0 0 28px; }
   .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) {
     grid-template-columns: minmax(0, 1fr);
-    padding: 25px;
-    column-gap: 25px;
-    row-gap: 25px;
+    padding: 0;
+    column-gap: 0;
+    row-gap: 0;
   }
   .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) > .site-produto__texto { grid-column: 1; grid-row: 1; }
   .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) > :is(img, .site-produto__midia) { grid-column: 1; grid-row: 2; }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto { padding: 25px; }
   .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto p { margin-bottom: 16px; }
   .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto ul { font-size: 12px; }
   .site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista li { min-width: 45%; }
@@ -2451,3 +2465,18 @@ h1.site-componente--titulo { margin-block: 0; }
 .cardapio__grupo { display: block; margin: 14px 0 6px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--site-accent); font-weight: 600; }
 .cardapio__limite { margin: 0 0 6px; font-size: .78rem; opacity: .85; }
 .cardapio__complemento input:disabled + span { opacity: .45; }
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) { grid-template-columns: minmax(0, 1fr); }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) > .site-produto__texto { grid-column: 1; grid-row: 1; }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) > :is(img, .site-produto__midia) { grid-column: 1; grid-row: 2; }
+}
+
+/* Tecnologia no celular: título e texto em coluna única, na largura toda (senão o título quebra no meio da palavra). */
+@media (max-width: 600px) {
+  .site-renderer:has(#g3-abertura) #g3-tecnologia > .site-renderer__componentes { grid-template-columns: minmax(0, 1fr); row-gap: 18px; align-items: start; }
+}
+
+/* Abertura do G3: os fragmentos não passam por trás do menu (a faixa do cabeçalho tem 84px, 67px no celular). */
+.site-renderer:has(#g3-abertura) #g3-abertura > .site-fragmentos { clip-path: inset(84px 0 0 0); }
+@media (max-width: 600px) { .site-renderer:has(#g3-abertura) #g3-abertura > .site-fragmentos { clip-path: inset(67px 0 0 0); } }
