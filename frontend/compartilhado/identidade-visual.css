@@ -1704,3 +1704,18 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 @media (max-width: 520px) {
   .barra-conta { font-size: 0.72rem; }
 }
+
+/* Excluir conta: separado dos demais ajustes e em vermelho para não ser acionado sem querer. */
+.barra-conta-seguranca .barra-zona-de-perigo {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 120, 120, 0.35);
+}
+
+.barra-conta-seguranca .barra-zona-de-perigo h3 { color: #ff9a9a; }
+
+.barra-conta-seguranca .barra-zona-de-perigo button[type='submit']:not(:disabled) {
+  border-color: #ff6b6b;
+  color: #ffb3b3;
+}

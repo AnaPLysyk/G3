@@ -353,3 +353,36 @@ test('Google vincula somente conta autenticada com o mesmo e-mail verificado', a
   assert.equal(new URL(rejeitado.headers.location).searchParams.get('google_error'), 'falha')
   assert.equal(await repositorio.buscarUsuarioPorGoogle(perfilGoogle.subject), undefined)
 })
+
+test('a pessoa altera o próprio nome e exclui a conta digitando o e-mail; o site e as sessões somem', async () => {
+  const email = 'excluir-conta@teste.local'
+  await solicitarCadastro('Vai Sair', email, 'senha-segura-123')
+  const token = (await confirmarCadastro(email)).json().accessToken
+
+  const nomeCurto = await enviar('PATCH', '/api/v1/auth/account', { nome: 'A' }, cabecalho(token))
+  assert.equal(nomeCurto.statusCode, 400)
+  const renomeada = await enviar('PATCH', '/api/v1/auth/account', { nome: '  Novo Nome  ' }, cabecalho(token))
+  assert.equal(renomeada.statusCode, 200, renomeada.body)
+  assert.equal(renomeada.json().nome, 'Novo Nome')
+  assert.equal((await enviar('GET', '/api/v1/auth/me', undefined, cabecalho(token))).json().nome, 'Novo Nome')
+
+  const semConfirmar = await enviar('DELETE', '/api/v1/auth/account', { confirmacaoEmail: 'outro@teste.local' }, cabecalho(token))
+  assert.equal(semConfirmar.statusCode, 400)
+  assert.ok(await repositorio.buscarUsuarioPorEmail(email), 'conta continua existindo sem a confirmação correta')
+
+  const usuarioId = (await repositorio.buscarUsuarioPorEmail(email)).id
+  const excluida = await enviar('DELETE', '/api/v1/auth/account', { confirmacaoEmail: 'EXCLUIR-CONTA@teste.local' }, cabecalho(token))
+  assert.equal(excluida.statusCode, 204, excluida.body)
+  assert.equal(await repositorio.buscarUsuarioPorEmail(email), undefined)
+  assert.equal(await repositorio.buscarPortfolioPorUsuario(usuarioId), undefined)
+  assert.equal((await enviar('GET', '/api/v1/auth/sessions', undefined, cabecalho(token))).statusCode, 401)
+  assert.equal((await enviar('POST', '/api/v1/auth/login', { email, password: 'senha-segura-123' })).statusCode, 401)
+})
+
+test('a conta da administradora não pode ser excluída pela tela de configurações', async () => {
+  const login = await enviar('POST', '/api/v1/auth/login', { email: 'auth-flows-admin@teste.local', password: 'senha-inicial-admin-testes' })
+  const token = login.json().accessToken
+  const resposta = await enviar('DELETE', '/api/v1/auth/account', { confirmacaoEmail: 'auth-flows-admin@teste.local' }, cabecalho(token))
+  assert.equal(resposta.statusCode, 403)
+  assert.ok(await repositorio.buscarUsuarioPorEmail('auth-flows-admin@teste.local'))
+})

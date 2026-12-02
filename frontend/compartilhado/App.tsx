@@ -6,6 +6,9 @@ import {
   buscarMeuPortfolio,
   definirEmExemplos,
   alterarSenha,
+  atualizarNomeDaConta,
+  buscarMinhaConta,
+  excluirMinhaConta,
   iniciarVinculacaoGoogle,
   limparSessaoLocal,
   listarSessoes,
@@ -14,6 +17,7 @@ import {
   sair,
   temSessao,
   type MeuPortfolio,
+  type MinhaConta,
   type SessaoAtiva,
 } from '../telas/login/sessao'
 
@@ -160,6 +164,9 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [sessoes, setSessoes] = useState<SessaoAtiva[]>([])
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
+  const [conta, setConta] = useState<MinhaConta | null>(null)
+  const [nomeEditado, setNomeEditado] = useState('')
+  const [confirmacaoExclusao, setConfirmacaoExclusao] = useState('')
   const [mensagemSeguranca, setMensagemSeguranca] = useState('')
   const [processandoSeguranca, setProcessandoSeguranca] = useState(false)
   const temporizador = useRef<number | undefined>(undefined)
@@ -251,9 +258,43 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     setMensagemSeguranca('')
     if (!abrir) return
     try {
+      const dadosDaConta = await buscarMinhaConta()
+      setConta(dadosDaConta)
+      setNomeEditado(dadosDaConta.nome)
       setSessoes(await listarSessoes())
     } catch (falha) {
-      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível consultar as sessões.')
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível consultar a conta.')
+    }
+  }
+
+  async function salvarNome(evento: FormEvent) {
+    evento.preventDefault()
+    setMensagemSeguranca('')
+    setProcessandoSeguranca(true)
+    try {
+      const atualizada = await atualizarNomeDaConta(nomeEditado)
+      setConta(atualizada)
+      setNomeEditado(atualizada.nome)
+      setMensagemSeguranca('Nome atualizado.')
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível atualizar o nome.')
+    } finally {
+      setProcessandoSeguranca(false)
+    }
+  }
+
+  async function excluirConta(evento: FormEvent) {
+    evento.preventDefault()
+    setMensagemSeguranca('')
+    setProcessandoSeguranca(true)
+    try {
+      await excluirMinhaConta(confirmacaoExclusao)
+      limparSessaoLocal()
+      sessionStorage.setItem('aviso_logout', 'Sua conta e o seu site foram excluídos.')
+      aoSair()
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível excluir a conta.')
+      setProcessandoSeguranca(false)
     }
   }
 
@@ -318,19 +359,33 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           Em exemplos
         </label>
         <button type="button" onClick={abrirPainelSeguranca} aria-expanded={painelSeguranca}>
-          Segurança
+          Configurações
         </button>
         <button type="button" onClick={sairDaConta}>
           Sair
         </button>
       </nav>
       {painelSeguranca && (
-        <section className="barra-conta-seguranca" aria-label="Segurança da conta">
+        <section className="barra-conta-seguranca" aria-label="Configurações da conta">
           <div className="barra-seguranca-cabecalho">
-            <h2>Segurança da conta</h2>
-            <button type="button" onClick={() => setPainelSeguranca(false)} aria-label="Fechar segurança da conta">×</button>
+            <h2>Configurações da conta</h2>
+            <button type="button" onClick={() => setPainelSeguranca(false)} aria-label="Fechar configurações da conta">×</button>
           </div>
           {mensagemSeguranca && <p role="status">{mensagemSeguranca}</p>}
+          <form onSubmit={salvarNome}>
+            <h3>Dados da conta</h3>
+            <label>
+              Nome
+              <input type="text" autoComplete="name" value={nomeEditado} onChange={(evento) => setNomeEditado(evento.target.value)} minLength={2} maxLength={80} required />
+            </label>
+            <label>
+              E-mail
+              <input type="email" value={conta?.email ?? ''} readOnly aria-describedby="dica-email-conta" />
+            </label>
+            <p id="dica-email-conta">O e-mail identifica a conta e não pode ser alterado por aqui.</p>
+            <button type="submit" disabled={processandoSeguranca || !conta || nomeEditado.trim() === conta.nome}>Salvar nome</button>
+          </form>
+          <h3>Segurança</h3>
           <button type="button" onClick={conectarGoogle} disabled={processandoSeguranca}>
             Conectar conta Google
           </button>
@@ -382,6 +437,19 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
               {processandoSeguranca ? 'Aguarde…' : 'Salvar nova senha'}
             </button>
           </form>
+          {conta && conta.papel !== 'administradora' && (
+            <form onSubmit={excluirConta} className="barra-zona-de-perigo">
+              <h3>Excluir conta</h3>
+              <p>Apaga para sempre a sua conta, o seu site (rascunho e publicado) e as suas sessões. Não dá para desfazer.</p>
+              <label>
+                Para confirmar, digite o e-mail da conta: <strong>{conta.email}</strong>
+                <input type="email" autoComplete="off" value={confirmacaoExclusao} onChange={(evento) => setConfirmacaoExclusao(evento.target.value)} required />
+              </label>
+              <button type="submit" disabled={processandoSeguranca || confirmacaoExclusao.trim().toLowerCase() !== conta.email.toLowerCase()}>
+                Excluir minha conta definitivamente
+              </button>
+            </form>
+          )}
         </section>
       )}
       {aviso && (

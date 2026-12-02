@@ -473,6 +473,25 @@ export class AutenticacaoService {
     return (await this.repositorio.listarUsuarios()).map(usuarioPublico)
   }
 
+  async atualizarNome(usuarioId: string, nome: string) {
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (!usuario) throw new ErroAutenticacao('USUARIO_NAO_ENCONTRADO')
+    const nomeLimpo = nome.trim()
+    if (nomeLimpo.length < 2) throw new ErroAutenticacao('NOME_INVALIDO')
+    await this.repositorio.atualizarNomeUsuario(usuarioId, nomeLimpo)
+    return usuarioPublico({ ...usuario, nome: nomeLimpo })
+  }
+
+  // A pessoa já está autenticada; digitar o próprio e-mail evita exclusão por clique acidental
+  // e funciona também para contas criadas só com Google, que não têm senha conhecida.
+  async excluirConta(usuarioId: string, emailDeConfirmacao: string) {
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (!usuario) throw new ErroAutenticacao('USUARIO_NAO_ENCONTRADO')
+    if (usuario.papel === 'administradora') throw new ErroAutenticacao('ADMIN_NAO_PODE_SER_EXCLUIDA')
+    if (emailDeConfirmacao.trim().toLowerCase() !== usuario.email.toLowerCase()) throw new ErroAutenticacao('CONFIRMACAO_INVALIDA')
+    await this.repositorio.excluirUsuario(usuarioId)
+  }
+
   async alterarStatus(usuarioId: string, status: StatusUsuario) {
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
     if (!usuario) throw new ErroAutenticacao('USUARIO_NAO_ENCONTRADO')

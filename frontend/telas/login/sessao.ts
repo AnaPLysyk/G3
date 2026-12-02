@@ -180,6 +180,39 @@ export async function alterarSenha(senhaAtual: string, senhaNova: string) {
   return resposta.json() as Promise<{ message: string; notificationSent: boolean }>
 }
 
+export interface MinhaConta { nome: string; email: string; papel: string }
+
+export async function buscarMinhaConta(): Promise<MinhaConta> {
+  const resposta = await fetch(api('/auth/me'), { headers: cabecalho(), cache: 'no-store' }).catch(() => {
+    throw new Error('Não foi possível consultar os dados da conta. Tente novamente.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta.json()
+}
+
+export async function atualizarNomeDaConta(nome: string): Promise<MinhaConta> {
+  const resposta = await fetch(api('/auth/account'), {
+    method: 'PATCH',
+    headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome }),
+  }).catch(() => {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta.json()
+}
+
+export async function excluirMinhaConta(confirmacaoEmail: string) {
+  const resposta = await fetch(api('/auth/account'), {
+    method: 'DELETE',
+    headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirmacaoEmail }),
+  }).catch(() => {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+}
+
 export function limparSessaoLocal() {
   sessionStorage.removeItem('portfolio_access_token')
   sessionStorage.removeItem('portfolio_user')

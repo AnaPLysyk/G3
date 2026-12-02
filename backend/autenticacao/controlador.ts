@@ -67,9 +67,11 @@ const erroAutenticacao = (erro: unknown) => {
       ? 503
       : erro.codigo === 'EMAIL_GOOGLE_DIFERENTE'
         ? 400
-        : erro.codigo === 'USUARIO_BLOQUEADO'
+        : erro.codigo === 'USUARIO_BLOQUEADO' || erro.codigo === 'ADMIN_NAO_PODE_SER_EXCLUIDA'
           ? 403
-          : 401
+          : erro.codigo === 'CONFIRMACAO_INVALIDA' || erro.codigo === 'NOME_INVALIDO'
+            ? 400
+            : 401
   const mensagens: Record<string, string> = {
     MUITAS_TENTATIVAS: 'Muitas tentativas. Aguarde antes de tentar novamente.',
     CREDENCIAIS_INVALIDAS: 'E-mail, senha ou código inválidos.',
@@ -79,6 +81,9 @@ const erroAutenticacao = (erro: unknown) => {
     EMAIL_NAO_CONFIGURADO: 'O envio de e-mails não está configurado neste ambiente.',
     GOOGLE_NAO_CONFIGURADO: 'O login Google não está configurado neste ambiente.',
     EMAIL_GOOGLE_DIFERENTE: 'A conta Google precisa usar o mesmo e-mail da conta Prumo.',
+    CONFIRMACAO_INVALIDA: 'Digite o e-mail da conta exatamente como ele aparece para confirmar a exclusão.',
+    NOME_INVALIDO: 'Informe um nome com pelo menos 2 caracteres.',
+    ADMIN_NAO_PODE_SER_EXCLUIDA: 'A conta da administradora não pode ser excluída por aqui.',
   }
   return { status, body: { code: erro.codigo, message: mensagens[erro.codigo] ?? 'Acesso negado.' } }
 }
@@ -576,6 +581,63 @@ export const registerAuthRoutes = async (
         return reply.code(200).send(notificationSent
           ? { message: 'Senha alterada. Enviamos uma notificação para seu e-mail.', notificationSent: true }
           : mensagemFalhaNotificacao)
+      } catch (erro) {
+        const resposta = erroAutenticacao(erro)
+        return reply.code(resposta.status).send(resposta.body)
+      }
+    },
+  )
+
+  app.patch<{ Body: { nome: string } }>(
+    '/api/v1/auth/account',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Atualiza os dados da conta autenticada',
+        description: privateDoc('Hoje só o nome pode ser alterado. A troca de e-mail exige verificação e não está disponível.'),
+        security: secured,
+        body: {
+          type: 'object',
+          required: ['nome'],
+          additionalProperties: false,
+          properties: { nome: { type: 'string', minLength: 2, maxLength: 80, examples: ['Ana Paula'] } },
+        },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        return reply.code(200).send(await autenticacao.atualizarNome(sessao.usuarioId, request.body.nome))
+      } catch (erro) {
+        const resposta = erroAutenticacao(erro)
+        return reply.code(resposta.status).send(resposta.body)
+      }
+    },
+  )
+
+  app.delete<{ Body: { confirmacaoEmail: string } }>(
+    '/api/v1/auth/account',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Exclui definitivamente a conta autenticada',
+        description: privateDoc('Apaga a conta, o site (rascunho e publicado), as sessões e o vínculo Google. Não há como desfazer. Exige o e-mail da conta digitado em `confirmacaoEmail`. A conta da administradora não pode ser excluída.'),
+        security: secured,
+        body: {
+          type: 'object',
+          required: ['confirmacaoEmail'],
+          additionalProperties: false,
+          properties: { confirmacaoEmail: { type: 'string', minLength: 3, maxLength: 254, examples: ['pessoa@exemplo.com'] } },
+        },
+        response: { 204: { type: 'null', description: 'Conta excluída.' }, 400: err400, 401: err401, 403: { type: 'object', additionalProperties: true } },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        await autenticacao.excluirConta(sessao.usuarioId, request.body.confirmacaoEmail)
+        return reply.code(204).send()
       } catch (erro) {
         const resposta = erroAutenticacao(erro)
         return reply.code(resposta.status).send(resposta.body)

@@ -26,6 +26,9 @@ export interface RepositorioPlataforma {
   criarUsuarioComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario): Promise<void>
   atualizarEmailUsuario(usuarioId: string, email: string): Promise<void>
   atualizarSenha(usuarioId: string, senhaHash: string): Promise<void>
+  atualizarNomeUsuario(usuarioId: string, nome: string): Promise<void>
+  /** Apaga a conta e tudo que é dela (site, sessões, vínculo Google). No PostgreSQL o ON DELETE CASCADE faz o resto. */
+  excluirUsuario(usuarioId: string): Promise<void>
   atualizarStatusUsuario(usuarioId: string, status: StatusUsuario): Promise<void>
   buscarPortfolioPorUsuario(usuarioId: string): Promise<PortfolioUsuario | undefined>
   buscarPortfolioPublicado(endereco: string): Promise<PortfolioUsuario | undefined>
@@ -117,6 +120,18 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     const usuario = this.usuarios.get(usuarioId)
     if (!usuario) return
     this.usuarios.set(usuarioId, { ...usuario, senhaHash })
+  }
+
+  async atualizarNomeUsuario(usuarioId: string, nome: string) {
+    const usuario = this.usuarios.get(usuarioId)
+    if (usuario) this.usuarios.set(usuarioId, { ...usuario, nome })
+  }
+
+  async excluirUsuario(usuarioId: string) {
+    this.usuarios.delete(usuarioId)
+    for (const [chave, portfolio] of this.portfolios) if (portfolio.usuarioId === usuarioId) this.portfolios.delete(chave)
+    for (const [chave, sessao] of this.sessoes) if (sessao.usuarioId === usuarioId) this.sessoes.delete(chave)
+    for (const [chave, identidade] of this.identidadesGoogle) if (identidade.usuarioId === usuarioId) this.identidadesGoogle.delete(chave)
   }
 
   async atualizarEmailUsuario(usuarioId: string, email: string) {
@@ -457,6 +472,14 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
 
   async atualizarSenha(usuarioId: string, senhaHash: string) {
     await this.pool.query('UPDATE usuarios SET senha_hash = $2 WHERE id = $1', [usuarioId, senhaHash])
+  }
+
+  async atualizarNomeUsuario(usuarioId: string, nome: string) {
+    await this.pool.query('UPDATE usuarios SET nome = $2 WHERE id = $1', [usuarioId, nome])
+  }
+
+  async excluirUsuario(usuarioId: string) {
+    await this.pool.query('DELETE FROM usuarios WHERE id = $1', [usuarioId])
   }
 
   async atualizarEmailUsuario(usuarioId: string, email: string) {
