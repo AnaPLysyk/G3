@@ -419,7 +419,19 @@ function renderizarComponente({
     ? (valor: string) => aoEditar('item', trocarCelula(componente.itens[indice] ?? '', coluna, valor), indice)
     : undefined
   // Itens com a posição original, para editar a linha certa mesmo com linhas vazias no meio.
-  const linhas = componente.itens.map((texto, indice) => ({ texto, indice })).filter((linha) => linha.texto.trim())
+  // Na edição, linhas em branco continuam aparecendo: são o que sobra de um exemplo parcialmente editado
+  // e a pessoa precisa de um campo para escrever nelas. No site publicado e na prévia da publicação, ficam escondidas.
+  const linhas = componente.itens.map((texto, indice) => ({ texto, indice })).filter((linha) => modoEdicao || linha.texto.trim())
+
+  // Poucos itens não devem deixar colunas vazias nem um cartão sozinho na segunda linha:
+  // com menos itens que colunas, a grade encolhe; 4 itens em 3 colunas viram 2 × 2.
+  const colunasParaItens = (total: number): CSSProperties => {
+    const desktop = Math.max(1, Math.min(6, aparencia.colunasComputador))
+    const tablet = Math.max(1, Math.min(4, aparencia.colunasTablet))
+    const noDesktop = total > 0 && total < desktop ? total : total === 4 && desktop === 3 ? 2 : desktop
+    const noTablet = total > 0 && total < tablet ? total : tablet
+    return { ['--site-grid-desktop' as string]: String(noDesktop), ['--site-grid-tablet' as string]: String(noTablet) }
+  }
 
   function selecionar(evento: MouseEvent<HTMLElement>) {
     if (!modoEdicao) return
@@ -493,7 +505,7 @@ function renderizarComponente({
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do catálogo" /></h3>}
-        <div className="site-catalogo">
+        <div className="site-catalogo" style={colunasParaItens(produtos.length)}>
           {(produtos.length ? produtos : modoEdicao ? [{ indice: -1, partes: ['Produto', 'Preço', 'Descrição'] }] : []).map((produto, posicao) => {
             const editavel = produto.indice >= 0
             return (
@@ -541,7 +553,7 @@ function renderizarComponente({
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
         {linhas.length === 0 ? modoEdicao ? vazio : null : componente.tipo === 'lista'
           ? <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>
-          : <div className="site-grade">{linhas.map((linha) => <article key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
+          : <div className="site-grade" style={colunasParaItens(linhas.length)}>{linhas.map((linha) => <article key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
       </div>
     )
   }
