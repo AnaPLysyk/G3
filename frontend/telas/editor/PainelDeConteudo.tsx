@@ -34,6 +34,7 @@ import {
   camposDoComponente,
   type CampoDoComponente,
 } from './catalogo-de-componentes'
+import { criarSiteG3Institucional } from './modelo-g3-institucional'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
 
@@ -370,6 +371,13 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   const arrastando = useRef<{ lista: 'secoes' | 'componentes' | 'paginas'; indice: number } | null>(null)
   const secoes = pagina?.secoes ?? []
 
+  function aplicarModeloG3() {
+    const modelo = criarSiteG3Institucional()
+    edicao.atualizarSite((atual) => ({ ...modelo, paginas: [{ ...modelo.paginas[0], id: atual.paginas[0]?.id ?? modelo.paginas[0].id }] }))
+    definirPersonalizado(false)
+    edicao.selecionar('', '')
+  }
+
   function aplicarModelo(tipo: TipoDeSite, estilo = '') {
     const modelo = criarSite(tipo, '', site.nome, estilo)
     edicao.atualizarSite((atual) => ({
@@ -656,6 +664,21 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
         <h2>Estruture e edite seu site</h2>
         <p>Escolha uma seção para editar, organize a ordem e adicione conteúdo próprio.</p>
       </div>
+      {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
+        <section className="bloco modelos" aria-label="Modelo da G3">
+          <h2>Modelo da G3</h2>
+          <p className="dica">O site institucional da G3 pronto: marca animada, fragmentos metálicos e seções da empresa e dos produtos.</p>
+          <ul>
+            <li>
+              <button type="button" onClick={aplicarModeloG3}>
+                <span className="modelo__miniatura modelo__miniatura--institucional" aria-hidden="true" style={{ ['--m1' as string]: '#005862', ['--m2' as string]: '#7fb9b6', ['--m3' as string]: '#050a0b' }}><i /><i /><i /><i /></span>
+                G3 Institucional
+              </button>
+              <span className="modelo__estilos">Marca animada e fragmentos metálicos</span>
+            </li>
+          </ul>
+        </section>
+      )}
       {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
         <section className="bloco modelos" aria-label="Modelos prontos">
           <h2>Comece por um modelo pronto</h2>
