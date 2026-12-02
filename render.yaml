@@ -1,23 +1,30 @@
-# Web Service da API (front + API na mesma origem). O Static Site atual nao faz parte
-# deste blueprint e nao e alterado. Criar pelo dashboard: New + Blueprint.
-# Os campos `sync: false` sao segredos: o Render pede os valores na hora da criacao.
+# Blueprint que DESCREVE o serviço já existente em homologação: g3-api-hml (Oregon, Free,
+# branch dev, autoDeploy a cada commit). O front é servido pelo próprio serviço, na mesma
+# origem https://g3-api-hml.onrender.com — por isso não há FRONTEND_ORIGIN definido no dashboard.
+# O Static Site "G3" é outro recurso e não faz parte deste blueprint.
+#
+# NÃO aplicar este arquivo para criar serviço novo: ele existe apenas para manter a configuração
+# versionada e igual à do dashboard. Qualquer mudança real é feita no dashboard do serviço.
+#
+# `sync: false` = o valor vive só no dashboard (segredo ou valor não versionado). Aqui ficam
+# apenas os NOMES das variáveis, nunca os valores.
 services:
   - type: web
-    name: ana-portfolio-api
+    name: g3-api-hml
     runtime: node
+    region: oregon
     plan: free
     branch: dev
     autoDeploy: true
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run db:migrate && npm start
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
-        value: "24"
-      - key: FRONTEND_ORIGIN
-        value: https://ana-portifolio-0ie8.onrender.com
+        sync: false
       - key: DATABASE_URL
         sync: false
+      # Conexão direta, sem -pooler, usada pelas migrations.
       - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: ADMIN_EMAIL
@@ -25,4 +32,16 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: JWT_SECRET
+        sync: false
+      # Chave transacional exclusiva do G3, com o menor privilégio necessário.
+      - key: BREVO_API_KEY
+        sync: false
+      # Remetente verificado na conta Brevo compartilhada com o Prumo QA.
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
