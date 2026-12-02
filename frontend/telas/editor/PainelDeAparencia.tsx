@@ -528,6 +528,8 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           <Escolha titulo="Largura da página" lista={LARGURAS_DA_PAGINA} valor={a.larguraDaPagina ?? 'contida'} aoMudar={(v) => mudarSite('larguraDaPagina', v)} dica="Tela cheia leva fundos e cabeçalho até as bordas; o conteúdo respeita a largura abaixo." />
           <Escolha titulo="Rolagem da página" lista={DIRECOES_DE_ROLAGEM} valor={a.direcaoDeRolagem ?? 'vertical'} aoMudar={(v) => mudarSite('direcaoDeRolagem', v)} dica="Para o lado: cada seção vira uma página da largura da tela (roda do mouse, setas e toque passam de uma para a outra)." />
           <Escolha titulo="Linhas e bordas" lista={CONTORNOS_DO_SITE} valor={a.contornos ?? 'padrao'} aoMudar={(v) => mudarSite('contornos', v)} />
+          <label className="marcar"><input type="checkbox" checked={Boolean(a.fundoUniforme)} onChange={(evento) => mudarSite('fundoUniforme', evento.target.checked)} /> Fundo único (sem faixa alternada entre seções)</label>
+          <label className="marcar"><input type="checkbox" checked={Boolean(a.titulosEmItalico)} onChange={(evento) => mudarSite('titulosEmItalico', evento.target.checked)} /> Títulos em itálico</label>
           <Deslizante rotulo="Largura do conteúdo" valor={a.larguraMaxima} minimo={640} maximo={2000} passo={40} formato={(v) => `${v}px`} aoMudar={(v) => mudarSite('larguraMaxima', v)} />
           <Opcoes titulo="Hero (abertura)" lista={VARIANTES_DO_HERO} valor={a.varianteDoHero} classe="hero" aoMudar={(v) => mudarSite('varianteDoHero', v)} />
           <Opcoes titulo="Cabeçalho" lista={VARIANTES_DO_CABECALHO} valor={a.varianteDoCabecalho} classe="cab" aoMudar={(v) => mudarSite('varianteDoCabecalho', v)} />

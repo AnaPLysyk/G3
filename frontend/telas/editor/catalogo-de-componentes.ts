@@ -12,6 +12,7 @@ export const ROTULO_COMPONENTE: Record<TipoDeComponente, string> = {
   'linha-do-tempo': 'Linha do tempo', contato: 'Contato',
   depoimento: 'Depoimento', equipe: 'Equipe', mapa: 'Mapa e horários', 'cta-fixo': 'CTA fixo',
   planos: 'Planos e preços', faq: 'Perguntas (FAQ)', indicadores: 'Indicadores', 'marca-animada': 'Marca animada',
+  cardapio: 'Cardápio com pedido', whatsapp: 'WhatsApp', fluxo: 'Movimento contínuo',
 }
 
 export const SIMBOLO_COMPONENTE: Record<TipoDeComponente, string> = {
@@ -20,17 +21,18 @@ export const SIMBOLO_COMPONENTE: Record<TipoDeComponente, string> = {
   tabela: '▩', grafico: '▂', lista: '☰', divisor: '―', formulario: '✎', produto: '◈', preco: '$',
   catalogo: '❖', projeto: '◪', experiencia: '◩', 'linha-do-tempo': '⋮', contato: '✉',
   depoimento: '❝', equipe: '☻', mapa: '⌖', 'cta-fixo': '⬒', planos: '≣', faq: '?', indicadores: '#', 'marca-animada': '◈',
+  cardapio: '☷', whatsapp: '✆', fluxo: '≋',
 }
 
 export const CATEGORIAS_DE_COMPONENTES: ReadonlyArray<{ rotulo: string; tipos: TipoDeComponente[] }> = [
   { rotulo: 'Básicos', tipos: ['titulo', 'texto', 'botao', 'link', 'icone', 'forma', 'divisor', 'lista'] },
-  { rotulo: 'Mídia', tipos: ['imagem', 'gif', 'video', 'galeria', 'carrossel', 'marca-animada'] },
+  { rotulo: 'Mídia', tipos: ['imagem', 'gif', 'video', 'galeria', 'carrossel', 'marca-animada', 'fluxo'] },
   { rotulo: 'Estrutura', tipos: ['cartao', 'container', 'colunas', 'grade'] },
   { rotulo: 'Informações', tipos: ['tabela', 'grafico', 'linha-do-tempo'] },
-  { rotulo: 'Comercial', tipos: ['produto', 'catalogo', 'preco', 'planos', 'cta-fixo'] },
+  { rotulo: 'Comercial', tipos: ['cardapio', 'produto', 'catalogo', 'preco', 'planos', 'cta-fixo'] },
   { rotulo: 'Confiança', tipos: ['depoimento', 'equipe', 'indicadores', 'faq'] },
   { rotulo: 'Profissional', tipos: ['projeto', 'experiencia'] },
-  { rotulo: 'Contato', tipos: ['formulario', 'contato', 'mapa'] },
+  { rotulo: 'Contato', tipos: ['whatsapp', 'formulario', 'contato', 'mapa'] },
 ]
 
 export interface CampoDoComponente {
@@ -64,7 +66,9 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     case 'grafico': return [titulo('Título'), itens('Valores', 'Nome | valor de 0 a 100')]
     case 'lista': return [titulo('Título'), itens('Itens', 'Um por linha')]
     case 'marca-animada': return [imagem('Logotipo (PNG ou WebP com fundo transparente)'), titulo('Nome da marca (texto alternativo)')]
-    case 'divisor': return []
+    case 'divisor': case 'cardapio': case 'whatsapp': return []
+    // Imagem principal da cascata ou mídia animada que acompanha o site; os ajustes ficam no painel próprio.
+    case 'fluxo': return [imagem('Imagem, GIF ou foto de abertura')]
     case 'formulario': return [titulo('Título'), itens('Campos', 'Um por linha. Ex.: Nome, E-mail, Mensagem'), link('E-mail que recebe as mensagens', 'mailto:contato@exemplo.com'), texto('Texto do botão de envio')]
     case 'produto': return [titulo(comida ? 'Nome do prato ou produto' : 'Nome do produto'), texto(comida ? 'Descrição e ingredientes' : 'Descrição'), imagem('Foto'), preco(), itens(comida ? 'Tamanhos, sabores ou adicionais' : 'Características', 'Um por linha'), link('Link de compra ou pedido')]
     case 'preco': return [titulo('Nome do plano ou item'), preco('Valor'), texto('Condições')]
@@ -89,6 +93,7 @@ export const TIPOS_COM_FORMATO: ReadonlySet<TipoDeComponente> = new Set(['catalo
 // Campos escritos direto na prévia (clique no texto). O painel não os repete: fica só mídia, links, formato e estrutura.
 export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<CampoDoComponente['chave']>>> = {
   titulo: ['titulo'],
+  cardapio: ['titulo'],
   texto: ['texto'],
   imagem: ['titulo'],
   gif: ['titulo'],

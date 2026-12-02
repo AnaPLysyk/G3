@@ -183,6 +183,9 @@ export type TipoDeComponente =
   | 'faq'
   | 'indicadores'
   | 'marca-animada'
+  | 'cardapio'
+  | 'whatsapp'
+  | 'fluxo'
 
 export interface EstiloDoSite {
   corDeFundo?: string
@@ -207,7 +210,7 @@ export interface EstiloDoSite {
   divisorDeSecao?: 'reto' | 'onda' | 'diagonal' | 'curva'
   alturaDaSecao?: 'auto' | 'tela'
   alinhamentoVertical?: 'topo' | 'centro' | 'base'
-  disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine'
+  disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine' | 'a-direita'
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
@@ -262,6 +265,59 @@ export interface ComponenteDoSite {
   formato?: 'grade' | 'lista' | 'destaque' | 'carrossel'
   estilo?: EstiloDoSite
   marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean }
+  cardapio?: ConfigDoCardapio
+  whatsapp?: ConfigDoWhatsapp
+  fluxo?: ConfigDoFluxo
+}
+
+export interface ConfigDoCardapio {
+  categorias: Array<{ id: string; nome: string }>
+  produtos: Array<{
+    id: string
+    categoriaId: string
+    nome: string
+    descricao: string
+    tamanho: string
+    precoCentavos: number
+    imagem: string
+    disponivel: boolean
+    visivel: boolean
+    quantidadeMaxima: number
+  }>
+  complementos: Array<{ id: string; nome: string; precoCentavos: number; disponivel: boolean }>
+}
+
+export interface ConfigDoWhatsapp {
+  numero: string
+  textoDoBotao: string
+  mensagemInicial: string
+  posicao: 'resumo' | 'secao'
+  incluirPedido: boolean
+  incluirQuantidades: boolean
+  incluirComplementos: boolean
+  incluirObservacoes: boolean
+  incluirSubtotais: boolean
+  incluirTotal: boolean
+  ativo: boolean
+}
+
+export interface ConfigDoFluxo {
+  ativo: boolean
+  modo: 'cascata' | 'midia'
+  velocidade: number
+  imagemEstatica: string
+  texturaLiquido: string
+  corte: number
+  limitesInicio: number
+  limites: number[]
+  gotas: boolean
+  posicaoHorizontal: number
+  largura: number
+  opacidade: number
+  camada: 'fundo' | 'frente'
+  comportamento: 'fixa' | 'acompanha'
+  movimentoPorRolagem: number
+  movimentoPorCursor: number
 }
 
 export interface SecaoDoSite {
@@ -314,7 +370,7 @@ export interface AparenciaDoSite {
   estiloDosBotoes?: 'cheio' | 'contorno' | 'pilula' | 'quadrado' | 'sublinhado' | 'gradiente'
   divisorDeSecao?: 'reto' | 'onda' | 'diagonal' | 'curva'
   varianteDoCabecalho?: 'solido' | 'transparente' | 'centralizado' | 'minimo' | 'lateral'
-  varianteDoRodape?: 'simples' | 'colunas' | 'centralizado'
+  varianteDoRodape?: 'simples' | 'colunas' | 'centralizado' | 'navegacao'
   corDoPadrao?: string
   escalaDoFundo?: number
   escalaDeTexto?: 'pequena' | 'media' | 'grande'
@@ -324,6 +380,7 @@ export interface AparenciaDoSite {
   alturaDaLinha?: number
   caixaDosTitulos?: 'normal' | 'maiusculas'
   caixaDoTexto?: 'normal' | 'maiusculas'
+  titulosEmItalico?: boolean
   flutuacao?: boolean
   paralaxe?: boolean
   duracaoDaAnimacao?: number
@@ -332,6 +389,7 @@ export interface AparenciaDoSite {
   larguraDaPagina?: 'contida' | 'total'
   direcaoDeRolagem?: 'vertical' | 'horizontal'
   contornos?: 'padrao' | 'suaves' | 'nenhum'
+  fundoUniforme?: boolean
 }
 
 export interface WebsiteDocument {

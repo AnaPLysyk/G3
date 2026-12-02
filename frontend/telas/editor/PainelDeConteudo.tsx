@@ -34,8 +34,10 @@ import {
   camposDoComponente,
   type CampoDoComponente,
 } from './catalogo-de-componentes'
+import type { ConfigDoWhatsapp } from '../../compartilhado/pedido'
 import { criarSiteG3Institucional } from './modelo-g3-institucional'
 import { importarImagem } from './importar-imagem'
+import { FormularioNovoWhatsapp, PainelDeRecursos } from './PainelDeRecursos'
 import type { Edicao } from './EditorDeSite'
 
 const PERSONALIZADO = '__personalizado'
@@ -242,6 +244,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
       </div>
       {todos.length > camposDoPainel.length && <p className="dica">Clique no texto na prévia para escrever.</p>}
       {camposDoPainel.map(campo)}
+      <PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={aoErrar} />
       {camposDeItens.length > 0 && (
         <details className="detalhes">
           <summary>{componente.tipo === 'tabela' ? 'Linhas da tabela' : 'Adicionar ou remover itens'}</summary>
@@ -306,10 +309,13 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
 
 // ---------- Biblioteca: elementos agrupados por categoria ----------
 
-function Biblioteca({ aoEscolher, aoEscolherSecao }: {
+function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp }: {
   aoEscolher: (tipo: TipoDeComponente) => void
   aoEscolherSecao: (pronta: SecaoPronta) => void
+  aoAdicionarWhatsapp: (config: ConfigDoWhatsapp) => void
 }) {
+  // O WhatsApp só é criado depois que o número for informado e validado.
+  const [configurandoWhatsapp, definirConfigurandoWhatsapp] = useState(false)
   const [modo, definirModo] = useState<'elementos' | 'secoes'>('elementos')
   const [categoria, definirCategoria] = useState(CATEGORIAS_DE_COMPONENTES[0].rotulo)
   const [busca, definirBusca] = useState('')
@@ -317,6 +323,7 @@ function Biblioteca({ aoEscolher, aoEscolherSecao }: {
   const atual = CATEGORIAS_DE_COMPONENTES.find((item) => item.rotulo === categoria) ?? CATEGORIAS_DE_COMPONENTES[0]
   const todosOsTipos = CATEGORIAS_DE_COMPONENTES.flatMap((item) => item.tipos)
   const tipos = termo ? todosOsTipos.filter((tipo) => ROTULO_COMPONENTE[tipo].toLowerCase().includes(termo)) : atual.tipos
+  if (configurandoWhatsapp) return <FormularioNovoWhatsapp aoAdicionar={aoAdicionarWhatsapp} aoCancelar={() => definirConfigurandoWhatsapp(false)} />
   const prontas = SECOES_PRONTAS.filter((item) => !termo || `${item.rotulo} ${item.descricao}`.toLowerCase().includes(termo))
   return (
     <div className="biblioteca" role="group" aria-label="Biblioteca de elementos">
@@ -336,7 +343,7 @@ function Biblioteca({ aoEscolher, aoEscolherSecao }: {
           )}
           <div className="biblioteca__elementos">
             {tipos.map((tipo) => (
-              <button key={tipo} type="button" onClick={() => aoEscolher(tipo)}>
+              <button key={tipo} type="button" onClick={() => (tipo === 'whatsapp' ? definirConfigurandoWhatsapp(true) : aoEscolher(tipo))}>
                 <span aria-hidden="true">{SIMBOLO_COMPONENTE[tipo]}</span>{ROTULO_COMPONENTE[tipo]}
               </button>
             ))}
@@ -512,8 +519,8 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
     if (secao?.id === alvo.id) edicao.selecionar('', '')
   }
 
-  function adicionarElemento(tipo: TipoDeComponente) {
-    const novo = criarComponente(tipo)
+  function adicionarElemento(tipo: TipoDeComponente, extra: Partial<ComponenteDoSite> = {}) {
+    const novo = { ...criarComponente(tipo), ...extra }
     if (secao) {
       edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: [...atual.componentes, novo] }))
       edicao.selecionar(secao.id, novo.id)
@@ -748,7 +755,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
             <button type="button" aria-expanded={bibliotecaAberta} onClick={() => definirBibliotecaAberta(!bibliotecaAberta)}>+ Elemento</button>
           </div>
         </div>
-        {bibliotecaAberta && <Biblioteca aoEscolher={adicionarElemento} aoEscolherSecao={adicionarSecaoPronta} />}
+        {bibliotecaAberta && <Biblioteca aoEscolher={(tipo) => adicionarElemento(tipo)} aoEscolherSecao={adicionarSecaoPronta} aoAdicionarWhatsapp={(whatsapp) => adicionarElemento('whatsapp', { whatsapp, exemplo: false, titulo: 'WhatsApp' })} />}
         {secoes.length === 0 && <p className="dica">Nenhuma seção ainda. Adicione uma seção ou um elemento para começar.</p>}
         <ol className="estrutura" aria-label="Seções da página">
           {secoes.map((item, indice) => (

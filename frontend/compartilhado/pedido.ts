@@ -1,0 +1,216 @@
+// Regras do cardápio e do pedido: tudo em centavos (inteiros), sem estado e sem React,
+// para o editor, o site publicado e os testes usarem exatamente as mesmas contas.
+
+export interface CategoriaDoCardapio { id: string; nome: string }
+
+export interface ComplementoDoCardapio {
+  id: string
+  nome: string
+  precoCentavos: number
+  disponivel: boolean
+}
+
+export interface ProdutoDoCardapio {
+  id: string
+  categoriaId: string
+  nome: string
+  descricao: string
+  tamanho: string
+  precoCentavos: number
+  imagem: string
+  disponivel: boolean
+  visivel: boolean
+  // Quantidade máxima por item do pedido (1 a 99).
+  quantidadeMaxima: number
+}
+
+export interface ConfigDoCardapio {
+  categorias: CategoriaDoCardapio[]
+  produtos: ProdutoDoCardapio[]
+  complementos: ComplementoDoCardapio[]
+}
+
+export interface ConfigDoWhatsapp {
+  // Só dígitos, com código do país e DDD (ex.: 5511999998888).
+  numero: string
+  textoDoBotao: string
+  mensagemInicial: string
+  // Onde o botão aparece: dentro do resumo do pedido ou no lugar em que o componente foi colocado.
+  posicao: 'resumo' | 'secao'
+  incluirPedido: boolean
+  incluirQuantidades: boolean
+  incluirComplementos: boolean
+  incluirObservacoes: boolean
+  incluirSubtotais: boolean
+  incluirTotal: boolean
+  ativo: boolean
+}
+
+// Um copo do pedido: o mesmo produto pode aparecer várias vezes, cada um com seus complementos.
+export interface ItemDoPedido {
+  id: number
+  produtoId: string
+  quantidade: number
+  complementoIds: string[]
+}
+
+export interface Pedido {
+  itens: ItemDoPedido[]
+  observacoes: string
+}
+
+export const PEDIDO_VAZIO: Pedido = { itens: [], observacoes: '' }
+
+export function formatarReais(centavos: number) {
+  const inteiro = Math.round(centavos)
+  const reais = Math.floor(Math.abs(inteiro) / 100).toLocaleString('pt-BR')
+  const resto = String(Math.abs(inteiro) % 100).padStart(2, '0')
+  return `${inteiro < 0 ? '-' : ''}R$ ${reais},${resto}`
+}
+
+// "12,50" ou "R$ 12,50" → 1250. Texto inválido vira 0.
+export function reaisParaCentavos(texto: string) {
+  const limpo = texto.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')
+  const valor = Number(limpo)
+  return Number.isFinite(valor) && valor > 0 ? Math.round(valor * 100) : 0
+}
+
+export function centavosParaCampo(centavos: number) {
+  return (centavos / 100).toFixed(2).replace('.', ',')
+}
+
+export function achar<T extends { id: string }>(lista: T[], id: string) {
+  return lista.find((item) => item.id === id)
+}
+
+export function precoDoCopo(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
+  const produto = achar(cardapio.produtos, item.produtoId)
+  if (!produto) return 0
+  const extras = item.complementoIds.reduce((soma, id) => soma + (achar(cardapio.complementos, id)?.precoCentavos ?? 0), 0)
+  return produto.precoCentavos + extras
+}
+
+export function subtotalDoItem(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
+  return item.quantidade * precoDoCopo(cardapio, item)
+}
+
+export function totalDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido) {
+  return pedido.itens.reduce((soma, item) => soma + subtotalDoItem(cardapio, item), 0)
+}
+
+// Operações do pedido. Cada uma devolve um pedido novo; o original nunca é alterado.
+export function adicionarAoPedido(pedido: Pedido, produto: ProdutoDoCardapio, proximoId: number): Pedido {
+  if (!produto.disponivel || !produto.visivel) return pedido
+  return { ...pedido, itens: [...pedido.itens, { id: proximoId, produtoId: produto.id, quantidade: 1, complementoIds: [] }] }
+}
+
+export function removerDoPedido(pedido: Pedido, itemId: number): Pedido {
+  return { ...pedido, itens: pedido.itens.filter((item) => item.id !== itemId) }
+}
+
+export function mudarQuantidade(pedido: Pedido, cardapio: ConfigDoCardapio, itemId: number, passo: number): Pedido {
+  return {
+    ...pedido,
+    itens: pedido.itens.map((item) => {
+      if (item.id !== itemId) return item
+      const maximo = Math.max(1, Math.min(99, achar(cardapio.produtos, item.produtoId)?.quantidadeMaxima ?? 99))
+      return { ...item, quantidade: Math.min(maximo, Math.max(1, item.quantidade + passo)) }
+    }),
+  }
+}
+
+export function alternarComplemento(pedido: Pedido, itemId: number, complementoId: string, marcado: boolean): Pedido {
+  return {
+    ...pedido,
+    itens: pedido.itens.map((item) => {
+      if (item.id !== itemId) return item
+      const semEste = item.complementoIds.filter((id) => id !== complementoId)
+      return { ...item, complementoIds: marcado ? [...semEste, complementoId] : semEste }
+    }),
+  }
+}
+
+// Itens cujo produto sumiu do cardápio (apagado ou indisponível depois) saem do pedido.
+export function pedidoValido(cardapio: ConfigDoCardapio, pedido: Pedido): Pedido {
+  const itens = pedido.itens.filter((item) => {
+    const produto = achar(cardapio.produtos, item.produtoId)
+    return produto && produto.disponivel && produto.visivel
+  }).map((item) => ({ ...item, complementoIds: item.complementoIds.filter((id) => achar(cardapio.complementos, id)?.disponivel) }))
+  return { ...pedido, itens }
+}
+
+// ---------- WhatsApp ----------
+
+export type ResultadoDoNumero = { valido: true; numero: string } | { valido: false; motivo: string }
+
+// Aceita "+55 (11) 99999-8888" e devolve só dígitos. Exige código do país (55) e DDD, como o wa.me.
+export function validarNumeroWhatsapp(bruto: string): ResultadoDoNumero {
+  const numero = bruto.replace(/\D/g, '')
+  if (!numero) return { valido: false, motivo: 'Informe o número comercial com código do país e DDD.' }
+  if (!numero.startsWith('55')) return { valido: false, motivo: 'Comece pelo código do país: 55 para o Brasil (ex.: 55 11 99999-8888).' }
+  if (!/^55[1-9]\d{9,10}$/.test(numero)) return { valido: false, motivo: 'Número incompleto: use 55 + DDD + telefone (10 ou 11 dígitos).' }
+  return { valido: true, numero }
+}
+
+export function configDoWhatsappPadrao(numero = ''): ConfigDoWhatsapp {
+  return {
+    numero,
+    textoDoBotao: 'Abrir WhatsApp',
+    mensagemInicial: 'Oi, tudo bem? Eu gostaria de fazer um pedido com essas opções:',
+    posicao: 'resumo',
+    incluirPedido: true,
+    incluirQuantidades: true,
+    incluirComplementos: true,
+    incluirObservacoes: true,
+    incluirSubtotais: true,
+    incluirTotal: true,
+    ativo: true,
+  }
+}
+
+// Só o que o visitante escolheu, nada fixo: produto removido do pedido não aparece aqui.
+export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCardapio | null, pedido: Pedido) {
+  const partes: string[] = [config.mensagemInicial.trim()].filter(Boolean)
+  if (cardapio && config.incluirPedido && pedido.itens.length) {
+    const blocos = pedido.itens.map((item, indice) => {
+      const produto = achar(cardapio.produtos, item.produtoId)
+      const linhas = [`${indice + 1}) ${[produto?.nome, produto?.tamanho].filter(Boolean).join(' ')}`]
+      if (config.incluirQuantidades) linhas.push(`Quantidade: ${item.quantidade}`)
+      if (config.incluirComplementos) {
+        const nomes = item.complementoIds.map((id) => achar(cardapio.complementos, id)?.nome).filter(Boolean)
+        linhas.push(`Adicionais por copo: ${nomes.length ? nomes.join(', ') : 'Nenhum'}`)
+      }
+      if (config.incluirSubtotais) linhas.push(`Subtotal: ${formatarReais(subtotalDoItem(cardapio, item))}`)
+      return linhas.join('\n')
+    })
+    partes.push(blocos.join('\n\n'))
+    const observacoes = pedido.observacoes.trim()
+    if (config.incluirObservacoes && observacoes) partes.push(`Observações: ${observacoes}`)
+    if (config.incluirTotal) partes.push(`Total estimado: ${formatarReais(totalDoPedido(cardapio, pedido))}`)
+  }
+  return partes.join('\n\n')
+}
+
+// Devolve '' quando o número não é válido: o botão nunca leva a um destinatário errado.
+export function montarLinkWhatsapp(config: ConfigDoWhatsapp, cardapio: ConfigDoCardapio | null, pedido: Pedido) {
+  const numero = validarNumeroWhatsapp(config.numero)
+  if (!numero.valido) return ''
+  return `https://wa.me/${numero.numero}?text=${encodeURIComponent(montarMensagem(config, cardapio, pedido))}`
+}
+
+// ---------- Cardápio inicial ----------
+
+let sequencia = 0
+export function idDoCardapio(prefixo: string) {
+  sequencia += 1
+  return `${prefixo}-${Date.now().toString(36)}${sequencia.toString(36)}${Math.random().toString(36).slice(2, 5)}`
+}
+
+export function cardapioVazio(): ConfigDoCardapio {
+  const categoria = { id: idDoCardapio('cat'), nome: 'Categoria 1' }
+  return { categorias: [categoria], produtos: [], complementos: [] }
+}
+
+export function novoProduto(categoriaId: string): ProdutoDoCardapio {
+  return { id: idDoCardapio('prod'), categoriaId, nome: 'Novo produto', descricao: '', tamanho: '', precoCentavos: 0, imagem: '', disponivel: true, visivel: true, quantidadeMaxima: 99 }
+}

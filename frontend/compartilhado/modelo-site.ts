@@ -26,6 +26,8 @@ import {
 } from './opcoes-de-design'
 import type { ConfigDeFragmentos } from './fragmentos-metalicos'
 import type { ConfigDaMarca } from './marca-fragmentavel'
+import { configDoFluxoPadrao, type ConfigDoFluxo } from './fluxo'
+import { cardapioVazio, type ConfigDoCardapio, type ConfigDoWhatsapp } from './pedido'
 
 export const TIPOS_DE_SITE = [
   'portfolio',
@@ -78,6 +80,9 @@ export const TIPOS_DE_COMPONENTE = [
   'faq',
   'indicadores',
   'marca-animada',
+  'cardapio',
+  'whatsapp',
+  'fluxo',
 ] as const
 
 export type TipoDeComponente = (typeof TIPOS_DE_COMPONENTE)[number]
@@ -187,6 +192,8 @@ export interface AparenciaDoSite {
   alturaDaLinha?: number // 110 a 220 (centésimos)
   caixaDosTitulos?: CaixaDeTexto
   caixaDoTexto?: CaixaDeTexto
+  // Títulos em itálico (ausente = normais).
+  titulosEmItalico?: boolean
   // Variações de blocos (ausente = aparência de antes).
   varianteDoHero?: VarianteDoHero
   varianteDoCabecalho?: VarianteDoCabecalho
@@ -200,6 +207,8 @@ export interface AparenciaDoSite {
   larguraDaPagina?: LarguraDaPagina
   direcaoDeRolagem?: DirecaoDeRolagem
   contornos?: ContornosDoSite
+  // Fundo único: sem a faixa levemente diferente que alterna entre as seções.
+  fundoUniforme?: boolean
 }
 
 export interface EstiloDoSite {
@@ -275,6 +284,12 @@ export interface ComponenteDoSite {
   estilo?: EstiloDoSite
   // Só para 'marca-animada': como o logotipo se fragmenta e reage ao cursor.
   marca?: Partial<ConfigDaMarca>
+  // Só para 'cardapio': categorias, produtos e complementos que o visitante escolhe para montar o pedido.
+  cardapio?: ConfigDoCardapio
+  // Só para 'whatsapp': destinatário e o que entra na mensagem. O número só pode ser mudado no editor.
+  whatsapp?: ConfigDoWhatsapp
+  // Só para 'fluxo': cascata contínua ou mídia animada que atravessa o site inteiro.
+  fluxo?: Partial<ConfigDoFluxo>
 }
 
 type CamposDeConteudoDoComponente = Pick<
@@ -872,9 +887,16 @@ export function criarComponente(tipo: TipoDeComponente): ComponenteDoSite {
     faq: 'Perguntas frequentes',
     indicadores: 'Indicadores',
     'marca-animada': 'Marca animada',
+    cardapio: 'Cardápio',
+    whatsapp: 'WhatsApp',
+    fluxo: 'Movimento contínuo',
   }
   // Todo elemento novo nasce como exemplo: o editor avisa e o site publicado não o mostra até ser editado.
-  return { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
+  const novo: ComponenteDoSite = { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
+  if (tipo === 'cardapio') { novo.titulo = 'Cardápio.'; novo.cardapio = cardapioVazio() }
+  // WhatsApp não nasce aqui: o editor só o cria depois de um número válido (ver PainelDeRecursos).
+  if (tipo === 'fluxo') { novo.fluxo = configDoFluxoPadrao('midia'); novo.titulo = '' }
+  return novo
 }
 
 // Itens de exemplo para o site já nascer com cara de pronto; a pessoa só troca pelos dados dela.

@@ -2,6 +2,7 @@ import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSPro
 import { iniciarMarca, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
+import { luminancia } from '../../compartilhado/opcoes-de-design'
 import type {
   AparenciaDoSite,
   ComponenteDoSite,
@@ -9,6 +10,10 @@ import type {
   SecaoDoSite,
   WebsiteDocument,
 } from '../../compartilhado/modelo-site'
+import { fluxoNormalizado } from '../../compartilhado/fluxo'
+import { PEDIDO_VAZIO, pedidoValido, type ConfigDoCardapio, type ConfigDoWhatsapp, type Pedido } from '../../compartilhado/pedido'
+import { CamadaDeMidia, CascataContinua } from './FluxoContinuo'
+import { BotaoWhatsapp, CardapioInterativo, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
 
 interface Props {
@@ -75,6 +80,9 @@ function estiloLocal(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSit
     ['--site-heading' as string]: estilo?.corDosTitulos ? corSegura(estilo.corDosTitulos, aparencia.corDosTitulos) : undefined,
     ['--site-accent' as string]: estilo?.corDeDestaque ? corSegura(estilo.corDeDestaque, aparencia.corDeDestaque) : undefined,
     ['--site-button' as string]: estilo?.corDoBotao ? corSegura(estilo.corDoBotao, aparencia.corDoBotao) : undefined,
+    // Botão com cor própria: preenchimento nessa cor e texto escuro ou claro conforme o contraste.
+    ['--bt-fill' as string]: estilo?.corDoBotao ? corSegura(estilo.corDoBotao, aparencia.corDoBotao) : undefined,
+    ['--bt-ink' as string]: estilo?.corDoBotao ? (luminancia(corSegura(estilo.corDoBotao, aparencia.corDoBotao)) > 0.45 ? '#1f1f1f' : '#ffffff') : undefined,
     ['--site-link' as string]: estilo?.corDoLink ? corSegura(estilo.corDoLink, aparencia.corDoLink) : undefined,
     ['--site-border' as string]: estilo?.corDaBorda ? corSegura(estilo.corDaBorda, aparencia.corDaBorda) : undefined,
     ['--site-card' as string]: estilo?.corDoCard ? corSegura(estilo.corDoCard, aparencia.corDoCard) : undefined,
@@ -451,7 +459,9 @@ function renderizarComponente({
   tituloPrincipal,
   aoEditar,
   secaoId,
+  pedido,
 }: {
+  pedido: ContextoDoPedido
   secaoId: string
   componente: ComponenteDoSite
   aparencia: AparenciaDoSite
@@ -502,6 +512,35 @@ function renderizarComponente({
     aoSelecionar?.()
   }
 
+  if (componente.tipo === 'cardapio') {
+    if (!componente.cardapio) return null
+    return (
+      <CardapioInterativo
+        cardapio={componente.cardapio}
+        titulo={componente.titulo}
+        texto={componente.texto}
+        className={classe}
+        style={estilo}
+        modoEdicao={modoEdicao}
+        contexto={{ ...pedido, cardapio: componente.cardapio }}
+        seguro={urlSegura}
+        aoClicar={selecionar}
+        editarTitulo={modoEdicao ? <h2><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do cardápio" /></h2> : undefined}
+      />
+    )
+  }
+  if (componente.tipo === 'whatsapp') {
+    const config = componente.whatsapp
+    if (!config) return null
+    // Dentro do resumo do pedido o botão é desenhado pelo cardápio; aqui só aparece na edição.
+    if (!modoEdicao && config.posicao === 'resumo' && pedido.cardapio) return null
+    return <BotaoWhatsapp config={config} cardapio={pedido.cardapio} pedido={pedido.pedido} modoEdicao={modoEdicao} className={classe} style={estilo} aoClicar={selecionar} />
+  }
+  if (componente.tipo === 'fluxo') {
+    // No site publicado a camada é desenhada uma vez para a página inteira (ver RenderizadorDeSite).
+    if (!modoEdicao) return null
+    return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Movimento contínuo" onClick={selecionar}>{media ? <img src={media} alt="" style={{ maxHeight: 220 }} /> : null}<p>Movimento contínuo: aparece atrás de toda a página no site publicado.</p></div>
+  }
   if (componente.tipo === 'divisor') return <hr className={classe} onClick={selecionar} />
   if (componente.tipo === 'titulo') {
     // Uma página tem um único h1: o título de abertura. Os demais títulos são h2.
@@ -887,6 +926,18 @@ export default function RenderizadorDeSite({
     && heroEscuro(secoes[0].estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao)
   const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
 
+  // Pedido do visitante: fica só neste navegador. Vale o primeiro cardápio da página.
+  const componentesDaPagina = secoes.flatMap(componentesDaSecao)
+  const cardapioDaPagina: ConfigDoCardapio | null = componentesDaPagina.find((componente) => componente.tipo === 'cardapio' && componente.cardapio)?.cardapio ?? null
+  const whatsappDoResumo: ConfigDoWhatsapp | null = componentesDaPagina.find((componente) => componente.tipo === 'whatsapp' && componente.whatsapp?.ativo && componente.whatsapp.posicao === 'resumo')?.whatsapp ?? null
+  const [pedidoBruto, definirPedido] = useState<Pedido>(PEDIDO_VAZIO)
+  const pedido = cardapioDaPagina ? pedidoValido(cardapioDaPagina, pedidoBruto) : PEDIDO_VAZIO
+  const contextoDoPedido: ContextoDoPedido = { cardapio: cardapioDaPagina, pedido, aoMudarPedido: definirPedido, whatsappDoResumo: modoEdicao ? null : whatsappDoResumo }
+  // Camada de movimento que atravessa o site inteiro (só no site publicado e na prévia da publicação).
+  const componenteDoFluxo = modoEdicao ? undefined : componentesDaPagina.find((componente) => componente.tipo === 'fluxo' && urlSegura(componente.midia) && fluxoNormalizado(componente.fluxo).ativo)
+  const configDoFluxo = componenteDoFluxo ? fluxoNormalizado(componenteDoFluxo.fluxo) : null
+  const [movimentoPausado, definirMovimentoPausado] = useState(false)
+
   // Movimento só existe no site publicado (e na paralaxe da prévia); com "reduzir movimento" nada se move.
   const raiz = useRef<HTMLDivElement>(null)
   const semMovimento = aparencia.movimento === 'nenhum'
@@ -1042,6 +1093,9 @@ export default function RenderizadorDeSite({
       data-caixa-titulos={aparencia.caixaDosTitulos === 'maiusculas' ? 'maiusculas' : undefined}
       data-caixa-texto={aparencia.caixaDoTexto === 'maiusculas' ? 'maiusculas' : undefined}
       data-hero-escuro={heroEscuroDaPagina ? '1' : undefined}
+      data-movimento={configDoFluxo && !semMovimento ? '1' : undefined}
+      data-fundo-uniforme={aparencia.fundoUniforme ? '1' : undefined}
+      data-titulos-italico={aparencia.titulosEmItalico ? '1' : undefined}
       data-largura={aparencia.larguraDaPagina === 'total' ? 'total' : undefined}
       data-rolagem={rolagemLateral ? 'horizontal' : undefined}
       data-contornos={aparencia.contornos && aparencia.contornos !== 'padrao' ? aparencia.contornos : undefined}
@@ -1069,6 +1123,9 @@ export default function RenderizadorDeSite({
       {aparencia.opacidadeSobreposta > 0 && (
         <div className="site-renderer__overlay" aria-hidden="true" style={camadaDeSobreposicao(aparencia)} />
       )}
+      {componenteDoFluxo && configDoFluxo && (configDoFluxo.modo === 'cascata'
+        ? <CascataContinua imagem={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado || semMovimento} />
+        : <CamadaDeMidia midia={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado} semMovimento={semMovimento} />)}
       <div className="site-renderer__conteudo">
         {(modoEdicao || site.nome || urlSegura(site.logo) || secoes.length > 1 || menuDePaginas.length > 1) && (
           <header className="site-renderer__topo">
@@ -1120,7 +1177,7 @@ export default function RenderizadorDeSite({
               {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
               {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
-              {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'titulo' || secao.estilo?.disposicao) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
+              {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
                 {itensDaSecao.map((componente) => (
                   <Componente
@@ -1134,6 +1191,7 @@ export default function RenderizadorDeSite({
                     emoji={emoji}
                     estiloDaSecao={secao.estilo}
                     linkPadrao={linkPadrao}
+                    pedido={contextoDoPedido}
                     tituloPrincipal={componente.id === idDoTituloPrincipal}
                     aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
                   />
@@ -1158,11 +1216,23 @@ export default function RenderizadorDeSite({
             {aparencia.varianteDoRodape === 'colunas' && secoes.length > 1 && (
               <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}</nav>
             )}
-            {linkPadrao && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
+            {aparencia.varianteDoRodape === 'navegacao' && (
+              <nav aria-label="Atalhos do rodapé">
+                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
+                {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
+                <a href="#site-inicio">Voltar ao início ↑</a>
+              </nav>
+            )}
+            {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
             <small>© {new Date().getFullYear()} {site.nome}</small>
           </footer>
         )}
       </div>
+      {configDoFluxo && !semMovimento && (
+        <button type="button" className="site-renderer__pausar" aria-pressed={movimentoPausado} onClick={() => definirMovimentoPausado((atual) => !atual)}>
+          {movimentoPausado ? 'Ativar movimento' : 'Pausar movimento'}
+        </button>
+      )}
       {numeroDoWhatsapp && (
         <a
           className="site-renderer__whatsapp"

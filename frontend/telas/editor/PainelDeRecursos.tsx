@@ -1,0 +1,308 @@
+import { useState } from 'react'
+import type { ComponenteDoSite } from '../../compartilhado/modelo-site'
+import { configDoFluxoPadrao, fluxoNormalizado, type ConfigDoFluxo } from '../../compartilhado/fluxo'
+import {
+  cardapioVazio,
+  centavosParaCampo,
+  configDoWhatsappPadrao,
+  idDoCardapio,
+  novoProduto,
+  reaisParaCentavos,
+  validarNumeroWhatsapp,
+  type ComplementoDoCardapio,
+  type ConfigDoCardapio,
+  type ConfigDoWhatsapp,
+  type ProdutoDoCardapio,
+} from '../../compartilhado/pedido'
+import { CampoDeImagem } from './PainelDeConteudo'
+import type { Edicao } from './EditorDeSite'
+
+// Painéis dos recursos comerciais: cardápio com pedido, WhatsApp e movimento contínuo.
+// Tudo o que o proprietário muda aqui fica no documento do site (e é salvo no servidor), nunca no navegador do visitante.
+
+interface PropsDoPainel {
+  edicao: Edicao
+  componente: ComponenteDoSite
+  aoErrar: (mensagem: string) => void
+}
+
+function mover<T>(lista: T[], de: number, para: number) {
+  if (para < 0 || para >= lista.length) return lista
+  const copia = [...lista]
+  const [item] = copia.splice(de, 1)
+  copia.splice(para, 0, item)
+  return copia
+}
+
+// ---------- WhatsApp ----------
+
+// Etapa obrigatória antes de criar o componente: sem número válido o botão "Adicionar" não funciona.
+export function FormularioNovoWhatsapp({ aoAdicionar, aoCancelar }: { aoAdicionar: (config: ConfigDoWhatsapp) => void; aoCancelar: () => void }) {
+  const [numero, definirNumero] = useState('')
+  const [texto, definirTexto] = useState('Abrir WhatsApp')
+  const validacao = validarNumeroWhatsapp(numero)
+  return (
+    <form
+      className="biblioteca recurso-whatsapp"
+      aria-label="Configurar WhatsApp"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        if (validacao.valido) aoAdicionar({ ...configDoWhatsappPadrao(validacao.numero), textoDoBotao: texto.trim() || 'Abrir WhatsApp' })
+      }}
+    >
+      <strong>Adicionar WhatsApp</strong>
+      <p className="dica">Informe o número comercial da loja. É para ele que os pedidos serão enviados.</p>
+      <label className="campo">Número comercial (código do país e DDD)
+        <input type="tel" inputMode="tel" required placeholder="+55 11 99999-8888" value={numero} onChange={(e) => definirNumero(e.target.value)} aria-invalid={numero !== '' && !validacao.valido} aria-describedby="wa-numero-ajuda" />
+      </label>
+      <p id="wa-numero-ajuda" className={validacao.valido ? 'dica' : 'dica dica--exemplo'} role="status">
+        {validacao.valido ? `Número válido: +${validacao.numero}` : validacao.motivo}
+      </p>
+      <label className="campo">Texto do botão
+        <input maxLength={60} value={texto} onChange={(e) => definirTexto(e.target.value)} />
+      </label>
+      <div className="biblioteca__categorias">
+        <button type="submit" disabled={!validacao.valido}>Adicionar componente</button>
+        <button type="button" onClick={aoCancelar}>Cancelar</button>
+      </div>
+    </form>
+  )
+}
+
+function EditorDoWhatsapp({ edicao, componente }: PropsDoPainel) {
+  const config = componente.whatsapp ?? configDoWhatsappPadrao()
+  const [rascunho, definirRascunho] = useState(config.numero)
+  const validacao = validarNumeroWhatsapp(rascunho)
+  const mudar = (parcial: Partial<ConfigDoWhatsapp>) =>
+    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, exemplo: false, whatsapp: { ...configDoWhatsappPadrao(), ...atual.whatsapp, ...parcial } }))
+  // O número só entra no documento quando é válido: não existe componente ativo apontando para lugar nenhum.
+  function digitarNumero(valor: string) {
+    definirRascunho(valor)
+    const resultado = validarNumeroWhatsapp(valor)
+    if (resultado.valido) mudar({ numero: resultado.numero })
+  }
+  const caixa = (chave: keyof ConfigDoWhatsapp, rotulo: string) => (
+    <label className="marcar"><input type="checkbox" checked={Boolean(config[chave])} onChange={(e) => mudar({ [chave]: e.target.checked })} /> {rotulo}</label>
+  )
+  return (
+    <>
+      <label className="campo">Número comercial (código do país e DDD)
+        <input type="tel" inputMode="tel" value={rascunho} onChange={(e) => digitarNumero(e.target.value)} aria-invalid={!validacao.valido} aria-describedby="wa-edicao-ajuda" />
+      </label>
+      <p id="wa-edicao-ajuda" className={validacao.valido ? 'dica' : 'dica dica--exemplo'} role="status">
+        {validacao.valido ? `Salvo no site: +${validacao.numero}` : `${validacao.motivo} O número anterior continua valendo até este ficar correto.`}
+      </p>
+      <label className="campo">Texto do botão
+        <input maxLength={60} value={config.textoDoBotao} onChange={(e) => mudar({ textoDoBotao: e.target.value })} />
+      </label>
+      <label className="campo">Mensagem inicial
+        <textarea rows={3} maxLength={500} value={config.mensagemInicial} onChange={(e) => mudar({ mensagemInicial: e.target.value })} />
+      </label>
+      <label className="campo">Posição do botão
+        <select value={config.posicao} onChange={(e) => mudar({ posicao: e.target.value as ConfigDoWhatsapp['posicao'] })}>
+          <option value="resumo">Dentro do resumo do pedido</option>
+          <option value="secao">No lugar onde o componente está</option>
+        </select>
+      </label>
+      <fieldset className="formatos">
+        <legend>O que entra na mensagem</legend>
+        {caixa('incluirPedido', 'Informações do pedido')}
+        {caixa('incluirQuantidades', 'Quantidades')}
+        {caixa('incluirComplementos', 'Complementos')}
+        {caixa('incluirObservacoes', 'Observações')}
+        {caixa('incluirSubtotais', 'Subtotais')}
+        {caixa('incluirTotal', 'Valor total')}
+      </fieldset>
+      <label className="marcar"><input type="checkbox" checked={config.ativo && validacao.valido} disabled={!validacao.valido} onChange={(e) => mudar({ ativo: e.target.checked })} /> Visível no site publicado</label>
+    </>
+  )
+}
+
+// ---------- Cardápio ----------
+
+function CampoDePreco({ valor, rotulo, aoMudar }: { valor: number; rotulo: string; aoMudar: (centavos: number) => void }) {
+  // Edita como texto ("12,50") e só converte para centavos ao sair do campo.
+  return (
+    <label className="campo">{rotulo}
+      <input key={valor} inputMode="decimal" defaultValue={centavosParaCampo(valor)} onBlur={(e) => aoMudar(reaisParaCentavos(e.target.value))} />
+    </label>
+  )
+}
+
+function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
+  const cardapio: ConfigDoCardapio = componente.cardapio ?? cardapioVazio()
+  const [categoriaId, definirCategoria] = useState(cardapio.categorias[0]?.id ?? '')
+  const categoriaAtual = cardapio.categorias.find((c) => c.id === categoriaId) ?? cardapio.categorias[0]
+  const produtos = cardapio.produtos.filter((p) => p.categoriaId === categoriaAtual?.id)
+
+  const mudar = (alterar: (atual: ConfigDoCardapio) => ConfigDoCardapio, extra: Partial<ComponenteDoSite> = {}) =>
+    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, ...extra, exemplo: false, cardapio: alterar(atual.cardapio ?? cardapioVazio()) }))
+  const mudarProduto = (id: string, parcial: Partial<ProdutoDoCardapio>) =>
+    mudar((c) => ({ ...c, produtos: c.produtos.map((p) => (p.id === id ? { ...p, ...parcial } : p)) }))
+  const mudarComplemento = (id: string, parcial: Partial<ComplementoDoCardapio>) =>
+    mudar((c) => ({ ...c, complementos: c.complementos.map((x) => (x.id === id ? { ...x, ...parcial } : x)) }))
+
+  function moverProduto(id: string, passo: number) {
+    mudar((c) => {
+      // Reordena só entre os produtos da mesma categoria.
+      const daCategoria = c.produtos.filter((p) => p.categoriaId === categoriaAtual?.id)
+      const posicao = daCategoria.findIndex((p) => p.id === id)
+      const vizinho = daCategoria[posicao + passo]
+      if (!vizinho) return c
+      const de = c.produtos.findIndex((p) => p.id === id)
+      const para = c.produtos.findIndex((p) => p.id === vizinho.id)
+      return { ...c, produtos: mover(c.produtos, de, para) }
+    })
+  }
+
+  return (
+    <>
+      <label className="campo">Aviso no cardápio (opcional)
+        <input maxLength={200} value={componente.texto} placeholder="Ex.: Escolha seus complementos no pedido, logo abaixo." onChange={(e) => edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, texto: e.target.value, exemplo: false, cardapio: atual.cardapio ?? cardapioVazio() }))} />
+      </label>
+
+      <details className="detalhes" open>
+        <summary>Categorias</summary>
+        {cardapio.categorias.map((categoria, indice) => (
+          <div key={categoria.id} className="numericos" data-categoria={categoria.id}>
+            <input aria-label={`Nome da categoria ${indice + 1}`} maxLength={80} value={categoria.nome} onChange={(e) => mudar((c) => ({ ...c, categorias: c.categorias.map((x) => (x.id === categoria.id ? { ...x, nome: e.target.value } : x)) }))} />
+            <span>
+              <button type="button" aria-label={`Subir categoria ${categoria.nome}`} disabled={indice === 0} onClick={() => mudar((c) => ({ ...c, categorias: mover(c.categorias, indice, indice - 1) }))}>↑</button>
+              <button type="button" aria-label={`Descer categoria ${categoria.nome}`} disabled={indice === cardapio.categorias.length - 1} onClick={() => mudar((c) => ({ ...c, categorias: mover(c.categorias, indice, indice + 1) }))}>↓</button>
+              <button type="button" aria-label={`Excluir categoria ${categoria.nome}`} onClick={() => {
+                const total = cardapio.produtos.filter((p) => p.categoriaId === categoria.id).length
+                if (total && !window.confirm(`Excluir "${categoria.nome}" e os ${total} produtos dela?`)) return
+                mudar((c) => ({ ...c, categorias: c.categorias.filter((x) => x.id !== categoria.id), produtos: c.produtos.filter((p) => p.categoriaId !== categoria.id) }))
+              }}>✕</button>
+            </span>
+          </div>
+        ))}
+        <button type="button" className="botao-arquivo" onClick={() => { const id = idDoCardapio('cat'); mudar((c) => ({ ...c, categorias: [...c.categorias, { id, nome: `Categoria ${c.categorias.length + 1}` }] })); definirCategoria(id) }}>+ Categoria</button>
+      </details>
+
+      <details className="detalhes" open>
+        <summary>Produtos{categoriaAtual ? ` de ${categoriaAtual.nome}` : ''}</summary>
+        {cardapio.categorias.length > 1 && (
+          <label className="campo">Categoria
+            <select value={categoriaAtual?.id ?? ''} onChange={(e) => definirCategoria(e.target.value)}>
+              {cardapio.categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+        )}
+        {produtos.map((produto, indice) => (
+          <details key={produto.id} className="detalhes" data-produto-editor={produto.id}>
+            <summary>{produto.nome || 'Produto'} {produto.tamanho} — R$ {centavosParaCampo(produto.precoCentavos)}{produto.visivel ? '' : ' (oculto)'}</summary>
+            <label className="campo">Nome
+              <input maxLength={120} value={produto.nome} onChange={(e) => mudarProduto(produto.id, { nome: e.target.value })} />
+            </label>
+            <div className="numericos">
+              <label className="campo">Tamanho
+                <input maxLength={40} value={produto.tamanho} placeholder="500 ml" onChange={(e) => mudarProduto(produto.id, { tamanho: e.target.value })} />
+              </label>
+              <CampoDePreco valor={produto.precoCentavos} rotulo="Preço (R$)" aoMudar={(centavos) => mudarProduto(produto.id, { precoCentavos: centavos })} />
+              <label className="campo">Quantidade máxima
+                <input type="number" min={1} max={99} value={produto.quantidadeMaxima} onChange={(e) => mudarProduto(produto.id, { quantidadeMaxima: Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 1)) })} />
+              </label>
+            </div>
+            <label className="campo">Descrição (opcional)
+              <textarea rows={2} maxLength={500} value={produto.descricao} onChange={(e) => mudarProduto(produto.id, { descricao: e.target.value })} />
+            </label>
+            <CampoDeImagem rotulo="Foto" valor={produto.imagem} aoMudar={(imagem) => mudarProduto(produto.id, { imagem })} aoErrar={aoErrar} />
+            <label className="marcar"><input type="checkbox" checked={produto.disponivel} onChange={(e) => mudarProduto(produto.id, { disponivel: e.target.checked })} /> Disponível para pedido</label>
+            <label className="marcar"><input type="checkbox" checked={produto.visivel} onChange={(e) => mudarProduto(produto.id, { visivel: e.target.checked })} /> Visível no site</label>
+            <div className="numericos">
+              <button type="button" disabled={indice === 0} onClick={() => moverProduto(produto.id, -1)}>↑ Subir</button>
+              <button type="button" disabled={indice === produtos.length - 1} onClick={() => moverProduto(produto.id, 1)}>↓ Descer</button>
+              <button type="button" onClick={() => mudar((c) => {
+                const posicao = c.produtos.findIndex((p) => p.id === produto.id)
+                const copia = { ...produto, id: idDoCardapio('prod'), nome: `${produto.nome} (cópia)` }
+                return { ...c, produtos: [...c.produtos.slice(0, posicao + 1), copia, ...c.produtos.slice(posicao + 1)] }
+              })}>Duplicar</button>
+              <button type="button" onClick={() => mudar((c) => ({ ...c, produtos: c.produtos.filter((p) => p.id !== produto.id) }))}>Excluir</button>
+            </div>
+          </details>
+        ))}
+        {categoriaAtual && <button type="button" className="botao-arquivo" data-novo-produto onClick={() => mudar((c) => ({ ...c, produtos: [...c.produtos, novoProduto(categoriaAtual.id)] }))}>+ Produto</button>}
+        {!categoriaAtual && <p className="dica">Crie uma categoria para começar.</p>}
+      </details>
+
+      <details className="detalhes">
+        <summary>Complementos ({cardapio.complementos.length})</summary>
+        {cardapio.complementos.map((complemento, indice) => (
+          <div key={complemento.id} className="numericos" data-complemento={complemento.id}>
+            <input aria-label={`Nome do complemento ${indice + 1}`} maxLength={80} value={complemento.nome} onChange={(e) => mudarComplemento(complemento.id, { nome: e.target.value })} />
+            <CampoDePreco valor={complemento.precoCentavos} rotulo="Preço (R$)" aoMudar={(centavos) => mudarComplemento(complemento.id, { precoCentavos: centavos })} />
+            <label className="marcar"><input type="checkbox" checked={complemento.disponivel} onChange={(e) => mudarComplemento(complemento.id, { disponivel: e.target.checked })} /> Disponível</label>
+            <span>
+              <button type="button" aria-label={`Subir complemento ${complemento.nome}`} disabled={indice === 0} onClick={() => mudar((c) => ({ ...c, complementos: mover(c.complementos, indice, indice - 1) }))}>↑</button>
+              <button type="button" aria-label={`Descer complemento ${complemento.nome}`} disabled={indice === cardapio.complementos.length - 1} onClick={() => mudar((c) => ({ ...c, complementos: mover(c.complementos, indice, indice + 1) }))}>↓</button>
+              <button type="button" aria-label={`Excluir complemento ${complemento.nome}`} onClick={() => mudar((c) => ({ ...c, complementos: c.complementos.filter((x) => x.id !== complemento.id) }))}>✕</button>
+            </span>
+          </div>
+        ))}
+        <button type="button" className="botao-arquivo" onClick={() => mudar((c) => ({ ...c, complementos: [...c.complementos, { id: idDoCardapio('comp'), nome: 'Novo complemento', precoCentavos: 0, disponivel: true }] }))}>+ Complemento</button>
+      </details>
+    </>
+  )
+}
+
+// ---------- Movimento contínuo ----------
+
+function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
+  const config = fluxoNormalizado(componente.fluxo)
+  const mudar = (parcial: Partial<ConfigDoFluxo>) =>
+    edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, exemplo: false, fluxo: { ...configDoFluxoPadrao(), ...atual.fluxo, ...parcial } }))
+  const numero = (chave: keyof ConfigDoFluxo, rotulo: string, minimo: number, maximo: number) => (
+    <label className="campo">{rotulo}: {Number(config[chave])}
+      <input type="range" min={minimo} max={maximo} value={Number(config[chave])} onChange={(e) => mudar({ [chave]: Number(e.target.value) })} />
+    </label>
+  )
+  return (
+    <>
+      <label className="campo">Tipo de movimento
+        <select value={config.modo} onChange={(e) => mudar({ modo: e.target.value as ConfigDoFluxo['modo'] })}>
+          <option value="midia">Mídia animada (GIF, imagem ou vídeo)</option>
+          <option value="cascata">Cascata contínua (foto + líquido)</option>
+        </select>
+      </label>
+      <label className="marcar"><input type="checkbox" checked={config.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} /> Ativo no site</label>
+      {numero('velocidade', 'Velocidade (%)', 0, 300)}
+      {config.modo === 'cascata' ? (
+        <>
+          <CampoDeImagem rotulo="Textura do líquido" valor={config.texturaLiquido} aoMudar={(texturaLiquido) => mudar({ texturaLiquido })} aoErrar={aoErrar} />
+          {numero('corte', 'Linha em que a foto vira cascata', 100, 1000)}
+          <label className="marcar"><input type="checkbox" checked={config.gotas} onChange={(e) => mudar({ gotas: e.target.checked })} /> Gotas discretas</label>
+          <p className="dica">A cascata acompanha a rolagem até passar do fim da tela e respeita “reduzir movimento”. É imagem + canvas 2D, sem simulação 3D.</p>
+        </>
+      ) : (
+        <>
+          {numero('posicaoHorizontal', 'Posição horizontal (%)', 0, 100)}
+          {numero('largura', 'Largura (% da tela)', 5, 100)}
+          {numero('opacidade', 'Opacidade (%)', 0, 100)}
+          <label className="campo">Camada
+            <select value={config.camada} onChange={(e) => mudar({ camada: e.target.value as ConfigDoFluxo['camada'] })}>
+              <option value="fundo">Atrás do conteúdo</option>
+              <option value="frente">Na frente do conteúdo</option>
+            </select>
+          </label>
+          <label className="campo">Comportamento na rolagem
+            <select value={config.comportamento} onChange={(e) => mudar({ comportamento: e.target.value as ConfigDoFluxo['comportamento'] })}>
+              <option value="acompanha">Acompanha a página inteira (estica até o fim)</option>
+              <option value="fixa">Fica fixa na tela</option>
+            </select>
+          </label>
+          {numero('movimentoPorRolagem', 'Movimento por rolagem', 0, 100)}
+          {numero('movimentoPorCursor', 'Movimento por cursor', 0, 100)}
+          <CampoDeImagem rotulo="Alternativa estática (movimento reduzido ou pausa)" valor={config.imagemEstatica} aoMudar={(imagemEstatica) => mudar({ imagemEstatica })} aoErrar={aoErrar} />
+        </>
+      )}
+    </>
+  )
+}
+
+export function PainelDeRecursos(props: PropsDoPainel) {
+  if (props.componente.tipo === 'cardapio') return <EditorDoCardapio {...props} />
+  if (props.componente.tipo === 'whatsapp') return <EditorDoWhatsapp {...props} />
+  if (props.componente.tipo === 'fluxo') return <EditorDoFluxo {...props} />
+  return null
+}

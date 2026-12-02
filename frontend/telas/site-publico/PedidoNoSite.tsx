@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import {
+  achar,
+  adicionarAoPedido,
+  alternarComplemento,
+  formatarReais,
+  montarLinkWhatsapp,
+  mudarQuantidade,
+  removerDoPedido,
+  subtotalDoItem,
+  totalDoPedido,
+  validarNumeroWhatsapp,
+  type ConfigDoCardapio,
+  type ConfigDoWhatsapp,
+  type Pedido,
+} from '../../compartilhado/pedido'
+
+// O pedido é do visitante: vive só neste navegador, nesta página. Nada do que ele escolhe é enviado ao servidor
+// nem altera o conteúdo do proprietário.
+
+export interface ContextoDoPedido {
+  cardapio: ConfigDoCardapio | null
+  pedido: Pedido
+  aoMudarPedido: (proximo: Pedido) => void
+  // Botão do WhatsApp configurado para aparecer dentro do resumo (ou null).
+  whatsappDoResumo: ConfigDoWhatsapp | null
+}
+
+function IconeWhatsapp() {
+  return (
+    <svg className="site-whatsapp__icone" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.600-1.200A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinejoin="round" /><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1.200-1.500-2.200-1-.9.900c-1-.4-2-1.400-2.400-2.400l.9-.9-1-2.200L9 8.500z" fill="currentColor" />
+    </svg>
+  )
+}
+
+// Atributos extras (data-cid, tabIndex...) vêm do editor e são repassados ao elemento principal.
+type AtributosExtras = { className?: string; style?: CSSProperties; [atributo: string]: unknown }
+
+export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className = '', style, aoClicar, ...extras }: {
+  config: ConfigDoWhatsapp
+  cardapio: ConfigDoCardapio | null
+  pedido: Pedido
+  modoEdicao: boolean
+  aoClicar?: (evento: MouseEvent<HTMLElement>) => void
+} & AtributosExtras) {
+  const texto = config.textoDoBotao.trim() || 'Abrir WhatsApp'
+  const numeroValido = validarNumeroWhatsapp(config.numero).valido
+  const semPedido = Boolean(cardapio) && config.incluirPedido && pedido.itens.length === 0
+  const link = !modoEdicao && config.ativo && !semPedido ? montarLinkWhatsapp(config, cardapio, pedido) : ''
+  const conteudo = <><IconeWhatsapp />{texto}</>
+  if (modoEdicao) {
+    return <div {...extras} className={`site-whatsapp ${className}`} style={style} onClick={aoClicar}>{conteudo}{!numeroValido && <small> — informe o número no painel</small>}</div>
+  }
+  if (!config.ativo || !numeroValido) return null
+  if (!link) {
+    return (
+      <div className="site-whatsapp-bloco">
+        <button type="button" {...extras} className={`site-whatsapp ${className}`} style={style} disabled>{conteudo}</button>
+        <p className="site-whatsapp__dica" role="status">Escolha um produto para montar o pedido.</p>
+      </div>
+    )
+  }
+  return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer">{conteudo}</a>
+}
+
+export function CardapioInterativo({ cardapio, titulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, ...extras }: {
+  cardapio: ConfigDoCardapio
+  titulo: string
+  texto: string
+  modoEdicao: boolean
+  contexto: ContextoDoPedido
+  seguro: (endereco: string) => string
+  aoClicar: (evento: MouseEvent<HTMLElement>) => void
+  editarTitulo?: ReactNode
+} & AtributosExtras) {
+  const { pedido, aoMudarPedido } = contexto
+  const [categoriaId, definirCategoria] = useState('')
+  const [adicionado, definirAdicionado] = useState('')
+  const proximoId = useRef(1)
+  const areaDoPedido = useRef<HTMLDivElement>(null)
+  const [pedidoNaTela, definirPedidoNaTela] = useState(false)
+
+  const categorias = cardapio.categorias.filter((categoria) => cardapio.produtos.some((produto) => produto.categoriaId === categoria.id && (modoEdicao || produto.visivel)))
+  const categoriaAtual = categorias.find((categoria) => categoria.id === categoriaId) ?? categorias[0]
+  const produtos = cardapio.produtos.filter((produto) => produto.categoriaId === categoriaAtual?.id && (modoEdicao || produto.visivel))
+  const complementos = cardapio.complementos.filter((complemento) => complemento.disponivel)
+  const total = totalDoPedido(cardapio, pedido)
+  const temItens = pedido.itens.length > 0
+
+  useEffect(() => {
+    const area = areaDoPedido.current
+    if (!area || modoEdicao || typeof IntersectionObserver === 'undefined') return
+    const observador = new IntersectionObserver((entradas) => definirPedidoNaTela(entradas[0].isIntersecting), { threshold: 0.1 })
+    observador.observe(area)
+    return () => observador.disconnect()
+  }, [modoEdicao])
+
+  function adicionar(evento: MouseEvent<HTMLButtonElement>, id: string) {
+    if (modoEdicao) return
+    evento.stopPropagation()
+    const produto = achar(cardapio.produtos, id)
+    if (!produto) return
+    aoMudarPedido(adicionarAoPedido(pedido, produto, proximoId.current++))
+    definirAdicionado(id)
+    window.setTimeout(() => definirAdicionado(''), 850)
+  }
+
+  const botaoWhatsapp = contexto.whatsappDoResumo && (
+    <BotaoWhatsapp config={contexto.whatsappDoResumo} cardapio={cardapio} pedido={pedido} modoEdicao={false} className="site-whatsapp--resumo" />
+  )
+
+  return (
+    <section {...extras} className={className} style={style} onClick={aoClicar} aria-label={titulo || 'Cardápio'}>
+      <div className="cardapio__cabecalho">
+        {editarTitulo ?? (titulo && <h2>{titulo}</h2>)}
+      </div>
+      {categorias.length > 1 && (
+        <div className="cardapio__abas" role="group" aria-label="Categoria">
+          {categorias.map((categoria) => (
+            <button key={categoria.id} type="button" aria-pressed={categoria.id === categoriaAtual?.id} onClick={(e) => { e.stopPropagation(); definirCategoria(categoria.id) }}>{categoria.nome}</button>
+          ))}
+        </div>
+      )}
+      <div className="cardapio__grade">
+        {produtos.map((produto) => {
+          const imagem = seguro(produto.imagem)
+          return (
+            <article key={produto.id} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}`} data-produto={produto.id}>
+              <div className="cardapio__texto">
+                <span className="cardapio__tipo">{produto.tamanho ? produto.nome : ''}</span>
+                <h3>{produto.tamanho || produto.nome}</h3>
+                {produto.descricao && <p className="cardapio__descricao">{produto.descricao}</p>}
+                <div className="cardapio__preco">{formatarReais(produto.precoCentavos)}</div>
+                {produto.disponivel
+                  ? <button type="button" className="cardapio__adicionar" data-adicionar={produto.id} aria-label={`Adicionar ${produto.nome} ${produto.tamanho}`.trim()} onClick={(e) => adicionar(e, produto.id)}>{adicionado === produto.id ? 'Adicionado ✓' : <>Adicionar <span aria-hidden="true">＋</span></>}</button>
+                  : <span className="cardapio__indisponivel">Indisponível</span>}
+                {modoEdicao && !produto.visivel && <span className="cardapio__indisponivel">Oculto no site</span>}
+              </div>
+              {imagem && <img src={imagem} alt={`${produto.nome} ${produto.tamanho} — foto ilustrativa`.trim()} loading="lazy" decoding="async" />}
+            </article>
+          )
+        })}
+        {produtos.length === 0 && modoEdicao && <p className="site-renderer__vazio">Cardápio sem produtos. Abra o painel do elemento para adicionar.</p>}
+        {texto.trim() && <div className="cardapio__produto cardapio__nota"><p>{texto}</p></div>}
+      </div>
+
+      <div className="cardapio__pedido" id={modoEdicao ? 'meu-pedido-edicao' : 'meu-pedido'} data-meu-pedido ref={areaDoPedido}>
+        <h2>Meu pedido.</h2>
+        {!temItens && <p className="cardapio__vazio">Escolha um produto para começar seu pedido.</p>}
+        {temItens && (
+          <div className="cardapio__pedido-grade">
+            <div className="cardapio__painel">
+              <h3>Seu copo, do seu jeito.</h3>
+              {pedido.itens.map((item) => {
+                const produto = achar(cardapio.produtos, item.produtoId)
+                return (
+                  <div key={item.id} className="cardapio__item" data-item={item.id}>
+                    <div className="cardapio__item-topo">
+                      <strong>{produto?.nome} {produto?.tamanho}</strong>
+                      <button type="button" className="cardapio__remover" onClick={() => aoMudarPedido(removerDoPedido(pedido, item.id))}>Remover</button>
+                    </div>
+                    <div className="cardapio__quantidade">
+                      <button type="button" aria-label="Diminuir quantidade" onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, -1))}>−</button>
+                      <span data-quantidade>{item.quantidade}</span>
+                      <button type="button" aria-label="Aumentar quantidade" onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, 1))}>+</button>
+                      <small>copos iguais</small>
+                    </div>
+                    {complementos.length > 0 && (
+                      <div className="cardapio__complementos">
+                        {complementos.map((complemento) => (
+                          <label key={complemento.id} className="cardapio__complemento">
+                            <input type="checkbox" checked={item.complementoIds.includes(complemento.id)} onChange={(e) => aoMudarPedido(alternarComplemento(pedido, item.id, complemento.id, e.target.checked))} />
+                            <span>{complemento.nome}</span>
+                            <span>+ {formatarReais(complemento.precoCentavos)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+              <label htmlFor={`obs-${cardapio.categorias[0]?.id ?? 'x'}`}>Observações (opcional)</label>
+              <textarea id={`obs-${cardapio.categorias[0]?.id ?? 'x'}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" value={pedido.observacoes} onChange={(e) => aoMudarPedido({ ...pedido, observacoes: e.target.value })} />
+            </div>
+            <div className="cardapio__painel">
+              <h3>Resumo</h3>
+              <div className="cardapio__resumo" aria-live="polite">
+                {pedido.itens.map((item) => {
+                  const produto = achar(cardapio.produtos, item.produtoId)
+                  const nomes = item.complementoIds.map((id) => achar(cardapio.complementos, id)?.nome).filter(Boolean)
+                  return (
+                    <p key={item.id}>{item.quantidade} × {produto?.nome} {produto?.tamanho}{nomes.length ? <><br /><span>{nomes.join(', ')}</span></> : null}<br /><em>{formatarReais(subtotalDoItem(cardapio, item))}</em></p>
+                  )
+                })}
+              </div>
+              <div className="cardapio__total"><span>Total estimado</span><strong data-total>{formatarReais(total)}</strong></div>
+              {botaoWhatsapp}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!modoEdicao && temItens && !pedidoNaTela && (
+        <button type="button" className="cardapio__doca" onClick={() => areaDoPedido.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+          Meu pedido · {formatarReais(total)} ↗
+        </button>
+      )}
+    </section>
+  )
+}
