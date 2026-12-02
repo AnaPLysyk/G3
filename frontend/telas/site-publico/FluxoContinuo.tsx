@@ -84,6 +84,84 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       ctx!.restore()
     }
 
+    // ----- Líquido da própria foto escorrendo -----
+    // Máscara do líquido (cor escura e avermelhada, a partir de onde o líquido começa), fechada para incluir os reflexos.
+    // A cada quadro, duas cópias da foto deslizam pela direção da corrente e se alternam (soma dos pesos = 1, sem emenda);
+    // só a parte dentro da máscara é mostrada. O resultado é desenhado por cima da foto parada.
+    let camada: HTMLCanvasElement | null = null
+    let mascara: HTMLCanvasElement | null = null
+    // Só o líquido da foto (o resto fica transparente): o que desliza nunca traz a borda do copo junto.
+    let soLiquido: HTMLCanvasElement | null = null
+    function prepararMovimento() {
+      if (!config.movimentoInterno) return
+      const nw = foto.naturalWidth, nh = Math.round((corte * nw) / LARGURA_DA_FOTO)
+      const escala = nw / LARGURA_DA_FOTO
+      const nova = () => { const c = document.createElement('canvas'); c.width = nw; c.height = nh; return c }
+      const origem = nova(); const go = origem.getContext('2d', { willReadFrequently: true })!
+      go.drawImage(foto, 0, 0, nw, nh, 0, 0, nw, nh)
+      const dados = go.getImageData(0, 0, nw, nh)
+      const d = dados.data
+      const linha0 = config.movimentoDesdeLinha * escala, coluna0 = config.movimentoDesdeColuna * escala
+      for (let y = 0; y < nh; y++) {
+        for (let x = 0; x < nw; x++) {
+          const i = (y * nw + x) * 4
+          const r = d[i], g = d[i + 1], b = d[i + 2]
+          const brilho = 0.3 * r + 0.59 * g + 0.11 * b
+          const liquido = y >= linha0 && x >= coluna0 && d[i + 3] > 200 && r > g + 10 && brilho < 120
+          d[i] = d[i + 1] = d[i + 2] = 255
+          d[i + 3] = liquido ? 255 : 0
+        }
+      }
+      go.putImageData(dados, 0, 0)
+      const m = nova(); const gm = m.getContext('2d', { willReadFrequently: true })!
+      gm.drawImage(origem, 0, 0)
+      // Fechamento (dilata e erode) para os reflexos claros ficarem dentro do líquido; sem suporte a filtro, usa a máscara crua.
+      if ('filter' in gm) {
+        const passar = (raio: number, limiar: number) => {
+          const t = nova(); const gt = t.getContext('2d', { willReadFrequently: true })!
+          gt.filter = `blur(${raio}px)`; gt.drawImage(m, 0, 0); gt.filter = 'none'
+          const im = gt.getImageData(0, 0, nw, nh); const p = im.data
+          for (let i = 3; i < p.length; i += 4) p[i] = p[i] > limiar ? 255 : 0
+          gm.clearRect(0, 0, nw, nh); gm.putImageData(im, 0, 0)
+        }
+        passar(Math.max(4, nw / 90), 20)
+        passar(Math.max(4, nw / 90), 235)
+        // Borda suave, para o trecho em movimento se misturar com a foto parada.
+        const t = nova(); const gt = t.getContext('2d')!
+        gt.filter = `blur(${Math.max(1.5, nw / 400)}px)`; gt.drawImage(m, 0, 0)
+        gm.clearRect(0, 0, nw, nh); gm.drawImage(t, 0, 0)
+      }
+      mascara = m
+      const so = nova(); const gs = so.getContext('2d')!
+      gs.drawImage(foto, 0, 0, nw, nh, 0, 0, nw, nh)
+      gs.globalCompositeOperation = 'destination-in'
+      gs.drawImage(m, 0, 0)
+      soLiquido = so
+      camada = nova()
+    }
+
+    function atualizarCamada(tempo: number) {
+      if (!camada || !mascara || !soLiquido) return
+      const nw = camada.width, nh = camada.height
+      const g = camada.getContext('2d')!
+      const ciclo = nw / 12 // alcance do deslize antes de reiniciar
+      const fase = (((tempo * 38 * (nw / 936)) % ciclo) + ciclo) % ciclo
+      const peso = Math.sin((Math.PI * fase) / ciclo) ** 2
+      const direcao = [0.42, 0.91]
+      g.globalCompositeOperation = 'source-over'
+      g.clearRect(0, 0, nw, nh)
+      g.globalCompositeOperation = 'lighter'
+      g.globalAlpha = peso
+      g.drawImage(soLiquido, 0, 0, nw, nh, direcao[0] * fase, direcao[1] * fase, nw, nh)
+      const outra = (fase + ciclo / 2) % ciclo
+      g.globalAlpha = 1 - peso
+      g.drawImage(soLiquido, 0, 0, nw, nh, direcao[0] * outra, direcao[1] * outra, nw, nh)
+      g.globalAlpha = 1
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(mascara, 0, 0)
+      g.globalCompositeOperation = 'source-over'
+    }
+
     function pintar(tempo: number) {
       if (carregadas < 2 || !W) return
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -100,7 +178,10 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       ctx!.rotate(m.angulo)
       ctx!.scale(sx, sx)
       ctx!.translate(-35, -105)
-      if (rolagem < topo + (corte + 10) * sx) ctx!.drawImage(foto, 0, 0, foto.naturalWidth, corte * ih, 0, 0, LARGURA_DA_FOTO, corte)
+      if (rolagem < topo + (corte + 10) * sx) {
+        ctx!.drawImage(foto, 0, 0, foto.naturalWidth, corte * ih, 0, 0, LARGURA_DA_FOTO, corte)
+        if (camada) { atualizarCamada(tempo); ctx!.drawImage(camada, 0, 0, camada.width, camada.height, 0, 0, LARGURA_DA_FOTO, corte) }
+      }
       // Fatias de 1 pixel perto da foto (onde as duas imagens se misturam) e de 3 pixels no resto: menos chamadas de desenho por quadro.
       const passo = 1 / (dpr * sx)
       const passoGrosso = grossura * passo
@@ -175,7 +256,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       quadro = requestAnimationFrame(laco)
     }
 
-    const aoCarregar = () => { carregadas += 1; if (carregadas === 2) { medir(); quadro = requestAnimationFrame(laco) } }
+    const aoCarregar = () => { carregadas += 1; if (carregadas === 2) { try { prepararMovimento() } catch { camada = null } medir(); quadro = requestAnimationFrame(laco) } }
     foto.onload = aoCarregar
     textura.onload = aoCarregar
     foto.src = imagem
@@ -190,7 +271,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       window.removeEventListener('scroll', aoRolar)
       repintar.current = () => {}
     }
-  }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade])
+  }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha])
 
   return <canvas ref={tela} className="site-fluxo-cascata" aria-hidden="true" />
 }

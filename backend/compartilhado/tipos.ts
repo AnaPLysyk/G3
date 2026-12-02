@@ -313,6 +313,9 @@ export interface ConfigDoFluxo {
   limitesInicio: number
   limites: number[]
   gotas: boolean
+  movimentoInterno: boolean
+  movimentoDesdeColuna: number
+  movimentoDesdeLinha: number
   posicaoHorizontal: number
   largura: number
   opacidade: number

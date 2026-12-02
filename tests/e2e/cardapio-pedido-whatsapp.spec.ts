@@ -293,6 +293,8 @@ test('com "reduzir movimento" a cascata fica parada e o visitante pode pausar o 
   expect((await publicar(request, token, primeiro, siteComWhatsapp(NUMERO_A))).status()).toBe(200)
 
   const normal = await abrirSite(browser, primeiro)
+  // No Açaí os controles ficam no rodapé, dentro de "Movimento", como no protótipo.
+  await normal.site.locator('summary', { hasText: 'Movimento' }).click()
   const botao = normal.site.getByRole('button', { name: /movimento/i })
   await expect(botao).toHaveText('Pausar movimento')
   await botao.click()

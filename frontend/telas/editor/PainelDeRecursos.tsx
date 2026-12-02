@@ -274,6 +274,8 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
         <>
           <CampoDeImagem rotulo="Textura do líquido" valor={config.texturaLiquido} aoMudar={(texturaLiquido) => mudar({ texturaLiquido })} aoErrar={aoErrar} />
           {numero('corte', 'Linha em que a foto vira cascata', 100, 1000)}
+          <label className="marcar"><input type="checkbox" checked={config.movimentoInterno} onChange={(e) => mudar({ movimentoInterno: e.target.checked })} /> Líquido da foto escorrendo desde o copo</label>
+          {config.movimentoInterno && <>{numero('movimentoDesdeColuna', 'Começa na coluna', 0, 600)}{numero('movimentoDesdeLinha', 'Começa na linha', 0, 600)}</>}
           <label className="marcar"><input type="checkbox" checked={config.gotas} onChange={(e) => mudar({ gotas: e.target.checked })} /> Gotas discretas</label>
           <p className="dica">A cascata acompanha a rolagem até passar do fim da tela e respeita “reduzir movimento”. É imagem + canvas 2D, sem simulação 3D.</p>
         </>

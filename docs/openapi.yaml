@@ -1885,6 +1885,17 @@ components:
                                       type: number
                                   gotas:
                                     type: boolean
+                                  movimentoInterno:
+                                    type: boolean
+                                    description: O líquido da própria foto também escorre.
+                                  movimentoDesdeColuna:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 2000
+                                  movimentoDesdeLinha:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 2000
                                   posicaoHorizontal:
                                     type: number
                                     minimum: 0

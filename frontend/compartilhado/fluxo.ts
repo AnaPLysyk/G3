@@ -19,6 +19,11 @@ export interface ConfigDoFluxo {
   limitesInicio: number
   limites: number[]
   gotas: boolean
+  // Faz o líquido que já aparece na foto (dentro do copo e na saída dele) escorrer também, desde o começo.
+  movimentoInterno: boolean
+  // Onde esse líquido começa na foto (coluna e linha, em unidades de uma foto com 600 de largura).
+  movimentoDesdeColuna: number
+  movimentoDesdeLinha: number
   // ----- mídia -----
   posicaoHorizontal: number // 0 a 100 (% da largura da tela, centro da mídia)
   largura: number // 5 a 100 (% da largura da tela)
@@ -41,6 +46,9 @@ export function configDoFluxoPadrao(modo: ConfigDoFluxo['modo'] = 'midia'): Conf
     limitesInicio: 360,
     limites: [],
     gotas: true,
+    movimentoInterno: false,
+    movimentoDesdeColuna: 0,
+    movimentoDesdeLinha: 0,
     posicaoHorizontal: 50,
     largura: 30,
     opacidade: 100,
