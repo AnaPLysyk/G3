@@ -20,7 +20,7 @@
     "test:unit": "node --import tsx --test tests/unitario/*.test.mjs",
     "test:e2e:server": "tsx tests/e2e/servidor-teste.ts",
     "seed:exemplos": "tsx backend/site-publico/banco/semear-exemplos.ts",
-    "test:carga": "node tests/carga/leitura-publica.mjs",
+    "test:carga": "node --import tsx tests/carga/leitura-publica.mjs",
     "test:e2e": "playwright test",
     "prebuild:front": "node --test tests/unitario/editor-auth.test.mjs"
   },

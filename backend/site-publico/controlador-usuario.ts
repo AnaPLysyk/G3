@@ -14,6 +14,9 @@ interface SalvarPortfolioBody {
 
 type ConsultaDoSite = { endereco?: string }
 
+const LIMITE_RESPOSTAS_PUBLICAS = 200
+const respostasPublicas = new Map<string, { versao: string; etag: string; corpo: string }>()
+
 export const registerPortfolioUsuarioRoutes = async (
   app: FastifyInstance,
   repositorio: RepositorioPlataforma,
@@ -38,14 +41,25 @@ export const registerPortfolioUsuarioRoutes = async (
     async (request, reply) => {
       try {
         const portfolio = await portfolios.buscarPublicado(request.params.endereco)
-        const publico = structuredClone(portfolio)
-        publico.conteudo.assistant = assistenteParaVisitante(publico.conteudo)
-        if (publico.conteudo.prototypeState) {
-          Object.keys(publico.conteudo.prototypeState).forEach((chave) => {
-            if (chave.startsWith('ana_portfolio_ai_')) delete publico.conteudo.prototypeState![chave]
-          })
+        // Sites grandes custam caro para copiar e serializar a cada visita. Guardamos o JSON
+        // pronto enquanto a versão publicada não muda e deixamos o navegador revalidar (304).
+        const versao = `${portfolio.revisao}-${portfolio.atualizadoEm}-${portfolio.emExemplos}`
+        let guardado = respostasPublicas.get(portfolio.endereco)
+        if (!guardado || guardado.versao !== versao) {
+          const publico = structuredClone(portfolio)
+          publico.conteudo.assistant = assistenteParaVisitante(publico.conteudo)
+          if (publico.conteudo.prototypeState) {
+            Object.keys(publico.conteudo.prototypeState).forEach((chave) => {
+              if (chave.startsWith('ana_portfolio_ai_')) delete publico.conteudo.prototypeState![chave]
+            })
+          }
+          guardado = { versao, etag: `W/"${portfolio.revisao}-${Date.parse(portfolio.atualizadoEm) || 0}"`, corpo: JSON.stringify(publico) }
+          if (respostasPublicas.size >= LIMITE_RESPOSTAS_PUBLICAS) respostasPublicas.delete(respostasPublicas.keys().next().value as string)
+          respostasPublicas.set(portfolio.endereco, guardado)
         }
-        return publico
+        reply.header('ETag', guardado.etag).header('Cache-Control', 'public, max-age=0, must-revalidate')
+        if (request.headers['if-none-match'] === guardado.etag) return reply.code(304).send()
+        return reply.type('application/json; charset=utf-8').send(guardado.corpo)
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario) {
           return reply.code(404).send({ code: erro.codigo, message: 'Portfólio não encontrado.' })

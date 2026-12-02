@@ -334,7 +334,17 @@ export const buildApp = async (options: {
 
   const distPath = fileURLToPath(new URL('../../dist', import.meta.url))
   if (existsSync(join(distPath, 'index.html'))) {
-    await app.register(fastifyStatic, { root: distPath, wildcard: false })
+    await app.register(fastifyStatic, {
+      root: distPath,
+      wildcard: false,
+      // Arquivos de /assets têm o conteúdo no nome (hash do Vite): o navegador pode guardar por um ano.
+      // O resto (HTML e protótipo) sempre revalida, para uma publicação nova aparecer na hora.
+      cacheControl: false,
+      setHeaders: (resposta, caminho) => {
+        const ehAssetComHash = /[\\/]assets[\\/].+-[A-Za-z0-9_-]{8}\.(js|css|woff2?|png|webp|svg)$/.test(caminho)
+        resposta.header('Cache-Control', ehAssetComHash ? 'public, max-age=31536000, immutable' : 'no-cache')
+      },
+    })
 
     // Cada site publicado sai com o próprio título, descrição e Open Graph no HTML.
     // O portfólio da Ana ('ana') mantém o HTML original.
