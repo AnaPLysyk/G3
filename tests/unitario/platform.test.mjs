@@ -1032,6 +1032,9 @@ test('largura da página, rolagem lateral e contornos: a API salva o modelo G3 c
   assert.equal(publico.aparencia.contornos, 'nenhum')
   assert.equal(publico.paginas[0].secoes[0].estilo.alturaDaSecao, 'tela')
   assert.equal(publico.paginas[0].secoes[0].noMenu, false)
+  assert.deepEqual(publico.paginas[0].secoes.slice(1).map((secao) => secao.titulo), ['Empresa', 'Produtos', 'Tecnologia', 'Conheça a G3 ↗'])
+  assert.equal(publico.paginas[0].secoes[2].componentes.find((componente) => componente.titulo === 'Prumo QA').preco, '01 / QUALIDADE DE SOFTWARE')
+  assert.match(publico.paginas[0].secoes[4].componentes.find((componente) => componente.tipo === 'texto').texto, /proposta de identidade digital/)
 
   // Valores fora da lista são recusados com 400, e nada é gravado.
   for (const [onde, campo, valor] of [['aparencia', 'larguraDaPagina', 'gigante'], ['aparencia', 'direcaoDeRolagem', 'diagonal'], ['aparencia', 'contornos', 'grossos'], ['estilo', 'alturaDaSecao', 'infinita'], ['estilo', 'disposicao', 'caotica']]) {

@@ -272,6 +272,13 @@ test('site publicado não tem rolagem horizontal nas larguras principais e a cas
     expect(sobraPagina, `página em ${largura}px`).toBeLessThanOrEqual(0)
     // A camada de movimento é canvas e não captura cliques: o botão do cardápio continua clicável.
     await expect(site.locator('canvas.site-fluxo-cascata')).toHaveCount(1)
+    if (largura === 1440) {
+      await expect(site.locator('.acai-thais__sobretitulo')).toHaveText('Açaí da Thaís')
+      await expect(site.locator('.acai-thais__rolar')).toContainText('Deslize para escolher')
+      await expect(site.locator('.cardapio__cabecalho p')).toHaveText('Escolha seu tamanho e personalize seu copo.')
+      await expect(site.locator('.site-renderer__topo a[href="#meu-pedido"]')).toHaveText('Meu pedido')
+      await expect(site.locator('.site-renderer__rodape')).toContainText('Valores ilustrativos.')
+    }
     await site.locator('[data-adicionar="acai-300"]').click()
     await expect(site.locator('[data-total]')).toHaveText('R$ 12,00')
     if ([320, 390, 1440].includes(largura)) await pagina.screenshot({ path: `test-results/evidencias/acai-${largura}.png` })

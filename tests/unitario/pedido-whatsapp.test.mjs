@@ -115,6 +115,11 @@ test('o site demonstrativo traz os valores combinados e nenhum número de WhatsA
   ])
   const site = criarSiteAcaiDaThais()
   const todos = site.paginas[0].secoes.flatMap((s) => s.componentes)
+  const inicio = site.paginas[0].secoes[0]
+  const componenteDoCardapio = site.paginas[0].secoes[1].componentes[0]
+  assert.equal(inicio.id, 'acai-da-thais-inicio')
+  assert.equal(inicio.componentes.find((c) => c.tipo === 'titulo').titulo, 'Chuva de sabor\nem cada copo.')
+  assert.equal(componenteDoCardapio.subtitulo, 'Escolha seu tamanho e personalize seu copo.')
   assert.equal(todos.some((c) => c.tipo === 'whatsapp'), false)
   assert.equal(JSON.stringify(site).includes('wa.me'), false)
 })
