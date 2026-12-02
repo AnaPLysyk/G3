@@ -1303,7 +1303,8 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 }
 
 /* Meus sites: lista leve, sem cartões. Ações em forma de link; o site aberto leva um marcador. */
-.barra-sites { width: min(320px, calc(100vw - 32px)); gap: 6px; padding: 12px 14px; }
+.barra-leve { gap: 6px; padding: 12px 14px; }
+.barra-sites { width: min(320px, calc(100vw - 32px)); }
 
 .barra-sites ul { gap: 2px; }
 
@@ -1323,23 +1324,50 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 
 .barra-site-acoes { display: flex; align-items: center; gap: 10px; padding-top: 1px; }
 
-.barra-sites button,
-.barra-sites .barra-site-acoes a {
+/* Visual leve compartilhado por Minha conta e Meus sites: botões viram links, campos só com linha embaixo. */
+.barra-conta-seguranca.barra-leve button,
+.barra-conta-seguranca.barra-leve .barra-site-acoes a {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   color: #8fb6ff;
   font: inherit;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 
-.barra-sites button:hover:not(:disabled),
-.barra-sites .barra-site-acoes a:hover { background: none; text-decoration: underline; }
+.barra-conta-seguranca.barra-leve button:hover:not(:disabled),
+.barra-conta-seguranca.barra-leve .barra-site-acoes a:hover { background: none; text-decoration: underline; }
+.barra-conta-seguranca.barra-leve button:disabled { color: #5b6a85; cursor: not-allowed; }
+.barra-conta-seguranca.barra-leve .barra-seguranca-cabecalho button { color: #9aa8c2; font-size: 1.2rem; }
+
+.barra-leve input {
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(155, 176, 219, 0.3);
+  border-radius: 0;
+  background: transparent;
+}
+
+.barra-leve input:focus-visible { outline: 0; border-bottom-color: #6ea8ff; }
+.barra-leve details form { gap: 10px; }
+.barra-leve details form button { justify-self: start; }
+.barra-leve .barra-seguranca-linha input { font-weight: 600; font-size: 0.95rem; }
+.barra-leve .barra-seguranca-email { margin-top: -2px; }
+
+/* Linhas de ação (Google, Sair): texto simples separado por uma linha fina. */
+.barra-conta-seguranca.barra-leve .barra-linha-link {
+  padding: 8px 0;
+  border-top: 1px solid rgba(155, 176, 219, 0.12);
+}
+
+.barra-conta-seguranca.barra-leve .barra-sair { color: #9aa8c2; }
+.barra-leve details { padding-top: 8px; }
+
 .barra-sites .barra-site-excluir { color: #b88a8a; }
 .barra-sites .barra-site-novo { justify-self: start; margin-top: 4px; }
-.barra-sites .barra-seguranca-cabecalho button { color: #9aa8c2; font-size: 1.2rem; }
 
 /* Carrossel de sites de uma mesma pessoa na galeria: setas sobre o cartão, visíveis ao passar o mouse. */
 .exemplo-grupo { position: relative; }

@@ -457,7 +457,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         </button>
       </nav>
       {painelSites && meu.endereco !== 'ana' && (
-        <section className="barra-conta-seguranca barra-sites" aria-label="Meus sites">
+        <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
           <div className="barra-seguranca-cabecalho">
             <h2>Meus sites</h2>
             <button type="button" onClick={() => setPainelSites(false)} aria-label="Fechar meus sites">×</button>
@@ -488,7 +488,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         </section>
       )}
       {painelSeguranca && (
-        <section className="barra-conta-seguranca" aria-label="Minha conta">
+        <section className="barra-conta-seguranca barra-leve" aria-label="Minha conta">
           <div className="barra-seguranca-cabecalho">
             <h2>Minha conta</h2>
             <button type="button" onClick={() => setPainelSeguranca(false)} aria-label="Fechar configurações da conta">×</button>
@@ -496,7 +496,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           {mensagemSeguranca && <p className="barra-seguranca-mensagem" role="status">{mensagemSeguranca}</p>}
           <form className="barra-seguranca-linha" onSubmit={salvarNome}>
             <input type="text" aria-label="Nome" autoComplete="name" value={nomeEditado} onChange={(evento) => setNomeEditado(evento.target.value)} minLength={2} maxLength={80} required />
-            <button type="submit" disabled={processandoSeguranca || !conta || nomeEditado.trim() === conta.nome}>Salvar</button>
+            {conta && nomeEditado.trim() !== conta.nome && <button type="submit" disabled={processandoSeguranca}>Salvar</button>}
           </form>
           <p className="barra-seguranca-email" title="O e-mail identifica a conta e não pode ser alterado">{conta?.email}</p>
           <details>
@@ -523,7 +523,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
               <button type="submit" disabled={processandoSeguranca}>{processandoSeguranca ? 'Aguarde…' : 'Salvar senha'}</button>
             </form>
           </details>
-          <button type="button" onClick={conectarGoogle} disabled={processandoSeguranca}>Conectar conta Google</button>
+          <button type="button" className="barra-linha-link" onClick={conectarGoogle} disabled={processandoSeguranca}>Conectar conta Google</button>
           {conta && conta.papel !== 'administradora' && (
             <details className="barra-zona-de-perigo">
               <summary>Excluir conta</summary>
@@ -534,7 +534,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
               </form>
             </details>
           )}
-          <button type="button" onClick={sairDaConta}>Sair</button>
+          <button type="button" className="barra-linha-link barra-sair" onClick={sairDaConta}>Sair</button>
         </section>
       )}
       {aviso && (

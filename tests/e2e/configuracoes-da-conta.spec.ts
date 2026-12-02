@@ -41,7 +41,7 @@ test('a pessoa abre Configurações, vê os dados da conta e salva um novo nome'
   await expect(painel.getByLabel('Nome')).toHaveValue('Pessoa Teste')
   await expect(painel.getByText('pessoa@teste.local')).toBeVisible()
 
-  await expect(painel.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled()
+  await expect(painel.getByRole('button', { name: 'Salvar', exact: true })).toHaveCount(0)
   await painel.getByLabel('Nome').fill('Nome Novo')
   await painel.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(painel.getByText('Nome atualizado.')).toBeVisible()
