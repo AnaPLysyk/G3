@@ -58,12 +58,13 @@ export function criarSiteAcaiDaThais(): WebsiteDocument {
       inicial: true,
       secoes: [
         {
-          id: 'inicio',
+          // Identificador estável do modelo: permite reproduzir o protótipo sem afetar os demais sites.
+          id: 'acai-da-thais-inicio',
           titulo: 'Início',
           visivel: true,
           estilo: { alturaDaSecao: 'tela', alinhamentoVertical: 'centro', disposicao: 'a-direita' },
           componentes: [
-            componente('titulo', { titulo: 'Chuva de sabor em cada copo.', estilo: { alinhamento: 'esquerda' } }),
+            componente('titulo', { id: 'acai-da-thais-titulo', titulo: 'Chuva de sabor\nem cada copo.', estilo: { alinhamento: 'esquerda' } }),
             componente('texto', { texto: 'Açaí cremoso, do seu jeito.' }),
             componente('botao', { titulo: 'Ver cardápio ↘', link: '#cardapio', estilo: { corDoBotao: '#f0cdb2' } }),
             componente('fluxo', {
@@ -80,6 +81,7 @@ export function criarSiteAcaiDaThais(): WebsiteDocument {
           componentes: [
             componente('cardapio', {
               titulo: 'Cardápio.',
+              subtitulo: 'Escolha seu tamanho e personalize seu copo.',
               texto: 'Escolha seus complementos no pedido, logo abaixo.',
               cardapio: {
                 categorias: [{ id: categoriaAcai, nome: 'Açaí' }, { id: categoriaSorvete, nome: 'Sorvetes' }],

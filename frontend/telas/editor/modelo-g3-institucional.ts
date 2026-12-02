@@ -50,7 +50,7 @@ export function criarSiteG3Institucional(): WebsiteDocument {
   }
   return {
     versao: 1,
-    nome: 'G3 — Engenharia de software',
+    nome: 'Engenharia de software',
     logo: LOGOTIPO_G3,
     tipo: 'institucional',
     segmento: 'empresa',
@@ -65,16 +65,18 @@ export function criarSiteG3Institucional(): WebsiteDocument {
           componente('texto', { titulo: '', texto: 'Produtos próprios para qualidade de software, automação de testes e criação de sites.' }),
           componente('link', { titulo: 'Conheça o Prumo ↘', link: '#g3-produtos' }),
         ], { alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 110 } }, false),
-        secao('g3-empresa', '01 / A empresa', [
+        secao('g3-empresa', 'Empresa', [
           componente('titulo', { titulo: 'Uma empresa de tecnologia. Dois produtos em evolução.', estilo: { tamanhoDoTexto: 85 } }),
           componente('texto', { titulo: '', texto: 'A G3 desenvolve o Prumo QA e o Prumo G3: ferramentas para testar, automatizar e criar na web.' }),
         ], { disposicao: 'rotulo-e-conteudo', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#d5e7e4', fimDoDegrade: '#e8f2f1', corDoTexto: '#345254', corDosTitulos: '#0f2527', corDeDestaque: '#005862' }),
-        secao('g3-produtos', '02 / Produtos', [
+        secao('g3-produtos', 'Produtos', [
           componente('titulo', { titulo: 'Conheça o Prumo.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Duas soluções, desenvolvidas pela G3, com propósitos distintos.' }),
           componente('produto', {
             titulo: 'Prumo QA',
             texto: 'Organize testes, automatize rotinas e investigue falhas com o apoio de agentes de IA.',
+            preco: '01 / QUALIDADE DE SOFTWARE',
+            subtitulo: 'Interface do Prumo QA · captura de demonstração',
             midia: CAPTURA_PRUMO_QA,
             alt: 'Tela inicial do Prumo QA',
             itens: ['Testes', 'Automação', 'Agentes', 'Métricas'],
@@ -83,22 +85,24 @@ export function criarSiteG3Institucional(): WebsiteDocument {
           componente('produto', {
             titulo: 'Prumo G3',
             texto: 'Crie, personalize e publique sites com um editor visual, sem escrever código.',
+            preco: '02 / CRIAÇÃO DIGITAL',
+            subtitulo: 'Editor do Prumo G3 · ambiente de teste',
             midia: CAPTURA_PRUMO_G3,
             alt: 'Editor visual do Prumo G3',
             itens: ['Modelos', 'Edição visual', 'Aparência', 'Publicação'],
             estilo: PAINEL_CLARO,
           }),
         ], { disposicao: 'vitrine', tipoDeFundo: 'solido', corDeFundo: '#071313', fragmentos: FRAGMENTOS_G3 }),
-        secao('g3-tecnologia', '03 / Tecnologia', [
+        secao('g3-tecnologia', 'Tecnologia', [
           componente('titulo', { titulo: 'Design, código e qualidade.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Desenvolvemos produtos que combinam experiência de uso, engenharia e testes de software.' }),
           componente('lista', { titulo: '', itens: ['Design de produto', 'Desenvolvimento', 'Testes e qualidade', 'Automação'] }),
         ], { disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#116b72', fimDoDegrade: '#00444c', corDoTexto: '#e8f2f1', corDosTitulos: '#ffffff', corDeDestaque: '#b2d8d6' }),
-        secao('g3-fechamento', '04 / G3', [
+        secao('g3-fechamento', 'Conheça a G3 ↗', [
           componente('titulo', { titulo: 'Engenharia de software.', estilo: { tamanhoDoTexto: 100 } }),
-          componente('texto', { titulo: '', texto: 'Prumo QA e Prumo G3 são produtos da G3.' }),
+          componente('texto', { titulo: '', texto: 'Prumo QA e Prumo G3 são produtos da G3. Este site apresenta nossa proposta de identidade digital.' }),
           componente('link', { titulo: 'Voltar ao início ↑', link: '#g3-abertura' }),
-        ], { disposicao: 'duas-colunas', fragmentos: FRAGMENTOS_G3 }, false),
+        ], { fragmentos: FRAGMENTOS_G3 }),
       ],
     }],
     aparencia,
