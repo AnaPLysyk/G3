@@ -1316,3 +1316,8 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-tem-cta .site-renderer__whatsapp { bottom: 96px; }
 }
 .site-componente.site-livre.site-livre--encaixado { translate: none; }
+
+/* ---------- Fragmentos metálicos (canvas decorativo, nunca intercepta clique nem seleção) ---------- */
+.site-fragmentos { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.site-renderer__secao--fragmentos { position: relative; isolation: isolate; overflow: clip; }
+.site-renderer__secao--fragmentos > .site-fragmentos { z-index: -1; }

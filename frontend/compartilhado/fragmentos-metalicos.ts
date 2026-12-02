@@ -1,0 +1,256 @@
+// Fragmentos metálicos: campo de cacos 3D desenhado em Canvas 2D (mesma técnica do protótipo G3 Precision).
+// Este arquivo é usado pelo editor e pelo site publicado, então o que a pessoa vê na prévia é o que é publicado.
+
+export type ComportamentoDoCursor = 'repulsao' | 'atracao' | 'nenhum'
+
+export interface ConfigDeFragmentos {
+  ativo: boolean
+  quantidade: number // 10 a 200
+  tamanhoMinimo: number // 2 a 30 px
+  tamanhoMaximo: number // 6 a 60 px
+  cor: string // cor do material, #rrggbb
+  intensidadeMetalica: number // 0 a 100
+  velocidade: number // 0 a 100
+  profundidade: number // 0 a 100
+  transparencia: number // 0 a 100 (quanto os fragmentos ficam transparentes)
+  comportamento: ComportamentoDoCursor
+  raio: number // 40 a 400 px
+  forca: number // 0 a 100
+  protegerConteudo: boolean
+}
+
+export const FRAGMENTOS_PADRAO: ConfigDeFragmentos = {
+  ativo: false,
+  quantidade: 65,
+  tamanhoMinimo: 4,
+  tamanhoMaximo: 22,
+  cor: '#7fb9b6',
+  intensidadeMetalica: 85,
+  velocidade: 20,
+  profundidade: 60,
+  transparencia: 20,
+  comportamento: 'repulsao',
+  raio: 140,
+  forca: 75,
+  protegerConteudo: true,
+}
+
+const COR_VALIDA = /^#[0-9a-f]{6}$/i
+
+function numero(valor: unknown, minimo: number, maximo: number, padrao: number) {
+  const n = typeof valor === 'number' && Number.isFinite(valor) ? valor : padrao
+  return Math.max(minimo, Math.min(maximo, n))
+}
+
+// Aceita qualquer valor vindo do site salvo e devolve uma configuração segura e completa.
+export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
+  const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Record<keyof ConfigDeFragmentos, unknown>>
+  const minimo = numero(v.tamanhoMinimo, 2, 30, FRAGMENTOS_PADRAO.tamanhoMinimo)
+  const maximo = Math.max(minimo + 2, numero(v.tamanhoMaximo, 6, 60, FRAGMENTOS_PADRAO.tamanhoMaximo))
+  return {
+    ativo: v.ativo === true,
+    quantidade: Math.round(numero(v.quantidade, 10, 200, FRAGMENTOS_PADRAO.quantidade)),
+    tamanhoMinimo: minimo,
+    tamanhoMaximo: maximo,
+    cor: typeof v.cor === 'string' && COR_VALIDA.test(v.cor) ? v.cor : FRAGMENTOS_PADRAO.cor,
+    intensidadeMetalica: numero(v.intensidadeMetalica, 0, 100, FRAGMENTOS_PADRAO.intensidadeMetalica),
+    velocidade: numero(v.velocidade, 0, 100, FRAGMENTOS_PADRAO.velocidade),
+    profundidade: numero(v.profundidade, 0, 100, FRAGMENTOS_PADRAO.profundidade),
+    transparencia: numero(v.transparencia, 0, 100, FRAGMENTOS_PADRAO.transparencia),
+    comportamento: v.comportamento === 'atracao' || v.comportamento === 'nenhum' ? v.comportamento : 'repulsao',
+    raio: Math.round(numero(v.raio, 40, 400, FRAGMENTOS_PADRAO.raio)),
+    forca: numero(v.forca, 0, 100, FRAGMENTOS_PADRAO.forca),
+    protegerConteudo: v.protegerConteudo !== false,
+  }
+}
+
+interface Fragmento {
+  u: number; v: number // posição base, de 0 a 1
+  x: number; y: number; vx: number; vy: number // deslocamento causado pelo cursor
+  r: number; a: number; b: number; c: number; giro: number; fase: number; fundo: number; fina: boolean
+}
+
+// Gerador determinístico: o mesmo site desenha o mesmo campo no editor e na publicação.
+function sorteio(semente: number) {
+  let s = semente >>> 0
+  return () => { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296 }
+}
+
+const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+function rgb(hex: string): [number, number, number] {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+}
+
+function criarFragmentos(config: ConfigDeFragmentos): Fragmento[] {
+  const sorte = sorteio(93)
+  return Array.from({ length: config.quantidade }, () => ({
+    u: sorte(), v: sorte(), x: 0, y: 0, vx: 0, vy: 0,
+    r: config.tamanhoMinimo + Math.pow(sorte(), 2.3) * (config.tamanhoMaximo - config.tamanhoMinimo),
+    a: sorte() * 6.28, b: sorte() * 6.28, c: sorte() * 6.28, giro: (sorte() - 0.5) * 0.5,
+    fase: sorte() * 6.28, fundo: 0.35 + sorte() * 0.65, fina: sorte() < 0.3,
+  }))
+}
+
+// Cada caco é um tetraedro girando; cada face recebe um reflexo diferente (escuro, cor do material, brilho).
+function desenharFragmento(g: CanvasRenderingContext2D, p: Fragmento, x: number, y: number, t: number, config: ConfigDeFragmentos, alfa: number) {
+  const ax = p.a + t * p.giro, ay = p.b + t * 0.24, az = p.c + t * 0.14
+  const [ca, sa, cb, sb, cc, sc] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay), Math.cos(az), Math.sin(az)]
+  const vertices = p.fina
+    ? [[-0.36, -1.25, -0.1], [0.47, -0.25, -0.18], [-0.2, 1.2, -0.2], [0.02, -0.05, 0.62]]
+    : [[-0.7, -0.45, -0.15], [0.9, -0.15, -0.18], [-0.2, 1, -0.2], [-0.12, -0.05, 0.65]]
+  const girados = vertices.map(([a, b, c]) => {
+    const d = b * ca - c * sa, e = b * sa + c * ca
+    const f = a * cb + e * sb, h = -a * sb + e * cb
+    return [f * cc - d * sc, f * sc + d * cc, h]
+  })
+  const faces = [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]]
+    .map((ids) => ({ ids, z: ids.reduce((s, i) => s + girados[i][2], 0) / 3 }))
+    .sort((m, n) => m.z - n.z)
+  const metal = config.intensidadeMetalica / 100
+  const base = rgb(config.cor)
+  const escuro = base.map((c) => Math.round(c * 0.28))
+  const claro = base.map((c) => Math.round(c + (255 - c) * (0.55 + metal * 0.35)))
+  const profundidade = config.profundidade / 100
+  g.save()
+  g.translate(x, y)
+  g.globalAlpha = alfa
+  for (const face of faces) {
+    const [A, B, C] = face.ids.map((i) => girados[i])
+    const nx = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1])
+    const ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2])
+    const nz = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])
+    const norma = Math.hypot(nx, ny, nz) || 1
+    // Quanto maior a intensidade metálica, mais o contraste entre faces escuras e faces espelhadas.
+    const k = limitar(((nx * 0.34 - ny * 0.64 + nz * 0.69) / norma) * (0.35 + metal * 0.65) + 0.5, 0, 1)
+    const mix = (de: number[], para: number[], u: number) => de.map((c, i) => Math.round(c + (para[i] - c) * u))
+    const cor = k < 0.65 ? mix(escuro, base, k / 0.65) : mix(base, claro, (k - 0.65) / 0.35)
+    const pontos = face.ids.map((i) => {
+      const [a, b, z] = girados[i]
+      const perspectiva = 1 + z * 0.11 * (0.4 + profundidade)
+      return [a * p.r * perspectiva, b * p.r * perspectiva]
+    })
+    const grad = g.createLinearGradient(-p.r, -p.r, p.r, p.r)
+    grad.addColorStop(0, `rgb(${cor.map((c) => Math.min(255, c + 32)).join(',')})`)
+    grad.addColorStop(0.48, `rgb(${cor.join(',')})`)
+    grad.addColorStop(1, `rgb(${cor.map((c) => Math.max(0, c - 23)).join(',')})`)
+    g.beginPath()
+    pontos.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)))
+    g.closePath()
+    g.fillStyle = grad
+    g.fill()
+    g.strokeStyle = `rgba(${claro.join(',')},0.26)`
+    g.lineWidth = 0.45
+    g.stroke()
+  }
+  g.restore()
+}
+
+const SELETOR_PROTEGIDO = 'h1,h2,h3,h4,p,li,a,button,input,textarea,select,img,video,figure,table,label,nav,.site-renderer__marca'
+
+interface OpcoesDoCampo {
+  // Preferência de movimento reduzido: desenha um quadro estático e não anima.
+  semMovimento: boolean
+}
+
+// Liga o campo a um canvas posicionado dentro de `area`. Devolve a função que desliga tudo.
+export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, config: ConfigDeFragmentos, opcoes: OpcoesDoCampo) {
+  const g = canvas.getContext('2d')
+  if (!g) return () => {}
+  const fragmentos = criarFragmentos(config)
+  let largura = 1, altura = 1, escalaDaTela = 1
+  let visivel = false, quadro = 0, ultimo = 0, tempo = opcoes.semMovimento ? 5 : 0
+  let cursor = { x: -9999, y: -9999, ativo: false }
+  let protegidas: DOMRect[] = []
+  let proximaLeitura = 0
+
+  const medir = () => {
+    largura = area.clientWidth; altura = area.clientHeight
+    // Limita a resolução: telas muito densas não ganham nada com mais pixels aqui.
+    // Páginas longas também: no máximo ~4 milhões de pixels por canvas.
+    escalaDaTela = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(4_000_000 / Math.max(1, largura * altura)))
+    canvas.width = Math.max(1, Math.round(largura * escalaDaTela))
+    canvas.height = Math.max(1, Math.round(altura * escalaDaTela))
+    desenhar(0)
+  }
+
+  const lerAreasProtegidas = () => {
+    protegidas = config.protegerConteudo
+      ? Array.from(area.querySelectorAll(SELETOR_PROTEGIDO)).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+      : []
+  }
+
+  function desenhar(dt: number) {
+    if (largura < 2 || altura < 2) return
+    g!.setTransform(escalaDaTela, 0, 0, escalaDaTela, 0, 0)
+    g!.clearRect(0, 0, largura, altura)
+    const caixa = area.getBoundingClientRect()
+    const agora = performance.now()
+    if (agora > proximaLeitura) { lerAreasProtegidas(); proximaLeitura = agora + 400 }
+    const celular = largura < 701
+    const total = celular ? Math.ceil(fragmentos.length * 0.58) : fragmentos.length
+    const ritmo = config.velocidade / 20
+    const t = tempo
+    const px = cursor.x - caixa.left, py = cursor.y - caixa.top
+    const sinal = config.comportamento === 'atracao' ? -1 : 1
+    const forca = config.comportamento === 'nenhum' ? 0 : config.forca / 75 * 1800
+    for (let i = 0; i < total; i++) {
+      const p = fragmentos[i]
+      const x0 = p.u * largura + Math.sin(t * 0.19 * ritmo + p.fase) * 26
+      const y0 = p.v * altura + Math.cos(t * 0.23 * ritmo + p.fase) * 22
+      if (dt) {
+        // Campo magnético: empurra (ou puxa) dentro do raio; a mola devolve o fragmento sem solavancos.
+        const dx = x0 + p.x - px, dy = y0 + p.y - py, d = Math.hypot(dx, dy) || 1
+        const empurrao = cursor.ativo && d < config.raio ? Math.pow(1 - d / config.raio, 1.65) * forca * p.fundo * sinal : 0
+        p.vx += (dx / d * empurrao - p.x * 0.9) * dt
+        p.vy += (dy / d * empurrao - p.y * 0.9) * dt
+        const amortecimento = Math.exp(-3.5 * dt)
+        p.vx *= amortecimento; p.vy *= amortecimento
+        p.x += p.vx * dt; p.y += p.vy * dt
+      }
+      const sx = x0 + p.x, sy = y0 + p.y
+      // Texto, botões e imagens ficam livres: o fragmento não é desenhado em cima deles.
+      if (protegidas.some((b) => sx > b.left - caixa.left - 12 && sx < b.right - caixa.left + 12 && sy > b.top - caixa.top - 12 && sy < b.bottom - caixa.top + 12)) continue
+      const alfa = (1 - config.transparencia / 100) * (0.55 + p.fundo * 0.45)
+      desenharFragmento(g!, p, sx, sy, t * ritmo, config, alfa)
+    }
+  }
+
+  const passo = (agora: number) => {
+    quadro = 0
+    if (!visivel || document.hidden || opcoes.semMovimento) return
+    const dt = ultimo ? Math.min(0.035, (agora - ultimo) / 1000) : 0.016
+    ultimo = agora; tempo += dt
+    desenhar(dt)
+    quadro = requestAnimationFrame(passo)
+  }
+  const rodar = () => { if (!quadro && visivel && !document.hidden && !opcoes.semMovimento) quadro = requestAnimationFrame(passo) }
+
+  const aoMoverCursor = (e: PointerEvent) => { if (e.pointerType !== 'touch') cursor = { x: e.clientX, y: e.clientY, ativo: true } }
+  const aoSairDoCursor = () => { cursor.ativo = false }
+  const aoMudarVisibilidade = () => { ultimo = 0; rodar() }
+
+  const observadorDeTamanho = new ResizeObserver(medir)
+  const observadorDeVisibilidade = new IntersectionObserver((entradas) => {
+    visivel = entradas[0].isIntersecting
+    ultimo = 0
+    if (visivel) { desenhar(0); rodar() }
+  }, { rootMargin: '60px' })
+  observadorDeTamanho.observe(area)
+  observadorDeVisibilidade.observe(area)
+  window.addEventListener('pointermove', aoMoverCursor, { passive: true })
+  window.addEventListener('blur', aoSairDoCursor)
+  document.documentElement.addEventListener('pointerleave', aoSairDoCursor)
+  document.addEventListener('visibilitychange', aoMudarVisibilidade)
+  medir()
+
+  return () => {
+    if (quadro) cancelAnimationFrame(quadro)
+    observadorDeTamanho.disconnect()
+    observadorDeVisibilidade.disconnect()
+    window.removeEventListener('pointermove', aoMoverCursor)
+    window.removeEventListener('blur', aoSairDoCursor)
+    document.documentElement.removeEventListener('pointerleave', aoSairDoCursor)
+    document.removeEventListener('visibilitychange', aoMudarVisibilidade)
+  }
+}

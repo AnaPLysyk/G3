@@ -18,6 +18,7 @@ import {
   type VarianteDoHero,
   type VarianteDoRodape,
 } from './opcoes-de-design'
+import type { ConfigDeFragmentos } from './fragmentos-metalicos'
 
 export const TIPOS_DE_SITE = [
   'portfolio',
@@ -82,6 +83,7 @@ export type FormatoDeLista = 'grade' | 'lista' | 'destaque' | 'carrossel'
 export type AnimacaoDeEntrada = 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
 export type EfeitoAoPassar = 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
 export type ChaveDeFonte = 'sans' | 'serif' | 'arredondada' | 'moderna' | 'condensada' | 'mono' | (typeof FONTES_EXTRAS)[number]['chave']
+export type { ConfigDeFragmentos }
 export type { CaixaDeTexto, DivisorDeSecao, EscalaDeTexto, EstiloDosBotoes, EstiloDosCards, VarianteDoCabecalho, VarianteDoHero, VarianteDoRodape }
 
 // Só fontes já instaladas nos aparelhos: nada de licença nem de download externo.
@@ -184,6 +186,8 @@ export interface AparenciaDoSite {
   estiloDosBotoes?: EstiloDosBotoes
   divisorDeSecao?: DivisorDeSecao
   varianteDoRodape?: VarianteDoRodape
+  // Fragmentos metálicos animados no fundo do site inteiro (ausente = desligado).
+  fragmentos?: Partial<ConfigDeFragmentos>
 }
 
 export interface EstiloDoSite {
@@ -229,6 +233,8 @@ export interface EstiloDoSite {
   opacidadeSobreposta?: number
   posicaoDoFundo?: 'centro' | 'topo' | 'base'
   ajusteDoFundo?: 'cobrir' | 'conter'
+  // Fragmentos metálicos só nesta seção.
+  fragmentos?: Partial<ConfigDeFragmentos>
 }
 
 export interface ComponenteDoSite {

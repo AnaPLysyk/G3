@@ -222,6 +222,23 @@ export interface EstiloDoSite {
   opacidadeSobreposta?: number
   posicaoDoFundo?: 'centro' | 'topo' | 'base'
   ajusteDoFundo?: 'cobrir' | 'conter'
+  fragmentos?: ConfigDeFragmentos
+}
+
+export interface ConfigDeFragmentos {
+  ativo?: boolean
+  quantidade?: number
+  tamanhoMinimo?: number
+  tamanhoMaximo?: number
+  cor?: string
+  intensidadeMetalica?: number
+  velocidade?: number
+  profundidade?: number
+  transparencia?: number
+  comportamento?: 'repulsao' | 'atracao' | 'nenhum'
+  raio?: number
+  forca?: number
+  protegerConteudo?: boolean
 }
 
 export interface ComponenteDoSite {
@@ -305,6 +322,7 @@ export interface AparenciaDoSite {
   paralaxe?: boolean
   duracaoDaAnimacao?: number
   intensidadeDoMovimento?: number
+  fragmentos?: ConfigDeFragmentos
 }
 
 export interface WebsiteDocument {

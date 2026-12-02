@@ -1,4 +1,5 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
+import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
 import type {
   AparenciaDoSite,
@@ -159,6 +160,25 @@ function camadaDePadrao(aparencia: AparenciaDoSite, fundo: string, destaque: str
     default:
       return { background: fundo }
   }
+}
+
+// Canvas de fragmentos metálicos. Ocupa o elemento pai (site ou seção) e nunca recebe clique.
+function CampoDeFragmentos({ config, semMovimento }: { config: unknown; semMovimento: boolean }) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  const normalizada = normalizarFragmentos(config)
+  const chave = JSON.stringify(normalizada)
+  const reduzido = semMovimento || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const canvas = tela.current
+    const area = canvas?.parentElement
+    if (!canvas || !area) return
+    return iniciarFragmentos(canvas, area, JSON.parse(chave), { semMovimento: reduzido })
+  }, [chave, reduzido])
+  return <canvas ref={tela} className="site-fragmentos" aria-hidden="true" data-fragmentos="1" />
+}
+
+function fragmentosAtivos(config: unknown) {
+  return normalizarFragmentos(config).ativo
 }
 
 // A seção só tem fundo próprio quando a pessoa escolheu um tipo de fundo para ela.
@@ -917,6 +937,7 @@ export default function RenderizadorDeSite({
           }}
         />
       )}
+      {fragmentosAtivos(aparencia.fragmentos) && <CampoDeFragmentos config={aparencia.fragmentos} semMovimento={semMovimento} />}
       {aparencia.opacidadeSobreposta > 0 && (
         <div className="site-renderer__overlay" aria-hidden="true" style={camadaDeSobreposicao(aparencia)} />
       )}
@@ -961,12 +982,13 @@ export default function RenderizadorDeSite({
               data-cards={secao.estilo?.estiloDosCards ?? aparencia.estiloDosCards}
               data-botoes={secao.estilo?.estiloDosBotoes ?? aparencia.estiloDosBotoes}
               data-divisor={secao.estilo?.divisorDeSecao ?? aparencia.divisorDeSecao}
-              className={`site-renderer__secao${fundoProprio ? ' site-renderer__secao--fundo-proprio' : ''}${itensDaSecao[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${itensDaSecao[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
+              className={`site-renderer__secao${fundoProprio ? ' site-renderer__secao--fundo-proprio' : ''}${fragmentosAtivos(secao.estilo?.fragmentos) ? ' site-renderer__secao--fragmentos' : ''}${itensDaSecao[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${itensDaSecao[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
               style={estiloLocal(secao.estilo, aparencia)}
               onClick={(evento) => aoClicarNaSecao(evento, secao, modoEdicao, aoSelecionarSecao)}
             >
               {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
               {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
+              {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
               {(secao.titulo || modoEdicao) && itensDaSecao[0]?.tipo !== 'titulo' && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
                 {itensDaSecao.map((componente) => (

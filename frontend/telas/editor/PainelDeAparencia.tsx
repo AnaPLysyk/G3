@@ -30,6 +30,7 @@ import {
   type HarmoniaDeCores,
 } from '../../compartilhado/opcoes-de-design'
 import { TIPOS_COM_FORMATO } from './catalogo-de-componentes'
+import { FRAGMENTOS_PADRAO, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
 
@@ -206,7 +207,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
   const movimentoLocal = (local ?? {}) as Record<string, unknown>
   const valorDeMovimento = (campo: string, padrao: string | number | boolean) =>
     ((escopo === 'site' ? movimentoDoSite : movimentoLocal)[campo] ?? padrao) as string | number | boolean
-  function mudarMovimento(campo: string, valor: string | number | boolean) {
+  function mudarMovimento(campo: string, valor: string | number | boolean | object) {
     if (escopo === 'site') {
       edicao.atualizarSite((atual) => ({ ...atual, aparencia: { ...atual.aparencia, [campo]: valor } }))
     } else if (componente) {
@@ -215,6 +216,10 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
       edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
     }
   }
+
+  // Fragmentos metálicos: valem para o site inteiro ou para a seção escolhida (não para um elemento).
+  const fragmentos = normalizarFragmentos(escopo === 'site' ? a.fragmentos : local?.fragmentos)
+  const mudarFragmentos = (alteracao: Partial<ConfigDeFragmentos>) => mudarMovimento('fragmentos', { ...fragmentos, ...alteracao })
 
   async function importarFundo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -602,6 +607,39 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
         <Grupo titulo="Camadas e sobreposições">
           <Deslizante rotulo="Opacidade" valor={Math.round(efetivo('opacidade', 1) * 100)} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarEstilo('opacidade', v / 100)} />
           <Deslizante rotulo="Ordem da camada" valor={efetivo('camada', 0)} minimo={0} maximo={20} aoMudar={(v) => mudarEstilo('camada', v)} />
+        </Grupo>
+      )}
+
+      {escopo !== 'elemento' && (
+        <Grupo titulo="Fragmentos metálicos">
+          <p className="dica">Cacos metálicos em 3D que flutuam no fundo e se afastam do cursor. Textos, botões e imagens ficam livres.</p>
+          <label className="marcar"><input type="checkbox" checked={fragmentos.ativo} onChange={(evento) => mudarFragmentos({ ativo: evento.target.checked })} /> Ativar fragmentos metálicos</label>
+          {fragmentos.ativo && (
+            <>
+              <div className="cores"><Cor rotulo="Cor do material" valor={fragmentos.cor} aoMudar={(v) => mudarFragmentos({ cor: v })} /></div>
+              <Deslizante rotulo="Quantidade" valor={fragmentos.quantidade} minimo={10} maximo={200} passo={5} aoMudar={(v) => mudarFragmentos({ quantidade: v })} />
+              <Deslizante rotulo="Tamanho máximo" valor={fragmentos.tamanhoMaximo} minimo={6} maximo={60} formato={(v) => `${v} px`} aoMudar={(v) => mudarFragmentos({ tamanhoMaximo: v })} />
+              <Deslizante rotulo="Intensidade metálica" valor={fragmentos.intensidadeMetalica} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ intensidadeMetalica: v })} />
+              <Deslizante rotulo="Profundidade" valor={fragmentos.profundidade} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ profundidade: v })} />
+              <Deslizante rotulo="Transparência" valor={fragmentos.transparencia} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ transparencia: v })} />
+              <Deslizante rotulo="Velocidade" valor={fragmentos.velocidade} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ velocidade: v })} />
+              <label className="campo">Reação ao cursor
+                <select value={fragmentos.comportamento} onChange={(evento) => mudarFragmentos({ comportamento: evento.target.value as ConfigDeFragmentos['comportamento'] })}>
+                  <option value="repulsao">Repulsão magnética</option>
+                  <option value="atracao">Atração magnética</option>
+                  <option value="nenhum">Sem reação</option>
+                </select>
+              </label>
+              {fragmentos.comportamento !== 'nenhum' && (
+                <>
+                  <Deslizante rotulo="Intensidade da força" valor={fragmentos.forca} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ forca: v })} />
+                  <Deslizante rotulo="Raio de interação" valor={fragmentos.raio} minimo={40} maximo={400} passo={10} formato={(v) => `${v} px`} aoMudar={(v) => mudarFragmentos({ raio: v })} />
+                </>
+              )}
+              <label className="marcar"><input type="checkbox" checked={fragmentos.protegerConteudo} onChange={(evento) => mudarFragmentos({ protegerConteudo: evento.target.checked })} /> Proteger textos e imagens</label>
+              <button type="button" className="secundario" onClick={() => mudarMovimento('fragmentos', { ...FRAGMENTOS_PADRAO, ativo: true })}>Restaurar padrão</button>
+            </>
+          )}
         </Grupo>
       )}
 

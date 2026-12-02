@@ -1,6 +1,28 @@
 import type { FastifyInstance } from 'fastify'
 import { writeBody } from './documentos-openapi.js'
 
+// Fragmentos metálicos animados (fundo do site ou de uma seção). Ausente = desligado.
+const SCHEMA_FRAGMENTOS = {
+  type: 'object',
+  description: 'Fragmentos metálicos 3D animados no fundo, com reação ao cursor.',
+  properties: {
+    ativo: { type: 'boolean' },
+    quantidade: { type: 'integer', minimum: 10, maximum: 200 },
+    tamanhoMinimo: { type: 'number', minimum: 2, maximum: 30 },
+    tamanhoMaximo: { type: 'number', minimum: 6, maximum: 60 },
+    cor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Cor do material, #rrggbb.' },
+    intensidadeMetalica: { type: 'number', minimum: 0, maximum: 100 },
+    velocidade: { type: 'number', minimum: 0, maximum: 100 },
+    profundidade: { type: 'number', minimum: 0, maximum: 100 },
+    transparencia: { type: 'number', minimum: 0, maximum: 100 },
+    comportamento: { type: 'string', enum: ['repulsao', 'atracao', 'nenhum'] },
+    raio: { type: 'integer', minimum: 40, maximum: 400 },
+    forca: { type: 'number', minimum: 0, maximum: 100 },
+    protegerConteudo: { type: 'boolean', description: 'Não desenha fragmentos sobre textos, botões e imagens.' },
+  },
+} as const
+
+
 // Exemplos fictícios, reutilizados nos schemas e nas rotas.
 export const examples = {
   profile: {
@@ -1067,6 +1089,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                           opacidadeSobreposta: { type: 'number', minimum: 0, maximum: 1 },
                           posicaoDoFundo: { type: 'string', enum: ['centro', 'topo', 'base'] },
                           ajusteDoFundo: { type: 'string', enum: ['cobrir', 'conter'] },
+                          fragmentos: SCHEMA_FRAGMENTOS,
                         },
                       },
                     },
@@ -1085,6 +1108,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
               imagemDeFundo: { type: 'string', maxLength: 700000, description: 'Endereço https ou imagem importada (data:image) já reduzida pelo editor.' },
               posicaoDoFundo: { type: 'string', enum: ['centro', 'topo', 'base'] },
               ajusteDoFundo: { type: 'string', enum: ['cobrir', 'conter'] },
+              fragmentos: SCHEMA_FRAGMENTOS,
               corSobreposta: { type: 'string', maxLength: 30 },
               opacidadeSobreposta: { type: 'number', minimum: 0, maximum: 1 },
               corDoTexto: { type: 'string', maxLength: 30 },

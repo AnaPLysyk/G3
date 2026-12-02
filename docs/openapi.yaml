@@ -2047,6 +2047,61 @@ components:
                               enum:
                                 - cobrir
                                 - conter
+                            fragmentos:
+                              type: object
+                              description: Fragmentos metálicos 3D animados no fundo, com reação ao cursor.
+                              properties:
+                                ativo:
+                                  type: boolean
+                                quantidade:
+                                  type: integer
+                                  minimum: 10
+                                  maximum: 200
+                                tamanhoMinimo:
+                                  type: number
+                                  minimum: 2
+                                  maximum: 30
+                                tamanhoMaximo:
+                                  type: number
+                                  minimum: 6
+                                  maximum: 60
+                                cor:
+                                  type: string
+                                  pattern: ^#[0-9a-fA-F]{6}$
+                                  description: "Cor do material, #rrggbb."
+                                intensidadeMetalica:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 100
+                                velocidade:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 100
+                                profundidade:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 100
+                                transparencia:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 100
+                                comportamento:
+                                  type: string
+                                  enum:
+                                    - repulsao
+                                    - atracao
+                                    - nenhum
+                                raio:
+                                  type: integer
+                                  minimum: 40
+                                  maximum: 400
+                                forca:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 100
+                                protegerConteudo:
+                                  type: boolean
+                                  description: Não desenha fragmentos sobre textos, botões e imagens.
             aparencia:
               type: object
               additionalProperties: false
@@ -2110,6 +2165,61 @@ components:
                   enum:
                     - cobrir
                     - conter
+                fragmentos:
+                  type: object
+                  description: Fragmentos metálicos 3D animados no fundo, com reação ao cursor.
+                  properties:
+                    ativo:
+                      type: boolean
+                    quantidade:
+                      type: integer
+                      minimum: 10
+                      maximum: 200
+                    tamanhoMinimo:
+                      type: number
+                      minimum: 2
+                      maximum: 30
+                    tamanhoMaximo:
+                      type: number
+                      minimum: 6
+                      maximum: 60
+                    cor:
+                      type: string
+                      pattern: ^#[0-9a-fA-F]{6}$
+                      description: "Cor do material, #rrggbb."
+                    intensidadeMetalica:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    velocidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    profundidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    transparencia:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    comportamento:
+                      type: string
+                      enum:
+                        - repulsao
+                        - atracao
+                        - nenhum
+                    raio:
+                      type: integer
+                      minimum: 40
+                      maximum: 400
+                    forca:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    protegerConteudo:
+                      type: boolean
+                      description: Não desenha fragmentos sobre textos, botões e imagens.
                 corSobreposta:
                   type: string
                   maxLength: 30
