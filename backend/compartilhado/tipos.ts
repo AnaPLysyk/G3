@@ -247,6 +247,7 @@ export interface ConfigDeFragmentos {
   raio?: number
   forca?: number
   protegerConteudo?: boolean
+  orbita?: number
 }
 
 export interface ComponenteDoSite {
@@ -265,7 +266,7 @@ export interface ComponenteDoSite {
   exemplo?: boolean
   formato?: 'grade' | 'lista' | 'destaque' | 'carrossel'
   estilo?: EstiloDoSite
-  marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean }
+  marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean; malha?: number[]; malhaLargura?: number }
   cardapio?: ConfigDoCardapio
   whatsapp?: ConfigDoWhatsapp
   fluxo?: ConfigDoFluxo

@@ -205,7 +205,7 @@ function MarcaAnimada({ url, nome, config, semMovimento, controlesFora }: { url:
     const ligar = () => {
       if (!ativo) return
       controle.current?.parar()
-      controle.current = iniciarMarca(canvas, img, JSON.parse(chave), reduzido)
+      controle.current = iniciarMarca(canvas, img, JSON.parse(chave), reduzido, canvas.closest<HTMLElement>('section'))
       setAnimada(Boolean(controle.current))
     }
     if (img.complete && img.naturalWidth) ligar(); else img.addEventListener('load', ligar, { once: true })

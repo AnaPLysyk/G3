@@ -19,6 +19,7 @@ const SCHEMA_FRAGMENTOS = {
     raio: { type: 'integer', minimum: 40, maximum: 400 },
     forca: { type: 'number', minimum: 0, maximum: 100 },
     protegerConteudo: { type: 'boolean', description: 'Não desenha fragmentos sobre textos, botões e imagens.' },
+    orbita: { type: 'integer', minimum: 0, maximum: 100, description: 'Quantos fragmentos giram em volta do centro da área (halo da marca).' },
   },
 } as const
 
@@ -1007,6 +1008,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                                 ruptura: { type: 'boolean' },
                                 forca: { type: 'number', minimum: 0, maximum: 100 },
                                 raio: { type: 'integer', minimum: 40, maximum: 300 },
+                                malha: { type: 'array', maxItems: 12000, items: { type: 'number' }, description: 'Triângulos próprios da marca: 6 números por triângulo.' },
+                                malhaLargura: { type: 'number', minimum: 100, maximum: 8000 },
                               },
                             },
                             cardapio: {

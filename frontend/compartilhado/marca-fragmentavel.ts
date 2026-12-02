@@ -8,9 +8,13 @@ export interface ConfigDaMarca {
   forca: number // 0 a 100
   raio: number // 40 a 300 px
   ruptura: boolean // a marca se rompe e se reconstrói de tempos em tempos
+  // Malha própria (opcional): 6 números por triângulo, em pixels de uma imagem com `malhaLargura` de largura.
+  // Sem ela, a marca é dividida automaticamente em triângulos.
+  malha?: number[]
+  malhaLargura?: number
 }
 
-export const MARCA_PADRAO: ConfigDaMarca = { abertura: true, repulsao: true, forca: 70, raio: 125, ruptura: true }
+export const MARCA_PADRAO: Omit<ConfigDaMarca, 'malha' | 'malhaLargura'> = { abertura: true, repulsao: true, forca: 70, raio: 125, ruptura: true }
 
 export function normalizarMarca(valor: unknown): ConfigDaMarca {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Record<keyof ConfigDaMarca, unknown>>
@@ -21,6 +25,9 @@ export function normalizarMarca(valor: unknown): ConfigDaMarca {
     forca: num(v.forca, 0, 100, MARCA_PADRAO.forca),
     raio: Math.round(num(v.raio, 40, 300, MARCA_PADRAO.raio)),
     ruptura: v.ruptura !== false,
+    ...(Array.isArray(v.malha) && v.malha.length >= 6 && v.malha.length % 6 === 0 && v.malha.length <= 12000 && v.malha.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ? { malha: v.malha as number[], malhaLargura: num(v.malhaLargura, 100, 8000, 1440) }
+      : {}),
   }
 }
 
@@ -35,7 +42,23 @@ const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const suave = (x: number) => { x = limitar(x, 0, 1); return x * x * (3 - 2 * x) }
 
 // Malha de triângulos em grade com vértices levemente deslocados (aparência de cacos), mantendo só os que cobrem a marca.
-export function triangular(imagem: HTMLImageElement): Triangulo[] {
+// Malha pronta: usa os triângulos informados, na escala da imagem. A sequência de sorteios é a do protótipo.
+function triangulosDaMalha(imagem: HTMLImageElement, malha: number[], larguraDaMalha: number): Triangulo[] {
+  const escala = imagem.naturalWidth / larguraDaMalha
+  let seed = 93
+  const sorteio = () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296 }
+  const resultado: Triangulo[] = []
+  for (let i = 0; i < malha.length; i += 6) {
+    const p = malha.slice(i, i + 6).map((n) => n * escala) as Triangulo['p']
+    const giro = (sorteio() - 0.5) * 2.8, rank = sorteio()
+    sorteio() // a fase do protótipo não é usada aqui, mas consome o mesmo sorteio
+    resultado.push({ p, x: (p[0] + p[2] + p[4]) / 3, y: (p[1] + p[3] + p[5]) / 3, dx: 0, dy: 0, vx: 0, vy: 0, giro, rank, dist: 0.5 + sorteio() * 0.8 })
+  }
+  return resultado
+}
+
+export function triangular(imagem: HTMLImageElement, config?: Pick<ConfigDaMarca, 'malha' | 'malhaLargura'>): Triangulo[] {
+  if (config?.malha) return triangulosDaMalha(imagem, config.malha, config.malhaLargura ?? 1440)
   const w = imagem.naturalWidth, h = imagem.naturalHeight
   const leitura = document.createElement('canvas')
   leitura.width = w; leitura.height = h
@@ -79,18 +102,29 @@ export interface ControleDaMarca {
   parar: () => void
 }
 
-export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement, config: ConfigDaMarca, semMovimento: boolean): ControleDaMarca | null {
+// `area` (opcional): elemento que o canvas passa a cobrir (por exemplo a seção da abertura). Assim os pedaços
+// podem voar por toda a seção, e não só dentro da caixa da imagem; a imagem continua desenhada no lugar dela.
+export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement, config: ConfigDaMarca, semMovimento: boolean, area?: HTMLElement | null): ControleDaMarca | null {
   const g = canvas.getContext('2d')
   if (!g || !imagem.naturalWidth) return null
   let malha: Triangulo[]
-  try { malha = triangular(imagem) } catch { return null }
+  try { malha = triangular(imagem, config) } catch { return null }
 
-  const escala = () => canvas.clientWidth / imagem.naturalWidth
+  // Posição e tamanho da imagem dentro do canvas (sem `area`, a imagem ocupa o canvas inteiro).
+  let caixaDaImagem = { x: 0, y: 0, w: 1, h: 1 }
+  const escala = () => caixaDaImagem.w / imagem.naturalWidth
   let tempo = semMovimento || !config.abertura ? 6 : 0
   let pausado = semMovimento, visivel = false, quadro = 0, ultimo = 0
   let cursor = { x: -9999, y: -9999, ativo: false }
 
   const medir = () => {
+    if (area) {
+      const a = area.getBoundingClientRect(), pai = (canvas.parentElement ?? canvas).getBoundingClientRect()
+      const estilo = { left: `${a.left - pai.left}px`, top: `${a.top - pai.top}px`, width: `${a.width}px`, height: `${a.height}px` }
+      Object.assign(canvas.style, estilo)
+    }
+    const posicao = imagem.getBoundingClientRect(), tela = canvas.getBoundingClientRect()
+    caixaDaImagem = { x: posicao.left - tela.left, y: posicao.top - tela.top, w: posicao.width || canvas.clientWidth, h: posicao.height || canvas.clientHeight }
     // Até 2x: em telas de alta densidade (notebooks e celulares) as bordas da marca ficam nítidas, sem serrilhado.
     const d = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * d))
@@ -109,17 +143,18 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     const sc = escala()
     const caixa = canvas.getBoundingClientRect()
     const px = cursor.x - caixa.left, py = cursor.y - caixa.top
-    const cx = w / 2, cy = h / 2
+    const { x: ox, y: oy, w: iw, h: ih } = caixaDaImagem
+    const cx = ox + iw / 2, cy = oy + ih / 2
     const abertura = config.abertura && !semMovimento ? 1 - suave(tempo / 1.38) + Math.sin(Math.PI * suave((tempo - 1.35) / 1.5)) * 0.8 : 0
     const periodo = (((tempo - 4.2) % 10) + 10) % 10
     const ciclo = config.ruptura && !semMovimento && tempo > 4.2 ? Math.pow(Math.max(0, Math.sin(periodo / 10 * Math.PI)), 8) * 0.29 : 0
-    const proximo = config.repulsao && cursor.ativo && px > -80 && px < w + 80 && py > -70 && py < h + 70
+    const proximo = config.repulsao && cursor.ativo && px > ox - 80 && px < ox + iw + 80 && py > oy - 70 && py < oy + ih + 70
     const agitada = abertura > 0.003 || ciclo > 0.018 || proximo || malha.some((f) => Math.hypot(f.dx, f.dy) > 1.1)
-    if (!agitada) { g!.drawImage(imagem, 0, 0, w, h); return }
+    if (!agitada) { g!.drawImage(imagem, ox, oy, iw, ih); return }
 
     const forcaCursor = (config.forca / 70) * 1250, raio = config.raio
     for (const f of malha) {
-      const xx = f.x * sc, yy = f.y * sc
+      const xx = ox + f.x * sc, yy = oy + f.y * sc
       const ex = xx - cx, ey = yy - cy, dist = Math.hypot(ex, ey) || 1
       const empurrao = abertura * f.dist + (f.rank < 0.23 ? ciclo * f.dist : 0)
       const alvoX = ex / dist * empurrao * w * 0.37, alvoY = ey / dist * empurrao * h * 0.3
@@ -168,7 +203,8 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     ultimo = 0
     if (visivel) { desenhar(0); rodar() }
   }, { rootMargin: '60px' })
-  redimensionamento.observe(canvas)
+  redimensionamento.observe(area ?? canvas)
+  redimensionamento.observe(imagem)
   visibilidade.observe(canvas)
   window.addEventListener('pointermove', aoMover, { passive: true })
   window.addEventListener('blur', aoSair)

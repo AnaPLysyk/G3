@@ -674,6 +674,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
                   <Deslizante rotulo="Raio de interação" valor={fragmentos.raio} minimo={40} maximo={400} passo={10} formato={(v) => `${v} px`} aoMudar={(v) => mudarFragmentos({ raio: v })} />
                 </>
               )}
+              <Deslizante rotulo="Órbita em volta da marca" valor={fragmentos.orbita} minimo={0} maximo={100} formato={(v) => `${v} fragmentos`} aoMudar={(v) => mudarFragmentos({ orbita: v })} />
               <label className="marcar"><input type="checkbox" checked={fragmentos.protegerConteudo} onChange={(evento) => mudarFragmentos({ protegerConteudo: evento.target.checked })} /> Proteger textos e imagens</label>
               <button type="button" className="secundario" onClick={() => mudarMovimento('fragmentos', { ...FRAGMENTOS_PADRAO, ativo: true })}>Restaurar padrão</button>
             </>

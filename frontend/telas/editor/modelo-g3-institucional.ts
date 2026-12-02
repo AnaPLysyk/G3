@@ -1,4 +1,5 @@
 import { aparenciaInicial, criarComponente, idNovo, type ComponenteDoSite, type SecaoDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
+import { MALHA_G3, MALHA_G3_LARGURA } from './modelo-g3-malha'
 import { CAPTURA_PRUMO_G3, CAPTURA_PRUMO_QA, LOGOTIPO_G3 } from './modelo-g3-imagens'
 
 // Modelo pronto "G3 Institucional": o mesmo site do protótipo aprovado, montado só com recursos do editor
@@ -61,11 +62,11 @@ export function criarSiteG3Institucional(): WebsiteDocument {
       slug: '/',
       secoes: [
         secao('g3-abertura', 'G3 / Engenharia de software', [
-          componente('marca-animada', { titulo: 'G3, marca em titânio verde-petróleo', midia: LOGOTIPO_G3 }),
+          componente('marca-animada', { titulo: 'G3, marca em titânio verde-petróleo', midia: LOGOTIPO_G3, marca: { malha: MALHA_G3, malhaLargura: MALHA_G3_LARGURA } }),
           componente('titulo', { titulo: 'Desenvolvemos\nsoftware.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Produtos próprios para qualidade de software, automação de testes e criação de sites.' }),
           componente('link', { titulo: 'Conheça o Prumo ↘', link: '#g3-produtos' }),
-        ], { alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 70 } }, false),
+        ], { alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 112, orbita: 40, tamanhoMinimo: 2.4, tamanhoMaximo: 22.4, transparencia: 14 } }, false),
         secao('g3-empresa', 'Empresa', [
           componente('titulo', { titulo: 'Uma empresa de tecnologia. Dois produtos em evolução.', estilo: { tamanhoDoTexto: 85 } }),
           componente('texto', { titulo: '', texto: 'A G3 desenvolve o Prumo QA e o Prumo G3: ferramentas para testar, automatizar e criar na web.' }),

@@ -17,6 +17,8 @@ export interface ConfigDeFragmentos {
   raio: number // 40 a 400 px
   forca: number // 0 a 100
   protegerConteudo: boolean
+  // Quantos fragmentos giram em volta do centro da área (onde fica a marca), como numa halo; os demais flutuam soltos.
+  orbita: number // 0 a 100
 }
 
 export const FRAGMENTOS_PADRAO: ConfigDeFragmentos = {
@@ -33,6 +35,7 @@ export const FRAGMENTOS_PADRAO: ConfigDeFragmentos = {
   raio: 140,
   forca: 75,
   protegerConteudo: true,
+  orbita: 0,
 }
 
 const COR_VALIDA = /^#[0-9a-f]{6}$/i
@@ -61,6 +64,7 @@ export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
     raio: Math.round(numero(v.raio, 40, 400, FRAGMENTOS_PADRAO.raio)),
     forca: numero(v.forca, 0, 100, FRAGMENTOS_PADRAO.forca),
     protegerConteudo: v.protegerConteudo !== false,
+    orbita: Math.round(numero(v.orbita, 0, 100, FRAGMENTOS_PADRAO.orbita)),
   }
 }
 
@@ -176,7 +180,7 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
 
   const lerAreasProtegidas = () => {
     protegidas = config.protegerConteudo
-      ? Array.from(area.querySelectorAll(SELETOR_PROTEGIDO)).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+      ? Array.from(area.querySelectorAll(SELETOR_PROTEGIDO)).filter((el) => !el.closest('.site-marca')).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
       : []
   }
 
@@ -196,8 +200,15 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
     const forca = config.comportamento === 'nenhum' ? 0 : config.forca / 75 * 1800
     for (let i = 0; i < total; i++) {
       const p = fragmentos[i]
-      const x0 = p.u * largura + Math.sin(t * 0.19 * ritmo + p.fase) * 26
-      const y0 = p.v * altura + Math.cos(t * 0.23 * ritmo + p.fase) * 22
+      let x0 = p.u * largura + Math.sin(t * 0.19 * ritmo + p.fase) * 26
+      let y0 = p.v * altura + Math.cos(t * 0.23 * ritmo + p.fase) * 22
+      const naOrbita = i < config.orbita
+      if (naOrbita) {
+        // Halo em volta da marca: elipse lenta, sempre do mesmo lado do logotipo.
+        const angulo = p.fase + t * 0.042 * ritmo
+        x0 = largura * 0.5 + Math.cos(angulo) * largura * (0.28 + 0.2 * p.u)
+        y0 = altura * (celular ? 0.37 : 0.4) + Math.sin(angulo) * altura * (0.18 + 0.17 * p.v)
+      }
       if (dt) {
         // Campo magnético: empurra (ou puxa) dentro do raio; a mola devolve o fragmento sem solavancos.
         const dx = x0 + p.x - px, dy = y0 + p.y - py, d = Math.hypot(dx, dy) || 1
@@ -211,7 +222,9 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
       const sx = x0 + p.x, sy = y0 + p.y
       // Texto, botões e imagens ficam livres: o fragmento não é desenhado em cima deles.
       if (protegidas.some((b) => sx > b.left - caixa.left - 12 && sx < b.right - caixa.left + 12 && sy > b.top - caixa.top - 12 && sy < b.bottom - caixa.top + 12)) continue
-      const alfa = (1 - config.transparencia / 100) * (0.55 + p.fundo * 0.45)
+      let alfa = (1 - config.transparencia / 100) * (0.55 + p.fundo * 0.45)
+      // Com órbita ligada, a parte de baixo (títulos e textos) fica limpa.
+      if (config.orbita > 0 && sy > altura * 0.64) alfa *= 0.13
       desenharFragmento(g!, p, sx, sy, t * ritmo, config, alfa)
     }
   }

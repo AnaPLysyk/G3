@@ -1693,6 +1693,16 @@ components:
                                     type: integer
                                     minimum: 40
                                     maximum: 300
+                                  malha:
+                                    type: array
+                                    maxItems: 12000
+                                    items:
+                                      type: number
+                                    description: "Triângulos próprios da marca: 6 números por triângulo."
+                                  malhaLargura:
+                                    type: number
+                                    minimum: 100
+                                    maximum: 8000
                               cardapio:
                                 type: object
                                 description: "Só para cardapio: categorias, produtos e complementos. Preços em
@@ -2396,6 +2406,12 @@ components:
                                 protegerConteudo:
                                   type: boolean
                                   description: Não desenha fragmentos sobre textos, botões e imagens.
+                                orbita:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 100
+                                  description: Quantos fragmentos giram em volta do centro da área (halo da
+                                    marca).
             aparencia:
               type: object
               additionalProperties: false
@@ -2514,6 +2530,12 @@ components:
                     protegerConteudo:
                       type: boolean
                       description: Não desenha fragmentos sobre textos, botões e imagens.
+                    orbita:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      description: Quantos fragmentos giram em volta do centro da área (halo da
+                        marca).
                 corSobreposta:
                   type: string
                   maxLength: 30
