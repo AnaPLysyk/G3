@@ -157,6 +157,9 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
 
   return (
     <>
+      <label className="campo">Texto de apoio do cardápio (opcional)
+        <input maxLength={300} value={componente.subtitulo ?? ''} placeholder="Ex.: Escolha seu tamanho e personalize seu copo." onChange={(e) => edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, subtitulo: e.target.value, exemplo: false, cardapio: atual.cardapio ?? cardapioVazio() }))} />
+      </label>
       <label className="campo">Aviso no cardápio (opcional)
         <input maxLength={200} value={componente.texto} placeholder="Ex.: Escolha seus complementos no pedido, logo abaixo." onChange={(e) => edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, texto: e.target.value, exemplo: false, cardapio: atual.cardapio ?? cardapioVazio() }))} />
       </label>

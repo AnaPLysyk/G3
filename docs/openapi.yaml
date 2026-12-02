@@ -1490,6 +1490,36 @@ components:
               type: string
               maxLength: 30
               description: Número com DDD; vira o botão flutuante do WhatsApp.
+            legenda:
+              type: string
+              maxLength: 80
+              description: Texto pequeno ao lado do logotipo.
+            chamada:
+              type: object
+              additionalProperties: false
+              required:
+                - texto
+                - link
+              properties:
+                texto:
+                  type: string
+                  maxLength: 60
+                link:
+                  type: string
+                  maxLength: 2048
+            rodape:
+              type: object
+              additionalProperties: false
+              required:
+                - esquerda
+                - direita
+              properties:
+                esquerda:
+                  type: string
+                  maxLength: 80
+                direita:
+                  type: string
+                  maxLength: 80
             tipo:
               type: string
               enum:
@@ -1558,6 +1588,10 @@ components:
                         noMenu:
                           type: boolean
                           description: false tira a seção do menu do cabeçalho.
+                        rotuloDoMenu:
+                          type: string
+                          maxLength: 40
+                          description: Nome curto no menu do cabeçalho.
                         componentes:
                           type: array
                           maxItems: 100
@@ -2192,6 +2226,9 @@ components:
                                 - onda
                                 - diagonal
                                 - curva
+                            barraInferior:
+                              type: string
+                              maxLength: 80
                             alturaDaSecao:
                               type: string
                               enum:
@@ -2646,6 +2683,10 @@ components:
                 fundoUniforme:
                   type: boolean
                   description: Sem a faixa alternada entre as seções.
+                estiloEditorial:
+                  type: boolean
+                  description: "Tipografia editorial: títulos grandes e justos, rótulos em
+                    caixa-alta."
                 corDoPadrao:
                   type: string
                   maxLength: 30

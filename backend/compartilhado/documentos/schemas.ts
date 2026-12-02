@@ -945,6 +945,9 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
           nome: { type: 'string', maxLength: 120 },
           logo: { type: 'string', maxLength: 700000, description: 'Logotipo: endereço https ou imagem importada.' },
           whatsapp: { type: 'string', maxLength: 30, description: 'Número com DDD; vira o botão flutuante do WhatsApp.' },
+          legenda: { type: 'string', maxLength: 80, description: 'Texto pequeno ao lado do logotipo.' },
+          chamada: { type: 'object', additionalProperties: false, required: ['texto', 'link'], properties: { texto: { type: 'string', maxLength: 60 }, link: { type: 'string', maxLength: 2048 } } },
+          rodape: { type: 'object', additionalProperties: false, required: ['esquerda', 'direita'], properties: { esquerda: { type: 'string', maxLength: 80 }, direita: { type: 'string', maxLength: 80 } } },
           tipo: {
             type: 'string',
             enum: ['portfolio', 'produto', 'cardapio', 'loja', 'software', 'apresentacao', 'projeto', 'servicos', 'institucional', 'branco'],
@@ -976,6 +979,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                       titulo: { type: 'string', maxLength: 120 },
                       visivel: { type: 'boolean' },
                       noMenu: { type: 'boolean', description: 'false tira a seção do menu do cabeçalho.' },
+                      rotuloDoMenu: { type: 'string', maxLength: 40, description: 'Nome curto no menu do cabeçalho.' },
                       componentes: {
                         type: 'array',
                         maxItems: 100,
@@ -1158,6 +1162,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                           estiloDosCards: { type: 'string', enum: ['borda', 'sombra', 'vidro', 'plano', 'contornado'] },
                           estiloDosBotoes: { type: 'string', enum: ['cheio', 'contorno', 'pilula', 'quadrado', 'sublinhado', 'gradiente'] },
                           divisorDeSecao: { type: 'string', enum: ['reto', 'onda', 'diagonal', 'curva'] },
+                          barraInferior: { type: 'string', maxLength: 80 },
                           alturaDaSecao: { type: 'string', enum: ['auto', 'tela'] },
                           alinhamentoVertical: { type: 'string', enum: ['topo', 'centro', 'base'] },
                           disposicao: { type: 'string', enum: ['empilhado', 'duas-colunas', 'rotulo-e-conteudo', 'vitrine', 'a-direita'] },
@@ -1234,6 +1239,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
               direcaoDeRolagem: { type: 'string', enum: ['vertical', 'horizontal'], description: 'Para onde a página rola: para baixo ou de lado, uma seção por vez.' },
               contornos: { type: 'string', enum: ['padrao', 'suaves', 'nenhum'], description: 'O quanto aparecem linhas, bordas e barras de destaque.' },
               fundoUniforme: { type: 'boolean', description: 'Sem a faixa alternada entre as seções.' },
+              estiloEditorial: { type: 'boolean', description: 'Tipografia editorial: títulos grandes e justos, rótulos em caixa-alta.' },
               corDoPadrao: { type: 'string', maxLength: 30 },
               escalaDoFundo: { type: 'number', minimum: 40, maximum: 300 },
               escalaDeTexto: { type: 'string', enum: ['pequena', 'media', 'grande'] },

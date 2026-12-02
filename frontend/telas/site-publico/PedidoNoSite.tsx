@@ -64,9 +64,10 @@ export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className 
   return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer">{conteudo}</a>
 }
 
-export function CardapioInterativo({ cardapio, titulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, ...extras }: {
+export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, ...extras }: {
   cardapio: ConfigDoCardapio
   titulo: string
+  subtitulo?: string
   texto: string
   modoEdicao: boolean
   contexto: ContextoDoPedido
@@ -114,6 +115,7 @@ export function CardapioInterativo({ cardapio, titulo, texto, className, style, 
     <section {...extras} className={className} style={style} onClick={aoClicar} aria-label={titulo || 'Cardápio'}>
       <div className="cardapio__cabecalho">
         {editarTitulo ?? (titulo && <h2>{titulo}</h2>)}
+        {subtitulo?.trim() && <p>{subtitulo}</p>}
       </div>
       {categorias.length > 1 && (
         <div className="cardapio__abas" role="group" aria-label="Categoria">

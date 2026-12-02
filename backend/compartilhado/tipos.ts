@@ -211,6 +211,7 @@ export interface EstiloDoSite {
   alturaDaSecao?: 'auto' | 'tela'
   alinhamentoVertical?: 'topo' | 'centro' | 'base'
   disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine' | 'a-direita'
+  barraInferior?: string
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
@@ -325,6 +326,7 @@ export interface SecaoDoSite {
   titulo: string
   visivel: boolean
   noMenu?: boolean
+  rotuloDoMenu?: string
   componentes: ComponenteDoSite[]
   estilo?: EstiloDoSite
 }
@@ -390,6 +392,7 @@ export interface AparenciaDoSite {
   direcaoDeRolagem?: 'vertical' | 'horizontal'
   contornos?: 'padrao' | 'suaves' | 'nenhum'
   fundoUniforme?: boolean
+  estiloEditorial?: boolean
 }
 
 export interface WebsiteDocument {

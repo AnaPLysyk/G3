@@ -822,6 +822,28 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-componente--produto img,
 .site-componente--projeto img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--site-radius, 16px); margin-bottom: 10px; }
 
+/* Produto com legenda: a imagem e o figcaption vivem num figure (recurso do editor para qualquer conta). */
+.site-produto__midia { margin: 0; min-width: 0; aspect-ratio: auto; }
+.site-produto__midia img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin: 0; border-radius: calc(var(--site-radius, 0px) + 6px); box-shadow: 0 24px 48px -24px rgb(0 0 0 / 55%); }
+.site-produto__midia figcaption { margin-top: 12px; font-size: 11px; line-height: 1.4; opacity: .75; }
+
+/* Link "pular para o conteúdo": invisível até receber foco do teclado. */
+.site-pular {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--site-accent, #fff);
+  color: var(--site-bg, #000);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top .15s ease;
+}
+.site-pular:focus-visible { top: 12px; outline: 2px solid currentColor; outline-offset: 2px; }
+
 /* Grade de destaques: cartões numerados */
 .site-grade { counter-reset: destaque; }
 .site-grade article { counter-increment: destaque; padding: 18px 16px; font-weight: 600; }
@@ -1338,6 +1360,204 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-componente--marca-animada figure > img { display: block; width: min(100%, 920px); height: auto; margin-inline: auto; }
 .site-componente--marca-animada .site-marca { max-width: 100%; }
 
+/* ---------- Modelo Açaí da Thaís ----------
+   Ajustes isolados pelo identificador estável da seção do modelo. */
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__marca {
+  width: 79px;
+  color: var(--site-heading);
+  font: italic 34px/.88 Georgia, 'Times New Roman', serif;
+  letter-spacing: -1.8px;
+}
+/* Marca publicada: duas linhas reais ("Açaí" / "da Thaís"), sem depender de pseudo-conteúdo. */
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__marca {
+  display: block;
+  width: 79px;
+  font: italic 34px/.88 Georgia, 'Times New Roman', serif;
+  letter-spacing: -1.8px;
+  white-space: nowrap;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__marca small {
+  display: block;
+  font-size: 24px;
+  text-align: right;
+}
+.site-renderer[data-modelo='acai-da-thais'][data-marca-padrao] .site-renderer__marca .site-editavel {
+  display: block;
+  width: 79px;
+  min-width: 0;
+  font-size: 0;
+  white-space: nowrap;
+}
+.site-renderer[data-modelo='acai-da-thais'][data-marca-padrao] .site-renderer__marca .site-editavel::before {
+  content: 'Açaí';
+  display: block;
+  font-size: 34px;
+}
+.site-renderer[data-modelo='acai-da-thais'][data-marca-padrao] .site-renderer__marca .site-editavel::after {
+  content: 'da Thaís';
+  display: block;
+  font-size: 24px;
+  text-align: right;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__sobretitulo {
+  align-self: end;
+  color: var(--site-accent);
+  font-size: .625rem;
+  font-weight: 600;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+}
+.site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo {
+  font-size: clamp(52px, 5.95vw, 96px);
+  line-height: 1.04;
+  letter-spacing: -.045em;
+  white-space: pre-line;
+  text-wrap: normal;
+}
+.site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo > span,
+.site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo > em {
+  display: block;
+}
+.site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo > em {
+  color: var(--site-accent);
+  font-weight: inherit;
+}
+.site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio > .site-renderer__componentes {
+  row-gap: 0;
+  padding-block: 20px 82px;
+}
+.site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--texto {
+  max-width: 390px;
+  margin: 24px 0 30px;
+  font-size: 18px;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar {
+  position: absolute;
+  right: var(--site-pad-x);
+  bottom: 35px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: inherit;
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar b { font-size: 23px; font-weight: 400; }
+.site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho p {
+  max-width: 240px;
+  margin: 0 0 28px;
+  font-size: 14px;
+  opacity: .75;
+}
+/* Rodapé do protótipo: marca + nota à esquerda, links à direita; valores e movimento na faixa de baixo. */
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 24px;
+  margin-top: 35px;
+  padding: 28px var(--site-pad-x) 65px;
+  border-top: 1px solid #d0aebd40;
+  font-size: 12px;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__marca-rodape {
+  grid-column: 1;
+  grid-row: 1;
+  font: italic 30px/.88 Georgia, 'Times New Roman', serif;
+  letter-spacing: -1.2px;
+  color: var(--site-heading);
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__marca-rodape small { display: block; font-size: 21px; text-align: right; }
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape nav {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape nav a {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape nav a:hover { color: var(--site-accent); }
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape small {
+  grid-column: 1;
+  grid-row: 2;
+  flex-basis: auto;
+  margin: 10px 0 0;
+  font-size: 11px;
+  opacity: .75;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__valores {
+  grid-column: 1;
+  grid-row: 3;
+  margin-top: 12px;
+  color: inherit;
+  font-size: 11px;
+  opacity: .75;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__movimento {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  max-width: 310px;
+  margin-top: 12px;
+  font-size: 11px;
+}
+.site-renderer[data-modelo='acai-da-thais'] .acai-thais__movimento summary { cursor: pointer; }
+.site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape .acai-thais__pausar {
+  position: static;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--site-border, #80506b);
+  border-radius: 30px;
+  background: #2b071d;
+  color: var(--site-heading);
+  font-size: 11px;
+}
+
+@media (max-width: 800px) {
+  .site-renderer[data-modelo='acai-da-thais'][data-cabecalho='transparente'] .site-renderer__topo {
+    position: absolute;
+    inset: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 0;
+    padding: 20px var(--site-pad-x);
+  }
+  .site-renderer[data-modelo='acai-da-thais'] .site-renderer__marca { width: 63px; }
+  .site-renderer[data-modelo='acai-da-thais'] .acai-thais__marca { width: 63px; font-size: 28px; }
+  .site-renderer[data-modelo='acai-da-thais'] .acai-thais__marca small { font-size: 20px; }
+  .site-renderer[data-modelo='acai-da-thais'][data-marca-padrao] .site-renderer__marca .site-editavel { width: 63px; }
+  .site-renderer[data-modelo='acai-da-thais'][data-marca-padrao] .site-renderer__marca .site-editavel::before { font-size: 28px; }
+  .site-renderer[data-modelo='acai-da-thais'][data-marca-padrao] .site-renderer__marca .site-editavel::after { font-size: 20px; }
+  .site-renderer[data-modelo='acai-da-thais'] .site-renderer__topo nav { justify-content: flex-end; gap: 14px; font-size: 12px; }
+  .site-renderer[data-modelo='acai-da-thais'] .site-renderer__topo nav a[href='#meu-pedido'] { display: none; }
+  .site-renderer[data-modelo='acai-da-thais'][data-cabecalho='transparente'] #acai-da-thais-inicio { padding-top: 0; padding-bottom: 100px; justify-content: flex-end; }
+  .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio > .site-renderer__componentes { padding-block: 24px 0; }
+  .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo { font-size: clamp(52px, 5.95vw, 96px); max-width: 520px; }
+  .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--texto { max-width: 270px; margin: 18px 0 22px; font-size: 16px; }
+  .site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar { right: var(--site-pad-x); bottom: 24px; }
+  .site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho { display: block; }
+  .site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho p { margin: -14px 0 24px; }
+  .site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape { align-items: start; padding-bottom: 90px; }
+  .site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape nav { grid-row: 1 / 3; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .site-renderer[data-modelo='acai-da-thais'] .acai-thais__movimento { justify-self: end; }
+  .site-renderer[data-modelo='acai-da-thais'] .site-renderer__rodape .acai-thais__pausar { margin-left: 0; }
+}
+
 /* =====================================================================================
    Largura da página, altura e disposição das seções, contornos e rolagem para o lado
    ===================================================================================== */
@@ -1438,8 +1658,8 @@ h1.site-componente--titulo { margin-block: 0; }
   border: 0;
   border-radius: calc(var(--site-radius, 0px) * 1.5);
 }
-.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :not(img, .site-foto) { grid-column: 2; }
-.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :is(img, .site-foto) {
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :not(img, .site-foto, .site-produto__midia) { grid-column: 2; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :is(img, .site-foto, .site-produto__midia) {
   grid-column: 1;
   grid-row: 1;
   width: 100%;
@@ -1449,8 +1669,8 @@ h1.site-componente--titulo { margin-block: 0; }
   box-shadow: 0 24px 48px -24px rgb(0 0 0 / 55%);
 }
 .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
-.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :not(img, .site-foto) { grid-column: 1; }
-.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :is(img, .site-foto) { grid-column: 2; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :not(img, .site-foto, .site-produto__midia) { grid-column: 1; }
+.site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :is(img, .site-foto, .site-produto__midia) { grid-column: 2; }
 .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) h3 {
   margin: 0 0 .35em;
   font-family: var(--site-heading-font, inherit);
@@ -1482,10 +1702,10 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-renderer__secao[data-disposicao='rotulo-e-conteudo'] > .site-renderer__componentes { grid-column: 1; }
   .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto),
   .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) { grid-template-columns: minmax(0, 1fr); }
-  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :is(img, .site-foto),
-  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :not(img, .site-foto),
-  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :is(img, .site-foto),
-  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :not(img, .site-foto) { grid-column: 1; grid-row: auto; }
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :is(img, .site-foto, .site-produto__midia),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto) > :not(img, .site-foto, .site-produto__midia),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :is(img, .site-foto, .site-produto__midia),
+  .site-renderer__secao[data-disposicao='vitrine'] :is(.site-componente--produto, .site-componente--projeto):nth-child(even) > :not(img, .site-foto, .site-produto__midia) { grid-column: 1; grid-row: auto; }
   .site-renderer__secao[data-altura='tela'] > .site-renderer__componentes > .site-componente--marca-animada { inset: 72px var(--site-pad-x, 5vw) 44% var(--site-pad-x, 5vw); }
 }
 
@@ -1763,3 +1983,411 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-renderer__secao[data-altura='tela'] { --site-radial-x: 50%; --site-radial-y: 38%; }
 /* A marca de abertura não intercepta o mouse, mas os botões dela (Reconstruir, Pausar) continuam clicáveis. */
 .site-renderer__secao[data-altura='tela'] .site-marca__controles { pointer-events: auto; }
+
+/* ---------- Modelo G3 Institucional ----------
+   Ajustes ancorados nos IDs fixos do modelo: preservam o protótipo aprovado sem mudar outros sites. */
+.site-renderer:has(#g3-abertura) .site-renderer__topo {
+  min-height: 85px;
+  gap: 24px;
+}
+.site-renderer:has(#g3-abertura) .site-renderer__marca {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  max-width: 130px;
+}
+.site-renderer:has(#g3-abertura) .site-renderer__marca img {
+  width: 57px;
+  height: 24px;
+  border-radius: 0;
+}
+.site-renderer:has(#g3-abertura) .site-renderer__marca > :not(img) {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #aec2c0;
+}
+.site-renderer:has(#g3-abertura) .site-renderer__topo nav {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr max-content max-content max-content 1fr max-content;
+  align-items: center;
+  gap: 0 clamp(18px, 2.4vw, 34px);
+}
+.site-renderer:has(#g3-abertura) .site-renderer__topo nav a:nth-child(1) { grid-column: 2; }
+.site-renderer:has(#g3-abertura) .site-renderer__topo nav a:nth-child(2) { grid-column: 3; }
+.site-renderer:has(#g3-abertura) .site-renderer__topo nav a:nth-child(3) { grid-column: 4; }
+.site-renderer:has(#g3-abertura) .site-renderer__topo nav a:nth-child(4) {
+  grid-column: 6;
+  padding-bottom: 5px;
+  border-bottom: 1px solid currentColor;
+}
+
+/* O título curto alimenta o menu; o rótulo numerado continua visível dentro da seção. */
+.site-renderer:has(#g3-abertura) :is(#g3-empresa, #g3-produtos, #g3-tecnologia, #g3-fechamento) > h2 {
+  font-size: 0;
+}
+.site-renderer:has(#g3-abertura) #g3-empresa > h2::after { content: '01 / A EMPRESA'; }
+.site-renderer:has(#g3-abertura) #g3-produtos > h2::after { content: '02 / PRODUTOS'; }
+.site-renderer:has(#g3-abertura) #g3-tecnologia > h2::after { content: '03 / TECNOLOGIA'; }
+.site-renderer:has(#g3-abertura) #g3-fechamento > h2::after { content: '04 / G3'; }
+.site-renderer:has(#g3-abertura) :is(#g3-empresa, #g3-produtos, #g3-tecnologia, #g3-fechamento) > h2::after {
+  font-size: .78rem;
+}
+
+/* Ritmo vertical do protótipo em tela grande. */
+.site-renderer:has(#g3-abertura) #g3-empresa { min-height: 502px; }
+.site-renderer:has(#g3-abertura) #g3-produtos { min-height: 1577px; }
+.site-renderer:has(#g3-abertura) #g3-tecnologia { min-height: 564px; }
+.site-renderer:has(#g3-abertura) #g3-fechamento { height: 423px; min-height: 423px; }
+
+/* ===== Abertura: marca ao centro, título e texto embaixo, faixa de controles no rodapé do hero ===== */
+.site-renderer:has(#g3-abertura) #g3-abertura { padding-bottom: 104px; }
+.site-renderer:has(#g3-abertura) #g3-abertura > h2 { font-size: 0; margin: 0; line-height: 0; }
+/* O invólucro da marca ocupa a seção inteira para que os controles possam ancorar na faixa inferior. */
+.site-renderer:has(#g3-abertura) #g3-abertura > .site-renderer__componentes > .site-componente--marca-animada {
+  inset: 0;
+  display: block;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura .site-marca {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: min(68vw, 920px);
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+.site-renderer:has(#g3-abertura) #g3-abertura > .site-renderer__componentes {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 48px;
+  row-gap: 0;
+  align-items: end;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura > .site-renderer__componentes::before {
+  content: 'G3 / Engenharia de software';
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 10px;
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #b2d8d6;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura .site-componente--titulo {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  align-self: end;
+  max-width: 960px;
+  font-size: clamp(42px, 5.6vw, 82px);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  font-weight: 500;
+  text-wrap: normal;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura .site-componente--texto {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+  max-width: 320px;
+  margin: 0 0 18px;
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.55;
+  color: #e0ecea;
+  opacity: 1;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura .site-componente--link {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #9fbfbc;
+  font-size: 14px;
+  font-weight: 700;
+}
+/* Faixa inferior: filete + rótulo à esquerda, controles da marca à direita. */
+.site-renderer:has(#g3-abertura) #g3-abertura::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 66px;
+  border-top: 1px solid rgb(232 242 241 / 22%);
+  z-index: 1;
+  pointer-events: none;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura::after {
+  content: 'G3  /  DESENVOLVIMENTO DE SOFTWARE';
+  position: absolute;
+  left: var(--site-pad-x);
+  bottom: 24px;
+  z-index: 2;
+  font-size: 11px;
+  letter-spacing: .03em;
+  color: #a5b9b6;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles {
+  position: absolute;
+  right: var(--site-pad-x);
+  bottom: 20px;
+  z-index: 2;
+  margin: 0;
+  gap: 22px;
+  pointer-events: auto;
+}
+.site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles button {
+  padding: 7px 0;
+  color: #b2d8d6;
+  opacity: 1;
+  font-size: 11px;
+  letter-spacing: .03em;
+}
+
+/* ===== Vitrine: cabeçalho em duas colunas e painéis alternados com filete superior ===== */
+.site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
+  grid-template-areas: "titulo texto" "prod1 prod1" "prod2 prod2";
+  column-gap: 30px;
+  row-gap: 0;
+  align-items: end;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes > .site-componente--titulo {
+  grid-area: titulo;
+  max-width: none;
+  margin: 14px 0 46px;
+  font-size: clamp(42px, 5.8vw, 84px);
+  line-height: .94;
+  letter-spacing: -.055em;
+  font-weight: 400;
+  text-wrap: normal;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes > .site-componente--texto {
+  grid-area: texto;
+  justify-self: end;
+  max-width: 270px;
+  margin: 0 0 46px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #99b5b0;
+  opacity: 1;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto {
+  padding: clamp(28px, 4vw, 58px);
+  margin: 0 0 25px;
+  border: 0;
+  border-top: 1px solid #375153;
+  border-radius: 0;
+  column-gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(1) {
+  grid-area: prod1;
+  grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr);
+  background: linear-gradient(110deg, #101b25, #0c2023);
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) {
+  grid-area: prod2;
+  grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr);
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(1) > :is(img, .site-produto__midia) { grid-column: 2; grid-row: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(1) > .site-produto__texto { grid-column: 1; grid-row: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) > :is(img, .site-produto__midia) { grid-column: 1; grid-row: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) > .site-produto__texto { grid-column: 2; grid-row: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__midia img,
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border: 1px solid #46616a;
+  border-radius: 7px;
+  box-shadow: 0 14px 35px #0004;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__midia figcaption { margin-top: 12px; font-size: 11px; color: #9eb9b6; opacity: 1; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) .site-produto__midia figcaption { color: #426264; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto {
+  display: flex;
+  flex-direction: column;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto > strong {
+  order: -1;
+  margin-bottom: 20px;
+  color: var(--site-accent, currentColor);
+  font-size: .78rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto h3 {
+  margin: 16px 0 14px;
+  font-size: clamp(35px, 4.3vw, 65px);
+  font-weight: 500;
+  letter-spacing: -.05em;
+  line-height: 1.02;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto p {
+  margin: 0 0 24px;
+  max-width: 390px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.5;
+  color: #c5d4d4;
+  opacity: 1;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) .site-produto__texto p { color: #345254; }
+.site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto ul {
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid #426264;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #a9c8c6;
+  opacity: 1;
+}
+.site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(2) .site-produto__texto ul { color: #005862; border-color: #b2d8d6; }
+
+/* ===== Tecnologia: disciplinas em faixa numerada ===== */
+.site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista { margin-top: 58px; }
+.site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #ffffff55;
+  counter-reset: item;
+}
+.site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista li {
+  flex: 1;
+  min-width: 160px;
+  padding: 22px 14px 22px 0;
+  border-bottom: 1px solid #ffffff55;
+  font-size: 14px;
+  counter-increment: item;
+}
+.site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista li::before {
+  content: counter(item, decimal-leading-zero) '  ';
+  position: static;
+  opacity: .6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Fechamento: coluna única, título grande e créditos no rodapé da faixa ===== */
+.site-renderer:has(#g3-abertura) #g3-fechamento { padding-block: 65px 24px; }
+.site-renderer:has(#g3-abertura) #g3-fechamento .site-componente--titulo {
+  max-width: none;
+  margin: 0 0 25px;
+  font-size: clamp(36px, 5.5vw, 80px);
+  line-height: 1;
+  letter-spacing: -.06em;
+  font-weight: 400;
+  text-wrap: normal;
+}
+.site-renderer:has(#g3-abertura) #g3-fechamento .site-componente--texto {
+  max-width: 580px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #aac1bd;
+  opacity: 1;
+}
+
+/* O protótipo reúne fechamento e créditos numa única faixa. */
+.site-renderer:has(#g3-abertura) .site-renderer__rodape { display: none; }
+.site-renderer:has(#g3-abertura) #g3-fechamento::before,
+.site-renderer:has(#g3-abertura) #g3-fechamento::after {
+  position: absolute;
+  bottom: 46px;
+  z-index: 1;
+  font-size: .72rem;
+  opacity: .78;
+}
+.site-renderer:has(#g3-abertura) #g3-fechamento::before {
+  content: 'G3 © 2026';
+  left: var(--site-pad-x);
+}
+.site-renderer:has(#g3-abertura) #g3-fechamento::after {
+  content: 'Estudo de identidade digital';
+  right: var(--site-pad-x);
+}
+
+@media (max-width: 600px) {
+  /* No G3 o cabeçalho continua sobre o hero, como no protótipo, sem consumir outra linha da tela. */
+  .site-renderer:has(#g3-abertura)[data-cabecalho='transparente'] .site-renderer__topo {
+    position: absolute;
+    min-height: 67px;
+    height: 67px;
+    padding-inline: 20px;
+    padding-block: 0;
+    gap: 16px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .site-renderer:has(#g3-abertura) .site-renderer__marca { flex: 0 0 auto; gap: 0; font-size: 0; }
+  .site-renderer:has(#g3-abertura) .site-renderer__marca > :not(img) { display: none; }
+  .site-renderer:has(#g3-abertura) .site-renderer__marca img { width: 56px; height: 22px; }
+  .site-renderer:has(#g3-abertura) .site-renderer__topo nav {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .site-renderer:has(#g3-abertura) .site-renderer__topo nav a {
+    grid-column: auto;
+    font-size: .72rem;
+  }
+  .site-renderer:has(#g3-abertura) .site-renderer__topo nav a:nth-child(4) { display: none; }
+  .site-renderer:has(#g3-abertura)[data-cabecalho='transparente'] #g3-abertura { padding-top: 67px; }
+
+  .site-renderer:has(#g3-abertura) #g3-abertura { padding-bottom: 102px; }
+  .site-renderer:has(#g3-abertura) #g3-abertura > .site-renderer__componentes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: 0;
+  }
+  .site-renderer:has(#g3-abertura) #g3-abertura > .site-renderer__componentes::before { grid-column: 1; grid-row: auto; }
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-componente--titulo { grid-column: 1; grid-row: auto; }
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-componente--texto {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    max-width: 340px;
+    margin: 17px 0 12px;
+    font-size: 16px;
+  }
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-componente--link { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 18px; }
+  .site-renderer:has(#g3-abertura) #g3-abertura::before { height: 67px; }
+  .site-renderer:has(#g3-abertura) #g3-abertura::after { bottom: 16px; max-width: 130px; font-size: 10px; }
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles { right: 20px; bottom: 18px; gap: 12px; }
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles button { font-size: 10px; }
+
+  .site-renderer:has(#g3-abertura) #g3-empresa { min-height: 398px; }
+  .site-renderer:has(#g3-abertura) #g3-produtos { min-height: 1350px; }
+  .site-renderer:has(#g3-abertura) #g3-tecnologia { min-height: 555px; }
+  .site-renderer:has(#g3-abertura) #g3-fechamento { height: 406px; min-height: 406px; padding-bottom: 96px; }
+
+  .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "titulo" "texto" "prod1" "prod2";
+  }
+  .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes > .site-componente--titulo { margin: 14px 0 12px; }
+  .site-renderer:has(#g3-abertura) #g3-produtos > .site-renderer__componentes > .site-componente--texto { justify-self: start; max-width: unset; margin: 0 0 28px; }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 25px;
+    column-gap: 25px;
+    row-gap: 25px;
+  }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) > .site-produto__texto { grid-column: 1; grid-row: 1; }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-componente--produto:nth-of-type(n) > :is(img, .site-produto__midia) { grid-column: 1; grid-row: 2; }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto p { margin-bottom: 16px; }
+  .site-renderer:has(#g3-abertura) #g3-produtos .site-produto__texto ul { font-size: 12px; }
+  .site-renderer:has(#g3-abertura) #g3-tecnologia .site-componente--lista li { min-width: 45%; }
+  .site-renderer:has(#g3-abertura) #g3-fechamento::before,
+  .site-renderer:has(#g3-abertura) #g3-fechamento::after { bottom: 28px; }
+}

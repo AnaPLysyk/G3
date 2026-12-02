@@ -70,7 +70,7 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     // Imagem principal da cascata ou mídia animada que acompanha o site; os ajustes ficam no painel próprio.
     case 'fluxo': return [imagem('Imagem, GIF ou foto de abertura')]
     case 'formulario': return [titulo('Título'), itens('Campos', 'Um por linha. Ex.: Nome, E-mail, Mensagem'), link('E-mail que recebe as mensagens', 'mailto:contato@exemplo.com'), texto('Texto do botão de envio')]
-    case 'produto': return [titulo(comida ? 'Nome do prato ou produto' : 'Nome do produto'), texto(comida ? 'Descrição e ingredientes' : 'Descrição'), imagem('Foto'), preco(), itens(comida ? 'Tamanhos, sabores ou adicionais' : 'Características', 'Um por linha'), link('Link de compra ou pedido')]
+    case 'produto': return [titulo(comida ? 'Nome do prato ou produto' : 'Nome do produto'), texto(comida ? 'Descrição e ingredientes' : 'Descrição'), imagem('Foto'), { chave: 'subtitulo', rotulo: 'Legenda da imagem', forma: 'linha', dica: 'Ex.: Interface do produto · captura de demonstração' }, preco(), itens(comida ? 'Tamanhos, sabores ou adicionais' : 'Características', 'Um por linha'), link('Link de compra ou pedido')]
     case 'preco': return [titulo('Nome do plano ou item'), preco('Valor'), texto('Condições')]
     case 'catalogo': return [titulo(comida ? 'Categoria do cardápio' : 'Título do catálogo'), itens(comida ? 'Itens' : 'Produtos', comida ? 'Nome | preço | ingredientes' : 'Nome | preço | descrição')]
     case 'projeto': return [titulo('Nome do projeto'), texto('Descrição e resultados'), imagem('Imagem de capa'), link('Link do projeto ou repositório'), itens('Tecnologias ou etapas', 'Um por linha')]

@@ -36,6 +36,7 @@ import {
 } from './catalogo-de-componentes'
 import type { ConfigDoWhatsapp } from '../../compartilhado/pedido'
 import { criarSiteG3Institucional } from './modelo-g3-institucional'
+import { criarSiteAcaiDaThais } from './modelo-acai-da-thais'
 import { importarImagem } from './importar-imagem'
 import { FormularioNovoWhatsapp, PainelDeRecursos } from './PainelDeRecursos'
 import type { Edicao } from './EditorDeSite'
@@ -228,7 +229,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
         <input
           type={forma === 'url' ? 'url' : 'text'}
           placeholder={dica}
-          maxLength={chave === 'titulo' ? 160 : chave === 'preco' ? 80 : undefined}
+          maxLength={chave === 'titulo' ? 160 : chave === 'preco' ? 80 : chave === 'subtitulo' ? 300 : undefined}
           value={valor}
           onChange={(evento) => mudar({ [chave]: evento.target.value })}
         />
@@ -380,6 +381,13 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
 
   function aplicarModeloG3() {
     const modelo = criarSiteG3Institucional()
+    edicao.atualizarSite((atual) => ({ ...modelo, paginas: [{ ...modelo.paginas[0], id: atual.paginas[0]?.id ?? modelo.paginas[0].id }] }))
+    definirPersonalizado(false)
+    edicao.selecionar('', '')
+  }
+
+  function aplicarModeloAcaiDaThais() {
+    const modelo = criarSiteAcaiDaThais()
     edicao.atualizarSite((atual) => ({ ...modelo, paginas: [{ ...modelo.paginas[0], id: atual.paginas[0]?.id ?? modelo.paginas[0].id }] }))
     definirPersonalizado(false)
     edicao.selecionar('', '')
@@ -672,9 +680,9 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
         <p>Escolha uma seção para editar, organize a ordem e adicione conteúdo próprio.</p>
       </div>
       {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
-        <section className="bloco modelos" aria-label="Modelo da G3">
-          <h2>Modelo da G3</h2>
-          <p className="dica">O site institucional da G3 pronto: marca animada, fragmentos metálicos e seções da empresa e dos produtos.</p>
+        <section className="bloco modelos" aria-label="Modelos completos">
+          <h2>Modelos completos</h2>
+          <p className="dica">Sites demonstrativos prontos, feitos com os mesmos recursos disponíveis no editor.</p>
           <ul>
             <li>
               <button type="button" onClick={aplicarModeloG3}>
@@ -682,6 +690,13 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                 G3 Institucional
               </button>
               <span className="modelo__estilos">Marca animada e fragmentos metálicos</span>
+            </li>
+            <li>
+              <button type="button" onClick={aplicarModeloAcaiDaThais}>
+                <span className="modelo__miniatura modelo__miniatura--cardapio" aria-hidden="true" style={{ ['--m1' as string]: '#512476', ['--m2' as string]: '#f0cdb2', ['--m3' as string]: '#2b071d' }}><i /><i /><i /><i /></span>
+                Açaí da Thaís
+              </button>
+              <span className="modelo__estilos">Cardápio, pedido e movimento contínuo</span>
             </li>
           </ul>
         </section>

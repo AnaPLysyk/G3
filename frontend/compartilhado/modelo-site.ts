@@ -209,6 +209,8 @@ export interface AparenciaDoSite {
   contornos?: ContornosDoSite
   // Fundo único: sem a faixa levemente diferente que alterna entre as seções.
   fundoUniforme?: boolean
+  // Tipografia editorial: títulos grandes e justos, rótulos em caixa-alta espaçada, cabeçalho e rodapé em linhas finas.
+  estiloEditorial?: boolean
 }
 
 export interface EstiloDoSite {
@@ -260,6 +262,8 @@ export interface EstiloDoSite {
   alturaDaSecao?: AlturaDaSecao
   alinhamentoVertical?: AlinhamentoVertical
   disposicao?: DisposicaoDaSecao
+  // Faixa fina no pé da seção de tela cheia, com este texto à esquerda (e os controles da marca à direita).
+  barraInferior?: string
 }
 
 export interface ComponenteDoSite {
@@ -345,6 +349,8 @@ export interface SecaoDoSite {
   visivel: boolean
   // false tira a seção do menu do cabeçalho (ela continua na página).
   noMenu?: boolean
+  // Nome curto no menu do cabeçalho (ausente = o título da seção).
+  rotuloDoMenu?: string
   componentes: ComponenteDoSite[]
   estilo?: EstiloDoSite
 }
@@ -365,6 +371,12 @@ export interface WebsiteDocument {
   // Logotipo (https ou imagem importada) e número do WhatsApp: aparecem no topo e como botão flutuante.
   logo?: string
   whatsapp?: string
+  // Texto pequeno ao lado do logotipo, no cabeçalho.
+  legenda?: string
+  // Chamada à direita do cabeçalho.
+  chamada?: { texto: string; link: string }
+  // Texto do rodapé "Só navegação" em barra: esquerda e direita.
+  rodape?: { esquerda: string; direita: string }
   tipo: TipoDeSite
   segmento: string
   paginas: PaginaDoSite[]

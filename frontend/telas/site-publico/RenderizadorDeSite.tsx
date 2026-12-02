@@ -189,7 +189,7 @@ function CampoDeFragmentos({ config, semMovimento }: { config: unknown; semMovim
 }
 
 // Logotipo que se fragmenta e se reconstrói. A imagem comum continua no HTML (leitor de tela, falha do canvas, modo edição).
-function MarcaAnimada({ url, nome, config, semMovimento }: { url: string; nome: string; config: unknown; semMovimento: boolean }) {
+function MarcaAnimada({ url, nome, config, semMovimento, controlesFora }: { url: string; nome: string; config: unknown; semMovimento: boolean; controlesFora?: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const imagem = useRef<HTMLImageElement>(null)
   const controle = useRef<ControleDaMarca | null>(null)
@@ -211,16 +211,29 @@ function MarcaAnimada({ url, nome, config, semMovimento }: { url: string; nome: 
     if (img.complete && img.naturalWidth) ligar(); else img.addEventListener('load', ligar, { once: true })
     return () => { ativo = false; controle.current?.parar(); controle.current = null }
   }, [url, chave, reduzido])
+  const controles = animada && !reduzido ? (
+    <div className="site-marca__controles">
+      <button type="button" onClick={() => controle.current?.reconstruir()}>↻ Reconstruir marca</button>
+      <button type="button" aria-pressed={pausada} onClick={() => setPausada(Boolean(controle.current?.alternarPausa()))}>{pausada ? '▷ Continuar' : 'Ⅱ Pausar'}</button>
+    </div>
+  ) : null
+  // No G3 os controles vivem na faixa inferior do hero (irmãos da marca), não sob o logotipo.
+  if (controlesFora) {
+    return (
+      <>
+        <div className="site-marca" data-animada={animada ? '1' : undefined}>
+          <img ref={imagem} className="site-marca__imagem" src={url} alt={nome} crossOrigin={url.startsWith('http') ? 'anonymous' : undefined} />
+          <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />
+        </div>
+        {controles}
+      </>
+    )
+  }
   return (
     <div className="site-marca" data-animada={animada ? '1' : undefined}>
       <img ref={imagem} className="site-marca__imagem" src={url} alt={nome} crossOrigin={url.startsWith('http') ? 'anonymous' : undefined} />
       <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />
-      {animada && !reduzido && (
-        <div className="site-marca__controles">
-          <button type="button" onClick={() => controle.current?.reconstruir()}>↻ Reconstruir marca</button>
-          <button type="button" aria-pressed={pausada} onClick={() => setPausada(Boolean(controle.current?.alternarPausa()))}>{pausada ? '▷ Continuar' : 'Ⅱ Pausar'}</button>
-        </div>
-      )}
+      {controles}
     </div>
   )
 }
@@ -518,6 +531,7 @@ function renderizarComponente({
       <CardapioInterativo
         cardapio={componente.cardapio}
         titulo={componente.titulo}
+        subtitulo={componente.subtitulo}
         texto={componente.texto}
         className={classe}
         style={estilo}
@@ -545,6 +559,9 @@ function renderizarComponente({
   if (componente.tipo === 'titulo') {
     // Uma página tem um único h1: o título de abertura. Os demais títulos são h2.
     const Nivel = tituloPrincipal ? 'h1' : 'h2'
+    if (!modoEdicao && componente.id === 'acai-da-thais-titulo' && componente.titulo === 'Chuva de sabor\nem cada copo.') {
+      return <Nivel className={classe} style={estilo} onClick={selecionar}><span>Chuva de sabor</span><em>em cada copo.</em></Nivel>
+    }
     return <Nivel className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco /></Nivel>
   }
   if (componente.tipo === 'texto') return <p className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>
@@ -559,7 +576,7 @@ function renderizarComponente({
     if (!media) return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Logotipo ainda não configurado" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar o logotipo</div>
     // No modo edição a imagem fica estática: clicar nela troca o arquivo, como nas outras imagens.
     if (modoEdicao) return <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={textoAlternativo(componente)} /></figure>
-    return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={componente.marca} semMovimento={aparencia.movimento === 'nenhum'} /></div>
+    return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={componente.marca} semMovimento={aparencia.movimento === 'nenhum'} controlesFora={secaoId === 'g3-abertura'} /></div>
   }
   if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {
     // Cada foto lembra de onde veio (mídia principal ou item da lista) para trocar ou remover a certa.
@@ -862,7 +879,9 @@ function renderizarComponente({
   return (
     <article className={classe} style={estilo} onClick={selecionar}>
       {media
-        ? <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
+        ? componente.subtitulo?.trim()
+          ? <figure className="site-produto__midia"><img src={media} alt={textoAlternativo(componente)} loading="lazy" /><figcaption>{componente.subtitulo}</figcaption></figure>
+          : <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
         : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
       {emVitrine ? <div className="site-produto__texto">{conteudoDoCartao}</div> : conteudoDoCartao}
     </article>
@@ -915,6 +934,7 @@ export default function RenderizadorDeSite({
   const componentesDaSecao = (secao: SecaoDoSite) => modoEdicao ? secao.componentes : secao.componentes.filter((componente) => !componente.exemplo)
   const secoes = pagina?.secoes.filter((secao) => secao.visivel
     && (modoEdicao || secao.componentes.length === 0 || (componentesDaSecao(secao).length > 0 && !soTemMidiaVazia({ ...secao, componentes: componentesDaSecao(secao) })))) ?? []
+  const modeloAcaiDaThais = secoes.some((secao) => secao.id === 'acai-da-thais-inicio')
   // O primeiro título de componente da página é o h1; sem ele, a página fica sem h1 em vez de ter vários.
   const idDoTituloPrincipal = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'titulo')?.id
   const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesDaSecao(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
@@ -1082,6 +1102,8 @@ export default function RenderizadorDeSite({
       ref={raiz}
       className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}${temCtaFixo ? ' site-tem-cta' : ''}`}
       data-tipo-site={site.tipo}
+      data-modelo={modeloAcaiDaThais ? 'acai-da-thais' : undefined}
+      data-marca-padrao={modeloAcaiDaThais && site.nome === 'Açaí da Thaís' ? '1' : undefined}
       data-fundo={aparencia.tipoDeFundo}
       data-cabecalho={aparencia.varianteDoCabecalho}
       data-rodape={aparencia.varianteDoRodape}
@@ -1094,6 +1116,7 @@ export default function RenderizadorDeSite({
       data-caixa-texto={aparencia.caixaDoTexto === 'maiusculas' ? 'maiusculas' : undefined}
       data-hero-escuro={heroEscuroDaPagina ? '1' : undefined}
       data-movimento={configDoFluxo && !semMovimento ? '1' : undefined}
+      data-editorial={aparencia.estiloEditorial ? '1' : undefined}
       data-fundo-uniforme={aparencia.fundoUniforme ? '1' : undefined}
       data-titulos-italico={aparencia.titulosEmItalico ? '1' : undefined}
       data-largura={aparencia.larguraDaPagina === 'total' ? 'total' : undefined}
@@ -1101,6 +1124,11 @@ export default function RenderizadorDeSite({
       data-contornos={aparencia.contornos && aparencia.contornos !== 'padrao' ? aparencia.contornos : undefined}
       style={estiloDaPagina(aparencia)}
     >
+      {!modoEdicao && secoes.length > 0 && (
+        <a className="site-pular" href={`#${modeloAcaiDaThais && secoes.some((secao) => secao.id === 'cardapio') ? 'cardapio' : secoes[0].id}`}>
+          {modeloAcaiDaThais ? 'Ir para o cardápio' : 'Pular para o conteúdo'}
+        </a>
+      )}
       {aparencia.tipoDeFundo === 'video' && urlSegura(aparencia.imagemDeFundo) && (
         <video
           className="site-renderer__video-fundo"
@@ -1134,7 +1162,9 @@ export default function RenderizadorDeSite({
                 {urlSegura(site.logo)
                   ? <img src={urlSegura(site.logo)} alt={site.nome ? `Logotipo de ${site.nome}` : 'Logotipo'} data-logo-acao={modoEdicao ? 'trocar' : undefined} title={modoEdicao ? 'Clique para trocar o logotipo' : undefined} />
                   : modoEdicao && <span className="site-renderer__logo-vazio" role="button" tabIndex={0} data-logo-acao="trocar">＋ Logo</span>}
-                <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />
+                {modeloAcaiDaThais && site.nome === 'Açaí da Thaís' && !modoEdicao
+                  ? <span className="acai-thais__marca">Açaí<small>da Thaís</small></span>
+                  : <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />}
               </a>
             )}
             <nav aria-label="Navegação do site">
@@ -1151,6 +1181,7 @@ export default function RenderizadorDeSite({
                   >{item.titulo}</a>
                 ))
                 : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}>{secao.titulo}</a>)}
+              {modeloAcaiDaThais && cardapioDaPagina && <a href="#meu-pedido" onClick={(evento) => irParaSecaoDoMenu(evento, 'meu-pedido')}>Meu pedido</a>}
             </nav>
           </header>
         )}
@@ -1179,6 +1210,7 @@ export default function RenderizadorDeSite({
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
               {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
+                {secao.id === 'acai-da-thais-inicio' && <span className="acai-thais__sobretitulo">Açaí da Thaís</span>}
                 {itensDaSecao.map((componente) => (
                   <Componente
                     key={componente.id}
@@ -1198,6 +1230,7 @@ export default function RenderizadorDeSite({
                 ))}
                 {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
+              {secao.id === 'acai-da-thais-inicio' && <a className="acai-thais__rolar" href="#cardapio">Deslize para escolher <b aria-hidden="true">↓</b></a>}
             </section>
             )
           })}
@@ -1212,23 +1245,34 @@ export default function RenderizadorDeSite({
         )}
         {site.nome && (
           <footer className="site-renderer__rodape">
-            <strong>{site.nome}</strong>
+            {modeloAcaiDaThais && site.nome === 'Açaí da Thaís'
+              ? <strong className="acai-thais__marca-rodape">Açaí<small>da Thaís</small></strong>
+              : <strong>{site.nome}</strong>}
             {aparencia.varianteDoRodape === 'colunas' && secoes.length > 1 && (
               <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}</nav>
             )}
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
-                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
+                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
                 {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
-                <a href="#site-inicio">Voltar ao início ↑</a>
+                <a href="#site-inicio">{modeloAcaiDaThais ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
-            <small>© {new Date().getFullYear()} {site.nome}</small>
+            <small>© {new Date().getFullYear()} {site.nome}{modeloAcaiDaThais ? ' · Demonstração' : ''}</small>
+            {modeloAcaiDaThais && <span className="acai-thais__valores">Valores ilustrativos.</span>}
+            {modeloAcaiDaThais && configDoFluxo && !semMovimento && (
+              <details className="acai-thais__movimento">
+                <summary>Movimento</summary>
+                <button type="button" className="site-renderer__pausar acai-thais__pausar" aria-pressed={movimentoPausado} onClick={() => definirMovimentoPausado((atual) => !atual)}>
+                  {movimentoPausado ? 'Ativar movimento' : 'Pausar movimento'}
+                </button>
+              </details>
+            )}
           </footer>
         )}
       </div>
-      {configDoFluxo && !semMovimento && (
+      {!modeloAcaiDaThais && configDoFluxo && !semMovimento && (
         <button type="button" className="site-renderer__pausar" aria-pressed={movimentoPausado} onClick={() => definirMovimentoPausado((atual) => !atual)}>
           {movimentoPausado ? 'Ativar movimento' : 'Pausar movimento'}
         </button>
