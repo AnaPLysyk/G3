@@ -562,7 +562,18 @@ test('dinamismo: entrada ao rolar, efeito ao passar, flutuação e paralaxe acon
   // O cabeçalho do site é fixo: se o Playwright rolar o botão para o topo, ele fica debaixo do cabeçalho
   // e o ponteiro não chega nele. Um visitante real também veria o botão no meio da tela.
   await botao.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  await botao.hover()
+  // Com paralaxe e flutuação ligadas o botão pode estar em movimento logo após a rolagem, e o hover do
+  // Playwright desiste de elementos instáveis. Esperamos a posição assentar e usamos o ponteiro real.
+  let posicaoAnterior = ''
+  await expect.poll(async () => {
+    const caixa = await botao.boundingBox()
+    const posicao = caixa ? `${Math.round(caixa.x)},${Math.round(caixa.y)}` : ''
+    const parou = posicao !== '' && posicao === posicaoAnterior
+    posicaoAnterior = posicao
+    return parou
+  }, { intervals: [150], timeout: 15_000 }).toBe(true)
+  const caixaDoBotao = (await botao.boundingBox())!
+  await page.mouse.move(caixaDoBotao.x + caixaDoBotao.width / 2, caixaDoBotao.y + caixaDoBotao.height / 2)
   await expect.poll(() => botao.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix\(1\.0[1-9]/)
 
   // Nenhum movimento cria rolagem horizontal.
