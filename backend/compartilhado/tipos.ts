@@ -182,6 +182,7 @@ export type TipoDeComponente =
   | 'planos'
   | 'faq'
   | 'indicadores'
+  | 'marca-animada'
 
 export interface EstiloDoSite {
   corDeFundo?: string
@@ -257,6 +258,7 @@ export interface ComponenteDoSite {
   exemplo?: boolean
   formato?: 'grade' | 'lista' | 'destaque' | 'carrossel'
   estilo?: EstiloDoSite
+  marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean }
 }
 
 export interface SecaoDoSite {

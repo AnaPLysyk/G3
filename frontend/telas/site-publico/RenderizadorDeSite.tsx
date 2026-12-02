@@ -1,4 +1,5 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
+import { iniciarMarca, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
 import type {
@@ -175,6 +176,43 @@ function CampoDeFragmentos({ config, semMovimento }: { config: unknown; semMovim
     return iniciarFragmentos(canvas, area, JSON.parse(chave), { semMovimento: reduzido })
   }, [chave, reduzido])
   return <canvas ref={tela} className="site-fragmentos" aria-hidden="true" data-fragmentos="1" />
+}
+
+// Logotipo que se fragmenta e se reconstrói. A imagem comum continua no HTML (leitor de tela, falha do canvas, modo edição).
+function MarcaAnimada({ url, nome, config, semMovimento }: { url: string; nome: string; config: unknown; semMovimento: boolean }) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  const imagem = useRef<HTMLImageElement>(null)
+  const controle = useRef<ControleDaMarca | null>(null)
+  const [animada, setAnimada] = useState(false)
+  const [pausada, setPausada] = useState(false)
+  const chave = JSON.stringify(normalizarMarca(config))
+  const reduzido = semMovimento || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const img = imagem.current
+    const canvas = tela.current
+    if (!img || !canvas) return
+    let ativo = true
+    const ligar = () => {
+      if (!ativo) return
+      controle.current?.parar()
+      controle.current = iniciarMarca(canvas, img, JSON.parse(chave), reduzido)
+      setAnimada(Boolean(controle.current))
+    }
+    if (img.complete && img.naturalWidth) ligar(); else img.addEventListener('load', ligar, { once: true })
+    return () => { ativo = false; controle.current?.parar(); controle.current = null }
+  }, [url, chave, reduzido])
+  return (
+    <div className="site-marca" data-animada={animada ? '1' : undefined}>
+      <img ref={imagem} className="site-marca__imagem" src={url} alt={nome} crossOrigin={url.startsWith('http') ? 'anonymous' : undefined} />
+      <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />
+      {animada && !reduzido && (
+        <div className="site-marca__controles">
+          <button type="button" onClick={() => controle.current?.reconstruir()}>↻ Reconstruir marca</button>
+          <button type="button" aria-pressed={pausada} onClick={() => setPausada(Boolean(controle.current?.alternarPausa()))}>{pausada ? '▷ Continuar' : 'Ⅱ Pausar'}</button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function fragmentosAtivos(config: unknown) {
@@ -474,6 +512,13 @@ function renderizarComponente({
     return media
       ? <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={textoAlternativo(componente)} loading="lazy" /><figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Legenda" /></figcaption></figure>
       : <div className={`${classe} site-midia-vazia`} role="img" aria-label="Imagem ainda não configurada" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar imagem</div>
+  }
+  if (componente.tipo === 'marca-animada') {
+    if (!media && !modoEdicao) return null
+    if (!media) return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Logotipo ainda não configurado" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar o logotipo</div>
+    // No modo edição a imagem fica estática: clicar nela troca o arquivo, como nas outras imagens.
+    if (modoEdicao) return <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={textoAlternativo(componente)} /></figure>
+    return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={componente.marca} semMovimento={aparencia.movimento === 'nenhum'} /></div>
   }
   if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {
     // Cada foto lembra de onde veio (mídia principal ou item da lista) para trocar ou remover a certa.

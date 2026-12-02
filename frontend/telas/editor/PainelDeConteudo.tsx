@@ -184,7 +184,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
   }
   const mudarEstilo = (parcial: Partial<EstiloDoSite>) =>
     edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, ...parcial } }))
-  const temImagem = ['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento'].includes(componente.tipo)
+  const temImagem = ['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento', 'marca-animada'].includes(componente.tipo)
   const estiloAtual = componente.estilo
 
   function campo(definicao: CampoDoComponente) {

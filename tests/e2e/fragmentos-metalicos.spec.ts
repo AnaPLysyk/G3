@@ -60,3 +60,54 @@ test('dado fragmentos ativos, quando a pessoa clica no título, então o clique 
   await titulo.click()
   await expect(titulo).toBeVisible()
 })
+
+// ---------- Marca animada ----------
+
+// Logotipo de teste desenhado na hora (PNG com fundo transparente), para não depender de arquivo externo.
+async function logotipoDeTeste(page: Page) {
+  return page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 280
+    const g = c.getContext('2d')!
+    g.fillStyle = '#e8f2f1'; g.font = 'bold 240px Arial'; g.textBaseline = 'middle'; g.textAlign = 'center'
+    g.fillText('G3', 300, 150)
+    return c.toDataURL('image/png')
+  })
+}
+
+test('dado um logotipo, a marca animada se forma, reage ao cursor e volta ao repouso', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const logo = await logotipoDeTeste(page)
+  const comMarca = structuredClone(site) as typeof site & { paginas: Array<{ secoes: Array<{ componentes: unknown[] }> }> }
+  comMarca.paginas[0].secoes[0].componentes.unshift({ id: 'marca', tipo: 'marca-animada', titulo: 'G3', texto: '', link: '', midia: logo, itens: [], preco: '' })
+  const portfolio = { endereco: 'g3-teste', publicado: true, emExemplos: false, revisao: 1, conteudo: { website: { ...comMarca, aparencia: { ...site.aparencia, fragmentos: { ativo: true } } }, profile: { name: '' } } }
+  await page.route('**/api/v1/me/portfolio', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(portfolio) }))
+  await page.goto('/')
+  await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
+  await page.reload()
+  await page.getByRole('button', { name: 'Ver prévia da publicação' }).click()
+
+  const marca = page.locator('.site-marca')
+  await expect(marca).toHaveAttribute('data-animada', '1')
+  await expect(page.getByRole('button', { name: /Reconstruir marca/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'G3' })).toHaveCount(1)
+
+  // Depois da abertura a marca está inteira; ao aproximar o cursor, os pedaços se afastam.
+  await page.waitForTimeout(3500)
+  const canvas = marca.locator('canvas')
+  const caixa = (await canvas.boundingBox())!
+  const impressao = () => canvas.evaluate((el: HTMLCanvasElement) => {
+    const d = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+    let soma = 0
+    for (let i = 3; i < d.length; i += 64) soma += d[i]
+    return soma
+  })
+  const repouso = await impressao()
+  expect(repouso).toBeGreaterThan(0)
+  await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
+  await page.mouse.move(caixa.x + caixa.width / 2 + 5, caixa.y + caixa.height / 2 + 3, { steps: 4 })
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: 'test-results/comparacao/marca-repulsao.png' })
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(2500)
+  await page.screenshot({ path: 'test-results/comparacao/marca-repouso.png' })
+})

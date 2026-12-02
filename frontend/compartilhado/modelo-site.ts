@@ -19,6 +19,7 @@ import {
   type VarianteDoRodape,
 } from './opcoes-de-design'
 import type { ConfigDeFragmentos } from './fragmentos-metalicos'
+import type { ConfigDaMarca } from './marca-fragmentavel'
 
 export const TIPOS_DE_SITE = [
   'portfolio',
@@ -70,6 +71,7 @@ export const TIPOS_DE_COMPONENTE = [
   'planos',
   'faq',
   'indicadores',
+  'marca-animada',
 ] as const
 
 export type TipoDeComponente = (typeof TIPOS_DE_COMPONENTE)[number]
@@ -257,6 +259,8 @@ export interface ComponenteDoSite {
   exemplo?: boolean
   formato?: FormatoDeLista
   estilo?: EstiloDoSite
+  // Só para 'marca-animada': como o logotipo se fragmenta e reage ao cursor.
+  marca?: Partial<ConfigDaMarca>
 }
 
 type CamposDeConteudoDoComponente = Pick<
@@ -851,6 +855,7 @@ export function criarComponente(tipo: TipoDeComponente): ComponenteDoSite {
     planos: 'Planos',
     faq: 'Perguntas frequentes',
     indicadores: 'Indicadores',
+    'marca-animada': 'Marca animada',
   }
   // Todo elemento novo nasce como exemplo: o editor avisa e o site publicado não o mostra até ser editado.
   return { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
