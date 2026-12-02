@@ -1182,46 +1182,74 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   bottom: 72px;
   z-index: 2147483000;
   display: grid;
-  gap: 12px;
-  width: min(420px, calc(100vw - 32px));
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
   max-height: calc(100vh - 100px);
   overflow: auto;
   box-sizing: border-box;
-  padding: 18px;
+  padding: 14px;
   border: 1px solid rgba(155, 176, 219, 0.25);
   border-radius: 16px;
-  background: #0a1122;
+  background:
+    radial-gradient(260px 120px at 0% 0%, rgba(110, 168, 255, 0.14), transparent 70%),
+    radial-gradient(240px 120px at 100% 0%, rgba(169, 139, 255, 0.1), transparent 70%),
+    #0a1122;
   color: #f3f6fc;
   font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.38);
 }
 
 .barra-seguranca-cabecalho,
+.barra-seguranca-linha,
 .barra-conta-seguranca li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .barra-conta-seguranca h2,
-.barra-conta-seguranca h3,
 .barra-conta-seguranca p {
   margin: 0;
 }
 
 .barra-conta-seguranca h2 {
-  font-size: 1.05rem;
+  font-size: 1rem;
+  background: linear-gradient(90deg, #6ea8ff, #a98bff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.barra-conta-seguranca h3 {
-  margin-top: 4px;
+.barra-seguranca-email {
+  margin-top: -4px;
+  color: #9aa8c2;
+  overflow-wrap: anywhere;
+}
+
+.barra-seguranca-mensagem {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(110, 168, 255, 0.12);
+  color: #dbe6ff;
+}
+
+.barra-conta-seguranca details {
+  border-top: 1px solid rgba(155, 176, 219, 0.16);
+  padding-top: 8px;
+}
+
+.barra-conta-seguranca summary {
   color: #b7c8e4;
-  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.barra-conta-seguranca ul {
+.barra-conta-seguranca details[open] > summary { margin-bottom: 8px; }
+
+.barra-conta-seguranca ul,
+.barra-conta-seguranca details form {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -1229,24 +1257,13 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   list-style: none;
 }
 
-.barra-conta-seguranca li span {
-  overflow-wrap: anywhere;
-}
-
-.barra-conta-seguranca form,
-.barra-conta-seguranca label {
-  display: grid;
-  gap: 8px;
-}
-
-.barra-conta-seguranca form {
-  gap: 10px;
-}
+.barra-conta-seguranca li span { overflow-wrap: anywhere; }
 
 .barra-conta-seguranca input {
   width: 100%;
+  min-width: 0;
   box-sizing: border-box;
-  padding: 9px 11px;
+  padding: 8px 10px;
   border: 1px solid #263957;
   border-radius: 8px;
   background: #070d1d;
@@ -1254,20 +1271,64 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   font: inherit;
 }
 
+.barra-conta-seguranca input:focus-visible {
+  outline: 2px solid #6ea8ff;
+  outline-offset: 1px;
+}
+
 .barra-conta-seguranca button {
-  padding: 8px 11px;
+  padding: 7px 12px;
   border: 1px solid rgba(110, 168, 255, 0.36);
   border-radius: 999px;
   background: rgba(110, 168, 255, 0.08);
   color: #dbe6ff;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.barra-conta-seguranca button:hover:not(:disabled) { background: rgba(110, 168, 255, 0.18); }
+
 .barra-conta-seguranca button:disabled {
-  opacity: 0.6;
-  cursor: progress;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
+
+.barra-conta-seguranca .barra-zona-de-perigo { border-top-color: rgba(255, 120, 120, 0.35); }
+.barra-conta-seguranca .barra-zona-de-perigo summary { color: #ff9a9a; }
+.barra-conta-seguranca .barra-zona-de-perigo p { color: #9aa8c2; }
+.barra-conta-seguranca .barra-zona-de-perigo button[type='submit']:not(:disabled) {
+  border-color: #ff6b6b;
+  color: #ffb3b3;
+}
+
+/* Meus sites: uma linha por site, com o que está sendo editado em destaque. */
+.barra-sites .barra-site {
+  padding: 8px 10px;
+  border: 1px solid rgba(155, 176, 219, 0.16);
+  border-radius: 10px;
+}
+
+.barra-sites .barra-site-atual {
+  border-color: rgba(110, 168, 255, 0.55);
+  background: rgba(110, 168, 255, 0.08);
+}
+
+.barra-site-nome { display: grid; min-width: 0; }
+.barra-site-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-site-nome small { color: #9aa8c2; }
+.barra-site-acoes { display: flex; align-items: center; gap: 6px; }
+
+.barra-sites .barra-site-acoes a {
+  padding: 7px 12px;
+  border: 1px solid rgba(110, 168, 255, 0.36);
+  border-radius: 999px;
+  color: #dbe6ff;
+  text-decoration: none;
+}
+
+.barra-sites .barra-site-acoes a:hover { background: rgba(110, 168, 255, 0.18); }
+.barra-sites .barra-site-excluir { padding: 5px 9px; border-color: rgba(255, 120, 120, 0.35); color: #ffb3b3; }
 
 /* ===== Exemplos de sites ===== */
 .exemplos {
@@ -1703,19 +1764,4 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 
 @media (max-width: 520px) {
   .barra-conta { font-size: 0.72rem; }
-}
-
-/* Excluir conta: separado dos demais ajustes e em vermelho para não ser acionado sem querer. */
-.barra-conta-seguranca .barra-zona-de-perigo {
-  display: grid;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 120, 120, 0.35);
-}
-
-.barra-conta-seguranca .barra-zona-de-perigo h3 { color: #ff9a9a; }
-
-.barra-conta-seguranca .barra-zona-de-perigo button[type='submit']:not(:disabled) {
-  border-color: #ff6b6b;
-  color: #ffb3b3;
 }

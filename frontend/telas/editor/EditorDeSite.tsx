@@ -36,6 +36,8 @@ export interface Edicao {
 interface Props {
   portfolio: MeuPortfolio
   aoSalvar: (portfolio: MeuPortfolio) => void
+  // Avisa quem está em volta se há alterações ainda não salvas (usado ao trocar de site).
+  aoMudarAlteracoes?: (alterado: boolean) => void
 }
 
 interface Historico {
@@ -67,7 +69,7 @@ function siteDoPortfolio(portfolio: MeuPortfolio) {
   )
 }
 
-export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
+export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }: Props) {
   const [historico, setHistorico] = useState<Historico>(() => ({ anterior: [], atual: siteDoPortfolio(portfolio), futuro: [] }))
   const site = historico.atual
   const [aba, setAba] = useState<AbaEditor>('conteudo')
@@ -133,6 +135,10 @@ export default function EditorDeSite({ portfolio, aoSalvar }: Props) {
     window.addEventListener('keydown', aoPressionar)
     return () => window.removeEventListener('keydown', aoPressionar)
   }, [])
+
+  useEffect(() => {
+    aoMudarAlteracoes?.(alterado)
+  }, [alterado])
 
   useEffect(() => {
     if (!alterado) return

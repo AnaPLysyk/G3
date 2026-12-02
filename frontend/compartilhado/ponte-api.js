@@ -2,6 +2,9 @@ window.__portfolioEditorAuthMessage = 'Senha inválida.';
 window.__portfolioApiEndpoint = (path) => {
   const local = ['localhost','127.0.0.1','::1'].includes(window.location.hostname);
   const apiOrigin = local && window.location.port === '5173' ? 'http://127.0.0.1:3333' : '';
+  // Rotas "/me/..." valem para o site aberto no editor (a conta pode ter vários).
+  const endereco = new URLSearchParams(window.location.search).get('portfolio');
+  if (endereco && path.startsWith('/me/')) path += `${path.includes('?') ? '&' : '?'}endereco=${encodeURIComponent(endereco)}`;
   return `${apiOrigin}/api/v1${path}`;
 };
 window.__portfolioAuthenticateEditor = async (email, password) => {

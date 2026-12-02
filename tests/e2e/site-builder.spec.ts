@@ -127,7 +127,7 @@ const itemDaEstrutura = (page: Page, titulo: string) =>
 async function abrirEditor(page: Page, initialSite = criarSiteEmBranco()) {
   let portfolio = criarPortfolio(initialSite)
   let ultimoConteudo: Record<string, unknown> | undefined
-  await page.route('**/api/v1/me/portfolio', async (route) => {
+  await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/, async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(portfolio) })
       return

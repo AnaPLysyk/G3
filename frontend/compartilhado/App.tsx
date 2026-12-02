@@ -4,7 +4,10 @@ import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
 import EditorDeSite from '../telas/editor/EditorDeSite'
 import {
   buscarMeuPortfolio,
+  criarMeuSite,
   definirEmExemplos,
+  excluirMeuSite,
+  listarMeusSites,
   alterarSenha,
   atualizarNomeDaConta,
   buscarMinhaConta,
@@ -18,6 +21,7 @@ import {
   temSessao,
   type MeuPortfolio,
   type MinhaConta,
+  type ResumoDeSite,
   type SessaoAtiva,
 } from '../telas/login/sessao'
 
@@ -169,7 +173,10 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [confirmacaoExclusao, setConfirmacaoExclusao] = useState('')
   const [mensagemSeguranca, setMensagemSeguranca] = useState('')
   const [processandoSeguranca, setProcessandoSeguranca] = useState(false)
+  const [sites, setSites] = useState<ResumoDeSite[]>([])
+  const [painelSites, setPainelSites] = useState(false)
   const temporizador = useRef<number | undefined>(undefined)
+  const editorComAlteracoes = useRef(false)
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('google') === 'vinculado') {
@@ -180,7 +187,9 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível consultar as sessões.')
       })
     }
-    buscarMeuPortfolio().then((portfolio) => {
+    // Reabre o último site que a pessoa estava editando; se ele não existir mais, abre o principal.
+    const ultimoSite = sessionStorage.getItem('prumo_site_atual') ?? undefined
+    buscarMeuPortfolio(ultimoSite).then((portfolio) => portfolio ?? (ultimoSite ? buscarMeuPortfolio() : null)).then((portfolio) => {
       if (portfolio) return setMeu(portfolio)
       void sair()
       aoSair()
@@ -206,6 +215,53 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       window.clearInterval(vigia)
     }
   }, [aoSair])
+
+  // A lista se atualiza quando o site aberto muda (salvar, publicar) e depois de criar ou excluir.
+  async function atualizarListaDeSites() {
+    try {
+      setSites(await listarMeusSites())
+    } catch {
+      // Sem a lista o seletor só fica desatualizado; o editor continua funcionando.
+    }
+  }
+
+  useEffect(() => {
+    if (meu) void atualizarListaDeSites()
+  }, [meu?.endereco, meu?.revisao, meu?.publicado])
+
+  async function abrirSite(endereco: string) {
+    if (meu?.endereco === endereco) return setPainelSites(false)
+    if (editorComAlteracoes.current && !window.confirm('Há alterações não salvas neste site. Trocar de site mesmo assim?')) return
+    const outro = await buscarMeuPortfolio(endereco)
+    if (!outro) return mostrarAviso('Não foi possível abrir esse site.')
+    editorComAlteracoes.current = false
+    sessionStorage.setItem('prumo_site_atual', endereco)
+    setMeu(outro)
+    setPainelSites(false)
+  }
+
+  async function criarSite() {
+    try {
+      await abrirSite(await criarMeuSite())
+    } catch (falha) {
+      mostrarAviso(falha instanceof Error ? falha.message : 'Não foi possível criar o site.')
+    }
+  }
+
+  async function excluirSite(site: ResumoDeSite, nome: string) {
+    if (!window.confirm(`Excluir "${nome}"? O rascunho e o site publicado serão apagados e não dá para desfazer.`)) return
+    try {
+      await excluirMeuSite(site.endereco)
+      if (meu?.endereco === site.endereco) {
+        const restante = sites.find((item) => item.endereco !== site.endereco)
+        editorComAlteracoes.current = false
+        if (restante) await abrirSite(restante.endereco)
+      }
+      await atualizarListaDeSites()
+    } catch (falha) {
+      mostrarAviso(falha instanceof Error ? falha.message : 'Não foi possível excluir o site.')
+    }
+  }
 
   function mostrarAviso(texto: string) {
     setAviso(texto)
@@ -343,8 +399,13 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     <>
       {meu.endereco === 'ana'
         ? <QuadroDoPortfolio key={meu.endereco} endereco={meu.endereco} visitante={false} abrirEditor />
-        : <EditorDeSite portfolio={meu} aoSalvar={setMeu} />}
+        : <EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} />}
       <nav className="barra-conta" aria-label="Seu portfólio">
+        {meu.endereco !== 'ana' && (
+          <button type="button" onClick={() => { setPainelSites(!painelSites); setPainelSeguranca(false) }} aria-expanded={painelSites}>
+            Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
+          </button>
+        )}
         <span className={meu.publicado ? 'barra-situacao publicado' : 'barra-situacao'}>
           {meu.publicado ? (meu.alteracoesNaoPublicadas ? 'Publicado · rascunho novo' : 'Publicado') : 'Rascunho'}
         </span>
@@ -358,98 +419,89 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           <input type="checkbox" checked={meu.emExemplos} onChange={alternarEmExemplos} />
           Em exemplos
         </label>
-        <button type="button" onClick={abrirPainelSeguranca} aria-expanded={painelSeguranca}>
-          Configurações
-        </button>
-        <button type="button" onClick={sairDaConta}>
-          Sair
+        <button type="button" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca}>
+          Minha conta
         </button>
       </nav>
-      {painelSeguranca && (
-        <section className="barra-conta-seguranca" aria-label="Configurações da conta">
+      {painelSites && meu.endereco !== 'ana' && (
+        <section className="barra-conta-seguranca barra-sites" aria-label="Meus sites">
           <div className="barra-seguranca-cabecalho">
-            <h2>Configurações da conta</h2>
+            <h2>Meus sites</h2>
+            <button type="button" onClick={() => setPainelSites(false)} aria-label="Fechar meus sites">×</button>
+          </div>
+          <ul>
+            {sites.map((site, posicao) => {
+              const nome = site.nome || `Site ${posicao + 1}`
+              const atual = site.endereco === meu.endereco
+              const situacao = site.publicado ? (site.alteracoesNaoPublicadas ? 'Publicado · rascunho novo' : 'Publicado') : 'Rascunho'
+              return (
+                <li key={site.endereco} className={atual ? 'barra-site barra-site-atual' : 'barra-site'}>
+                  <div className="barra-site-nome">
+                    <strong>{nome}</strong>
+                    <small>{atual ? `Editando · ${situacao}` : situacao}</small>
+                  </div>
+                  <div className="barra-site-acoes">
+                    {!atual && <button type="button" onClick={() => abrirSite(site.endereco)}>Editar</button>}
+                    {site.publicado && <a href={`/p/${site.endereco}`} target="_blank" rel="noreferrer">Visitar</a>}
+                    {sites.length > 1 && <button type="button" className="barra-site-excluir" onClick={() => excluirSite(site, nome)} aria-label={`Excluir ${nome}`}>×</button>}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <button type="button" onClick={criarSite} disabled={sites.length >= 5}>
+            {sites.length >= 5 ? 'Limite de 5 sites' : '+ Novo site'}
+          </button>
+        </section>
+      )}
+      {painelSeguranca && (
+        <section className="barra-conta-seguranca" aria-label="Minha conta">
+          <div className="barra-seguranca-cabecalho">
+            <h2>Minha conta</h2>
             <button type="button" onClick={() => setPainelSeguranca(false)} aria-label="Fechar configurações da conta">×</button>
           </div>
-          {mensagemSeguranca && <p role="status">{mensagemSeguranca}</p>}
-          <form onSubmit={salvarNome}>
-            <h3>Dados da conta</h3>
-            <label>
-              Nome
-              <input type="text" autoComplete="name" value={nomeEditado} onChange={(evento) => setNomeEditado(evento.target.value)} minLength={2} maxLength={80} required />
-            </label>
-            <label>
-              E-mail
-              <input type="email" value={conta?.email ?? ''} readOnly aria-describedby="dica-email-conta" />
-            </label>
-            <p id="dica-email-conta">O e-mail identifica a conta e não pode ser alterado por aqui.</p>
-            <button type="submit" disabled={processandoSeguranca || !conta || nomeEditado.trim() === conta.nome}>Salvar nome</button>
+          {mensagemSeguranca && <p className="barra-seguranca-mensagem" role="status">{mensagemSeguranca}</p>}
+          <form className="barra-seguranca-linha" onSubmit={salvarNome}>
+            <input type="text" aria-label="Nome" autoComplete="name" value={nomeEditado} onChange={(evento) => setNomeEditado(evento.target.value)} minLength={2} maxLength={80} required />
+            <button type="submit" disabled={processandoSeguranca || !conta || nomeEditado.trim() === conta.nome}>Salvar</button>
           </form>
-          <h3>Segurança</h3>
-          <button type="button" onClick={conectarGoogle} disabled={processandoSeguranca}>
-            Conectar conta Google
-          </button>
-          <h3>Sessões ativas</h3>
-          {sessoes.length === 0
-            ? <p>Nenhuma sessão ativa encontrada.</p>
-            : (
-              <ul>
-                {sessoes.map((sessao) => (
-                  <li key={sessao.id}>
-                    <span>
-                      {sessao.atual ? 'Esta sessão' : 'Outra sessão'}
-                      {sessao.criadoEm ? ` · ${new Date(sessao.criadoEm).toLocaleString('pt-BR')}` : ''}
-                    </span>
-                    {!sessao.atual && (
-                      <button type="button" onClick={() => encerrarOutraSessao(sessao)}>
-                        Encerrar
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          <form onSubmit={salvarNovaSenha}>
-            <h3>Alterar senha</h3>
-            <label>
-              Senha atual
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={senhaAtual}
-                onChange={(evento) => setSenhaAtual(evento.target.value)}
-                required
-              />
-            </label>
-            <label>
-              Nova senha
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={senhaNova}
-                onChange={(evento) => setSenhaNova(evento.target.value)}
-                minLength={8}
-                maxLength={128}
-                required
-              />
-            </label>
-            <button type="submit" disabled={processandoSeguranca}>
-              {processandoSeguranca ? 'Aguarde…' : 'Salvar nova senha'}
-            </button>
-          </form>
-          {conta && conta.papel !== 'administradora' && (
-            <form onSubmit={excluirConta} className="barra-zona-de-perigo">
-              <h3>Excluir conta</h3>
-              <p>Apaga para sempre a sua conta, o seu site (rascunho e publicado) e as suas sessões. Não dá para desfazer.</p>
-              <label>
-                Para confirmar, digite o e-mail da conta: <strong>{conta.email}</strong>
-                <input type="email" autoComplete="off" value={confirmacaoExclusao} onChange={(evento) => setConfirmacaoExclusao(evento.target.value)} required />
-              </label>
-              <button type="submit" disabled={processandoSeguranca || confirmacaoExclusao.trim().toLowerCase() !== conta.email.toLowerCase()}>
-                Excluir minha conta definitivamente
-              </button>
+          <p className="barra-seguranca-email" title="O e-mail identifica a conta e não pode ser alterado">{conta?.email}</p>
+          <details>
+            <summary>Sessões ativas ({sessoes.length})</summary>
+            <ul>
+              {sessoes.map((sessao) => (
+                <li key={sessao.id}>
+                  <span>
+                    {sessao.atual ? 'Esta sessão' : 'Outra sessão'}
+                    {sessao.criadoEm ? ` · ${new Date(sessao.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}
+                  </span>
+                  {!sessao.atual && (
+                    <button type="button" onClick={() => encerrarOutraSessao(sessao)}>Encerrar</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+          <details>
+            <summary>Alterar senha</summary>
+            <form onSubmit={salvarNovaSenha}>
+              <input type="password" aria-label="Senha atual" placeholder="Senha atual" autoComplete="current-password" value={senhaAtual} onChange={(evento) => setSenhaAtual(evento.target.value)} required />
+              <input type="password" aria-label="Nova senha" placeholder="Nova senha (mín. 8)" autoComplete="new-password" value={senhaNova} onChange={(evento) => setSenhaNova(evento.target.value)} minLength={8} maxLength={128} required />
+              <button type="submit" disabled={processandoSeguranca}>{processandoSeguranca ? 'Aguarde…' : 'Salvar senha'}</button>
             </form>
+          </details>
+          <button type="button" onClick={conectarGoogle} disabled={processandoSeguranca}>Conectar conta Google</button>
+          {conta && conta.papel !== 'administradora' && (
+            <details className="barra-zona-de-perigo">
+              <summary>Excluir conta</summary>
+              <form onSubmit={excluirConta}>
+                <p>Apaga conta, site e sessões. Não dá para desfazer.</p>
+                <input type="email" aria-label="Confirme com o e-mail da conta" placeholder={conta.email} autoComplete="off" value={confirmacaoExclusao} onChange={(evento) => setConfirmacaoExclusao(evento.target.value)} required />
+                <button type="submit" disabled={processandoSeguranca || confirmacaoExclusao.trim().toLowerCase() !== conta.email.toLowerCase()}>Excluir definitivamente</button>
+              </form>
+            </details>
           )}
+          <button type="button" onClick={sairDaConta}>Sair</button>
         </section>
       )}
       {aviso && (

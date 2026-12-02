@@ -14,7 +14,7 @@ const site = {
 async function abrirEditorComConta(page: Page, papel = 'usuaria') {
   const chamadas: string[] = []
   let conta = { id: 'u1', nome: 'Pessoa Teste', email: 'pessoa@teste.local', papel, status: 'ativo' }
-  await page.route('**/api/v1/me/portfolio', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ endereco: 'pessoa', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: site, profile: { name: '' } } }) }))
+  await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/, (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ endereco: 'pessoa', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: site, profile: { name: '' } } }) }))
   await page.route('**/api/v1/auth/sessions', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
   await page.route('**/api/v1/auth/me', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(conta) }))
   await page.route('**/api/v1/auth/account', async (rota) => {
@@ -36,15 +36,14 @@ async function abrirEditorComConta(page: Page, papel = 'usuaria') {
 test('a pessoa abre Configurações, vê os dados da conta e salva um novo nome', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const chamadas = await abrirEditorComConta(page)
-  await page.getByRole('button', { name: 'Configurações' }).click()
-  const painel = page.getByRole('region', { name: 'Configurações da conta' })
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  const painel = page.getByRole('region', { name: 'Minha conta' })
   await expect(painel.getByLabel('Nome')).toHaveValue('Pessoa Teste')
-  await expect(painel.getByLabel('E-mail', { exact: true })).toHaveValue('pessoa@teste.local')
-  await expect(painel.getByLabel('E-mail', { exact: true })).toHaveJSProperty('readOnly', true)
+  await expect(painel.getByText('pessoa@teste.local')).toBeVisible()
 
-  await expect(painel.getByRole('button', { name: 'Salvar nome' })).toBeDisabled()
+  await expect(painel.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled()
   await painel.getByLabel('Nome').fill('Nome Novo')
-  await painel.getByRole('button', { name: 'Salvar nome' }).click()
+  await painel.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(painel.getByText('Nome atualizado.')).toBeVisible()
   expect(chamadas).toContain('PATCH {"nome":"Nome Novo"}')
 })
@@ -52,13 +51,14 @@ test('a pessoa abre Configurações, vê os dados da conta e salva um novo nome'
 test('excluir a conta só habilita depois de digitar o e-mail e leva de volta ao login', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const chamadas = await abrirEditorComConta(page)
-  await page.getByRole('button', { name: 'Configurações' }).click()
-  const painel = page.getByRole('region', { name: 'Configurações da conta' })
-  const excluir = painel.getByRole('button', { name: 'Excluir minha conta definitivamente' })
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  const painel = page.getByRole('region', { name: 'Minha conta' })
+  await painel.getByText('Excluir conta', { exact: true }).click()
+  const excluir = painel.getByRole('button', { name: 'Excluir definitivamente' })
   await expect(excluir).toBeDisabled()
-  await painel.getByLabel(/digite o e-mail da conta/).fill('errado@teste.local')
+  await painel.getByLabel('Confirme com o e-mail da conta').fill('errado@teste.local')
   await expect(excluir).toBeDisabled()
-  await painel.getByLabel(/digite o e-mail da conta/).fill('PESSOA@teste.local')
+  await painel.getByLabel('Confirme com o e-mail da conta').fill('PESSOA@teste.local')
   await expect(excluir).toBeEnabled()
   await excluir.click()
   await expect.poll(() => chamadas.some((c) => c.startsWith('DELETE') && c.includes('PESSOA@teste.local'))).toBe(true)
@@ -69,8 +69,8 @@ test('excluir a conta só habilita depois de digitar o e-mail e leva de volta ao
 test('a conta da administradora não mostra a opção de excluir', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await abrirEditorComConta(page, 'administradora')
-  await page.getByRole('button', { name: 'Configurações' }).click()
-  const painel = page.getByRole('region', { name: 'Configurações da conta' })
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  const painel = page.getByRole('region', { name: 'Minha conta' })
   await expect(painel.getByLabel('Nome')).toBeVisible()
-  await expect(painel.getByRole('button', { name: /Excluir minha conta/ })).toHaveCount(0)
+  await expect(painel.getByRole('button', { name: /Excluir definitivamente/ })).toHaveCount(0)
 })

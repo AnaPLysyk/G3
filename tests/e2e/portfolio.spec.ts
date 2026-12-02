@@ -254,7 +254,8 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await expect(visitante.locator('.exemplo-cartao').first()).toContainText('Site da equipe')
 
   // Sair e entrar de novo: o editor devolve o que foi salvo.
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  await page.getByRole('button', { name: 'Sair', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
   await entrarPelaTela(page, email, senha)
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
@@ -273,7 +274,8 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  await page.getByRole('button', { name: 'Sair', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
   const chavesResiduais = await page.evaluate(() =>
     Object.keys(localStorage).filter(
@@ -361,7 +363,8 @@ test('site de segmento publicado mantém conteúdo e responsividade', async ({ p
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   const link = await linkMostrado(page)
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  await page.getByRole('button', { name: 'Sair', exact: true }).click()
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Café Grão de Ouro')
@@ -390,4 +393,36 @@ test('site de segmento publicado mantém conteúdo e responsividade', async ({ p
 test('endereço que não existe mostra portfólio não encontrado', async ({ page }) => {
   await page.goto('/p/nao-existe-mesmo')
   await expect(page.getByRole('heading', { name: 'Portfólio não encontrado' })).toBeVisible()
+})
+
+test('conta comum cria um segundo site, alterna entre os dois e visita o publicado', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Este fluxo usa código de e-mail determinístico apenas no ambiente local de testes.')
+  await criarContaPelaTela(page, 'Joana Sites', `joana-${Date.now()}@teste.local`, 'senha-segura-123')
+  const editor = page.locator('.site-editor')
+  await expect(editor).toBeVisible({ timeout: 20_000 })
+
+  // Primeiro site: dá nome e publica.
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Site Um')
+  await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
+
+  // Segundo site: nasce em branco e como rascunho; o primeiro continua publicado.
+  await page.getByRole('button', { name: /Meus sites/ }).click()
+  const painel = page.getByRole('region', { name: 'Meus sites' })
+  await expect(painel).toContainText('Site Um')
+  await painel.getByRole('button', { name: '+ Novo site' }).click()
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
+  await expect(page.locator('.site-renderer__marca .site-editavel')).not.toHaveText('Site Um')
+  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Site Dois')
+  await editor.getByRole('button', { name: 'Salvar rascunho' }).click()
+  await expect(editor.locator('.site-editor__mensagem')).toBeVisible()
+
+  // A lista mostra os dois; só o publicado tem "Visitar"; voltar ao primeiro recarrega o conteúdo dele.
+  await page.getByRole('button', { name: /Meus sites/ }).click()
+  await expect(painel).toContainText('Site Um')
+  await expect(painel).toContainText('Site Dois')
+  await expect(painel.getByRole('link', { name: 'Visitar' })).toHaveCount(1)
+  await painel.locator('li', { hasText: 'Site Um' }).getByRole('button', { name: 'Editar' }).click()
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Site Um')
+  await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
 })

@@ -236,9 +236,12 @@ export function sair() {
     })
 }
 
-export async function buscarMeuPortfolio(): Promise<MeuPortfolio | null> {
+// Sem endereço, a API devolve o site principal (o mais antigo) da conta.
+const consultaDoSite = (endereco?: string) => (endereco ? `?endereco=${encodeURIComponent(endereco)}` : '')
+
+export async function buscarMeuPortfolio(endereco?: string): Promise<MeuPortfolio | null> {
   try {
-    const resposta = await fetch(api('/me/portfolio'), { headers: cabecalho(), cache: 'no-store' })
+    const resposta = await fetch(api(`/me/portfolio${consultaDoSite(endereco)}`), { headers: cabecalho(), cache: 'no-store' })
     if (!resposta.ok) return null
     const portfolio = await resposta.json()
     return {
@@ -274,7 +277,7 @@ export async function buscarPortfolioPublicado(endereco: string): Promise<MeuPor
 
 // publicar=false grava só o rascunho; publicar=true também atualiza o site que os visitantes veem.
 export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: WebsiteDocument, publicar: boolean): Promise<MeuPortfolio> {
-  const resposta = await fetch(api('/me/portfolio'), {
+  const resposta = await fetch(api(`/me/portfolio${consultaDoSite(portfolio.endereco)}`), {
     method: 'PUT',
     headers: { ...cabecalho(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -296,9 +299,9 @@ export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: Websi
 }
 
 // Liga ou desliga a presença do próprio site na página de exemplos. Devolve false se falhar.
-export async function definirEmExemplos(mostrar: boolean) {
+export async function definirEmExemplos(mostrar: boolean, endereco?: string) {
   try {
-    const resposta = await fetch(api('/me/exemplo'), {
+    const resposta = await fetch(api(`/me/exemplo${consultaDoSite(endereco)}`), {
       method: 'PUT',
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ mostrar }),
@@ -307,6 +310,33 @@ export async function definirEmExemplos(mostrar: boolean) {
   } catch {
     return false
   }
+}
+
+export interface ResumoDeSite {
+  endereco: string
+  nome: string
+  publicado: boolean
+  alteracoesNaoPublicadas: boolean
+  emExemplos: boolean
+  atualizadoEm: string
+}
+
+export async function listarMeusSites(): Promise<ResumoDeSite[]> {
+  const resposta = await fetch(api('/me/portfolios'), { headers: cabecalho(), cache: 'no-store' })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta.json()
+}
+
+// Cria um site em branco (rascunho) e devolve o endereço dele.
+export async function criarMeuSite(): Promise<string> {
+  const resposta = await fetch(api('/me/portfolios'), { method: 'POST', headers: cabecalho() })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return (await resposta.json()).endereco
+}
+
+export async function excluirMeuSite(endereco: string) {
+  const resposta = await fetch(api(`/me/portfolios/${encodeURIComponent(endereco)}`), { method: 'DELETE', headers: cabecalho() })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
 }
 
 // Sem API (site estático), a página de exemplos mostra só o site da Ana, que vive no protótipo.
