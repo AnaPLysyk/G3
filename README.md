@@ -171,6 +171,24 @@ O motor não usa IA externa. Ele normaliza a pergunta, calcula uma pontuação d
 - `POST /api/v1/me/assistant/lab/tests` executa os cenários PASS/FAIL;
 - `POST /api/v1/portfolios/:endereco/assistant/messages` conversa somente com a versão pública.
 
+## Cardápio com pedido, WhatsApp e movimento contínuo
+
+Três elementos do editor (Conteúdo > Adicionar elemento) servem a qualquer segmento comercial; o site demonstrativo **Açaí da Thaís** (`frontend/telas/editor/modelo-acai-da-thais.ts`) usa os três.
+
+- **Cardápio com pedido** (`cardapio`, categoria Comercial): categorias, produtos (nome, tamanho, preço, foto, descrição, disponível, visível, quantidade máxima) e complementos, tudo editável no painel (adicionar, duplicar, reordenar, excluir). Preços em **centavos**. O visitante monta o pedido (vários copos, complementos por copo, quantidades, observações); o pedido vive só no navegador dele e nunca altera o site publicado. Regras em `frontend/compartilhado/pedido.ts` (testadas em `tests/unitario/pedido-whatsapp.test.mjs`).
+- **WhatsApp** (`whatsapp`, categoria Contato): ao escolher o elemento o editor pede o número comercial (`55` + DDD + telefone) e só habilita "Adicionar componente" quando ele é válido. O servidor também recusa componente ativo sem número válido (schema do `PortfolioDocument`). O botão abre `https://wa.me/NUMERO?text=...` com a mensagem montada do pedido atual (itens, quantidades, complementos, observações, subtotais e total, conforme as opções do componente). O visitante confirma o envio no próprio WhatsApp; nada é enviado automaticamente.
+- **Movimento contínuo** (`fluxo`, categoria Mídia): camada única que atravessa as seções sem reiniciar. Modo *mídia* (GIF, imagem ou vídeo, com posição, largura, opacidade, camada, rolagem, cursor e alternativa estática) ou modo *cascata* (foto + textura de líquido desenhadas em canvas 2D, descendo até passar do fim da página). É imagem + canvas: **não há simulação 3D**. Respeita "reduzir movimento", pausa com a aba oculta e tem o botão público "Pausar movimento".
+
+Novas opções de aparência usadas pelo modelo: rodapé "Só navegação", disposição de seção "Conteúdo à direita", "Fundo único" e "Títulos em itálico".
+
+Para criar o Açaí da Thaís como site novo numa conta existente (sem tocar no site principal; limite de 5 sites por conta):
+
+```bash
+DATABASE_URL_UNPOOLED='<url do Neon>' npm run seed:exemplos -- --acai-na-conta=<email da conta>
+```
+
+O modelo não traz número de WhatsApp: o proprietário o informa no editor. Os preços são demonstrativos.
+
 ## Sites de exemplo da galeria
 
 Nove sites demonstrativos (portfólio, açaí, restaurante, loja de roupas, software, apresentação, projeto open-source, serviços e institucional) são documentos do próprio editor, com dados fictícios e imagens desenhadas por código. Cada um vive numa conta demonstrativa (`exemplo-<chave>@exemplos.g3.invalid`) e pode ser aberto e editado por ela.

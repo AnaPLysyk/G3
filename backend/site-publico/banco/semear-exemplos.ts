@@ -15,6 +15,10 @@
 // Para colocar o G3 numa conta que já existe (por exemplo, a do próprio Prumo G3), sem senha de exemplo:
 //
 //   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --g3-na-conta=prumog3@gmail.com [--substituir]
+//
+// Para criar o Açaí da Thaís como um site novo numa conta existente (sem mexer no site principal):
+//
+//   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --acai-na-conta=prumog3@gmail.com
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { criarHashSenha } from '../../autenticacao/servico-autenticacao.ts'
@@ -25,6 +29,8 @@ import {
   type RepositorioPlataforma,
 } from '../../compartilhado/banco/repositorio-plataforma.ts'
 import { criarSiteG3Institucional } from '../../../frontend/telas/editor/modelo-g3-institucional.ts'
+import { criarSiteAcaiDaThais } from '../../../frontend/telas/editor/modelo-acai-da-thais.ts'
+import { LIMITE_DE_SITES_POR_CONTA } from '../servico-usuario.ts'
 import { EXEMPLOS_DE_SITES, type ExemploDeSite } from './exemplos-de-sites.ts'
 import { criarPortfolioInicialEmBranco } from './semente-portfolio.ts'
 
@@ -197,6 +203,41 @@ export async function aplicarG3NaConta(
   return salvo.endereco
 }
 
+// Cria o Açaí da Thaís como um site NOVO da conta (o site principal, como o G3, não é tocado) e o publica.
+// Não inventa número de WhatsApp: a dona informa o dela no editor (Conteúdo > Adicionar componente > WhatsApp).
+export async function criarAcaiNaConta(repositorio: RepositorioPlataforma, email: string) {
+  const usuario = await repositorio.buscarUsuarioPorEmail(email.trim().toLowerCase())
+  if (!usuario) throw new Error(`Não existe conta com o e-mail ${email} neste banco.`)
+  const sites = await repositorio.listarPortfoliosDoUsuario(usuario.id)
+  const jaExiste = sites.find((site) => site.conteudo.website?.nome === 'Açaí da Thaís')
+  if (jaExiste) {
+    // Reexecutar atualiza o mesmo site: a URL não muda.
+    const salvo = await repositorio.salvarPortfolio(usuario.id, jaExiste.revisao, { ...jaExiste.conteudo, website: criarSiteAcaiDaThais() }, 'publicar', jaExiste.endereco)
+    return salvo.endereco
+  }
+  if (sites.length >= LIMITE_DE_SITES_POR_CONTA) throw new Error(`A conta já tem ${LIMITE_DE_SITES_POR_CONTA} sites (o limite). Exclua um antes.`)
+  const novo = criarPortfolioInicial(usuario.id, `acai-da-thais-${randomUUID().slice(0, 8)}`, criarPortfolioInicialEmBranco())
+  await repositorio.criarPortfolio(novo)
+  const salvo = await repositorio.salvarPortfolio(usuario.id, novo.revisao, { ...novo.conteudo, website: criarSiteAcaiDaThais() }, 'publicar', novo.endereco)
+  return salvo.endereco
+}
+
+async function executarAcaiNaConta(email: string) {
+  const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
+  if (!urlDoBanco) {
+    console.error('Defina DATABASE_URL_UNPOOLED (ou DATABASE_URL).')
+    process.exit(1)
+  }
+  console.log(`Gravando no banco ${new URL(urlDoBanco).host} ...`)
+  const repositorio = new RepositorioPlataformaPostgres(urlDoBanco)
+  try {
+    const endereco = await criarAcaiNaConta(repositorio, email)
+    console.log(`Açaí da Thaís publicado na conta ${email}: /p/${endereco}`)
+  } finally {
+    await repositorio.fechar()
+  }
+}
+
 async function executarModoBanco(chaves: string[]) {
   const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
   const senha = process.env.EXEMPLOS_SENHA
@@ -233,6 +274,14 @@ async function executarG3NaConta(email: string, substituir: boolean) {
 
 function executarPelaLinhaDeComando() {
   const argumentos = process.argv.slice(2)
+  const contaDoAcai = argumentos.find((argumento) => argumento.startsWith('--acai-na-conta='))
+  if (contaDoAcai) {
+    executarAcaiNaConta(contaDoAcai.split('=')[1]).catch((erro: unknown) => {
+      console.error(erro instanceof Error ? erro.message : erro)
+      process.exit(1)
+    })
+    return
+  }
   const contaDoG3 = argumentos.find((argumento) => argumento.startsWith('--g3-na-conta='))
   if (contaDoG3) {
     executarG3NaConta(contaDoG3.split('=')[1], argumentos.includes('--substituir')).catch((erro: unknown) => {
