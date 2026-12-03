@@ -37,6 +37,7 @@ import {
 } from '../../compartilhado/opcoes-de-design'
 import { TIPOS_COM_FORMATO } from './catalogo-de-componentes'
 import { FRAGMENTOS_PADRAO, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
+import { normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
 
@@ -345,6 +346,24 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
             ))}
           </div>
           <Deslizante rotulo="Tamanho do texto" valor={componente.estilo?.tamanhoDoTexto ?? 100} minimo={50} maximo={250} passo={5} formato={(v) => `${v}%`} aoMudar={(v) => mudarEstilo('tamanhoDoTexto', v)} />
+          {componente.tipo === 'marca-animada' && (() => {
+            const marca = normalizarMarca(componente.marca)
+            const mudarMarca = (alteracao: Partial<ConfigDaMarca>) =>
+              edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, marca: { ...atual.marca, ...alteracao } }))
+            return (
+              <>
+                <label className="marcar"><input type="checkbox" checked={marca.abertura} onChange={(evento) => mudarMarca({ abertura: evento.target.checked })} /> Sequência de formação ao entrar na tela</label>
+                <label className="marcar"><input type="checkbox" checked={marca.ruptura} onChange={(evento) => mudarMarca({ ruptura: evento.target.checked })} /> A marca se rompe e se reconstrói</label>
+                <label className="marcar"><input type="checkbox" checked={marca.repulsao} onChange={(evento) => mudarMarca({ repulsao: evento.target.checked })} /> Fragmentos fogem do cursor</label>
+                {marca.repulsao && (
+                  <>
+                    <Deslizante rotulo="Força da repulsão" valor={marca.forca} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarMarca({ forca: v })} />
+                    <Deslizante rotulo="Raio da repulsão" valor={marca.raio} minimo={40} maximo={300} passo={5} formato={(v) => `${v} px`} aoMudar={(v) => mudarMarca({ raio: v })} />
+                  </>
+                )}
+              </>
+            )
+          })()}
           {['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao'].includes(componente.tipo) && (
             <div className="duas-colunas">
               <label className="campo">Filtro da imagem
@@ -656,6 +675,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
             <>
               <div className="cores"><Cor rotulo="Cor do material" valor={fragmentos.cor} aoMudar={(v) => mudarFragmentos({ cor: v })} /></div>
               <Deslizante rotulo="Quantidade" valor={fragmentos.quantidade} minimo={10} maximo={200} passo={5} aoMudar={(v) => mudarFragmentos({ quantidade: v })} />
+              <Deslizante rotulo="Tamanho mínimo" valor={fragmentos.tamanhoMinimo} minimo={2} maximo={30} formato={(v) => `${v} px`} aoMudar={(v) => mudarFragmentos({ tamanhoMinimo: v })} />
               <Deslizante rotulo="Tamanho máximo" valor={fragmentos.tamanhoMaximo} minimo={6} maximo={60} formato={(v) => `${v} px`} aoMudar={(v) => mudarFragmentos({ tamanhoMaximo: v })} />
               <Deslizante rotulo="Intensidade metálica" valor={fragmentos.intensidadeMetalica} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ intensidadeMetalica: v })} />
               <Deslizante rotulo="Profundidade" valor={fragmentos.profundidade} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ profundidade: v })} />

@@ -589,6 +589,9 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
     },
   })
 
+  const indiceDaPagina = site.paginas.findIndex((item) => item.id === pagina?.id)
+  const reordenarPaginas = (de: number, para: number) =>
+    edicao.atualizarSite((atual) => ({ ...atual, paginas: mover(atual.paginas, de, para) }))
   const reordenarSecoes = (de: number, para: number) =>
     edicao.atualizarPagina((atual) => ({ ...atual, secoes: mover(atual.secoes, de, para) }))
   const reordenarElementos = (de: number, para: number) => {
@@ -602,6 +605,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
       <section className="bloco" aria-label="Identificação do site">
           <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
           <CampoDeImagem rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
+          <CampoDeImagem rotulo="Ícone da aba do navegador (opcional)" valor={site.icone ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, icone: valor }))} aoErrar={aoErrar} />
           <label className="campo campo--icone">WhatsApp (com DDD)
             <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
               <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
@@ -755,6 +759,20 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
             <label className="campo">Nome da página
               <input value={pagina.titulo} maxLength={120} onChange={(evento) => mudarPagina({ titulo: evento.target.value })} />
             </label>
+            {pagina.slug !== '/' && (
+              <>
+                <label className="campo">Endereço da página
+                  <input value={pagina.slug} maxLength={60} onChange={(evento) => mudarPagina({ slug: evento.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} />
+                </label>
+                {(!pagina.slug || site.paginas.some((outra) => outra.id !== pagina.id && outra.slug === pagina.slug)) && (
+                  <p className="dica dica--exemplo">Use um endereço que nenhuma outra página tenha (só letras, números e hífen).</p>
+                )}
+              </>
+            )}
+            <div className="acoes-compactas">
+              <BotaoIcone rotulo="Mover página para cima" simbolo="↑" aoClicar={() => reordenarPaginas(indiceDaPagina, indiceDaPagina - 1)} desabilitado={indiceDaPagina <= 0} />
+              <BotaoIcone rotulo="Mover página para baixo" simbolo="↓" aoClicar={() => reordenarPaginas(indiceDaPagina, indiceDaPagina + 1)} desabilitado={indiceDaPagina < 0 || indiceDaPagina === site.paginas.length - 1} />
+            </div>
             <label className="marcar"><input type="checkbox" checked={pagina.visivel !== false} onChange={(evento) => mudarPagina({ visivel: evento.target.checked })} /> Visível no site</label>
             <label className="marcar"><input type="checkbox" checked={pagina.noMenu !== false} onChange={(evento) => mudarPagina({ noMenu: evento.target.checked })} /> Aparece no menu</label>
             <label className="marcar"><input type="checkbox" checked={Boolean(pagina.inicial) || (site.paginas.every((item) => !item.inicial) && site.paginas[0]?.id === pagina.id)} onChange={(evento) => mudarPagina({ inicial: evento.target.checked })} /> Página inicial</label>
