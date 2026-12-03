@@ -17,6 +17,8 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   texto: 'Você merece o melhor. Entrega grátis.',
   botao: 'Peça Já ↘',
   avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
+  // WhatsApp da loja: +55 51 8936-8842.
+  whatsapp: '555189368842',
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-combos', nome: 'Combos' }],
   produtos: [
     copo('acai-330', 'cat-acai', 'Pequeno', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),
@@ -45,4 +47,4 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   ],
 }
 
-export const criarSiteMvpAcai = (whatsapp?: string) => criarSiteAcaiDaThais({ ...DADOS_DA_MVP_ACAI, whatsapp })
+export const criarSiteMvpAcai = (whatsapp = DADOS_DA_MVP_ACAI.whatsapp) => criarSiteAcaiDaThais({ ...DADOS_DA_MVP_ACAI, whatsapp })
