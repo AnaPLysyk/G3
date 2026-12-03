@@ -1,7 +1,7 @@
 import { aparenciaInicial, criarComponente, idNovo, type ComponenteDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { configDoFluxoPadrao } from '../../compartilhado/fluxo'
 import { configDoWhatsappPadrao, type CategoriaDoCardapio, type ComplementoDoCardapio, type ProdutoDoCardapio } from '../../compartilhado/pedido'
-import { ACAI_300, ACAI_500, ACAI_600, ACAI_LIMITES, ACAI_LIMITES_INICIO, ACAI_MAO_E_COPO, ACAI_TEXTURA_LIQUIDO, SORVETE_300, SORVETE_500, SORVETE_600 } from './modelo-acai-imagens'
+import { ACAI_300, ACAI_500, ACAI_600, ACAI_LIMITES, ACAI_LIMITES_INICIO, ACAI_ICONE, ACAI_MAO_E_COPO, ACAI_TEXTURA_LIQUIDO, SORVETE_300, SORVETE_500, SORVETE_600 } from './modelo-acai-imagens'
 
 // Site demonstrativo "Açaí da Thaís", montado só com componentes do editor: cascata contínua, cardápio com pedido
 // e (depois que a loja informar o número) WhatsApp. Preços e fotos são ilustrativos e editáveis no painel.
@@ -22,6 +22,8 @@ export interface DadosDoAcai {
   complementos: ComplementoDoCardapio[]
   // Só dígitos, com 55 e DDD. Sem ele o site não tem botão de WhatsApp.
   whatsapp?: string
+  // Créditos das fotos (licenças CC BY exigem citar o autor); aparecem no rodapé.
+  creditos?: string
 }
 
 const produtoDeExemplo = (id: string, categoriaId: string, nome: string, tamanho: string, precoCentavos: number, imagem: string): ProdutoDoCardapio =>
@@ -34,6 +36,7 @@ export const DADOS_DEMONSTRATIVOS_DO_ACAI: DadosDoAcai = {
   texto: 'Açaí cremoso, do seu jeito.',
   botao: 'Ver cardápio ↘',
   avisoDoCardapio: 'Escolha seus complementos no pedido, logo abaixo.',
+  creditos: 'Fotos: chahayes, Phil Whitehouse, Ella Olsson, Neil Conway e Sam Howzit (Wikimedia Commons, CC BY 2.0).',
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-sorvete', nome: 'Sorvetes' }],
   produtos: [
     produtoDeExemplo('acai-300', 'cat-acai', 'Açaí', '300 ml', 1200, ACAI_300),
@@ -87,7 +90,8 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
   return {
     versao: 1,
     nome: dados.nome,
-    icone: ACAI_300,
+    icone: ACAI_ICONE,
+    creditos: dados.creditos,
     tipo: 'cardapio',
     segmento: 'acai',
     paginas: [{

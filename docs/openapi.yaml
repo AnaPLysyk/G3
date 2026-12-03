@@ -1486,6 +1486,11 @@ components:
               type: string
               maxLength: 700000
               description: "Logotipo: endereço https ou imagem importada."
+            creditos:
+              type: string
+              maxLength: 600
+              description: Créditos das fotos (autor e licença); aparecem no rodapé do site
+                publicado.
             icone:
               type: string
               maxLength: 700000

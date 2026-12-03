@@ -1269,7 +1269,7 @@ export default function RenderizadorDeSite({
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
             <small>© {new Date().getFullYear()} {site.nome}{modeloAcaiDaThais && site.nome === 'Açaí da Thaís' ? ' · Demonstração' : ''}</small>
-            {modeloAcaiDaThais && <span className="acai-thais__valores">{site.nome === 'Açaí da Thaís' ? 'Valores ilustrativos.' : 'Fotos ilustrativas.'}</span>}
+            {modeloAcaiDaThais && <span className="acai-thais__valores">{[site.nome === 'Açaí da Thaís' ? 'Valores ilustrativos.' : site.creditos ? '' : 'Fotos ilustrativas.', site.creditos].filter(Boolean).join(' ')}</span>}
             {modeloAcaiDaThais && configDoFluxo && !semMovimento && (
               <details className="acai-thais__movimento">
                 <summary>Movimento</summary>

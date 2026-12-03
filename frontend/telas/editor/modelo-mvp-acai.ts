@@ -19,6 +19,7 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
   // WhatsApp da loja: +55 51 8936-8842.
   whatsapp: '555189368842',
+  creditos: 'Fotos: chahayes, Phil Whitehouse, Ella Olsson e T. Tseng (Wikimedia Commons, CC BY 2.0).',
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-combos', nome: 'Combos' }],
   produtos: [
     copo('acai-330', 'cat-acai', 'Pequeno', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),
