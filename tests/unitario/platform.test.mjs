@@ -978,8 +978,10 @@ test('uma conta tem vários sites: cada um com rascunho e publicação próprios
   for (const site of restantes.slice(1)) assert.equal((await chamar('DELETE', `/me/portfolios/${site.endereco}`)).statusCode, 204)
   assert.equal((await chamar('DELETE', `/me/portfolios/${principal.endereco}`)).statusCode, 409)
 
-  // A administradora não cria sites novos.
-  assert.equal((await chamar('POST', '/me/portfolios', undefined, tokenAdmin)).statusCode, 403)
+  // A administradora cria sites livremente, sem o limite das contas comuns.
+  const sitesDaAdmin = (await chamar('GET', '/me/portfolios', undefined, tokenAdmin)).json().length
+  for (let i = 0; i < 6; i += 1) assert.equal((await chamar('POST', '/me/portfolios', undefined, tokenAdmin)).statusCode, 201)
+  assert.equal((await chamar('GET', '/me/portfolios', undefined, tokenAdmin)).json().length, sitesDaAdmin + 6)
 })
 
 test('exemplos: os sites publicados da mesma conta compartilham o dono e sites de contas diferentes não', async () => {

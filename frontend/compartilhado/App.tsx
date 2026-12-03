@@ -544,8 +544,8 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
               )
             })}
           </ul>
-          <button type="button" className="barra-site-novo" onClick={criarSite} disabled={sites.length >= 5}>
-            {sites.length >= 5 ? 'Limite de 5 sites' : '+ Novo site'}
+          <button type="button" className="barra-site-novo" onClick={criarSite} disabled={!ehAdministradora && sites.length >= 5}>
+            {!ehAdministradora && sites.length >= 5 ?'Limite de 5 sites' : '+ Novo site'}
           </button>
         </section>
       )}

@@ -6040,8 +6040,8 @@ paths:
 
 
         Cria um rascunho novo e devolve o site completo (use o "endereco"
-        retornado em ?endereco= nas demais rotas). Limite de 5 sites por conta.
-        A conta da administradora não cria sites por aqui.
+        retornado em ?endereco= nas demais rotas). Limite de 5 sites por conta comum.
+        A conta da administradora cria sites sem limite.
       security: *a1
       responses:
         "201":

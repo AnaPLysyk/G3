@@ -197,7 +197,7 @@ export const registerPortfolioUsuarioRoutes = async (
       schema: {
         tags: ['Portfolio'],
         summary: 'Cria um novo site em branco na conta',
-        description: privateDoc(`Cria um rascunho novo e devolve o site completo (use o "endereco" retornado em ?endereco= nas demais rotas). Limite de ${LIMITE_DE_SITES_POR_CONTA} sites por conta. A conta da administradora não cria sites por aqui.`),
+        description: privateDoc(`Cria um rascunho novo e devolve o site completo (use o "endereco" retornado em ?endereco= nas demais rotas). Limite de ${LIMITE_DE_SITES_POR_CONTA} sites por conta comum. A conta da administradora cria sites sem limite.`),
         security: secured,
         response: {
           201: { type: 'object', additionalProperties: true },

@@ -249,11 +249,13 @@ export class PortfolioUsuarioService {
   // Todo site novo nasce em branco e como rascunho; o dono escolhe o tipo e o nome no editor.
   async criarSite(usuarioId: string) {
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
-    if (!usuario || usuario.papel === 'administradora') throw new ErroPortfolioUsuario('SITE_NAO_PERMITIDO')
+    if (!usuario) throw new ErroPortfolioUsuario('SITE_NAO_PERMITIDO')
     const portfolio = criarPortfolioInicial(usuarioId, `site-${randomUUID().slice(0, 8)}`, criarPortfolioInicialEmBranco())
+    // A administradora cria sites livremente, sem o limite das contas comuns.
+    const limite = usuario.papel === 'administradora' ? Number.POSITIVE_INFINITY : LIMITE_DE_SITES_POR_CONTA
     try {
       // O repositório confere o limite e cria na mesma operação, para pedidos simultâneos não o ultrapassarem.
-      await this.repositorio.criarPortfolio(portfolio, LIMITE_DE_SITES_POR_CONTA)
+      await this.repositorio.criarPortfolio(portfolio, limite)
     } catch (erro: any) {
       if (erro.message === 'LIMITE_DE_SITES') throw new ErroPortfolioUsuario('LIMITE_DE_SITES')
       throw erro
