@@ -426,9 +426,9 @@ test('conta comum cria um segundo site, alterna entre os dois e visita o publica
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
 })
 
-test('exemplos: quem tem dois sites publicados aparece num carrossel e ocultar um tira só aquele', async ({ page, browser }) => {
+test('exemplos: cada site publicado ganha o próprio quadrado e ocultar um tira só aquele', async ({ page, browser }) => {
   test.skip(Boolean(process.env.BASE_URL), 'Este fluxo usa código de e-mail determinístico apenas no ambiente local de testes.')
-  await criarContaPelaTela(page, 'Carla Carrossel', `carla-${Date.now()}@teste.local`, 'senha-segura-123')
+  await criarContaPelaTela(page, 'Carla Dois Sites', `carla-${Date.now()}@teste.local`, 'senha-segura-123')
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
   await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Carla Um')
@@ -441,24 +441,18 @@ test('exemplos: quem tem dois sites publicados aparece num carrossel e ocultar u
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
+  // Dois sites da mesma pessoa viram dois quadrados separados, sem carrossel nem setas.
   const visitante = await abrirComoVisitante(browser, '/exemplos')
-  const cartaoDaCarla = visitante.locator('.exemplos-lista li').filter({ has: visitante.getByRole('group', { name: 'Outros sites desta pessoa' }) })
-  await expect(cartaoDaCarla).toHaveCount(1)
-  await expect(cartaoDaCarla).toContainText('1 / 2')
-  const primeiro = await cartaoDaCarla.locator('.exemplo-info strong').innerText()
-  await cartaoDaCarla.getByRole('button', { name: 'Próximo site' }).click()
-  await expect(cartaoDaCarla).toContainText('2 / 2')
-  expect(await cartaoDaCarla.locator('.exemplo-info strong').innerText()).not.toBe(primeiro)
+  const quadrados = visitante.locator('.exemplos-lista li')
+  await expect(quadrados.filter({ hasText: 'Carla Um' })).toHaveCount(1)
+  await expect(quadrados.filter({ hasText: 'Carla Dois' })).toHaveCount(1)
+  await expect(visitante.getByRole('button', { name: 'Próximo site' })).toHaveCount(0)
+  await expect(visitante.getByRole('group', { name: 'Outros sites desta pessoa' })).toHaveCount(0)
+  for (const quadrado of await quadrados.all()) await expect(quadrado.locator('a.exemplo-cartao')).toHaveCount(1)
 
-  // O link compartilhado mostra só o site dele: nada de setas para os outros sites da mesma pessoa.
-  const enderecoAberto = await cartaoDaCarla.locator('a.exemplo-cartao').getAttribute('href')
-  await visitante.goto(enderecoAberto!)
-  await expect(visitante.locator('.prototype-frame')).toBeVisible()
-  await expect(visitante.getByRole('navigation', { name: 'Outros sites desta pessoa' })).toHaveCount(0)
-
-  // Ocultar o site aberto (Carla Dois) deixa só um: o carrossel some.
+  // Ocultar o site aberto (Carla Dois) tira só o quadrado dele; o outro continua.
   await page.getByLabel('Em exemplos').uncheck()
   await visitante.goto('/exemplos')
-  await expect(visitante.locator('.exemplo-cartao').first()).toBeVisible()
-  await expect(visitante.getByRole('group', { name: 'Outros sites desta pessoa' })).toHaveCount(0)
+  await expect(quadrados.filter({ hasText: 'Carla Um' })).toHaveCount(1)
+  await expect(quadrados.filter({ hasText: 'Carla Dois' })).toHaveCount(0)
 })

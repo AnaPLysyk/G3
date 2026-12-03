@@ -98,7 +98,7 @@ export interface ExemploDeSite {
   titulo: string
   tipo: string | null
   destaque: boolean
-  // Identifica o dono sem expor o id da conta: sites com o mesmo "dono" formam um carrossel na galeria.
+  // Identifica o dono sem expor o id da conta: a galeria mostra um cartão por site, então este campo só identifica quem publicou.
   dono: string
   atualizadoEm: string
 }
@@ -142,19 +142,13 @@ export class PortfolioUsuarioService {
     let linhas = await this.repositorio.listarExemplos()
     if (this.assinaturas) {
       // Site suspenso (trial vencido ou suspensão manual) também sai da galeria.
-      const suspensoPorUsuario = new Map<string, boolean>()
-      const sitesSuspensos = await this.assinaturas.enderecosDeSitesSuspensos()
-      const visiveis: typeof linhas = []
-      for (const linha of linhas) {
-        if (sitesSuspensos.has(linha.endereco)) continue
-        let suspenso = suspensoPorUsuario.get(linha.usuarioId)
-        if (suspenso === undefined) {
-          suspenso = await this.assinaturas.siteSuspenso(linha.usuarioId)
-          suspensoPorUsuario.set(linha.usuarioId, suspenso)
-        }
-        if (!suspenso) visiveis.push(linha)
-      }
-      linhas = visiveis
+      // As contas são conferidas todas ao mesmo tempo, uma vez por dono, em vez de uma depois da outra.
+      const donos = [...new Set(linhas.map((linha) => linha.usuarioId))]
+      const [sitesSuspensos, suspensoPorUsuario] = await Promise.all([
+        this.assinaturas.enderecosDeSitesSuspensos(),
+        Promise.all(donos.map(async (dono) => [dono, await this.assinaturas!.siteSuspenso(dono)] as const)).then((pares) => new Map(pares)),
+      ])
+      linhas = linhas.filter((linha) => !sitesSuspensos.has(linha.endereco) && !suspensoPorUsuario.get(linha.usuarioId))
     }
     return linhas.map((linha) => {
       const { nome, tipo } = dadosDoEditor(linha.estadoDoEditor)

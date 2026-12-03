@@ -153,20 +153,9 @@ test('conta nova monta G3 e Açaí da Thaís do zero e os dois aparecem na galer
   const galeria = await visitante.newPage()
   await galeria.goto('/exemplos')
   await expect(galeria.locator('.exemplo-cartao').first()).toBeVisible({ timeout: 20_000 })
-  // Sites da mesma pessoa ficam agrupados num cartão com setas: percorre cada grupo até ver os dois endereços.
+  // Cada site tem o próprio quadrado: basta ler o endereço de todos os cartões.
   const vistos = new Set<string>()
-  const grupos = galeria.locator('.exemplo-grupo')
-  const totalDeGrupos = await grupos.count()
-  for (let g = 0; g < totalDeGrupos; g += 1) {
-    const grupo = grupos.nth(g)
-    for (let volta = 0; volta < 6; volta += 1) {
-      const href = await grupo.locator('.exemplo-cartao').getAttribute('href')
-      if (href) vistos.add(href)
-      const seta = grupo.getByRole('button', { name: 'Próximo site' })
-      if (!(await seta.count())) break
-      await seta.click()
-    }
-  }
+  for (const href of await galeria.locator('a.exemplo-cartao').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))) vistos.add(href)
   expect(vistos, 'G3 e Açaí da Thaís aparecem em Exemplos').toContain(`/p/${enderecoG3}`)
   expect(vistos).toContain(`/p/${enderecoAcai}`)
 

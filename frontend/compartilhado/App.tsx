@@ -356,7 +356,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     if (!meu) return
     const mostrar = !meu.emExemplos
     setMeu({ ...meu, emExemplos: mostrar })
-    if (!(await definirEmExemplos(mostrar))) {
+    if (!(await definirEmExemplos(mostrar, meu.endereco))) {
       setMeu({ ...meu, emExemplos: !mostrar })
       return mostrarAviso('Não foi possível mudar essa opção agora. Tente de novo.')
     }

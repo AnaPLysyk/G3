@@ -1371,48 +1371,6 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .barra-sites .barra-site-excluir { color: #b88a8a; }
 .barra-sites .barra-site-novo { justify-self: start; margin-top: 4px; }
 
-/* Carrossel de sites de uma mesma pessoa na galeria: setas sobre o cartão, visíveis ao passar o mouse. */
-.exemplo-grupo { position: relative; }
-
-.exemplo-contador {
-  position: absolute;
-  top: 46px;
-  right: 14px;
-  z-index: 3;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(10, 17, 34, 0.82);
-  color: #dbe6ff;
-  font-size: 0.75rem;
-  pointer-events: none;
-}
-
-.exemplo-seta {
-  position: absolute;
-  top: 38%;
-  z-index: 3;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(155, 176, 219, 0.35);
-  border-radius: 50%;
-  background: rgba(10, 17, 34, 0.88);
-  color: #f3f6fc;
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.exemplo-seta-anterior { left: 12px; }
-.exemplo-seta-proxima { right: 12px; }
-.exemplo-grupo:hover .exemplo-seta,
-.exemplo-grupo:focus-within .exemplo-seta { opacity: 1; }
-.exemplo-seta:hover { background: #6ea8ff; color: #07101f; }
-
-/* Em telas de toque não existe "passar o mouse": as setas ficam sempre visíveis. */
-@media (hover: none) { .exemplo-seta { opacity: 0.9; } }
-
 /* ===== Exemplos de sites ===== */
 .exemplos {
   min-height: 100vh;

@@ -157,21 +157,20 @@ export class ServicoAssinaturas {
   // Conta bloqueada ou removida vale acima de tudo; o desbloqueio não libera sozinho uma assinatura vencida,
   // porque o acesso é recalculado aqui a cada visita.
   async motivoDaSuspensao(usuarioId: string, portfolioId?: string, agora = this.agora()): Promise<string | undefined> {
-    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
-    if (usuario?.status === 'removido') return 'Conta removida'
-    if (usuario?.status === 'bloqueado') return 'Conta bloqueada pela administração'
-    if (portfolioId) {
-      const doSite = await this.repositorio.buscarSuspensaoDeSite(portfolioId)
-      if (doSite && !doSite.reativadoEm) return doSite.motivo
-    }
-    const suspensao = await this.repositorio.buscarSuspensaoAdministrativa(usuarioId)
-    if (suspensao && !suspensao.reativadaEm) return suspensao.justificativa
-    if (!usuario || usuario.papel === 'administradora') return undefined
-    const [assinatura, cortesias, periodo] = await Promise.all([
+    // Tudo é buscado de uma vez: o banco fica em outra região e cada ida em fila soma latência a cada visita.
+    const [usuario, doSite, suspensao, assinatura, cortesias, periodo] = await Promise.all([
+      this.repositorio.buscarUsuarioPorId(usuarioId),
+      portfolioId ? this.repositorio.buscarSuspensaoDeSite(portfolioId) : undefined,
+      this.repositorio.buscarSuspensaoAdministrativa(usuarioId),
       this.repositorio.buscarAssinatura(usuarioId),
       this.repositorio.listarCortesias(usuarioId),
       this.repositorio.buscarPeriodoGratuito(usuarioId),
     ])
+    if (usuario?.status === 'removido') return 'Conta removida'
+    if (usuario?.status === 'bloqueado') return 'Conta bloqueada pela administração'
+    if (doSite && !doSite.reativadoEm) return doSite.motivo
+    if (suspensao && !suspensao.reativadaEm) return suspensao.justificativa
+    if (!usuario || usuario.papel === 'administradora') return undefined
     if (cortesias.length > 0) return undefined
     if (assinatura && assinatura.status !== 'pendente' && vigente(assinatura, agora)) return undefined
     if (periodo && new Date(periodo.venceEm) > agora) return undefined

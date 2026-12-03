@@ -23,7 +23,7 @@ const corPadrao = '#6ea8ff'
 const LARGURA_DA_PREVIA = 1280
 const ALTURA_DA_PREVIA = 800
 // Só os primeiros cartões carregam a prévia ao vivo; os demais mostram o desenho até o mouse chegar.
-const PREVIAS_AO_VIVO = 12
+const PREVIAS_AO_VIVO = 6
 
 const comCor = (cor: string) => ({ '--cor': cor }) as CSSProperties
 
@@ -117,55 +117,36 @@ function PreviaDoSite({
   )
 }
 
-// Um cartão por dono. Quem tem mais de um site publicado ganha setas (ao passar o mouse) e um contador.
-function GrupoDeExemplos({ sites, carregarAutomaticamente }: { sites: ExemploDeSite[]; carregarAutomaticamente: boolean }) {
-  const [posicao, setPosicao] = useState(0)
-  const atual = Math.min(posicao, sites.length - 1)
-  const exemplo = sites[atual]
+// Um cartão por site: cada quadrado da galeria mostra exatamente um site.
+function CartaoDeExemplo({ exemplo, carregarAutomaticamente }: { exemplo: ExemploDeSite; carregarAutomaticamente: boolean }) {
   const cor = (exemplo.tipo && corDoTipo[exemplo.tipo]) || corPadrao
 
-  const anterior = () => setPosicao((atual - 1 + sites.length) % sites.length)
-  const proximo = () => setPosicao((atual + 1) % sites.length)
-
   return (
-    <div
-      className="exemplo-grupo"
-      {...(sites.length > 1 ? { role: 'group', 'aria-label': 'Outros sites desta pessoa' } : {})}
+    <a
+      className="exemplo-cartao"
+      href={`/p/${encodeURIComponent(exemplo.endereco)}`}
+      style={comCor(cor)}
+      aria-label={`Abrir o site ${exemplo.titulo}`}
     >
-      <a
-        key={exemplo.endereco}
-        className="exemplo-cartao"
-        href={`/p/${encodeURIComponent(exemplo.endereco)}`}
-        style={comCor(cor)}
-        aria-label={`Abrir o site ${exemplo.titulo}`}
-      >
-        <div className="exemplo-janela">
-          <div className="exemplo-barra" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <em>{`${window.location.host}/p/${exemplo.endereco}`}</em>
-          </div>
-          <PreviaDoSite exemplo={exemplo} carregarAutomaticamente={carregarAutomaticamente} cor={cor} />
-          <span className="exemplo-abrir" aria-hidden="true">
-            Abrir site ↗
-          </span>
+      <div className="exemplo-janela">
+        <div className="exemplo-barra" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <em>{`${window.location.host}/p/${exemplo.endereco}`}</em>
         </div>
-        <div className="exemplo-info">
-          <strong>{exemplo.titulo}</strong>
-          <span className="exemplo-tipo">
-            {exemplo.destaque ? 'Site da equipe' : (exemplo.tipo && rotuloDoTipo[exemplo.tipo]) || 'Site'}
-          </span>
-        </div>
-      </a>
-      {sites.length > 1 && (
-        <>
-          <span className="exemplo-contador">{atual + 1} / {sites.length}</span>
-          <button type="button" className="exemplo-seta exemplo-seta-anterior" aria-label="Site anterior" onClick={anterior}>‹</button>
-          <button type="button" className="exemplo-seta exemplo-seta-proxima" aria-label="Próximo site" onClick={proximo}>›</button>
-        </>
-      )}
-    </div>
+        <PreviaDoSite exemplo={exemplo} carregarAutomaticamente={carregarAutomaticamente} cor={cor} />
+        <span className="exemplo-abrir" aria-hidden="true">
+          Abrir site ↗
+        </span>
+      </div>
+      <div className="exemplo-info">
+        <strong>{exemplo.titulo}</strong>
+        <span className="exemplo-tipo">
+          {exemplo.destaque ? 'Site da equipe' : (exemplo.tipo && rotuloDoTipo[exemplo.tipo]) || 'Site'}
+        </span>
+      </div>
+    </a>
   )
 }
 
@@ -197,14 +178,6 @@ export default function ExemplosDeSites() {
       filtro === 'todos' || (filtro === 'destaques' ? exemplo.destaque : exemplo.tipo === filtro)
     return correspondeAoFiltro && textoDoExemplo.includes(termoBusca)
   })
-
-  // Sites do mesmo dono ficam juntos, na ordem em que a lista chegou (a equipe primeiro).
-  const grupos: ExemploDeSite[][] = []
-  for (const exemplo of visiveis) {
-    const grupo = grupos.find((sites) => sites[0].dono === exemplo.dono)
-    if (grupo) grupo.push(exemplo)
-    else grupos.push([exemplo])
-  }
 
   return (
     <main className="exemplos">
@@ -254,9 +227,9 @@ export default function ExemplosDeSites() {
           </p>
         ) : (
           <ul className="exemplos-lista">
-            {grupos.map((sites, indice) => (
-              <li key={sites[0].dono} style={{ animationDelay: `${Math.min(indice, 8) * 60}ms` }}>
-                <GrupoDeExemplos sites={sites} carregarAutomaticamente={indice < PREVIAS_AO_VIVO} />
+            {visiveis.map((exemplo, indice) => (
+              <li key={exemplo.endereco} style={{ animationDelay: `${Math.min(indice, 8) * 60}ms` }}>
+                <CartaoDeExemplo exemplo={exemplo} carregarAutomaticamente={indice < PREVIAS_AO_VIVO} />
               </li>
             ))}
           </ul>
