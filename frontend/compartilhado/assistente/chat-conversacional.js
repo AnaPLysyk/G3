@@ -239,7 +239,34 @@
 
     if (identity.avatarUrl) {
       const image = $('#agentButton img');
-      if (image) image.src = identity.avatarUrl;
+      const robo3d = /^prumo-3d:(\d+)$/.exec(identity.avatarUrl);
+      if (identity.avatarUrl === 'prumo-orbita' && opener) {
+        image?.setAttribute('hidden', '');
+        opener.classList.remove('is-robo-3d');
+        opener.querySelector('.assistente-robo-3d')?.remove();
+        let orbita = opener.querySelector('.assistente-prumo-orbita');
+        if (!orbita) {
+          orbita = document.createElement('span'); orbita.className = 'assistente-prumo-orbita';
+          const figura = document.createElement('img'); figura.src = '/compartilhado/assistente/prumo-orquestrador.png'; figura.alt = '';
+          orbita.appendChild(figura); opener.appendChild(orbita);
+        }
+      } else if (robo3d && opener) {
+        image?.setAttribute('hidden', '');
+        opener.classList.add('is-robo-3d');
+        opener.querySelector('.assistente-prumo-orbita')?.remove();
+        let host = opener.querySelector('.assistente-robo-3d');
+        if (!host) {
+          host = document.createElement('span');
+          host.className = 'assistente-robo-3d';
+          opener.appendChild(host);
+          window.PrumoRobos?.criar?.(host, Number(robo3d[1]), 'lista', opener);
+        }
+      } else {
+        opener?.classList.remove('is-robo-3d');
+        opener?.querySelector('.assistente-robo-3d,.assistente-prumo-orbita')?.remove();
+        image?.removeAttribute('hidden');
+        if (image) image.src = identity.avatarUrl;
+      }
     }
 
     if (Array.isArray(identity.suggestions)) {

@@ -26,7 +26,7 @@ test('public prototype: IA manager, expanded flow editor and scripts compile',as
   assert.match(ponteApi,/window\.__portfolioPersistEditor\s*=/);
   assert.match(ponteApi,/window\.__portfolioChangePassword\s*=/);
 
-  assert.match(html,/<button data-editor-tab=["']ai["'][^>]*>\s*<span>03<\/span> IA/s);
+  assert.match(html,/<button data-editor-tab=["']ai["'][^>]*>\s*<span>03<\/span> Assistente/s);
   assert.doesNotMatch(pageSource,/data-editor-tab=["']assistant["']/);
   assert.match(html,/id=["']assistantManagerV163["']/);
   assert.match(cssGerenciadorIa,/\.ai-flow-overlay-v163\{[^}]*z-index:13100;/);

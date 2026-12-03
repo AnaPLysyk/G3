@@ -699,7 +699,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         <nav className="site-editor__abas" aria-label="Áreas do editor">
           {(['conteudo', 'aparencia', 'ia'] as const).map((item) => (
             <button key={item} type="button" aria-pressed={aba === item} onClick={() => setAba(item)}>
-              <span aria-hidden="true">{NUMERO_DA_ABA[item]}</span> {item === 'conteudo' ? 'Conteúdo' : item === 'aparencia' ? 'Aparência' : 'IA'}
+              <span aria-hidden="true">{NUMERO_DA_ABA[item]}</span> {item === 'conteudo' ? 'Conteúdo' : item === 'aparencia' ? 'Aparência' : 'Assistente'}
             </button>
           ))}
         </nav>
@@ -731,7 +731,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {aba === 'ia' && (
               <div className="site-editor__ia">
                 <iframe
-                  title="Configurações de IA do site"
+                  title="Configurações do Assistente do site"
                   src={`/prototipo.html?portfolio=${encodeURIComponent(portfolio.endereco)}&modo=ia`}
                   className={iaCarregada ? 'pronto' : undefined}
                   onLoad={() => setIaCarregada(true)}

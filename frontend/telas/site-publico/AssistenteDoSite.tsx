@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../login/sessao'
 
 // Assistente do site publicado: um ícone no canto escolhido pela dona do site e um chat simples.
@@ -11,6 +11,8 @@ export interface IdentidadeDoAssistente {
   suggestions?: string[]
   visible?: boolean
   position?: 'inferior-direita' | 'inferior-esquerda' | 'superior-direita' | 'superior-esquerda'
+  positionX?: number
+  positionY?: number
 }
 
 export interface AssistentePublicado {
@@ -28,8 +30,32 @@ export function assistenteDeveAparecer(assistente?: AssistentePublicado) {
   return Boolean(assistente.identity) && (Boolean(assistente.flows?.length) || Boolean(assistente.contexts?.length))
 }
 
+interface RenderizadorDeRobos {
+  criar: (host: HTMLElement, indice: number, modo?: string, areaOlhar?: HTMLElement) => HTMLElement | null
+}
+
+function Robo3DDoAssistente({ indice, nome }: { indice: number; nome: string }) {
+  const host = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const elemento = host.current
+    if (!elemento || elemento.dataset.roboPronto === 'true') return
+    const robos = (window as typeof window & { PrumoRobos?: RenderizadorDeRobos }).PrumoRobos
+    if (robos?.criar(elemento, indice, 'lista', elemento)) elemento.dataset.roboPronto = 'true'
+  }, [indice])
+
+  return <span ref={host} className="assistente-robo-3d" role="img" aria-label={nome} />
+}
+
 function IconeDoAssistente({ url, nome }: { url: string; nome: string }) {
-  if (!url) return <span aria-hidden="true">IA</span>
+  if (!url) return <img src="/portfolio-social.png" alt="Robô Sannsa" />
+  const robo3d = /^prumo-3d:(\d+)$/.exec(url)
+  if (robo3d) return <Robo3DDoAssistente indice={Number(robo3d[1])} nome={nome} />
+  if (url === 'prumo-orbita') return (
+    <span className="assistente-prumo-orbita" role="img" aria-label={nome}>
+      <img src="/compartilhado/assistente/prumo-orquestrador.png" alt="" />
+    </span>
+  )
   const ehVideo = /^data:video\//.test(url) || /\.(mp4|webm)(\?|$)/i.test(url)
   return ehVideo
     ? <video src={url} muted loop autoPlay playsInline aria-hidden="true" />
@@ -39,6 +65,8 @@ function IconeDoAssistente({ url, nome }: { url: string; nome: string }) {
 export default function AssistenteDoSite({ endereco, assistente }: { endereco: string; assistente: AssistentePublicado }) {
   const identidade = assistente.identity ?? {}
   const nome = identidade.name || 'Assistente'
+  const posicaoLivre = Number.isFinite(identidade.positionX) && Number.isFinite(identidade.positionY)
+  const avatarEspecial = /^prumo-3d:\d+$/.test(identidade.avatarUrl || '') || identidade.avatarUrl === 'prumo-orbita'
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -76,7 +104,10 @@ export default function AssistenteDoSite({ endereco, assistente }: { endereco: s
   }
 
   return (
-    <div className={`assistente-do-site assistente-do-site--${identidade.position || 'inferior-direita'}`}>
+    <div
+      className={`assistente-do-site assistente-do-site--${identidade.position || 'inferior-direita'}${posicaoLivre ? ' assistente-do-site--livre' : ''}`}
+      style={posicaoLivre ? { left: `${identidade.positionX}%`, top: `${identidade.positionY}%` } : undefined}
+    >
       {aberto && (
         <section className="assistente-do-site__chat" aria-label={`Chat com ${nome}`}>
           <header><strong>{nome}</strong><button type="button" onClick={() => setAberto(false)} aria-label="Fechar chat">✕</button></header>
@@ -98,7 +129,7 @@ export default function AssistenteDoSite({ endereco, assistente }: { endereco: s
           </form>
         </section>
       )}
-      <button type="button" className="assistente-do-site__icone" onClick={() => setAberto((valor) => !valor)} aria-label={aberto ? `Fechar ${nome}` : `Abrir ${nome}`} aria-expanded={aberto}>
+      <button type="button" className={`assistente-do-site__icone${avatarEspecial ? ' assistente-do-site__icone--3d' : ''}`} onClick={() => setAberto((valor) => !valor)} aria-label={aberto ? `Fechar ${nome}` : `Abrir ${nome}`} aria-expanded={aberto}>
         <IconeDoAssistente url={identidade.avatarUrl || ''} nome={nome} />
       </button>
     </div>

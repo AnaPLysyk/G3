@@ -47,6 +47,8 @@ const arquivosDoPrototipo: ReadonlyArray<readonly ['css' | 'js', string, string]
   ['js', 'portfolio-toolbar-so-icones-js', `${refinamentos}/toolbar-so-icones.js`],
   ['js', 'portfolio-arrastar-elementos-js', `${refinamentos}/arrastar-elementos.js`],
   ['css', 'portfolio-chat-conversacional-css', '/compartilhado/assistente/chat-conversacional.css'],
+  ['js', 'portfolio-three-js', '/compartilhado/assistente/three-0.159.0.min.js'],
+  ['js', 'portfolio-robos-3d-prumo-js', '/compartilhado/assistente/robos-3d-prumo.js'],
   ['js', 'portfolio-chat-conversacional-js', '/compartilhado/assistente/chat-conversacional.js'],
   ['css', 'portfolio-projetos-e-editor-claro-css', `${refinamentos}/projetos-e-editor-claro.css`],
   ['js', 'portfolio-orbita-suave-icone-projetos-js', `${refinamentos}/orbita-suave-icone-projetos.js`],

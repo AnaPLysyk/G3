@@ -56,6 +56,6 @@ test('usuário novo publica um site de açaí a partir de um modelo pronto e o v
   await visitante.screenshot({ path: 'test-results/evidencias/publicado-acai.png' })
 
   // A configuração da IA continua disponível dentro do editor (a aba não foi alterada).
-  await page.getByRole('button', { name: 'IA', exact: true }).click()
-  await expect(page.frameLocator('iframe[title="Configurações de IA do site"]').locator('#assistantManagerV163')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Assistente', exact: true }).click()
+  await expect(page.frameLocator('iframe[title="Configurações do Assistente do site"]').locator('#assistantManagerV163')).toBeVisible({ timeout: 20_000 })
 })

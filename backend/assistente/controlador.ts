@@ -18,6 +18,7 @@ import {
   validarFluxosAssistente,
 } from './migracao-legada.js'
 import { answerFromPortfolio, executarLaboratorio } from './motor-de-respostas.js'
+import { adicionarFluxosDoPortfolio } from './fluxos-do-portfolio.js'
 import { prepararAssistentePublicado, publicarAssistente } from './servico-assistente.js'
 import {
   consultaDoSite,
@@ -258,6 +259,49 @@ export const registerAssistantRoutes = async (
       }
       // Rascunho do assistente: nunca muda a versão pública do site.
       return portfolios.salvar(sessao.usuarioId, request.body.revisaoEsperada, conteudo, false, enderecoDaConsulta(request))
+    },
+  )
+
+  app.post<{ Body: { revisaoEsperada: number } }>(
+    '/api/v1/me/assistant/gerar-fluxos',
+    {
+      schema: {
+        tags: ['Assistant'],
+        summary: 'Adiciona conversas a partir do portfólio',
+        description: privateDoc(
+          'Cria somente os fluxos que ainda faltam usando perfil, experiência, competências, projetos, formação, destaques e contato. Fluxos existentes e editados são preservados.',
+        ),
+        security: secured,
+        querystring: consultaDoSite,
+        body: {
+          type: 'object', required: ['revisaoEsperada'], additionalProperties: false,
+          properties: { revisaoEsperada: { type: 'integer', minimum: 1 } },
+        },
+        response: { 200: { type: 'object', additionalProperties: true }, 401: err401, 409: err409Revision },
+      },
+    },
+    async (request) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      const portfolio = await portfolios.buscarProprio(sessao.usuarioId, enderecoDaConsulta(request))
+      const rascunhoAtual = prepararRascunhoAssistente(portfolio.conteudo)
+      const resultado = adicionarFluxosDoPortfolio(portfolio.conteudo, rascunhoAtual.flows)
+      if (!resultado.adicionados) {
+        return { revisao: portfolio.revisao, rascunho: rascunhoAtual, adicionados: 0 }
+      }
+      const conteudo = structuredClone(portfolio.conteudo)
+      conteudo.assistant.flows = resultado.fluxos
+      const salvo = await portfolios.salvar(
+        sessao.usuarioId,
+        request.body.revisaoEsperada,
+        conteudo,
+        false,
+        enderecoDaConsulta(request),
+      )
+      return {
+        ...salvo,
+        rascunho: prepararRascunhoAssistente(salvo.conteudo),
+        adicionados: resultado.adicionados,
+      }
     },
   )
 

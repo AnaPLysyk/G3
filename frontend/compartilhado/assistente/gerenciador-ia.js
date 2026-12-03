@@ -14,6 +14,7 @@
   const blockTypes = ['pergunta', 'resposta', 'condicao', 'ligacao'];
   const blockLabels = {pergunta:'Pergunta', resposta:'Resposta', condicao:'Condição', ligacao:'Ligação'};
   const svgNs = 'http://www.w3.org/2000/svg';
+  const avatarPadrao = '/portfolio-social.png';
   const testRecent = {blockId:'', flowId:''};
 
   let revision = 1;
@@ -363,24 +364,87 @@
   // Aparência do assistente: ícone (imagem, GIF ou vídeo), nome, personalidade, boas-vindas e posição.
   const MAX_ICON_BYTES = 2 * 1024 * 1024;
 
+  function indiceDoRobo3d(url) {
+    const resultado = /^prumo-3d:(\d+)$/.exec(String(url || ''));
+    return resultado ? Number(resultado[1]) : null;
+  }
+
+  function montarRobo3d(host, indice, areaOlhar = host) {
+    if (!host || host.dataset.roboPronto === 'true') return true;
+    const criado = window.PrumoRobos?.criar?.(host, indice, 'lista', areaOlhar);
+    if (!criado) return false;
+    host.dataset.roboPronto = 'true';
+    return true;
+  }
+
+  function renderRobosDaGaleria() {
+    document.querySelectorAll('[data-robo-3d]').forEach(host => {
+      montarRobo3d(host, Number(host.dataset.robo3d || 0), host.closest('button') || host);
+    });
+  }
+
+  function renderAvatar(host, url, areaOlhar = host) {
+    if (!host) return;
+    host.replaceChildren();
+    const indice3d = indiceDoRobo3d(url);
+    if (indice3d !== null) {
+      const robo = document.createElement('span');
+      robo.className = 'ai-robo-3d-v163';
+      host.appendChild(robo);
+      if (!montarRobo3d(robo, indice3d, areaOlhar)) {
+        const fallback = document.createElement('img'); fallback.src = avatarPadrao; fallback.alt = '';
+        host.replaceChildren(fallback);
+      }
+      return;
+    }
+    if (url === 'prumo-orbita') {
+      const orbita = document.createElement('span'); orbita.className = 'prumo-orbita-v163';
+      const imagem = document.createElement('img'); imagem.src = '/compartilhado/assistente/prumo-orquestrador.png'; imagem.alt = '';
+      orbita.appendChild(imagem); host.appendChild(orbita); return;
+    }
+    const isVideo = /^data:video\//.test(url) || /\.(mp4|webm)(\?|$)/i.test(url);
+    const media = document.createElement(isVideo ? 'video' : 'img');
+    media.src = url;
+    if (isVideo) Object.assign(media, {muted:true, loop:true, autoplay:true, playsInline:true});
+    else media.alt = '';
+    host.appendChild(media);
+  }
+
+  function posicaoDaIdentidade(identity) {
+    const canto = identity.position || 'inferior-direita';
+    return {
+      x:Number.isFinite(identity.positionX) ? identity.positionX : canto.includes('esquerda') ? 15 : 85,
+      y:Number.isFinite(identity.positionY) ? identity.positionY : canto.includes('superior') ? 22 : 78,
+    };
+  }
+
+  const cantoDaPosicao = (x, y) => `${y < 50 ? 'superior' : 'inferior'}-${x < 50 ? 'esquerda' : 'direita'}`;
+
+  function renderPositionEditor(identity, url) {
+    const avatar = $('aiPositionAvatarV163');
+    if (!avatar) return;
+    const posicao = posicaoDaIdentidade(identity);
+    avatar.style.left = `${posicao.x}%`;
+    avatar.style.top = `${posicao.y}%`;
+    renderAvatar(avatar, url, avatar);
+  }
+
   function renderIdentity() {
     const identity = draft.identity || {};
     const set = (id, value) => { const node = $(id); if (node && document.activeElement !== node) node.value = value; };
     set('aiNameV163', identity.name || '');
     set('aiToneV163', identity.tone || 'profissional');
     set('aiWelcomeV163', identity.welcomeMessage || '');
-    set('aiPositionV163', identity.position || 'inferior-direita');
     const preview = $('aiIconPreviewV163');
     if (!preview) return;
-    const url = identity.avatarUrl || '';
-    preview.replaceChildren();
-    if (!url) return;
-    const isVideo = /^data:video\//.test(url) || /\.(mp4|webm)(\?|$)/i.test(url);
-    const media = document.createElement(isVideo ? 'video' : 'img');
-    media.src = url;
-    if (isVideo) Object.assign(media, {muted:true, loop:true, autoplay:true, playsInline:true});
-    else media.alt = '';
-    preview.appendChild(media);
+    const url = identity.avatarUrl || avatarPadrao;
+    preview.classList.toggle('is-3d', indiceDoRobo3d(url) !== null);
+    renderAvatar(preview, url, preview);
+    renderPositionEditor(identity, url);
+    renderRobosDaGaleria();
+    document.querySelectorAll('[data-avatar-url]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.avatarUrl === url));
+    });
   }
 
   function changeIdentity(changes, message) {
@@ -401,6 +465,25 @@
     reader.onload = () => changeIdentity({avatarUrl:String(reader.result)}, 'Ícone do assistente salvo.');
     reader.onerror = () => showStatus('Não foi possível ler o arquivo do ícone.');
     reader.readAsDataURL(file);
+  }
+
+  async function gerarConversasDoPortfolio() {
+    await ensureLoaded();
+    if (dirty) await saveDraftNow('Rascunho salvo antes de criar as conversas.');
+    showStatus('Criando conversas com os dados do portfólio...', false);
+    const result = await apiRequest('/me/assistant/gerar-fluxos', {
+      method:'POST', body:{revisaoEsperada:revision},
+    });
+    draft = normalizeDraft(result);
+    applyRevision(result);
+    renderManager();
+    const quantidade = Number(result.adicionados || 0);
+    showStatus(
+      quantidade
+        ? `${quantidade} nova${quantidade === 1 ? '' : 's'} conversa${quantidade === 1 ? '' : 's'} criada${quantidade === 1 ? '' : 's'}. Revise e publique.`
+        : 'As conversas do portfólio já estão atualizadas.',
+      false,
+    );
   }
 
   function renderFlows() {
@@ -883,6 +966,58 @@
     });
   }
 
+  function abrirJanela({ titulo, texto = '', rotulo = '', valor = '', botao = 'OK', perigo = false }) {
+    return new Promise(resolve => {
+      const janela = document.createElement('dialog');
+      janela.className = 'ai-janela-v163';
+      janela.innerHTML = `
+        <form>
+          <header class="ai-janela-cabecalho-v163">
+            <span class="ai-janela-icone-v163${perigo ? ' is-perigo' : ''}" aria-hidden="true">${perigo ? '!' : '✎'}</span>
+            <h4></h4>
+          </header>
+          ${texto ? '<p class="ai-janela-texto-v163"></p>' : ''}
+          ${rotulo ? '<label><span></span><input type="text" maxlength="160" autocomplete="off" required></label><small class="ai-janela-erro-v163" role="alert"></small>' : ''}
+          <footer class="ai-janela-acoes-v163">
+            <button type="button" class="ai-secondary-v163" data-cancelar>Cancelar</button>
+            <button type="submit" class="ai-primary-v163 ai-janela-confirmar-v163${perigo ? ' is-perigo' : ''}"></button>
+          </footer>
+        </form>`;
+      const idTitulo = `aiJanelaTitulo${Date.now()}`;
+      const tituloDaJanela = janela.querySelector('h4');
+      tituloDaJanela.id = idTitulo;
+      tituloDaJanela.textContent = titulo;
+      janela.setAttribute('aria-labelledby', idTitulo);
+      if (texto) janela.querySelector('.ai-janela-texto-v163').textContent = texto;
+      if (rotulo) janela.querySelector('label span').textContent = rotulo;
+      janela.querySelector('.ai-janela-confirmar-v163').textContent = botao;
+      const entrada = janela.querySelector('input');
+      if (entrada) entrada.value = valor;
+      let resultado = null;
+      janela.querySelector('form').addEventListener('submit', event => {
+        event.preventDefault();
+        const valorDigitado = entrada?.value.trim();
+        if (entrada && !valorDigitado) {
+          entrada.setAttribute('aria-invalid', 'true');
+          janela.querySelector('.ai-janela-erro-v163').textContent = 'Informe um título para continuar.';
+          entrada.focus();
+          return;
+        }
+        resultado = entrada ? valorDigitado : true;
+        janela.close();
+      });
+      entrada?.addEventListener('input', () => {
+        entrada.removeAttribute('aria-invalid');
+        janela.querySelector('.ai-janela-erro-v163').textContent = '';
+      });
+      janela.querySelector('[data-cancelar]').addEventListener('click', () => janela.close());
+      janela.addEventListener('close', () => { janela.remove(); resolve(resultado); });
+      document.body.appendChild(janela);
+      janela.showModal();
+      entrada?.select();
+    });
+  }
+
   function createBlock(type, x, y) {
     const flow = currentFlow();
     if (!flow || !blockTypes.includes(type)) return;
@@ -1075,16 +1210,77 @@
     window.dispatchEvent(new CustomEvent('portfolio:assistant-state'));
   }
 
+  function bindPositionEditor() {
+    const avatar = $('aiPositionAvatarV163');
+    const area = $('aiPositionEditorV163');
+    if (!avatar || !area) return;
+    let arrastando = null;
+    const limitar = valor => Math.max(4, Math.min(96, valor));
+    const pelaCoordenada = event => {
+      const retangulo = area.getBoundingClientRect();
+      return {
+        x:limitar(((event.clientX - retangulo.left) / retangulo.width) * 100),
+        y:limitar(((event.clientY - retangulo.top) / retangulo.height) * 100),
+      };
+    };
+    const mostrar = posicao => {
+      avatar.style.left = `${posicao.x}%`;
+      avatar.style.top = `${posicao.y}%`;
+    };
+    const salvar = posicao => changeIdentity({
+      positionX:Number(posicao.x.toFixed(2)),
+      positionY:Number(posicao.y.toFixed(2)),
+      position:cantoDaPosicao(posicao.x, posicao.y),
+    }, 'Posição do assistente salva.');
+
+    avatar.addEventListener('pointerdown', event => {
+      arrastando = {pointerId:event.pointerId, posicao:pelaCoordenada(event)};
+      mostrar(arrastando.posicao);
+      avatar.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+    });
+    avatar.addEventListener('pointermove', event => {
+      if (!arrastando || event.pointerId !== arrastando.pointerId) return;
+      arrastando.posicao = pelaCoordenada(event);
+      mostrar(arrastando.posicao);
+    });
+    const terminar = event => {
+      if (!arrastando || event.pointerId !== arrastando.pointerId) return;
+      const posicao = arrastando.posicao;
+      arrastando = null;
+      avatar.releasePointerCapture?.(event.pointerId);
+      salvar(posicao);
+    };
+    avatar.addEventListener('pointerup', terminar);
+    avatar.addEventListener('pointercancel', terminar);
+    avatar.addEventListener('keydown', event => {
+      const movimentos = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
+      const movimento = movimentos[event.key];
+      if (!movimento) return;
+      event.preventDefault();
+      const atual = posicaoDaIdentidade(draft.identity || {});
+      const passo = event.shiftKey ? 5 : 2;
+      salvar({x:limitar(atual.x + movimento[0] * passo), y:limitar(atual.y + movimento[1] * passo)});
+    });
+  }
+
   function bindEvents() {
     $('aiNewFlowV163')?.addEventListener('click', () => createFlow().catch(error => showStatus(error.message)));
+    $('aiGenerateFlowsV163')?.addEventListener('click', () => gerarConversasDoPortfolio().catch(error => showStatus(error.message)));
     $('aiFlowSearchV163')?.addEventListener('input', renderFlows);
     $('aiPublishManagerV163')?.addEventListener('click', () => { publishDraft().catch(() => {}); });
     $('aiIconFileV163')?.addEventListener('change', event => { readIconFile(event.target.files?.[0]); event.target.value = ''; });
-    $('aiIconRemoveV163')?.addEventListener('click', () => changeIdentity({avatarUrl:''}, 'Ícone removido.'));
+    $('aiIconRemoveV163')?.addEventListener('click', () => changeIdentity({avatarUrl:avatarPadrao}, 'Robô Sannsa restaurado.'));
+    document.querySelectorAll('[data-avatar-url]').forEach(button => {
+      button.addEventListener('click', () => changeIdentity(
+        {avatarUrl:button.dataset.avatarUrl},
+        'Aparência do assistente atualizada.',
+      ));
+    });
     $('aiNameV163')?.addEventListener('change', event => changeIdentity({name:event.target.value.trim()}, 'Nome salvo.'));
     $('aiToneV163')?.addEventListener('change', event => changeIdentity({tone:event.target.value}, 'Personalidade salva.'));
     $('aiWelcomeV163')?.addEventListener('change', event => changeIdentity({welcomeMessage:event.target.value.trim()}, 'Boas-vindas salvas.'));
-    $('aiPositionV163')?.addEventListener('change', event => changeIdentity({position:event.target.value}, 'Posição salva.'));
+    bindPositionEditor();
     $('aiEnabledV163')?.addEventListener('change', event => {
       draft.enabled = event.target.checked;
       changeIdentity({visible:event.target.checked}, event.target.checked ? 'Assistente ativado.' : 'Assistente desativado.');
@@ -1105,19 +1301,16 @@
         if (!flow) return;
         if (button.dataset.action === 'open') openFlow(flow.id);
         if (button.dataset.action === 'rename') {
-          const name = prompt('Novo título do fluxo:', flow.name);
+          const name = await abrirJanela({ titulo: 'Renomear fluxo', rotulo: 'Título do fluxo', valor: flow.name, botao: 'Salvar' });
           if (name === null) return;
-          if (!name.trim()) {
-            showStatus('Informe um título para o fluxo.');
-            return;
-          }
-          flow.name = name.trim();
+          flow.name = name;
           dirty = true;
           renderFlows();
           void queuePersist(false, 'Título do fluxo salvo.').catch(() => {});
         }
         if (button.dataset.action === 'delete') {
-          if (!confirm(`Excluir o fluxo "${flow.name}"?`)) return;
+          const confirmou = await abrirJanela({ titulo: 'Excluir fluxo', texto: `O fluxo "${flow.name}" será apagado. Essa ação não pode ser desfeita.`, botao: 'Excluir', perigo: true });
+          if (confirmou === null) return;
           draft.flows = draft.flows.filter(item => item.id !== flow.id);
           dirty = true;
           renderFlows();

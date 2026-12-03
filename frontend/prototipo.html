@@ -570,7 +570,7 @@
       <span>02</span> Aparência
     </button>
     <button data-editor-tab="ai" type="button">
-      <span>03</span> IA
+      <span>03</span> Assistente
     </button>
   </nav>
 
@@ -984,13 +984,14 @@
       </div>
     </section>
 
-    <section class="editor-studio-tab ai-manager-v163" data-editor-panel="ai" id="assistantManagerV163" aria-label="Gerenciador de IA">
+    <section class="editor-studio-tab ai-manager-v163" data-editor-panel="ai" id="assistantManagerV163" aria-label="Gerenciador do Assistente">
       <header class="ai-manager-head-v163">
         <div>
           <h3>Assistente: Fluxos</h3>
         </div>
         <div class="ai-head-actions-v163">
           <button class="ai-secondary-v163" id="aiPublishManagerV163" type="button">Publicar</button>
+          <button class="ai-secondary-v163" id="aiGenerateFlowsV163" type="button">Criar conversas do portfólio</button>
           <button class="ai-primary-v163" id="aiNewFlowV163" type="button">Novo fluxo</button>
         </div>
       </header>
@@ -1013,10 +1014,30 @@
           <span class="ai-icon-actions-v163" title="Imagem, GIF ou vídeo curto (mp4/webm), até 2 MB.">
             <strong>Ícone</strong>
             <span>
-              <label class="ai-secondary-v163 ai-file-v163">Trocar ícone<input id="aiIconFileV163" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" aria-label="Trocar ícone do assistente"></label>
-              <button class="ai-secondary-v163" id="aiIconRemoveV163" type="button">Remover</button>
+              <label class="ai-secondary-v163 ai-file-v163">Enviar foto ou GIF<input id="aiIconFileV163" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" aria-label="Enviar foto, GIF ou vídeo do assistente"></label>
+              <button class="ai-secondary-v163" id="aiIconRemoveV163" type="button">Restaurar Sannsa</button>
             </span>
           </span>
+        </div>
+        <div class="ai-avatar-library-v163" aria-label="Galeria visual do assistente">
+          <div class="ai-avatar-group-v163">
+            <strong>Agentes 3D, Sannsa e fotos do Assistente</strong>
+            <div class="ai-avatar-options-v163" role="group" aria-label="Opções visuais do assistente">
+              <button type="button" data-avatar-url="prumo-orbita" aria-label="Usar Prumo com órbitas"><span class="ai-avatar-figure-v163 prumo-orbita-v163"><img src="/compartilhado/assistente/prumo-orquestrador.png" alt=""></span><small>Prumo</small></button>
+              <button type="button" data-avatar-url="prumo-3d:0" aria-label="Usar agente 3D QA Geral"><span class="ai-avatar-figure-v163" data-robo-3d="0"></span><small>QA Geral</small></button>
+              <button type="button" data-avatar-url="prumo-3d:1" aria-label="Usar agente 3D Requisitos"><span class="ai-avatar-figure-v163" data-robo-3d="1"></span><small>Requisitos</small></button>
+              <button type="button" data-avatar-url="prumo-3d:2" aria-label="Usar agente 3D Playwright"><span class="ai-avatar-figure-v163" data-robo-3d="2"></span><small>Playwright</small></button>
+              <button type="button" data-avatar-url="prumo-3d:3" aria-label="Usar agente 3D API REST"><span class="ai-avatar-figure-v163" data-robo-3d="3"></span><small>API REST</small></button>
+              <button type="button" data-avatar-url="prumo-3d:4" aria-label="Usar agente 3D Acessibilidade"><span class="ai-avatar-figure-v163" data-robo-3d="4"></span><small>Acessibilidade</small></button>
+              <button type="button" data-avatar-url="prumo-3d:5" aria-label="Usar agente 3D Investigação de Bugs"><span class="ai-avatar-figure-v163" data-robo-3d="5"></span><small>Bugs</small></button>
+              <button type="button" data-avatar-url="prumo-3d:6" aria-label="Usar agente 3D Regressão"><span class="ai-avatar-figure-v163" data-robo-3d="6"></span><small>Regressão</small></button>
+              <button type="button" data-avatar-url="prumo-3d:7" aria-label="Usar agente 3D Monitoramento"><span class="ai-avatar-figure-v163" data-robo-3d="7"></span><small>Monitoramento</small></button>
+              <button type="button" data-avatar-url="prumo-3d:8" aria-label="Usar agente 3D UI e UX"><span class="ai-avatar-figure-v163" data-robo-3d="8"></span><small>UI e UX</small></button>
+              <button type="button" data-avatar-url="/portfolio-social.png" aria-label="Usar robô Sannsa"><span class="ai-avatar-figure-v163"><img src="/portfolio-social.png" alt=""></span><small>Sannsa</small></button>
+              <button type="button" data-avatar-url="/compartilhado/assistente/avatar-ia-androide.png" aria-label="Usar foto de androide"><span class="ai-avatar-figure-v163"><img src="/compartilhado/assistente/avatar-ia-androide.png" alt=""></span><small>Androide</small></button>
+              <button type="button" data-avatar-url="/compartilhado/assistente/avatar-ia-robo.png" aria-label="Usar foto de robô flutuante"><span class="ai-avatar-figure-v163"><img src="/compartilhado/assistente/avatar-ia-robo.png" alt=""></span><small>Robô</small></button>
+            </div>
+          </div>
         </div>
         <label class="ai-field-v163"><span>Nome do assistente</span><input id="aiNameV163" type="text" maxlength="120" autocomplete="off"></label>
         <label class="ai-field-v163"><span>Personalidade</span>
@@ -1028,14 +1049,12 @@
           </select>
         </label>
         <label class="ai-field-v163"><span>Mensagem de boas-vindas</span><input id="aiWelcomeV163" type="text" maxlength="1200" autocomplete="off"></label>
-        <label class="ai-field-v163"><span>Posição no site</span>
-          <select id="aiPositionV163">
-            <option value="inferior-direita">Canto inferior direito</option>
-            <option value="inferior-esquerda">Canto inferior esquerdo</option>
-            <option value="superior-direita">Canto superior direito</option>
-            <option value="superior-esquerda">Canto superior esquerdo</option>
-          </select>
-        </label>
+        <div class="ai-field-v163"><span>Posição no site</span>
+          <div class="ai-position-editor-v163" id="aiPositionEditorV163">
+            <button type="button" id="aiPositionAvatarV163" aria-label="Mover posição do assistente. Arraste ou use as setas do teclado."></button>
+            <small>Arraste o robô</small>
+          </div>
+        </div>
       </section>
 
       </div>
@@ -1282,16 +1301,18 @@
 
 <script src="/telas/editor/toolbar-espaco-livre.js"></script>
 
+<script id="portfolio-three-js" src="/compartilhado/assistente/three-0.159.0.min.js"></script>
+<script id="portfolio-robos-3d-prumo-js" src="/compartilhado/assistente/robos-3d-prumo.js"></script>
 <script src="/compartilhado/assistente/chat-conversacional.js"></script>
 <script src="/compartilhado/assistente/gerenciador-ia.js"></script>
 <script>
   if (new URLSearchParams(location.search).get('modo') === 'ia') {
     window.__portfolioLoadFromServer(true).then(ok => {
-      if (!ok) throw new Error('Não foi possível carregar as configurações de IA desta conta.');
+      if (!ok) throw new Error('Não foi possível carregar as configurações do Assistente desta conta.');
       const ownerLabel = document.getElementById('editorOwnerLabelV86');
       const ownerName = document.getElementById('editorOwnerNameV86');
       const ownerDescription = document.querySelector('.editor-owner-v85 p');
-      if (ownerLabel) ownerLabel.textContent = 'CONFIGURAÇÃO DA IA';
+      if (ownerLabel) ownerLabel.textContent = 'CONFIGURAÇÃO DO ASSISTENTE';
       if (ownerName) ownerName.textContent = window.__portfolioCurrent?.conteudo?.website?.nome || 'Seu site';
       if (ownerDescription) ownerDescription.textContent = 'Configure como o assistente responde às pessoas.';
       window.__portfolioAbrirEditor?.();
@@ -1299,7 +1320,7 @@
     }).catch(error => {
       const mensagem = document.createElement('p');
       mensagem.setAttribute('role', 'alert');
-      mensagem.textContent = error instanceof Error ? error.message : 'Não foi possível abrir as configurações de IA.';
+      mensagem.textContent = error instanceof Error ? error.message : 'Não foi possível abrir as configurações do Assistente.';
       document.body.appendChild(mensagem);
     });
   }

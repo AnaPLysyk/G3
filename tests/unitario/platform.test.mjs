@@ -225,6 +225,8 @@ test('assistente migra conhecimentos, executa fluxos e publica somente o snapsho
   const portfolioA = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenA) })
   const conteudo = structuredClone(portfolioA.json().conteudo)
   delete conteudo.assistant.flows
+  conteudo.profile.name = 'Usuário A'
+  conteudo.profile.email = 'a@teste.local'
   conteudo.prototypeState = {
     ...(conteudo.prototypeState ?? {}),
     ana_portfolio_ai_contexts_v1: JSON.stringify([{
@@ -249,8 +251,18 @@ test('assistente migra conhecimentos, executa fluxos e publica somente o snapsho
     fluxo.blocks.every((bloco) => ['pergunta', 'resposta', 'condicao', 'ligacao'].includes(bloco.type)),
   ), true)
 
+  const conversasGeradas = await app.inject({
+    method: 'POST', url: '/api/v1/me/assistant/gerar-fluxos', headers: auth(tokenA),
+    payload: { revisaoEsperada: portfolioSalvo.json().revisao },
+  })
+  assert.equal(conversasGeradas.statusCode, 200)
+  assert.equal(conversasGeradas.json().adicionados, 2)
+  assert.equal(conversasGeradas.json().rascunho.flows.some((fluxo) => fluxo.id === 'fluxo-contexto-local'), true)
+  assert.equal(conversasGeradas.json().rascunho.flows.some((fluxo) => fluxo.id === 'fluxo-perfil'), true)
+  assert.equal(conversasGeradas.json().rascunho.flows.some((fluxo) => fluxo.id === 'fluxo-contato'), true)
+
   const configuracao = {
-    revisaoEsperada: portfolioSalvo.json().revisao,
+    revisaoEsperada: conversasGeradas.json().revisao,
     enabled: true,
     usePortfolioKnowledge: false,
     identidade: {

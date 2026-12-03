@@ -77,7 +77,7 @@ for (const [largura, altura] of [[1440, 900], [1024, 768], [390, 844]] as const)
     }
   })
 
-  test(`aba IA em ${largura}px tem um só Salvar e não é coberta pela barra`, async ({ page }) => {
+  test(`aba Assistente em ${largura}px tem um só Salvar e não é coberta pela barra`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: altura })
     await abrirEditor(page)
     await page.locator('.site-editor__abas button', { hasText: '03 IA' }).click()

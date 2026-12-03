@@ -18,7 +18,7 @@ const umFluxo = (id: string, nome: string, perguntas: string[], resposta: string
 const lista = (itens: string[]) => itens.join('\n')
 
 export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantFlow[] => {
-  const { profile, competencies, projects, experience, education, highlights } = portfolio
+  const { profile, about, competencies, projects, experience, education, highlights } = portfolio
   const fluxos: AssistantFlow[] = []
   const primeiroNome = profile.name.split(' ')[0]
 
@@ -34,12 +34,31 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
     ))
   }
 
+  if (about.body) {
+    fluxos.push(umFluxo(
+      'sobre',
+      about.title || 'Sobre mim',
+      ['Sobre você', 'Qual é a sua história?', 'Conte um pouco sobre o seu trabalho', 'Quais são os seus objetivos?', 'O que você busca?'],
+      about.body,
+    ))
+  }
+
   if (experience.length > 0) {
     fluxos.push(umFluxo(
       'trajetoria',
       'Trajetória profissional',
       ['Qual é a sua trajetória?', 'Onde você já trabalhou?', 'Qual é a sua experiência?', 'Experiência profissional'],
       lista(experience.map((item) => `• ${item.role} — ${item.company} (${item.period}). ${item.summary}`)),
+    ))
+  }
+
+  if (profile.company) {
+    const atual = experience[0]
+    fluxos.push(umFluxo(
+      'empresa-atual',
+      'Onde trabalho hoje',
+      ['Onde você trabalha?', 'Qual é a sua empresa atual?', 'Você trabalha em qual empresa?', 'Atualmente o que você faz?'],
+      `Hoje estou na ${profile.company}${profile.role ? ` como ${profile.role}` : ''}.${atual?.period ? ` Estou lá desde ${atual.period}.` : ''}${atual?.summary ? ` ${atual.summary}` : ''}`.trim(),
     ))
   }
 
@@ -82,6 +101,19 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
     ))
   }
 
+  const tecnologias = [...new Set([
+    ...competencies.flatMap((item) => item.tags),
+    ...projetosPublicos.flatMap((item) => item.stack),
+  ])].filter((item) => item.trim().length > 0)
+  if (tecnologias.length > 0) {
+    fluxos.push(umFluxo(
+      'tecnologias',
+      'Tecnologias que uso',
+      ['Quais tecnologias você usa?', 'Quais ferramentas você domina?', 'Qual é a sua stack?', 'Com o que você trabalha?'],
+      `Trabalho com ${tecnologias.join(', ')}.`,
+    ))
+  }
+
   if (education.length > 0) {
     fluxos.push(umFluxo(
       'formacao',
@@ -97,6 +129,15 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
       'Destaques e reconhecimentos',
       ['Quais são seus destaques?', 'Você ganhou algum prêmio?', 'Reconhecimentos', 'Palestras e eventos'],
       lista(highlights.map((item) => `• ${item.title}. ${item.description}`)),
+    ))
+  }
+
+  if (profile.location) {
+    fluxos.push(umFluxo(
+      'localizacao',
+      'Onde estou',
+      ['Onde você mora?', 'Qual é a sua cidade?', 'Você trabalha remoto?', 'De onde você atende?'],
+      `Moro em ${profile.location}.${profile.area ? ` Atuo com ${profile.area}.` : ''}`.trim(),
     ))
   }
 
@@ -116,4 +157,16 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
   }
 
   return fluxos
+}
+
+export const adicionarFluxosDoPortfolio = (
+  portfolio: PortfolioDocument,
+  fluxosAtuais: AssistantFlow[],
+) => {
+  const idsAtuais = new Set(fluxosAtuais.map((fluxo) => fluxo.id))
+  const novosFluxos = criarFluxosDoPortfolio(portfolio).filter((fluxo) => !idsAtuais.has(fluxo.id))
+  return {
+    fluxos: [...fluxosAtuais, ...novosFluxos],
+    adicionados: novosFluxos.length,
+  }
 }

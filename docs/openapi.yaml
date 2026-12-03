@@ -935,8 +935,7 @@ components:
         avatarUrl:
           type: string
           maxLength: 3000000
-          description: "URL ou data URL do ícone do assistente: imagem, GIF ou vídeo curto
-            (mp4/webm)."
+          description: URL, data URL de imagem/GIF/vídeo curto, prumo-3d:N ou prumo-orbita.
           example: ""
         welcomeMessage:
           type: string
@@ -976,6 +975,16 @@ components:
             - superior-esquerda
           description: "Canto do site onde o ícone do assistente aparece (padrão:
             inferior-direita)."
+        positionX:
+          type: number
+          minimum: 4
+          maximum: 96
+          description: Posição horizontal livre do ícone, em porcentagem da tela.
+        positionY:
+          type: number
+          minimum: 4
+          maximum: 96
+          description: Posição vertical livre do ícone, em porcentagem da tela.
       title: AssistantIdentity
       example:
         name: Assistente do portfólio
@@ -6040,8 +6049,8 @@ paths:
 
 
         Cria um rascunho novo e devolve o site completo (use o "endereco"
-        retornado em ?endereco= nas demais rotas). Limite de 5 sites por conta comum.
-        A conta da administradora cria sites sem limite.
+        retornado em ?endereco= nas demais rotas). Limite de 5 sites por conta
+        comum. A conta da administradora cria sites sem limite.
       security: *a1
       responses:
         "201":
@@ -14572,6 +14581,111 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "409":
+          description: Os dados mudaram desde o último GET. Faça um novo GET e tente de
+            novo.
+          content:
+            application/json:
+              schema:
+                description: Os dados mudaram desde o último GET. Faça um novo GET e tente de
+                  novo.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: REVISION_CONFLICT
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: O portfólio foi alterado depois que esta edição começou. Recarregue a
+                      revisão atual antes de salvar.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+                    example:
+                      expectedRevision: 3
+                      currentRevision: 4
+              example:
+                code: REVISION_CONFLICT
+                message: O portfólio foi alterado depois que esta edição começou. Recarregue a
+                  revisão atual antes de salvar.
+                details:
+                  expectedRevision: 3
+                  currentRevision: 4
+  /api/v1/me/assistant/gerar-fluxos:
+    post:
+      summary: Adiciona conversas a partir do portfólio
+      tags:
+        - Assistant
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Cria somente os fluxos que ainda faltam usando perfil, experiência,
+        competências, projetos, formação, destaques e contato. Fluxos existentes
+        e editados são preservados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - revisaoEsperada
+              additionalProperties: false
+              properties:
+                revisaoEsperada:
+                  type: integer
+                  minimum: 1
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+          in: query
+          name: endereco
+          required: false
+          description: "Endereço do site da conta. Opcional: sem ele, o site principal."
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         "401":
           description: Precisa fazer login ou o token não é mais válido.
           content:

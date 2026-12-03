@@ -23,13 +23,27 @@ async function abrirAbaIA(page: Page) {
   await page.evaluate((token) => sessionStorage.setItem('portfolio_access_token', token), verificada.json!.accessToken as string)
   await page.reload()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
-  await page.getByRole('button', { name: /IA/ }).click()
-  return page.frameLocator('iframe[title="Configurações de IA do site"]')
+  await page.getByRole('button', { name: 'Assistente', exact: true }).click()
+  return page.frameLocator('iframe[title="Configurações do Assistente do site"]')
 }
 
-test('a aba IA é legível e cria 3 fluxos que continuam depois de recarregar', async ({ page }) => {
+test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de recarregar', async ({ page }) => {
   const ia = await abrirAbaIA(page)
   await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible({ timeout: 20_000 })
+
+  // Sem foto personalizada, o robô Sannsa continua sendo o avatar padrão.
+  await expect(ia.locator('#aiIconPreviewV163 img')).toHaveAttribute('src', '/portfolio-social.png')
+  await ia.getByRole('button', { name: 'Usar foto de androide' }).click()
+  await expect(ia.getByRole('button', { name: 'Usar foto de androide' })).toHaveAttribute('aria-pressed', 'true')
+  await ia.getByRole('button', { name: 'Usar Prumo com órbitas' }).click()
+  await expect(ia.locator('#aiIconPreviewV163 .prumo-orbita-v163')).toBeVisible()
+  await expect(ia.locator('#aiIconPreviewV163 .prumo-orbita-v163 img')).toHaveCSS('animation-name', 'ai-prumo-flutua-v163')
+  await ia.getByRole('button', { name: 'Usar agente 3D QA Geral' }).click()
+  await expect(ia.getByRole('button', { name: 'Usar agente 3D QA Geral' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(ia.locator('#aiIconPreviewV163 canvas')).toBeVisible()
+  await expect(ia.getByRole('button', { name: 'Usar agente 3D QA Geral' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await ia.getByRole('button', { name: 'Usar robô Sannsa' }).click()
+  await expect(ia.getByRole('button', { name: 'Usar robô Sannsa' })).toHaveAttribute('aria-pressed', 'true')
 
   // Sem rolagem num notebook comum (1366x740): título, interruptores, aparência e lista cabem na tela.
   await page.setViewportSize({ width: 1366, height: 740 })
@@ -66,9 +80,37 @@ test('a aba IA é legível e cria 3 fluxos que continuam depois de recarregar', 
 
   // Persistência: depois de recarregar, os 3 fluxos continuam na lista.
   await page.reload()
-  await page.getByRole('button', { name: /IA/ }).click()
-  const depois = page.frameLocator('iframe[title="Configurações de IA do site"]')
+  await page.getByRole('button', { name: 'Assistente', exact: true }).click()
+  const depois = page.frameLocator('iframe[title="Configurações do Assistente do site"]')
   for (const nome of nomes) await expect(depois.getByRole('button', { name: `Abrir fluxo ${nome}` })).toBeVisible({ timeout: 20_000 })
+})
+
+test('renomeia e exclui um fluxo em janelas integradas ao editor', async ({ page }) => {
+  const ia = await abrirAbaIA(page)
+  await ia.getByRole('button', { name: 'Novo fluxo' }).click()
+  await ia.getByRole('button', { name: 'Voltar para a lista de fluxos' }).click()
+
+  await ia.getByRole('button', { name: 'Renomear fluxo Novo fluxo' }).click()
+  const janelaRenomear = ia.getByRole('dialog', { name: 'Renomear fluxo' })
+  await expect(janelaRenomear).toBeVisible()
+  await page.screenshot({ path: `${pasta}/modal-renomear-fluxo.png` })
+  await janelaRenomear.getByLabel('Título do fluxo').fill('   ')
+  await janelaRenomear.getByRole('button', { name: 'Salvar' }).click()
+  await expect(janelaRenomear.getByRole('alert')).toHaveText('Informe um título para continuar.')
+  await janelaRenomear.getByLabel('Título do fluxo').fill('Horários')
+  await janelaRenomear.getByRole('button', { name: 'Salvar' }).click()
+  await expect(ia.getByRole('button', { name: 'Abrir fluxo Horários' })).toBeVisible()
+
+  await ia.getByRole('button', { name: 'Excluir fluxo Horários' }).click()
+  const janelaExcluir = ia.getByRole('dialog', { name: 'Excluir fluxo' })
+  await expect(janelaExcluir).toContainText('Essa ação não pode ser desfeita.')
+  await page.screenshot({ path: `${pasta}/modal-excluir-fluxo.png` })
+  await janelaExcluir.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(ia.getByRole('button', { name: 'Abrir fluxo Horários' })).toBeVisible()
+
+  await ia.getByRole('button', { name: 'Excluir fluxo Horários' }).click()
+  await ia.getByRole('dialog', { name: 'Excluir fluxo' }).getByRole('button', { name: 'Excluir' }).click()
+  await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible()
 })
 
 test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o visitante conversa no site', async ({ page, browser }) => {
@@ -83,10 +125,18 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
   await ia.getByLabel('Nome do assistente').fill('Duda')
   await ia.getByLabel('Nome do assistente').blur()
   await ia.getByLabel('Personalidade').selectOption('acolhedor')
-  await ia.getByLabel('Posição no site').selectOption('inferior-esquerda')
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
-  await ia.getByLabel('Trocar ícone do assistente').setInputFiles({ name: 'icone.png', mimeType: 'image/png', buffer: pngMinimo })
+  await ia.getByLabel('Enviar foto, GIF ou vídeo do assistente').setInputFiles({ name: 'icone.png', mimeType: 'image/png', buffer: pngMinimo })
   await expect(ia.locator('#aiIconPreviewV163 img')).toBeVisible()
+  await ia.getByRole('button', { name: 'Usar agente 3D Playwright' }).click()
+  await expect(ia.locator('#aiIconPreviewV163 canvas')).toBeVisible()
+  const areaPosicao = (await ia.locator('#aiPositionEditorV163').boundingBox())!
+  const roboPosicao = (await ia.locator('#aiPositionAvatarV163').boundingBox())!
+  await page.mouse.move(roboPosicao.x + roboPosicao.width / 2, roboPosicao.y + roboPosicao.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(areaPosicao.x + areaPosicao.width * .25, areaPosicao.y + areaPosicao.height * .7, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(() => ia.locator('#aiPositionAvatarV163').evaluate((elemento) => parseFloat((elemento as HTMLElement).style.left))).toBeCloseTo(25, 0)
 
   // 3 fluxos com pergunta e resposta de verdade.
   const respostas = [
@@ -127,9 +177,11 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
   const site = publica.frameLocator('iframe.prototype-frame')
   const icone = site.getByRole('button', { name: 'Abrir Duda' })
   await expect(icone).toBeVisible({ timeout: 20_000 })
+  await expect(icone.locator('canvas')).toBeVisible()
   const caixa = (await icone.boundingBox())!
-  expect(caixa.x).toBeLessThan(100)
-  expect(caixa.y).toBeGreaterThan(600)
+  expect(caixa.x).toBeGreaterThan(220)
+  expect(caixa.x).toBeLessThan(380)
+  expect(caixa.y).toBeGreaterThan(480)
   await icone.click()
   await site.getByLabel('Sua pergunta').fill('Quais formas de pagamento vocês têm?')
   await site.getByRole('button', { name: 'Enviar' }).click()

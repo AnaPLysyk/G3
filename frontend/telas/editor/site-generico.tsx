@@ -15,6 +15,24 @@ import {
 } from '../login/sessao'
 import './site-generico.css'
 
+function carregarScriptVisual(id: string, src: string) {
+  return new Promise<void>((resolve, reject) => {
+    const existente = document.getElementById(id) as HTMLScriptElement | null
+    if (existente) { resolve(); return }
+    const script = document.createElement('script')
+    script.id = id
+    script.src = src
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error(`Não foi possível carregar ${src}.`))
+    document.head.appendChild(script)
+  })
+}
+
+async function carregarRobos3d() {
+  await carregarScriptVisual('portfolio-three-js', '/compartilhado/assistente/three-0.159.0.min.js')
+  await carregarScriptVisual('portfolio-robos-3d-prumo-js', '/compartilhado/assistente/robos-3d-prumo.js')
+}
+
 function SiteGenerico() {
   const parametros = new URLSearchParams(window.location.search)
   const endereco = parametros.get('portfolio') || ''
@@ -115,8 +133,13 @@ function SiteGenerico() {
   )
 }
 
-createRoot(document.getElementById('site-root')!).render(
-  <StrictMode>
-    <SiteGenerico />
-  </StrictMode>,
-)
+async function iniciarSite() {
+  await carregarRobos3d().catch(() => {})
+  createRoot(document.getElementById('site-root')!).render(
+    <StrictMode>
+      <SiteGenerico />
+    </StrictMode>,
+  )
+}
+
+void iniciarSite()

@@ -194,6 +194,7 @@ O documento `website` é renderizado pelo mesmo componente React na prévia do e
 | POST | `/assistant/messages` | Não | Enviar mensagem ao assistente publicado global |
 | GET | `/me/assistant` | Sim | Ler identidade, fluxos, testes e conhecimentos preservados do próprio rascunho |
 | PUT | `/me/assistant` | Sim | Salvar o próprio rascunho sem alterar visitantes |
+| POST | `/me/assistant/gerar-fluxos` | Sim | Adicionar ao rascunho as conversas que faltam, usando os dados do próprio portfólio |
 | POST | `/me/assistant/publish` | Sim | Validar e publicar o próprio assistente |
 | POST | `/me/assistant/lab/message` | Sim | Testar uma pergunta com resposta, caminho, fluxo, bloco e percentual |
 | POST | `/me/assistant/lab/tests` | Sim | Executar cenários automáticos PASS/FAIL |

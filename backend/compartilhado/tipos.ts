@@ -468,6 +468,9 @@ export interface AssistantIdentity {
   visible: boolean
   // Canto do site onde o ícone do assistente aparece. Ausente = inferior-direita.
   position?: CantoDoAssistente
+  // Posição livre escolhida arrastando o ícone na prévia do editor, em porcentagem da tela.
+  positionX?: number
+  positionY?: number
 }
 
 export interface AssistantFlowBlock {
