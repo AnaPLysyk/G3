@@ -100,7 +100,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
 
     // Do fim da zona da foto para baixo: uma única fita recortada (sem fatias), com a textura correndo por dentro,
     // brilhos que descem e borda escura para dar volume. Entra com transparência crescente sobre a foto.
-    const ENTRADA = 0, ENTRADA_FIM = 40
+    const ENTRADA = 0, ENTRADA_FIM = 22
     function pintarFita(yA: number, yB: number, tempo: number, sx: number, m: ReturnType<typeof movimento>) {
       if (!ciclica || yB - yA < 8) return
       const passo = 6
@@ -118,6 +118,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const entrada = (y: number) => suave(corte + ENTRADA, corte + ENTRADA_FIM, y)
       const larguraBase = Math.max(...Rg.map((r, i) => r - Lg[i])) * 1.1
       ctx!.save()
+      ctx!.imageSmoothingQuality = 'high'
       ctx!.clip(caminho)
       // Textura em blocos curtos que seguem o centro da fita: sem fatias de 1 pixel e sem degraus visíveis.
       const bloco = 24, ksv = 1.15
@@ -164,16 +165,16 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       linha(Lg, () => 0); ctx!.stroke()
       linha(Rg, () => 0); ctx!.stroke()
       // Brilho de luz da esquerda na borda.
-      ctx!.strokeStyle = faixa((y) => 0.1 + 0.1 * Math.sin(y * 0.02 - tempo * 2.6), '255,175,205'); ctx!.lineWidth = 1.6
+      ctx!.strokeStyle = faixa((y) => 0.05 + 0.07 * Math.sin(y * 0.02 - tempo * 2.6), '255,175,205'); ctx!.lineWidth = 1.6
       linha(Lg, () => 3.2); ctx!.stroke()
-      // Dois reflexos longos dentro da fita, cuja intensidade desce com a corrente.
+      // Reflexos largos e suaves que serpenteiam e aparecem só de passagem (brilho que desce), sem formar trilhos.
       for (let k = 0; k < 2; k++) {
-        const lado = k ? 0.2 : -0.22
-        const alfa = (y: number) => Math.max(0, 0.5 + 0.5 * Math.sin(y * 0.016 - tempo * (2.9 + k * 0.6) + k * 1.9))
-        const desloc = (i: number) => (Rg[i] - Lg[i]) * (lado + 0.07 * Math.sin(Y[i] * 0.011 + tempo * 0.6 + k * 2))
-        ctx!.strokeStyle = faixa((y) => 0.07 * alfa(y), '255,190,215'); ctx!.lineWidth = 9
+        const lado = k ? 0.22 : -0.2
+        const passagem = (y: number) => Math.max(0, Math.sin(y * 0.011 - tempo * (2.4 + k * 0.7) + k * 2.3)) ** 3
+        const desloc = (i: number) => (Rg[i] - Lg[i]) * (lado + 0.16 * Math.sin(Y[i] * 0.019 + tempo * 0.9 + k * 2) + 0.07 * Math.sin(Y[i] * 0.047 - tempo * 1.4))
+        ctx!.strokeStyle = faixa((y) => 0.1 * passagem(y), '255,185,210'); ctx!.lineWidth = 12
         linha(C, desloc); ctx!.stroke()
-        ctx!.strokeStyle = faixa((y) => 0.26 * alfa(y), '255,205,225'); ctx!.lineWidth = 2.2
+        ctx!.strokeStyle = faixa((y) => 0.2 * passagem(y), '255,215,230'); ctx!.lineWidth = 3.4
         linha(C, desloc); ctx!.stroke()
       }
       ctx!.restore()
@@ -296,12 +297,12 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const passoGrosso = grossura * passo
       const minY = Math.max(corte, Math.floor((rolagem - topo) / sx - 35))
       const maxY = (rolagem + H - topo) / sx + 35
-      const fimDaFoto = corte + 42
-      for (let a = minY; a < Math.min(maxY, fimDaFoto); a += a < corte + 42 ? passo : passoGrosso) {
-        const fatia = a < corte + 42 ? passo : passoGrosso
+      const fimDaFoto = corte + 26
+      for (let a = minY; a < Math.min(maxY, fimDaFoto); a += a < corte + 26 ? passo : passoGrosso) {
+        const fatia = a < corte + 26 ? passo : passoGrosso
         const g = geometria(a, sx, tempo, m)
         const x = g.c - g.w / 2
-        const mistura = suave(corte, corte + 38, a)
+        const mistura = suave(corte, corte + 20, a)
         const origemY = Math.min(corte + 3, a)
         const b = limitesDe(origemY)
         const larguraDaFatia = b.direita - b.esquerda + 2
