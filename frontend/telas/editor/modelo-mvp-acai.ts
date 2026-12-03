@@ -1,6 +1,6 @@
 import type { ComplementoDoCardapio, ProdutoDoCardapio } from '../../compartilhado/pedido'
 import { criarSiteAcaiDaThais, type DadosDoAcai } from './modelo-acai-da-thais'
-import { ACAI_300, ACAI_500, ACAI_600, COMBO_CASAL, COMBO_FAMILIA_01, COMBO_SUPER_01, COMBO_SUPER_02 } from './modelo-acai-imagens'
+import { ACAI_300, ACAI_500, ACAI_600, COMBO_CASAL, COMBO_FAMILIA_01, COMBO_SUPER_01, COMBO_SUPER_02, SORVETE_300, SORVETE_500 } from './modelo-acai-imagens'
 
 // Cardápio real da MVP Açaí (CARDÁPIO MVP.pdf): nomes, tamanhos, preços, complementos e frases iguais aos do PDF.
 // Única frase que não vem do PDF: o título da abertura ("Chuva de sabor em cada copo."), da campanha aprovada.
@@ -19,11 +19,13 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
   // WhatsApp da loja: +55 51 8936-8842.
   whatsapp: '555189368842',
-  categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-combos', nome: 'Combos' }],
+  categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-sorvetes', nome: 'Sorvetes' }, { id: 'cat-combos', nome: 'Combos' }],
   produtos: [
     copo('acai-330', 'cat-acai', 'Pequeno', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),
     copo('acai-550', 'cat-acai', 'Médio', '550 ml', '3 complementos', 2200, ACAI_500, { complementosInclusos: 3 }),
     copo('acai-700', 'cat-acai', 'Grande', '700 ml', '4 complementos', 2800, ACAI_600, { complementosInclusos: 4 }),
+    copo('sorvete-330', 'cat-sorvetes', 'Sorvete', 'Pequeno · 330 ml', 'Napolitano, morango, chocolate ou abacate. Acompanha 1 calda.', 1500, SORVETE_300, { semComplementos: true }),
+    copo('sorvete-550', 'cat-sorvetes', 'Sorvete', 'Médio · 550 ml', 'Napolitano, morango, chocolate ou abacate. Acompanha 1 calda.', 2000, SORVETE_500, { semComplementos: true }),
     copo('combo-super-01', 'cat-combos', 'Combo', 'Super 01', '01 Açaí de 550 ml e 01 de 330 ml', 3500, COMBO_SUPER_01, { precoOriginalCentavos: 3900, semComplementos: true }),
     copo('combo-casal', 'cat-combos', 'Combo', 'Casal', '02 Açaís de 550 ml · 15% OFF', 4000, COMBO_CASAL, { precoOriginalCentavos: 4400, semComplementos: true }),
     copo('combo-familia-01', 'cat-combos', 'Combo', 'Família 01', '02 Açaís de 550 ml e 01 de 330 ml', 5499, COMBO_FAMILIA_01, { precoOriginalCentavos: 6100, semComplementos: true }),

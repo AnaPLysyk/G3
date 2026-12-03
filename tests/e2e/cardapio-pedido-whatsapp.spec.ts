@@ -325,6 +325,11 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   await expect(publicado.locator('.acai-thais__marca')).toContainText('MVP')
   await expect(publicado.locator('.cardapio__produto')).toHaveCount(4) // 3 tamanhos + o aviso "Entrega grátis"
   await expect(publicado.locator('.cardapio__nota')).toContainText('Entrega grátis')
+  await publicado.getByRole('button', { name: 'Sorvetes' }).click()
+  await expect(publicado.locator('[data-adicionar="sorvete-330"]')).toBeVisible()
+  await expect(publicado.locator('[data-produto="sorvete-330"]')).toContainText('R$ 15,00')
+  await expect(publicado.locator('[data-produto="sorvete-550"]')).toContainText('R$ 20,00')
+  await publicado.getByRole('button', { name: 'Açaí', exact: true }).click()
   await expect(publicado.getByText('02 Açaís de 550 ml · 15% OFF')).toHaveCount(0) // só na aba Combos
 
   // Açaí de 330 ml leva 2 complementos inclusos; o terceiro fica bloqueado, mas os premium (pagos) continuam livres.

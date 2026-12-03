@@ -135,6 +135,7 @@ test('MVP Açaí: valores, combos e complementos do cardápio real', () => {
   assert.equal(mvp.nome, 'MVP Açaí')
   assert.deepEqual(cardapioMvp.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos, p.precoOriginalCentavos ?? null]), [
     ['Pequeno', '330 ml', 1700, null], ['Médio', '550 ml', 2200, null], ['Grande', '700 ml', 2800, null],
+    ['Sorvete', 'Pequeno · 330 ml', 1500, null], ['Sorvete', 'Médio · 550 ml', 2000, null],
     ['Combo', 'Super 01', 3500, 3900], ['Combo', 'Casal', 4000, 4400], ['Combo', 'Família 01', 5499, 6100], ['Combo', 'Super 02', 4700, 5000],
   ])
   assert.deepEqual(cardapioMvp.produtos.slice(0, 3).map((p) => p.complementosInclusos), [2, 3, 4])
