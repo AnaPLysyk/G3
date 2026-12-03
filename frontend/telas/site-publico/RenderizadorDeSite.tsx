@@ -11,7 +11,7 @@ import type {
   WebsiteDocument,
 } from '../../compartilhado/modelo-site'
 import { fluxoNormalizado } from '../../compartilhado/fluxo'
-import { PEDIDO_VAZIO, pedidoValido, type ConfigDoCardapio, type ConfigDoWhatsapp, type Pedido } from '../../compartilhado/pedido'
+import { PEDIDO_VAZIO, pedidoValido, validarNumeroWhatsapp, type ConfigDoCardapio, type ConfigDoWhatsapp, type Pedido } from '../../compartilhado/pedido'
 import { CamadaDeMidia, CascataContinua } from './FluxoContinuo'
 import { BotaoWhatsapp, CardapioInterativo, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
@@ -951,6 +951,13 @@ export default function RenderizadorDeSite({
   const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
   const emoji = EMOJI_POR_SEGMENTO[site.segmento] ?? EMOJI_POR_TIPO[site.tipo] ?? '✦'
   const linkPadrao = numeroDoWhatsapp ? `https://wa.me/${numeroDoWhatsapp}` : ''
+  // Rodapé do cardápio: lema da abertura e WhatsApp da loja (o mesmo número do botão de pedido).
+  const lemaDaLoja = secoes.find((secao) => secao.id === 'acai-da-thais-inicio')?.componentes.find((componente) => componente.tipo === 'texto')?.texto ?? ''
+  const numeroDaLoja = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'whatsapp')?.whatsapp?.numero ?? ''
+  const lojaValida = numeroDaLoja ? validarNumeroWhatsapp(numeroDaLoja) : null
+  const whatsappDaLoja = lojaValida?.valido
+    ? { link: `https://wa.me/${lojaValida.numero}`, texto: lojaValida.numero.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') }
+    : null
   const heroEscuroDaPagina = componentesDaSecao(secoes[0] ?? { id: '', titulo: '', visivel: true, componentes: [] })[0]?.tipo === 'titulo'
     && heroEscuro(secoes[0].estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao)
   const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
@@ -1264,12 +1271,14 @@ export default function RenderizadorDeSite({
               <nav aria-label="Atalhos do rodapé">
                 {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
                 {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
+                {modeloAcaiDaThais && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{modeloAcaiDaThais ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
+            {modeloAcaiDaThais && lemaDaLoja && <p className="acai-thais__lema">{lemaDaLoja}</p>}
             <small>© {new Date().getFullYear()} {site.nome}{modeloAcaiDaThais && site.nome === 'Açaí da Thaís' ? ' · Demonstração' : ''}</small>
-            {modeloAcaiDaThais && <span className="acai-thais__valores">{[site.nome === 'Açaí da Thaís' ? 'Valores ilustrativos.' : site.creditos ? '' : 'Fotos ilustrativas.', site.creditos].filter(Boolean).join(' ')}</span>}
+            {modeloAcaiDaThais && site.nome === 'Açaí da Thaís' && <span className="acai-thais__valores">Valores ilustrativos.</span>}
             {modeloAcaiDaThais && configDoFluxo && !semMovimento && (
               <details className="acai-thais__movimento">
                 <summary>Movimento</summary>

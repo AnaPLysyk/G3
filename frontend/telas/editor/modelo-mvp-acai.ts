@@ -4,7 +4,7 @@ import { ACAI_300, ACAI_500, ACAI_600, COMBO_CASAL, COMBO_FAMILIA_01, COMBO_SUPE
 
 // Cardápio real da MVP Açaí (CARDÁPIO MVP.pdf): nomes, tamanhos, preços, complementos e frases iguais aos do PDF.
 // Única frase que não vem do PDF: o título da abertura ("Chuva de sabor em cada copo."), da campanha aprovada.
-// As imagens são ilustrativas (açaí com frutas, combos com vários copos); o número de WhatsApp é informado pela loja no editor.
+// As fotos são as do cardápio da loja (CARDÁPIO MVP.pdf); o número de WhatsApp é informado pela loja no editor.
 
 const copo = (id: string, categoriaId: string, nome: string, tamanho: string, descricao: string, precoCentavos: number, imagem: string, extras: Partial<ProdutoDoCardapio> = {}): ProdutoDoCardapio =>
   ({ id, categoriaId, nome, tamanho, descricao, precoCentavos, imagem, disponivel: true, visivel: true, quantidadeMaxima: 99, ...extras })
@@ -19,7 +19,6 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
   // WhatsApp da loja: +55 51 8936-8842.
   whatsapp: '555189368842',
-  creditos: 'Fotos: chahayes, Phil Whitehouse, Ella Olsson e T. Tseng (Wikimedia Commons, CC BY 2.0).',
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-combos', nome: 'Combos' }],
   produtos: [
     copo('acai-330', 'cat-acai', 'Pequeno', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),

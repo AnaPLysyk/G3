@@ -22,8 +22,6 @@ export interface DadosDoAcai {
   complementos: ComplementoDoCardapio[]
   // Só dígitos, com 55 e DDD. Sem ele o site não tem botão de WhatsApp.
   whatsapp?: string
-  // Créditos das fotos (licenças CC BY exigem citar o autor); aparecem no rodapé.
-  creditos?: string
 }
 
 const produtoDeExemplo = (id: string, categoriaId: string, nome: string, tamanho: string, precoCentavos: number, imagem: string): ProdutoDoCardapio =>
@@ -36,7 +34,6 @@ export const DADOS_DEMONSTRATIVOS_DO_ACAI: DadosDoAcai = {
   texto: 'Açaí cremoso, do seu jeito.',
   botao: 'Ver cardápio ↘',
   avisoDoCardapio: 'Escolha seus complementos no pedido, logo abaixo.',
-  creditos: 'Fotos: chahayes, Phil Whitehouse, Ella Olsson, Neil Conway e Sam Howzit (Wikimedia Commons, CC BY 2.0).',
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-sorvete', nome: 'Sorvetes' }],
   produtos: [
     produtoDeExemplo('acai-300', 'cat-acai', 'Açaí', '300 ml', 1200, ACAI_300),
@@ -91,7 +88,6 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
     versao: 1,
     nome: dados.nome,
     icone: ACAI_ICONE,
-    creditos: dados.creditos,
     tipo: 'cardapio',
     segmento: 'acai',
     paginas: [{

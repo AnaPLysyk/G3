@@ -372,8 +372,6 @@ export interface WebsiteDocument {
   logo?: string
   // Ícone da aba do navegador; se ausente, a aba usa o logo.
   icone?: string
-  // Créditos das fotos (licenças que exigem citar o autor); aparecem no rodapé do site publicado.
-  creditos?: string
   whatsapp?: string
   // Texto pequeno ao lado do logotipo, no cabeçalho.
   legenda?: string
