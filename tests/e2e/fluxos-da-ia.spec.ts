@@ -46,7 +46,7 @@ test('a aba IA é legível e cria 3 fluxos que continuam depois de recarregar', 
     const cor = brilho(await ia.getByText(texto, { exact: true }).evaluate((el) => getComputedStyle(el).color))
     expect(Math.abs(cor - fundo)).toBeGreaterThan(300)
   }
-  const titulo = brilho(await ia.getByRole('heading', { name: 'IA' }).evaluate((el) => getComputedStyle(el).color))
+  const titulo = brilho(await ia.getByRole('heading', { name: 'Assistente: Fluxos' }).evaluate((el) => getComputedStyle(el).color))
   expect(Math.abs(titulo - fundo)).toBeGreaterThan(300)
   await page.screenshot({ path: `${pasta}/ia-vazia.png` })
 
