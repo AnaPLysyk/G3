@@ -1,11 +1,11 @@
 import { aparenciaInicial, criarComponente, idNovo, type ComponenteDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { configDoFluxoPadrao } from '../../compartilhado/fluxo'
-import type { CategoriaDoCardapio, ComplementoDoCardapio, ProdutoDoCardapio } from '../../compartilhado/pedido'
+import { configDoWhatsappPadrao, type CategoriaDoCardapio, type ComplementoDoCardapio, type ProdutoDoCardapio } from '../../compartilhado/pedido'
 import { ACAI_300, ACAI_500, ACAI_600, ACAI_LIMITES, ACAI_LIMITES_INICIO, ACAI_MAO_E_COPO, ACAI_TEXTURA_LIQUIDO, SORVETE } from './modelo-acai-imagens'
 
 // Site demonstrativo "Açaí da Thaís", montado só com componentes do editor: cascata contínua, cardápio com pedido
 // e (depois que a loja informar o número) WhatsApp. Preços e fotos são ilustrativos e editáveis no painel.
-// Não há número de WhatsApp aqui de propósito: o proprietário o informa no editor.
+// O número de WhatsApp só entra se for informado (campo opcional `whatsapp`); nunca é inventado.
 
 function componente(tipo: TipoDeComponente, dados: Partial<ComponenteDoSite>): ComponenteDoSite {
   return { ...criarComponente(tipo), exemplo: false, ...dados }
@@ -20,6 +20,8 @@ export interface DadosDoAcai {
   categorias: CategoriaDoCardapio[]
   produtos: ProdutoDoCardapio[]
   complementos: ComplementoDoCardapio[]
+  // Só dígitos, com 55 e DDD. Sem ele o site não tem botão de WhatsApp.
+  whatsapp?: string
 }
 
 const produtoDeExemplo = (id: string, categoriaId: string, nome: string, tamanho: string, precoCentavos: number, imagem: string): ProdutoDoCardapio =>
@@ -122,6 +124,7 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
               texto: dados.avisoDoCardapio,
               cardapio: { categorias: dados.categorias, produtos: dados.produtos, complementos: dados.complementos },
             }),
+            ...(dados.whatsapp ? [componente('whatsapp', { titulo: '', whatsapp: configDoWhatsappPadrao(dados.whatsapp) })] : []),
           ],
         },
       ],

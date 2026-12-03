@@ -45,4 +45,4 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   ],
 }
 
-export const criarSiteMvpAcai = () => criarSiteAcaiDaThais(DADOS_DA_MVP_ACAI)
+export const criarSiteMvpAcai = (whatsapp?: string) => criarSiteAcaiDaThais({ ...DADOS_DA_MVP_ACAI, whatsapp })

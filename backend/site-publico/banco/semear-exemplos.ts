@@ -18,7 +18,7 @@
 //
 // Para criar a MVP Açaí (modelo visual do Açaí da Thaís) como um site novo numa conta existente (sem mexer no site principal):
 //
-//   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --acai-na-conta=prumog3@gmail.com
+//   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --acai-na-conta=prumog3@gmail.com [--whatsapp=5551999917265]
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { criarHashSenha } from '../../autenticacao/servico-autenticacao.ts'
@@ -204,25 +204,26 @@ export async function aplicarG3NaConta(
 }
 
 // Cria o site da MVP Açaí (cardápio real, modelo visual do Açaí da Thaís) como um site NOVO da conta (o site principal, como o G3, não é tocado) e o publica.
-// Não inventa número de WhatsApp: a dona informa o dela no editor (Conteúdo > Adicionar componente > WhatsApp).
-export async function criarAcaiNaConta(repositorio: RepositorioPlataforma, email: string) {
+// Não inventa número de WhatsApp: usa o informado (--whatsapp=) ou o que o site já tinha; sem nenhum, a dona informa no editor.
+export async function criarAcaiNaConta(repositorio: RepositorioPlataforma, email: string, whatsapp?: string) {
   const usuario = await repositorio.buscarUsuarioPorEmail(email.trim().toLowerCase())
   if (!usuario) throw new Error(`Não existe conta com o e-mail ${email} neste banco.`)
   const sites = await repositorio.listarPortfoliosDoUsuario(usuario.id)
   const jaExiste = sites.find((site) => (site.endereco.startsWith('acai-da-thais') || site.conteudo.website?.nome === 'MVP Açaí'))
   if (jaExiste) {
     // Reexecutar atualiza o mesmo site: a URL não muda.
-    const salvo = await repositorio.salvarPortfolio(usuario.id, jaExiste.revisao, { ...jaExiste.conteudo, website: criarSiteMvpAcai() }, 'publicar', jaExiste.endereco)
+    const numeroAtual = jaExiste.conteudo.website?.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => secao.componentes)).find((item) => item.tipo === 'whatsapp')?.whatsapp?.numero
+    const salvo = await repositorio.salvarPortfolio(usuario.id, jaExiste.revisao, { ...jaExiste.conteudo, website: criarSiteMvpAcai(whatsapp ?? numeroAtual) }, 'publicar', jaExiste.endereco)
     return salvo.endereco
   }
   if (sites.length >= LIMITE_DE_SITES_POR_CONTA) throw new Error(`A conta já tem ${LIMITE_DE_SITES_POR_CONTA} sites (o limite). Exclua um antes.`)
   const novo = criarPortfolioInicial(usuario.id, `acai-da-thais-${randomUUID().slice(0, 8)}`, criarPortfolioInicialEmBranco())
   await repositorio.criarPortfolio(novo)
-  const salvo = await repositorio.salvarPortfolio(usuario.id, novo.revisao, { ...novo.conteudo, website: criarSiteMvpAcai() }, 'publicar', novo.endereco)
+  const salvo = await repositorio.salvarPortfolio(usuario.id, novo.revisao, { ...novo.conteudo, website: criarSiteMvpAcai(whatsapp) }, 'publicar', novo.endereco)
   return salvo.endereco
 }
 
-async function executarAcaiNaConta(email: string) {
+async function executarAcaiNaConta(email: string, whatsapp?: string) {
   const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
   if (!urlDoBanco) {
     console.error('Defina DATABASE_URL_UNPOOLED (ou DATABASE_URL).')
@@ -231,7 +232,7 @@ async function executarAcaiNaConta(email: string) {
   console.log(`Gravando no banco ${new URL(urlDoBanco).host} ...`)
   const repositorio = new RepositorioPlataformaPostgres(urlDoBanco)
   try {
-    const endereco = await criarAcaiNaConta(repositorio, email)
+    const endereco = await criarAcaiNaConta(repositorio, email, whatsapp)
     console.log(`MVP Açaí publicado na conta ${email}: /p/${endereco}`)
   } finally {
     await repositorio.fechar()
@@ -276,7 +277,8 @@ function executarPelaLinhaDeComando() {
   const argumentos = process.argv.slice(2)
   const contaDoAcai = argumentos.find((argumento) => argumento.startsWith('--acai-na-conta='))
   if (contaDoAcai) {
-    executarAcaiNaConta(contaDoAcai.split('=')[1]).catch((erro: unknown) => {
+    const numero = argumentos.find((argumento) => argumento.startsWith('--whatsapp='))?.split('=')[1]
+    executarAcaiNaConta(contaDoAcai.split('=')[1], numero).catch((erro: unknown) => {
       console.error(erro instanceof Error ? erro.message : erro)
       process.exit(1)
     })
