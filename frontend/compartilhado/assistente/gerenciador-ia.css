@@ -210,3 +210,40 @@ html.ia-isolada .ai-flow-palette-v163 button,html.ia-isolada .ai-connection-row-
 html.ia-isolada .ai-flow-palette-v163 button:hover{background:var(--ds-hover)}
 html.ia-isolada .ai-flow-title-v163 input,html.ia-isolada .ai-inspector-fields-v163 input[type="text"],html.ia-isolada .ai-inspector-fields-v163 textarea,html.ia-isolada .ai-inspector-fields-v163 select,html.ia-isolada .ai-flow-test-v163 input{background:var(--ds-campo);color:var(--ds-texto);border-color:var(--ds-linha)}
 html.ia-isolada .ai-flow-overlay-head-v163 button:not(.ai-primary-v163){background:transparent;color:var(--ds-texto);border-color:var(--ds-linha)}
+
+/* ---- Aba IA: tudo numa tela só (sem rolagem) e com a fonte do sistema de design ---- */
+html.ia-isolada .ai-manager-v163,html.ia-isolada .ai-manager-v163 :is(input,select,button,textarea){font-family:var(--ds-fonte);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:0}
+html.ia-isolada .editor-studio-body{overflow:hidden!important;padding:0 12px!important}
+html.ia-isolada .editor-studio-tab.ai-manager-v163,html.ia-isolada .editor-studio-tab.ai-manager-v163::before{border:0!important;box-shadow:none!important}
+.ai-icon-actions-v163>span>*{flex:0 0 auto}
+html.ia-isolada .editor-studio-tab.ai-manager-v163{padding:12px 16px;gap:8px;overflow:hidden}
+html.ia-isolada .ai-manager-head-v163{align-items:center}
+html.ia-isolada .ai-manager-head-v163 small{display:none}
+html.ia-isolada .ai-manager-head-v163 h3{font-size:1.05rem;font-weight:600}
+html.ia-isolada .ai-manager-head-v163 p{margin:2px 0 0;font-size:.8rem;font-weight:400}
+html.ia-isolada .ai-primary-v163,html.ia-isolada .ai-secondary-v163{font-size:.8rem;font-weight:500;padding:8px 14px;border-radius:999px}
+/* Os dois interruptores lado a lado. */
+html.ia-isolada .ai-manager-settings-v163{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;border:0}
+html.ia-isolada .ai-setting-row-v163{padding:6px 0;border:0!important}
+html.ia-isolada .ai-setting-row-v163 strong{font-size:.86rem;font-weight:500}
+html.ia-isolada .ai-setting-row-v163 small{font-size:.74rem;font-weight:400;line-height:1.3}
+/* Aparência do assistente em 3 colunas: ícone | nome e boas-vindas | personalidade e posição. */
+.ai-identity-v163{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px 16px;padding:8px 0}
+.ai-icon-picker-v163{grid-column:auto;grid-row:1/3;align-self:center;gap:12px}
+.ai-icon-preview-v163{flex-basis:52px;width:52px;height:52px}
+.ai-icon-actions-v163>span{margin-top:4px;flex-wrap:wrap}
+.ai-field-v163 span{font-size:.74rem;font-weight:500}
+.ai-field-v163 input,.ai-field-v163 select{padding:7px 10px;border-radius:10px;font-size:.84rem;font-weight:400}
+html.ia-isolada .ai-flow-search-v163{border-radius:999px}
+html.ia-isolada .ai-flow-search-v163 input{font-size:.84rem;font-weight:400;padding:7px 0}
+/* Só a lista de fluxos pode crescer; o resto fica sempre à vista. */
+html.ia-isolada .ai-flow-list-v163{flex:1;min-height:56px;overflow:auto}
+html.ia-isolada .ai-flow-main-v163 strong{font-size:.88rem;font-weight:500}
+html.ia-isolada .ai-flow-main-v163 small{font-size:.74rem}
+html.ia-isolada .ai-flow-row-v163{padding:7px 2px}
+html.ia-isolada .ai-manager-footer-v163{padding-top:6px;font-size:.74rem}
+@media(max-width:760px){.ai-identity-v163{grid-template-columns:1fr 1fr}.ai-icon-picker-v163{grid-column:1/-1;grid-row:auto}html.ia-isolada .ai-manager-settings-v163{grid-template-columns:1fr}}
+html.ia-isolada .ai-file-v163{position:relative!important;overflow:hidden}
+html.ia-isolada .ai-file-v163 input{inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+html.ia-isolada .ai-setting-row-v163{flex-direction:row-reverse;justify-content:flex-end;gap:12px}
+html.ia-isolada #canvasPanelV156,html.ia-isolada .edit-only-v156{display:none!important}

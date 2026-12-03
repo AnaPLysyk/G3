@@ -31,6 +31,13 @@ test('a aba IA é legível e cria 3 fluxos que continuam depois de recarregar', 
   const ia = await abrirAbaIA(page)
   await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible({ timeout: 20_000 })
 
+  // Sem rolagem num notebook comum (1366x740): título, interruptores, aparência e lista cabem na tela.
+  await page.setViewportSize({ width: 1366, height: 740 })
+  const painel = ia.locator('#assistantManagerV163')
+  const medidas = await painel.evaluate((el) => ({ conteudo: el.scrollHeight, visivel: el.clientHeight }))
+  expect(medidas.conteudo).toBeLessThanOrEqual(medidas.visivel + 1)
+  await page.screenshot({ path: `${pasta}/ia-notebook-1366.png` })
+
   // Contraste: título e rótulos escuros sobre o fundo branco, campo de busca claro.
   // As cores vêm do sistema de design: o texto precisa contrastar com o fundo do painel nos dois temas.
   const brilho = (rgb: string) => (rgb.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((soma, parte) => soma + parte, 0)
