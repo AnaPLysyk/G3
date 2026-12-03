@@ -6,6 +6,8 @@ import type { ConfigDoFluxo } from '../../compartilhado/fluxo'
 // É imagem + canvas: não há simulação física em 3D.
 
 const LARGURA_DA_FOTO = 600
+// Linha em que a cauda assume a largura e o caminho do protótipo aprovado (a fita antes disso segue as bordas medidas na foto).
+const CAUDA_DESDE = 426
 const suave = (a: number, b: number, v: number) => {
   const q = Math.max(0, Math.min(1, (v - a) / (b - a)))
   return q * q * (3 - 2 * q)
@@ -57,12 +59,12 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
 
     // A foto e a continuação dividem o mesmo ponto de giro, por isso a geometria usa as mesmas coordenadas.
     function geometria(a: number, sx: number, tempo: number, m: ReturnType<typeof movimento>) {
-      const b = limitesDe(Math.min(a, corte + 54))
+      const b = limitesDe(Math.min(a, CAUDA_DESDE + 54))
       const larguraOriginal = b.direita - b.esquerda + 2
       const centroOriginal = (b.esquerda + b.direita) / 2
-      const f = suave(corte, corte + 184, a)
-      const percurso = Math.max(0, a - (corte + 34))
-      const onda = suave(corte + 19, corte + 194, a)
+      const f = suave(CAUDA_DESDE, CAUDA_DESDE + 184, a)
+      const percurso = Math.max(0, a - (CAUDA_DESDE + 34))
+      const onda = suave(CAUDA_DESDE + 19, CAUDA_DESDE + 194, a)
       const centro = (W / 2) / sx - m.dx + (a - 105) * Math.tan(m.angulo)
       const deriva = onda * (3.2 * Math.sin(percurso * 0.009 - tempo * 1.3) + 1.5 * Math.sin(percurso * 0.025 - tempo * 2))
       const pescoco = 44 + 3.5 * Math.sin(percurso * 0.019 - tempo * 2) + 1.6 * Math.sin(percurso * 0.043 - tempo * 2.7)
@@ -190,8 +192,9 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
         const fatia = a < corte + 70 ? passo : passoGrosso
         const g = geometria(a, sx, tempo, m)
         const x = g.c - g.w / 2
-        const mistura = suave(corte + 2, corte + 66, a)
-        const origemY = Math.min(corte + 3, a)
+        // A textura da cauda assume logo depois da borda do copo; a fatia da foto só serve de ponto de partida.
+        const mistura = suave(corte, corte + 40, a)
+        const origemY = Math.min(CAUDA_DESDE + 3, a)
         const b = limitesDe(origemY)
         const larguraDaFatia = b.direita - b.esquerda + 2
         // Primeiro a mesma fatia da foto (mantém a continuidade), depois a textura em movimento por cima.

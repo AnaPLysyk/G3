@@ -1480,6 +1480,8 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-renderer[data-modelo='acai-da-thais'] .site-renderer__topo nav a[href='#meu-pedido'] { display: none; }
   .site-renderer[data-modelo='acai-da-thais'][data-cabecalho='transparente'] #acai-da-thais-inicio { padding-top: 0; padding-bottom: 100px; justify-content: flex-end; }
   .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio > .site-renderer__componentes { padding-block: 24px 0; }
+  /* Zoom alto ou tela baixa: a abertura cresce o bastante para o texto ficar abaixo do copo (a foto ocupa cerca de 66vw de altura). */
+  .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio { min-height: max(var(--site-altura-tela, 100svh), calc(66vw + 430px)); }
   .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo { font-size: clamp(52px, 5.95vw, 96px); max-width: 520px; }
   .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--texto { max-width: 270px; margin: 18px 0 22px; font-size: 16px; }
   .site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar { right: var(--site-pad-x); bottom: 24px; }

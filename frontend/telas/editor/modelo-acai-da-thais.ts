@@ -109,7 +109,7 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
             componente('fluxo', {
               titulo: '',
               midia: ACAI_MAO_E_COPO,
-              fluxo: { ...configDoFluxoPadrao('cascata'), texturaLiquido: ACAI_TEXTURA_LIQUIDO, limites: ACAI_LIMITES, limitesInicio: ACAI_LIMITES_INICIO, corte: 426, movimentoInterno: true, movimentoDesdeColuna: 165, movimentoDesdeLinha: 178 },
+              fluxo: { ...configDoFluxoPadrao('cascata'), texturaLiquido: ACAI_TEXTURA_LIQUIDO, limites: ACAI_LIMITES, limitesInicio: ACAI_LIMITES_INICIO, corte: 330 },
             }),
           ],
         },
