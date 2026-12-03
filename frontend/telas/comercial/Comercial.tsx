@@ -20,7 +20,7 @@ const ABAS: Array<{ id: Aba; rotulo: string }> = [
   { id: 'sites', rotulo: 'Sites' },
   { id: 'planos', rotulo: 'Planos' },
   { id: 'pagamentos', rotulo: 'Pagamentos' },
-  { id: 'servicos', rotulo: 'Serviços de design e manutenção' },
+  { id: 'servicos', rotulo: 'Serviços' },
   { id: 'infraestrutura', rotulo: 'Infraestrutura' },
   { id: 'historico', rotulo: 'Histórico' },
 ]
@@ -76,23 +76,35 @@ function AbaVisaoGeral() {
   useEffect(() => { buscarVisaoGeral().then(setVisao).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar os indicadores.'))) }, [])
   if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
   if (!visao) return <p>Carregando…</p>
-  const cartoes: Array<[string, string, string?]> = [
-    ['Receita do mês', formatarReais(visao.receitaDoMesCentavos), 'Só pagamentos efetivamente recebidos. Cortesia não entra.'],
-    ['Receita recorrente contratada', formatarReais(visao.receitaRecorrenteCentavos), 'Soma mensal das assinaturas ativas.'],
+  // Poucos números que importam e uma lista do que precisa de atenção; o resto vira uma linha de resumo.
+  const numeros: Array<[string, string]> = [
+    ['Receita do mês', formatarReais(visao.receitaDoMesCentavos)],
+    ['Recorrente contratada', formatarReais(visao.receitaRecorrenteCentavos)],
     ['Assinaturas ativas', String(visao.assinaturasAtivas)],
-    ['Pagamentos pendentes', String(visao.pagamentosPendentes)],
-    ['Assinaturas vencidas', String(visao.assinaturasVencidas)],
     ['Sites publicados', String(visao.sitesPublicados)],
-    ['Períodos gratuitos ativos', String(visao.trialsAtivos)],
-    ['Gratuitos vencendo em 7 dias', String(visao.trialsVencendoEm7Dias)],
-    ['Contas suspensas', String(visao.contasSuspensas)],
   ]
+  const plural = (quantidade: number, singular: string, pluralDoTexto: string) => `${quantidade} ${quantidade === 1 ? singular : pluralDoTexto}`
+  const atencao = [
+    visao.pagamentosPendentes > 0 && `${plural(visao.pagamentosPendentes, 'pagamento aguardando conferência', 'pagamentos aguardando conferência')}`,
+    visao.assinaturasVencidas > 0 && `${plural(visao.assinaturasVencidas, 'assinatura vencida', 'assinaturas vencidas')}`,
+    visao.trialsVencendoEm7Dias > 0 && `${plural(visao.trialsVencendoEm7Dias, 'período gratuito vence', 'períodos gratuitos vencem')} em 7 dias`,
+    visao.contasSuspensas > 0 && `${plural(visao.contasSuspensas, 'conta suspensa', 'contas suspensas')}`,
+  ].filter(Boolean) as string[]
   return (
-    <ul className="comercial__cartoes" aria-label="Indicadores">
-      {cartoes.map(([titulo, valor, nota]) => (
-        <li key={titulo}><span>{titulo}</span><strong>{valor}</strong>{nota && <small>{nota}</small>}</li>
-      ))}
-    </ul>
+    <>
+      <ul className="comercial__kpis" aria-label="Indicadores">
+        {numeros.map(([titulo, valor]) => <li key={titulo}><span>{titulo}</span><strong>{valor}</strong></li>)}
+      </ul>
+      <h3 className="comercial__secao">Precisa de atenção</h3>
+      {atencao.length === 0 ? <p className="comercial__nota">Nada pendente.</p> : (
+        <ul className="comercial__atencao" aria-label="Precisa de atenção">
+          {atencao.map((texto) => <li key={texto}>{texto}</li>)}
+        </ul>
+      )}
+      <p className="comercial__nota" title="Receita do mês: só pagamentos efetivamente recebidos, cortesia não entra. Recorrente: soma mensal das assinaturas ativas.">
+        {visao.trialsAtivos} {visao.trialsAtivos === 1 ? 'período gratuito ativo' : 'períodos gratuitos ativos'}. Passe o mouse sobre os valores para ver como são calculados.
+      </p>
+    </>
   )
 }
 

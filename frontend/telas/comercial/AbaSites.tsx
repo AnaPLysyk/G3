@@ -87,15 +87,11 @@ function LinhaDoSite({ site, nomeDoPlano, aoMudar }: { site: SiteAdministrativo;
       <details className="comercial__cliente">
         <summary>
           <span className="comercial__cliente-nome"><strong>{site.nome}</strong><small>/p/{site.endereco}</small></span>
-          <span className="comercial__estado"><small>Proprietário</small>{site.proprietario?.nome ?? '—'}<small>{site.proprietario?.email}</small></span>
-          <span className="comercial__estado"><small>Plano</small>{nomeDoPlano}</span>
-          <span className="comercial__estado"><small>Tipo</small>{site.tipo}</span>
-          <span className="comercial__estado"><small>Publicação</small><span className={`comercial__selo comercial__selo--${site.disponibilidade}`}>{situacao}</span></span>
-          <span className="comercial__estado"><small>Atualizado</small>{formatarData(site.atualizadoEm)}</span>
+          <span className="comercial__estado">{site.proprietario?.nome ?? '—'}<small>{site.proprietario?.email}</small></span>
+          <span className="comercial__estado"><span className={`comercial__selo comercial__selo--${site.disponibilidade}`}>{situacao}</span><small>{site.motivoDaSuspensao ?? ''}</small></span>
         </summary>
         <div className="comercial__detalhe">
-          <p>Criado em {formatarData(site.criadoEm)} · atualizado em {formatarData(site.atualizadoEm)}.</p>
-          {site.motivoDaSuspensao && <p>Fora do ar: {site.motivoDaSuspensao}.</p>}
+          <p>Plano {nomeDoPlano} · tipo {site.tipo} · criado em {formatarData(site.criadoEm)} · atualizado em {formatarData(site.atualizadoEm)}.</p>
           <div className="comercial__acoes">
             {site.publicado && <a className="comercial__link" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noreferrer">Visitar</a>}
           </div>

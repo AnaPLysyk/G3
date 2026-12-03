@@ -47,6 +47,9 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
             {Object.entries(STATUS_DA_CONTA).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
           </select>
         </label>
+        <details className="comercial__mais-filtros">
+          <summary>Mais filtros</summary>
+          <div className="comercial__filtros">
         <label>Assinatura
           <select value={filtro.situacao ?? ''} onChange={(evento) => mudar('situacao', evento.target.value)}>
             <option value="">Todas</option>
@@ -60,6 +63,8 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
             <option value="vencem_em_7_dias">Vence em 7 dias</option>
           </select>
         </label>
+          </div>
+        </details>
       </form>
 
       {erro && <p className="comercial__erro" role="alert">{erro} <button type="button" onClick={carregar}>Tentar de novo</button></p>}

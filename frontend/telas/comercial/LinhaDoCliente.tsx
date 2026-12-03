@@ -8,6 +8,16 @@ import { mensagemDe, ORIGEM, SITUACAO, STATUS_DA_CONTA, STATUS_DO_PAGAMENTO } fr
 
 // Uma conta na central: o resumo separa conta, assinatura, pagamento e publicação; o detalhe traz a gestão
 // da conta e as áreas de pagamentos, cortesia e suspensão da assinatura.
+// A linha mostra só o que pede atenção primeiro; o resto (assinatura, pagamentos, publicação) fica no detalhe.
+function situacaoEmDestaque(cliente: ClienteComercial) {
+  if (cliente.suspenso) return 'Assinatura suspensa'
+  if (cliente.pagamentosPendentes > 0) return `${cliente.pagamentosPendentes} pagamento${cliente.pagamentosPendentes > 1 ? 's' : ''} pendente${cliente.pagamentosPendentes > 1 ? 's' : ''}`
+  if (cliente.situacao === 'vencida') return `Assinatura vencida em ${formatarData(cliente.proximoVencimento)}`
+  if (cliente.proximoVencimento) return `${SITUACAO[cliente.situacao]} · vence ${formatarData(cliente.proximoVencimento)}`
+  if (cliente.periodoGratuito) return `Período gratuito até ${formatarData(cliente.periodoGratuito.venceEm)}`
+  return SITUACAO[cliente.situacao]
+}
+
 export default function LinhaDoCliente({ cliente, aoMudar }: { cliente: ClienteComercial; aoMudar: () => void }) {
   const [justificativa, setJustificativa] = useState('')
   const [limite, setLimite] = useState(1)
@@ -74,13 +84,14 @@ export default function LinhaDoCliente({ cliente, aoMudar }: { cliente: ClienteC
       <details className="comercial__cliente" onToggle={(evento) => setAberto(evento.currentTarget.open)}>
         <summary>
           <span className="comercial__cliente-nome"><strong>{cliente.nome}</strong><small>{cliente.email}</small></span>
-          <span className="comercial__estado"><small>Plano</small>{cliente.plano.nome}<small>{formatarReais(cliente.valorCentavos)}</small></span>
-          <span className="comercial__estado"><small>Conta</small><span className={`comercial__selo comercial__selo--conta-${cliente.statusDaConta}`}>{STATUS_DA_CONTA[cliente.statusDaConta]}</span></span>
-          <span className="comercial__estado"><small>Assinatura</small><span className={`comercial__selo comercial__selo--${cliente.situacao}`}>{cliente.suspenso ? 'Suspensa' : SITUACAO[cliente.situacao]}</span><small>{cliente.proximoVencimento ? `Vence ${formatarData(cliente.proximoVencimento)}` : cliente.periodoGratuito ? `Gratuito até ${formatarData(cliente.periodoGratuito.venceEm)}` : ''}</small></span>
-          <span className="comercial__estado"><small>Pagamento</small><span className={`comercial__selo ${cliente.pagamentosPendentes ? 'comercial__selo--pendente' : ''}`}>{cliente.pagamentosPendentes ? `${cliente.pagamentosPendentes} pendente${cliente.pagamentosPendentes > 1 ? 's' : ''}` : 'Em dia'}</span></span>
-          <span className="comercial__estado"><small>Publicação</small><span className={`comercial__selo comercial__selo--${cliente.acesso.origem}`}>{cliente.sitesPublicados}/{cliente.sitesTotal} no ar · {ORIGEM[cliente.acesso.origem]}</span></span>
+          <span className="comercial__estado">{cliente.plano.nome}<small>{formatarReais(cliente.valorCentavos)}</small></span>
+          <span className="comercial__estado">
+            <span className={`comercial__selo comercial__selo--conta-${cliente.statusDaConta}`}>{STATUS_DA_CONTA[cliente.statusDaConta]}</span>
+            <small>{situacaoEmDestaque(cliente)}</small>
+          </span>
         </summary>
         <div className="comercial__detalhe">
+          <p className="comercial__nota">Assinatura: {SITUACAO[cliente.situacao]} · {cliente.sitesPublicados}/{cliente.sitesTotal} {cliente.sitesTotal === 1 ? 'site' : 'sites'} no ar ({ORIGEM[cliente.acesso.origem]}).</p>
           {aberto && <GestaoDaConta cliente={cliente} aoMudar={aoMudar} />}
           {cliente.periodoGratuito && (
             <p>Período gratuito: {formatarData(cliente.periodoGratuito.iniciadoEm)} a {formatarData(cliente.periodoGratuito.venceEm)} · {cliente.periodoGratuito.diasRestantes} {cliente.periodoGratuito.diasRestantes === 1 ? 'dia restante' : 'dias restantes'}.</p>

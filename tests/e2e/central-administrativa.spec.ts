@@ -99,7 +99,12 @@ test('planos mostram quantos usuários têm, sites listam o proprietário e infr
   await criarConta(page, 'Dono do Site', email)
   const central = await entrarComoAdmin(page)
 
+  await central.getByRole('tab', { name: 'Visão geral' }).click()
+  await expect(central.getByRole('list', { name: 'Indicadores' })).toBeVisible()
+  await page.screenshot({ path: `${pasta}/visao-geral-escuro.png`, fullPage: true })
   await central.getByRole('tab', { name: 'Planos' }).click()
+  await expect(central.getByRole('heading', { name: 'Gratuito' })).toBeVisible()
+  await page.screenshot({ path: `${pasta}/planos-escuro.png`, fullPage: true })
   const gratuito = central.locator('form.comercial__plano').filter({ has: page.getByRole('heading', { name: 'Gratuito' }) })
   await expect(gratuito.getByText(/\d+ usuários? neste plano/)).toBeVisible()
   await gratuito.getByRole('button', { name: 'Ver usuários' }).click()
