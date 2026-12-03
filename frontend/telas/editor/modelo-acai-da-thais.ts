@@ -1,7 +1,7 @@
 import { aparenciaInicial, criarComponente, idNovo, type ComponenteDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { configDoFluxoPadrao } from '../../compartilhado/fluxo'
 import { configDoWhatsappPadrao, type CategoriaDoCardapio, type ComplementoDoCardapio, type ProdutoDoCardapio } from '../../compartilhado/pedido'
-import { ACAI_300, ACAI_500, ACAI_600, ACAI_LIMITES, ACAI_LIMITES_INICIO, ACAI_MAO_E_COPO, ACAI_TEXTURA_LIQUIDO, SORVETE } from './modelo-acai-imagens'
+import { ACAI_300, ACAI_500, ACAI_600, ACAI_LIMITES, ACAI_LIMITES_INICIO, ACAI_MAO_E_COPO, ACAI_TEXTURA_LIQUIDO, SORVETE_300, SORVETE_500, SORVETE_600 } from './modelo-acai-imagens'
 
 // Site demonstrativo "Açaí da Thaís", montado só com componentes do editor: cascata contínua, cardápio com pedido
 // e (depois que a loja informar o número) WhatsApp. Preços e fotos são ilustrativos e editáveis no painel.
@@ -39,9 +39,9 @@ export const DADOS_DEMONSTRATIVOS_DO_ACAI: DadosDoAcai = {
     produtoDeExemplo('acai-300', 'cat-acai', 'Açaí', '300 ml', 1200, ACAI_300),
     produtoDeExemplo('acai-500', 'cat-acai', 'Açaí', '500 ml', 1600, ACAI_500),
     produtoDeExemplo('acai-600', 'cat-acai', 'Açaí', '600 ml', 1900, ACAI_600),
-    produtoDeExemplo('sorvete-300', 'cat-sorvete', 'Sorvete', '300 ml', 1000, SORVETE),
-    produtoDeExemplo('sorvete-500', 'cat-sorvete', 'Sorvete', '500 ml', 1400, SORVETE),
-    produtoDeExemplo('sorvete-600', 'cat-sorvete', 'Sorvete', '600 ml', 1700, SORVETE),
+    produtoDeExemplo('sorvete-300', 'cat-sorvete', 'Sorvete', '300 ml', 1000, SORVETE_300),
+    produtoDeExemplo('sorvete-500', 'cat-sorvete', 'Sorvete', '500 ml', 1400, SORVETE_500),
+    produtoDeExemplo('sorvete-600', 'cat-sorvete', 'Sorvete', '600 ml', 1700, SORVETE_600),
   ],
   complementos: [
     complementoDeExemplo('leite-condensado', 'Leite condensado', 200),
