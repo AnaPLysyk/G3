@@ -154,7 +154,8 @@
 .comercial__paginacao { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--suave); }
 
 /* Planos e linhas de pagamento: blocos com filete, sem cartão. */
-.comercial__planos { display: grid; }
+.comercial__planos { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: stretch; }
+.comercial__planos > .comercial__nota { grid-column: 1 / -1; }
 .comercial__planos .comercial__nota { margin-bottom: 4px; }
 .comercial__plano { padding: 14px 0; border-bottom: 1px solid var(--linha); }
 .comercial__plano h3 { margin: 0; color: var(--titulo); font-size: 0.95rem; font-weight: 600; }
@@ -223,3 +224,24 @@ form.comercial__plano > :is(h3, p, button, .comercial__nota, .comercial__qr) { g
 
 /* Linha de lista: a barra da esquerda aparece ao abrir, na cor da seção. */
 .comercial__cliente[open] { border-left: 3px solid var(--acento); }
+
+/* Planos em cartões leves: preço em destaque, chips do que inclui e campos recolhidos em "Editar plano". */
+form.comercial__plano[data-plano] { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 16px; border: 1px solid var(--linha); border-top: 3px solid var(--suave); border-radius: 12px; }
+form.comercial__plano[data-plano='essencial'] { border-top-color: var(--c-visao-geral); }
+form.comercial__plano[data-plano='designer'] { border-top-color: var(--c-planos); }
+form.comercial__plano[data-plano='designer-manutencao'] { border-top-color: var(--c-servicos); }
+form.comercial__plano[data-plano='gratuito'] { border-top-color: var(--c-usuarios); }
+.comercial__plano-topo { display: flex; align-items: center; gap: 8px; }
+.comercial__plano-topo h3 { flex: 1; font-size: 1.05rem; }
+.comercial__plano-usuarios { white-space: nowrap; padding: 3px 10px; border: 1px solid var(--linha); border-radius: 999px; font-size: 0.74rem; }
+.comercial__selo { padding: 2px 8px; border-radius: 999px; color: var(--erro-texto); background: var(--erro-fundo); font-size: 0.7rem; font-weight: 600; }
+.comercial__plano-preco { margin: 0; display: flex; align-items: baseline; gap: 4px; color: var(--suave); }
+.comercial__plano-preco strong { color: var(--titulo); font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; }
+.comercial__plano-descricao { margin: 0; color: var(--suave); font-size: 0.85rem; line-height: 1.45; }
+.comercial__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.comercial__chips li { padding: 3px 9px; border: 1px solid var(--linha); border-radius: 999px; font-size: 0.74rem; }
+.comercial__chips .comercial__chips-servico { border-color: transparent; color: var(--acento); background: var(--hover); }
+.comercial__editar { border-top: 1px solid var(--linha); padding-top: 8px; }
+.comercial__editar > summary { color: var(--acento); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.comercial__editar-campos { display: grid; gap: 10px; padding-top: 10px; }
+.comercial__editar-campos > button { justify-self: start; }

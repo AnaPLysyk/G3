@@ -160,10 +160,33 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
     }
   }
 
+  const reais = (centavos: number) => (Number.isFinite(centavos) ? (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—')
+  const listaDeServicos = servicos.split(',').map((item) => item.trim()).filter(Boolean)
+  const plural = (quantidade: number, singular: string, pluralDe: string) => `${quantidade} ${quantidade === 1 ? singular : pluralDe}`
+
   return (
     <form className="comercial__plano" data-plano={plano.id} onSubmit={salvar} aria-label={`Plano ${plano.nome}`}>
-      <h3>{plano.nome}</h3>
-      <p className="comercial__nota">{usuarios} {usuarios === 1 ? 'usuário' : 'usuários'} neste plano. <button type="button" onClick={aoVerUsuarios} disabled={usuarios === 0}>Ver usuários</button></p>
+      <header className="comercial__plano-topo">
+        <h3>{nome || plano.nome}</h3>
+        {!disponivel && <span className="comercial__selo">Indisponível</span>}
+        <button type="button" className="comercial__plano-usuarios" onClick={aoVerUsuarios} disabled={usuarios === 0} aria-label="Ver usuários" title="Ver os usuários deste plano">
+          {usuarios} {usuarios === 1 ? 'usuário' : 'usuários'} neste plano
+        </button>
+      </header>
+      <p className="comercial__plano-preco">
+        <strong>{gratuito ? 'Grátis' : reais(valorCentavos)}</strong>
+        {!gratuito && <span>/{periodicidade === 'anual' ? 'ano' : 'mês'}</span>}
+      </p>
+      {descricao && <p className="comercial__plano-descricao">{descricao}</p>}
+      <ul className="comercial__chips" aria-label="O que o plano inclui">
+        <li>{plural(limite, 'site publicado', 'sites publicados')}</li>
+        <li>{plural(manutencao, 'solicitação de manutenção', 'solicitações de manutenção')}</li>
+        {criacaoCentavos > 0 && <li>Criação inicial {reais(criacaoCentavos)}</li>}
+        {listaDeServicos.map((servico) => <li key={servico} className="comercial__chips-servico">{servico}</li>)}
+      </ul>
+      <details className="comercial__editar">
+        <summary>Editar plano</summary>
+        <div className="comercial__editar-campos">
       <label>Nome<input type="text" value={nome} minLength={2} maxLength={60} onChange={(evento) => setNome(evento.target.value)} required /></label>
       <label>Descrição<input type="text" value={descricao} maxLength={300} onChange={(evento) => setDescricao(evento.target.value)} /></label>
       <label>Valor mensal (R$)
@@ -184,7 +207,9 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
       <label>Limite de solicitações de manutenção<input type="number" min={0} max={50} value={manutencao} disabled={gratuito} onChange={(evento) => setManutencao(Number(evento.target.value))} required /></label>
       <label>Serviços inclusos (separados por vírgula)<input type="text" value={servicos} maxLength={500} onChange={(evento) => setServicos(evento.target.value)} /></label>
       <label className="comercial__marcar"><input type="checkbox" checked={disponivel} onChange={(evento) => setDisponivel(evento.target.checked)} />Disponível para contratação</label>
-      <button type="submit" disabled={salvando || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
+        <button type="submit" disabled={salvando || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
+        </div>
+      </details>
       {mensagem && <p role="status">{mensagem}</p>}
     </form>
   )
