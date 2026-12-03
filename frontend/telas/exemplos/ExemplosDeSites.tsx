@@ -37,6 +37,7 @@ function PreviaDoSite({
   cor: string
 }) {
   const caixa = useRef<HTMLDivElement>(null)
+  const temporizadores = useRef<number[]>([])
   const [escala, setEscala] = useState(0.3)
   const [visivel, setVisivel] = useState(false)
   const [pronta, setPronta] = useState(false)
@@ -63,6 +64,9 @@ function PreviaDoSite({
     return () => {
       aoMudarTamanho.disconnect()
       aoAparecer.disconnect()
+      // clearTimeout e clearInterval compartilham a mesma lista de temporizadores.
+      temporizadores.current.forEach((id) => window.clearTimeout(id))
+      temporizadores.current = []
     }
   }, [carregarAutomaticamente])
 
@@ -85,8 +89,26 @@ function PreviaDoSite({
           title={`Prévia do site ${exemplo.titulo}`}
           tabIndex={-1}
           aria-hidden="true"
-          // O site abre dentro de outro quadro, então damos um tempo antes de mostrar.
-          onLoad={() => window.setTimeout(() => setPronta(true), 2200)}
+          // O quadro de dentro só fica visível quando o conteúdo da conta chegou
+          // (QuadroDoPortfolio). A prévia espera esse sinal em vez de um tempo fixo às cegas;
+          // os 2,2 s continuam como teto para o caso de o sinal nunca chegar.
+          onLoad={(evento) => {
+            const quadro = evento.currentTarget
+            const inicio = Date.now()
+            const vigia = window.setInterval(() => {
+              let pronto = false
+              try {
+                const interno = quadro.contentDocument?.querySelector('.prototype-frame') as HTMLElement | null
+                pronto = interno?.style.visibility === 'visible'
+              } catch {
+                // Quadro de outra origem não deixa ler o documento: cai no teto de tempo.
+              }
+              if (!pronto && Date.now() - inicio < 2200) return
+              window.clearInterval(vigia)
+              temporizadores.current.push(window.setTimeout(() => setPronta(true), pronto ? 400 : 0))
+            }, 120)
+            temporizadores.current.push(vigia)
+          }}
           className={pronta ? 'pronta' : ''}
           style={{ width: LARGURA_DA_PREVIA, height: ALTURA_DA_PREVIA, transform: `scale(${escala})` }}
         />
