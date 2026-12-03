@@ -24,7 +24,6 @@ test('public prototype: IA manager, expanded flow editor and scripts compile',as
   assert.match(html,/id=["']editorCreateAccount["']/);
   assert.match(ponteApi,/window\.__portfolioRegister\s*=/);
   assert.match(ponteApi,/window\.__portfolioPersistEditor\s*=/);
-  assert.match(html,/id=["']editorChangePasswordV157["']/);
   assert.match(ponteApi,/window\.__portfolioChangePassword\s*=/);
 
   assert.match(html,/<button data-editor-tab=["']ai["'][^>]*>\s*<span>03<\/span> IA/s);

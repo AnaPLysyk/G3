@@ -132,41 +132,6 @@
   close && (close.onclick=(e)=>{e.preventDefault();hideLogin();setLock(false)});
   backdrop.onclick=(e)=>{if(e.target===backdrop){hideLogin();setLock(false)}};
 
-  const passwordButton=byId('editorChangePasswordV157');
-  const passwordDialog=byId('editorPasswordDialogV157');
-  const passwordBackdrop=byId('editorPasswordBackdropV157');
-  const passwordForm=byId('editorPasswordFormV157');
-  const currentPassword=byId('editorCurrentPasswordV157');
-  const newPassword=byId('editorNewPasswordV157');
-  const passwordError=byId('editorPasswordErrorV157');
-  const closePasswordDialog=()=>{
-    if(passwordDialog) passwordDialog.hidden=true;
-    if(passwordBackdrop) passwordBackdrop.hidden=true;
-    passwordForm?.reset();
-    if(passwordError) passwordError.textContent='';
-  };
-  passwordButton?.addEventListener('click',()=>{
-    if(passwordDialog) passwordDialog.hidden=false;
-    if(passwordBackdrop) passwordBackdrop.hidden=false;
-    requestAnimationFrame(()=>currentPassword?.focus());
-  });
-  byId('editorPasswordCancelV157')?.addEventListener('click',closePasswordDialog);
-  passwordBackdrop?.addEventListener('click',closePasswordDialog);
-  passwordForm?.addEventListener('submit',async event=>{
-    event.preventDefault();
-    if(passwordError) passwordError.textContent='';
-    const result=await window.__portfolioChangePassword?.(currentPassword?.value||'',newPassword?.value||'');
-    if(!result?.ok){
-      if(passwordError) passwordError.textContent=result?.message || 'Não foi possível alterar a senha.';
-      return;
-    }
-    closePasswordDialog();
-    await window.__portfolioLogout?.();
-    setLock(false);
-    showLogin();
-    if(error) error.textContent='Senha alterada. Entre novamente com a nova senha.';
-  });
-
   /* X inferior: sair/cancelar continua sendo responsabilidade do fluxo existente;
      aqui só garantimos que o estado visual do cadeado acompanhe o fechamento. */
   byId('editorRelockV82')?.addEventListener('click',()=>{window.__portfolioLogout?.();setTimeout(()=>setLock(false),0)});
