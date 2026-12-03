@@ -230,6 +230,7 @@ export const buildApp = async (options: {
       config.adminName,
       emailAdministradora,
       senhaAdministradora,
+      { sincronizarSenha: config.adminSincronizarSenha },
     )
   }
 

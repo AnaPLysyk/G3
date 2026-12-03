@@ -796,6 +796,34 @@ test('o boot preserva a senha alterada da administradora para permitir recupera�
   assert.equal(await conferirSenha('senha-inicial-admin', persistida.senhaHash), false)
 })
 
+test('ADMIN_SINCRONIZAR_SENHA aplica ADMIN_PASSWORD à administradora; sem a opção, ou com senha curta, nada muda', async () => {
+  const repositorioAdmin = new RepositorioPlataformaEmMemoria()
+  const avisos = []
+  const autenticacaoAdmin = new AutenticacaoService(repositorioAdmin, { estaConfigurado: () => true, enviar: async () => {} }, undefined, {
+    info: () => {}, warn: (_objeto, mensagem) => avisos.push(mensagem), error: () => {},
+  })
+  const email = 'admin-sincronizada@teste.local'
+  await autenticacaoAdmin.garantirAdministradora('Administradora', email, 'senha-inicial-admin')
+  const hashDaCriacao = (await repositorioAdmin.buscarUsuarioPorEmail(email)).senhaHash
+
+  // Sem a opção (uso normal), a senha do ambiente não mexe numa conta que já existe.
+  await autenticacaoAdmin.garantirAdministradora('Administradora', email, 'outra-senha-do-ambiente')
+  assert.equal((await repositorioAdmin.buscarUsuarioPorEmail(email)).senhaHash, hashDaCriacao)
+
+  // Senha curta demais é recusada com aviso, mesmo com a opção ligada.
+  await autenticacaoAdmin.garantirAdministradora('Administradora', email, 'curta123', { sincronizarSenha: true })
+  assert.equal((await repositorioAdmin.buscarUsuarioPorEmail(email)).senhaHash, hashDaCriacao)
+  assert.equal(avisos.length, 1)
+
+  // Com a opção e uma senha de 12+ caracteres, o login direto passa a valer com a senha do ambiente.
+  await autenticacaoAdmin.garantirAdministradora('Administradora', email, 'senha-do-ambiente-fixa', { sincronizarSenha: true })
+  const depois = await repositorioAdmin.buscarUsuarioPorEmail(email)
+  assert.equal(await conferirSenha('senha-do-ambiente-fixa', depois.senhaHash), true)
+  assert.equal(await conferirSenha('senha-inicial-admin', depois.senhaHash), false)
+  const entrada = await autenticacaoAdmin.autenticar(email, 'senha-do-ambiente-fixa', '203.0.113.77')
+  assert.equal(entrada.papel, 'administradora', 'entra direto com e-mail e senha, sem código por e-mail')
+})
+
 test('tentativas excessivas de login são limitadas', async () => {
   for (let tentativa = 0; tentativa < 5; tentativa += 1) {
     assert.equal((await login('limite@teste.local', 'senha-incorreta')).statusCode, 401)

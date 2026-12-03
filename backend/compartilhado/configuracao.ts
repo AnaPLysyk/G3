@@ -11,6 +11,8 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '2h',
   adminName: process.env.ADMIN_NAME ?? 'Ana Paula de Lima Lysyk',
   adminEmail: process.env.ADMIN_EMAIL,
+  // Recuperação do acesso: aplica ADMIN_PASSWORD à conta administradora no boot. Deixe desligado no uso normal.
+  adminSincronizarSenha: process.env.ADMIN_SINCRONIZAR_SENHA === 'true',
   // Domínio oficial da plataforma (ex.: prumog3.com.br), sem https:// e sem barra. Ainda não há domínio
   // contratado: sem ele, o endereço público continua sendo o do próprio servidor + /p/:endereco.
   // Os links antigos /p/:endereco continuam valendo mesmo depois que endereços amigáveis existirem.

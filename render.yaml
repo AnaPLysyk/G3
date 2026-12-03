@@ -31,6 +31,9 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # Só para recuperar o acesso da administradora: com valor true, o boot aplica ADMIN_PASSWORD (mín. 12 caracteres).
+      - key: ADMIN_SINCRONIZAR_SENHA
+        sync: false
       - key: JWT_SECRET
         sync: false
       # Chave transacional exclusiva do G3, com o menor privilégio necessário.

@@ -447,32 +447,46 @@ export class AutenticacaoService {
     await this.repositorio.vincularGoogle(usuarioId, perfil.subject, perfil.email)
   }
 
-  async garantirAdministradora(nome: string, email: string, senha: string) {
+  // Garante a conta administradora no boot. A senha só é aplicada ao criar a conta; depois disso a que a
+  // administradora trocou é preservada. Com `sincronizarSenha` (ADMIN_SINCRONIZAR_SENHA=true) o boot também
+  // aplica ADMIN_PASSWORD, para recuperar o acesso quando o e-mail da conta é o mesmo que envia os códigos.
+  async garantirAdministradora(nome: string, email: string, senha: string, opcoes: { sincronizarSenha?: boolean } = {}) {
     const emailNormalizado = normalizarEmail(email)
-    let existente = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
-    if (existente) {
-      if (existente.papel !== 'administradora') {
+    let administradora = await this.repositorio.buscarUsuarioPorEmail(emailNormalizado)
+    if (administradora) {
+      if (administradora.papel !== 'administradora') {
         throw new Error('O ADMIN_EMAIL já pertence a uma conta comum.')
       }
+    } else {
+      const administradoras = (await this.repositorio.listarUsuarios()).filter(
+        (usuario) => usuario.papel === 'administradora',
+      )
+      if (administradoras.length > 1) throw new Error('Existe mais de uma conta administradora.')
+      administradora = administradoras[0]
+      if (administradora) {
+        await this.repositorio.atualizarEmailUsuario(administradora.id, emailNormalizado)
+      } else {
+        const usuario = await this.criarUsuario(nome, emailNormalizado, await criarHashSenha(senha), 'administradora')
+        usuario.emailVerificado = true
+        await this.repositorio.criarUsuarioComPortfolio(
+          usuario,
+          criarPortfolioInicial(usuario.id, 'ana', portfolioSeed, true),
+        )
+        return
+      }
+    }
+    if (opcoes.sincronizarSenha) await this.aplicarSenhaDoAmbiente(administradora, senha)
+  }
+
+  // Senha curta demais nunca é aplicada: a conta administra todas as outras.
+  private async aplicarSenhaDoAmbiente(administradora: Usuario, senha: string) {
+    if (senha.length < 12) {
+      this.registrador.warn({ operacao: 'sincronizar-senha-da-administradora' }, 'ADMIN_PASSWORD tem menos de 12 caracteres e não foi aplicada.')
       return
     }
-
-    const administradoras = (await this.repositorio.listarUsuarios()).filter(
-      (usuario) => usuario.papel === 'administradora',
-    )
-    if (administradoras.length > 1) throw new Error('Existe mais de uma conta administradora.')
-    existente = administradoras[0]
-    if (existente) {
-      await this.repositorio.atualizarEmailUsuario(existente.id, emailNormalizado)
-      return
-    }
-
-    const usuario = await this.criarUsuario(nome, emailNormalizado, await criarHashSenha(senha), 'administradora')
-    usuario.emailVerificado = true
-    await this.repositorio.criarUsuarioComPortfolio(
-      usuario,
-      criarPortfolioInicial(usuario.id, 'ana', portfolioSeed, true),
-    )
+    if (await conferirSenha(senha, administradora.senhaHash)) return
+    await this.repositorio.atualizarSenha(administradora.id, await criarHashSenha(senha))
+    this.registrador.info({ operacao: 'sincronizar-senha-da-administradora' }, 'A senha da administradora foi atualizada com o valor de ADMIN_PASSWORD. Desligue ADMIN_SINCRONIZAR_SENHA depois de entrar.')
   }
 
   async listarUsuarios() {
