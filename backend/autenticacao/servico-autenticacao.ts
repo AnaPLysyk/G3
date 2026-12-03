@@ -363,8 +363,11 @@ export class AutenticacaoService {
 
   async alterarSenha(usuarioId: string, senhaAtual: string, senhaNova: string, ip?: string, correlacao?: string) {
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
-    if (!usuario || !(await conferirSenha(senhaAtual, usuario.senhaHash))) {
-      throw new ErroAutenticacao('CREDENCIAIS_INVALIDAS')
+    if (!usuario) throw new ErroAutenticacao('CREDENCIAIS_INVALIDAS')
+    // A pessoa já está autenticada: errar a senha atual não é "credencial inválida".
+    // O erro próprio diz qual campo falhou e aponta a criação por código (contas Google sem senha).
+    if (!(await conferirSenha(senhaAtual, usuario.senhaHash))) {
+      throw new ErroAutenticacao('SENHA_ATUAL_INCORRETA')
     }
     await this.repositorio.atualizarSenha(usuarioId, await criarHashSenha(senhaNova))
     await this.repositorio.encerrarSessoesDoUsuario(usuarioId)

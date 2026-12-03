@@ -75,6 +75,7 @@ const erroAutenticacao = (erro: unknown) => {
   const mensagens: Record<string, string> = {
     MUITAS_TENTATIVAS: 'Muitas tentativas. Aguarde antes de tentar novamente.',
     CREDENCIAIS_INVALIDAS: 'E-mail, senha ou código inválidos.',
+    SENHA_ATUAL_INCORRETA: 'Senha atual incorreta. Se a conta veio do Google e ainda não tem senha, crie a sua pelo código de e-mail.',
     CODIGO_INVALIDO: 'E-mail ou código inválidos, expirados ou já utilizados.',
     USUARIO_BLOQUEADO: 'Esta conta não pode iniciar uma sessão.',
     EMAIL_INDISPONIVEL: 'Não foi possível enviar o código agora. Tente novamente em alguns minutos.',

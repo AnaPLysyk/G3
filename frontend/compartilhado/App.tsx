@@ -20,8 +20,10 @@ import {
   listarSessoes,
   buscarExemplos,
   portfolioPublicadoExiste,
+  redefinirSenha,
   revogarSessao,
   sair,
+  solicitarRedefinicaoSenha,
   temSessao,
   type ExemploDeSite,
   type MeuPortfolio,
@@ -175,6 +177,11 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [sessoes, setSessoes] = useState<SessaoAtiva[]>([])
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
+  // Contas criadas pelo Google ainda não têm senha local: a troca por senha atual
+  // nunca funcionaria para elas. O caminho pelo código do e-mail cria a primeira senha.
+  const [modoSenha, setModoSenha] = useState<'atual' | 'codigo'>('atual')
+  const [codigoSenha, setCodigoSenha] = useState('')
+  const [codigoEnviado, setCodigoEnviado] = useState(false)
   const [conta, setConta] = useState<MinhaConta | null>(null)
   const [nomeEditado, setNomeEditado] = useState('')
   const [confirmacaoExclusao, setConfirmacaoExclusao] = useState('')
@@ -400,6 +407,32 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     }
   }
 
+  // Criar ou redefinir a senha pelo código enviado ao e-mail da conta: serve para quem
+  // entrou pelo Google e ainda não tem senha, e para quem não lembra a senha atual.
+  async function salvarSenhaPorCodigo(evento: FormEvent) {
+    evento.preventDefault()
+    setMensagemSeguranca('')
+    if (!conta) return
+    setProcessandoSeguranca(true)
+    try {
+      if (!codigoEnviado) {
+        await solicitarRedefinicaoSenha(conta.email)
+        setCodigoEnviado(true)
+        setMensagemSeguranca('Código enviado para o e-mail da conta. Digite-o abaixo junto com a nova senha.')
+        return
+      }
+      if (senhaNova.length < 8) return setMensagemSeguranca('A nova senha precisa ter pelo menos 8 caracteres.')
+      const resultado = await redefinirSenha(conta.email, codigoSenha, senhaNova)
+      sessionStorage.setItem('aviso_logout', resultado.message)
+      limparSessaoLocal()
+      aoSair()
+    } catch (falha) {
+      setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível concluir a operação.')
+    } finally {
+      setProcessandoSeguranca(false)
+    }
+  }
+
   if (!meu) return <main className="prototype-shell" />
 
   return (
@@ -491,11 +524,32 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           </details>
           <details>
             <summary>Alterar senha</summary>
-            <form onSubmit={salvarNovaSenha}>
-              <input type="password" aria-label="Senha atual" placeholder="Senha atual" autoComplete="current-password" value={senhaAtual} onChange={(evento) => setSenhaAtual(evento.target.value)} required />
-              <input type="password" aria-label="Nova senha" placeholder="Nova senha (mín. 8)" autoComplete="new-password" value={senhaNova} onChange={(evento) => setSenhaNova(evento.target.value)} minLength={8} maxLength={128} required />
-              <button type="submit" disabled={processandoSeguranca}>{processandoSeguranca ? 'Aguarde…' : 'Salvar senha'}</button>
-            </form>
+            {modoSenha === 'atual' ? (
+              <form onSubmit={salvarNovaSenha}>
+                <input type="password" aria-label="Senha atual" placeholder="Senha atual" autoComplete="current-password" value={senhaAtual} onChange={(evento) => setSenhaAtual(evento.target.value)} required />
+                <input type="password" aria-label="Nova senha" placeholder="Nova senha (mín. 8)" autoComplete="new-password" value={senhaNova} onChange={(evento) => setSenhaNova(evento.target.value)} minLength={8} maxLength={128} required />
+                <button type="submit" disabled={processandoSeguranca}>{processandoSeguranca ? 'Aguarde…' : 'Salvar senha'}</button>
+                <button type="button" className="barra-linha-link" onClick={() => { setModoSenha('codigo'); setMensagemSeguranca('') }}>
+                  Não sei a senha atual — criar ou redefinir pelo código do e-mail
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={salvarSenhaPorCodigo}>
+                <p className="barra-seguranca-email">O código vai para {conta?.email}. A nova senha passa a valer para entrar com e-mail e senha.</p>
+                {codigoEnviado && (
+                  <>
+                    <input type="text" inputMode="numeric" aria-label="Código do e-mail" placeholder="Código do e-mail" autoComplete="one-time-code" value={codigoSenha} onChange={(evento) => setCodigoSenha(evento.target.value)} required />
+                    <input type="password" aria-label="Nova senha" placeholder="Nova senha (mín. 8)" autoComplete="new-password" value={senhaNova} onChange={(evento) => setSenhaNova(evento.target.value)} minLength={8} maxLength={128} required />
+                  </>
+                )}
+                <button type="submit" disabled={processandoSeguranca}>
+                  {processandoSeguranca ? 'Aguarde…' : codigoEnviado ? 'Criar senha' : 'Enviar código por e-mail'}
+                </button>
+                <button type="button" className="barra-linha-link" onClick={() => { setModoSenha('atual'); setMensagemSeguranca('') }}>
+                  Voltar para a troca com senha atual
+                </button>
+              </form>
+            )}
           </details>
           <button type="button" className="barra-linha-link" onClick={conectarGoogle} disabled={processandoSeguranca}>Conectar conta Google</button>
           {conta && conta.papel !== 'administradora' && (

@@ -1334,6 +1334,8 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   color: #8fb6ff;
   font: inherit;
   text-align: left;
+  /* Links com texto longo quebram linha dentro do cartão: sem roladora horizontal. */
+  white-space: normal;
   text-decoration: none;
   cursor: pointer;
 }
