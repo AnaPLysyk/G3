@@ -1,9 +1,11 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebsiteDocument } from '../../compartilhado/modelo-site'
 import { MODELOS_DE_SITE, obterSite } from '../../compartilhado/modelo-site'
-import EditorDeSite from './EditorDeSite'
 import RenderizadorDeSite from '../site-publico/RenderizadorDeSite'
+
+// Quem visita o site publicado não baixa o editor: ele só carrega no modo de edição.
+const EditorDeSite = lazy(() => import('./EditorDeSite'))
 import {
   buscarMeuPortfolio,
   buscarPortfolioPublicado,
@@ -80,22 +82,24 @@ function SiteGenerico() {
   if (!modoEdicao) return <RenderizadorDeSite site={site} />
 
   return (
-    <EditorDeSite
-      portfolio={portfolio}
-      aoSalvar={(salvo) => {
-        setPortfolio(salvo)
-        if (salvo.conteudo.website) setSite(salvo.conteudo.website)
-        window.parent.postMessage({
-          tipo: 'portfolio-publicado',
-          portfolio: {
-            endereco: salvo.endereco,
-            publicado: salvo.publicado,
-            emExemplos: salvo.emExemplos,
-            alteracoesNaoPublicadas: salvo.alteracoesNaoPublicadas,
-          },
-        }, window.location.origin)
-      }}
-    />
+    <Suspense fallback={<main className="site-generico__carregando" role="status">Carregando o site…</main>}>
+      <EditorDeSite
+        portfolio={portfolio}
+        aoSalvar={(salvo) => {
+          setPortfolio(salvo)
+          if (salvo.conteudo.website) setSite(salvo.conteudo.website)
+          window.parent.postMessage({
+            tipo: 'portfolio-publicado',
+            portfolio: {
+              endereco: salvo.endereco,
+              publicado: salvo.publicado,
+              emExemplos: salvo.emExemplos,
+              alteracoesNaoPublicadas: salvo.alteracoesNaoPublicadas,
+            },
+          }, window.location.origin)
+        }}
+      />
+    </Suspense>
   )
 }
 

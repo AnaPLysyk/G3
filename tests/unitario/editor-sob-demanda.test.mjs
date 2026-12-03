@@ -1,0 +1,29 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const raiz = fileURLToPath(new URL('../../', import.meta.url))
+
+// Medido no navegador: com import estático, /exemplos baixava 1,15 MB (938 kB só de editor)
+// e cada prévia de site publicado pagava o mesmo chunk. Sob demanda, /exemplos caiu para ~300 kB.
+// Este teste existe para o import estático não voltar sem alguém perceber.
+const entradasPublicas = [
+  'frontend/compartilhado/App.tsx',
+  'frontend/telas/editor/site-generico.tsx',
+]
+
+test('entradas públicas carregam o editor só sob demanda', () => {
+  for (const caminho of entradasPublicas) {
+    const fonte = readFileSync(`${raiz}/${caminho}`, 'utf8')
+    assert.ok(
+      !/^import EditorDeSite from/m.test(fonte),
+      `${caminho}: import estático do editor faz login, exemplos e sites publicados baixarem o editor junto`,
+    )
+    assert.ok(
+      /const EditorDeSite = lazy\(\(\) => import\(/.test(fonte),
+      `${caminho}: o editor precisa entrar por lazy(() => import(...))`,
+    )
+    assert.ok(fonte.includes('<Suspense'), `${caminho}: falta o Suspense com fallback enquanto o editor carrega`)
+  }
+})

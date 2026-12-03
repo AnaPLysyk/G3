@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
-import EditorDeSite from '../telas/editor/EditorDeSite'
+
+// O editor só entra em cena quando a pessoa abre o próprio site. Carregado sob demanda,
+// ele não pesa no login, nos exemplos nem nos sites publicados.
+const EditorDeSite = lazy(() => import('../telas/editor/EditorDeSite'))
 import {
   buscarMeuPortfolio,
   criarMeuSite,
@@ -403,7 +406,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     <>
       {meu.endereco === 'ana'
         ? <QuadroDoPortfolio key={meu.endereco} endereco={meu.endereco} visitante={false} abrirEditor />
-        : <EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} />}
+        : <Suspense fallback={<main className="prototype-shell" />}><EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} /></Suspense>}
       <nav className="barra-conta" aria-label="Seu portfólio">
         {meu.endereco !== 'ana' && (
           <button type="button" onClick={() => { setPainelSites(!painelSites); setPainelSeguranca(false) }} aria-expanded={painelSites}>
