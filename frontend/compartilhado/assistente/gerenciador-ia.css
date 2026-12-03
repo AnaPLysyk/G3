@@ -243,13 +243,14 @@ html.ia-isolada .ai-flow-main-v163 small{font-size:.82rem;color:var(--ds-texto)}
 html.ia-isolada .ai-flow-row-v163{padding:7px 2px}
 html.ia-isolada .ai-manager-footer-v163{padding-top:6px;font-size:.82rem;color:var(--ds-texto)}
 /* Duas colunas: fluxos à esquerda, configurações do assistente à direita. */
-html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:24px;row-gap:8px}
+html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px;row-gap:8px;overflow:hidden}
 html.ia-isolada .ai-manager-head-v163,html.ia-isolada .ai-manager-status-v163{grid-column:1/-1}
-html.ia-isolada .ai-flow-search-v163{grid-column:1;grid-row:2}
-html.ia-isolada .ai-flow-list-v163{grid-column:1;grid-row:3}
-html.ia-isolada .ai-manager-footer-v163{grid-column:1;grid-row:4}
-html.ia-isolada .ai-manager-settings-v163{grid-column:2;grid-row:2}
-html.ia-isolada .ai-identity-v163{grid-column:2;grid-row:3/5;align-content:start}
+html.ia-isolada .ai-coluna-fluxos-v163{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:8px;min-height:0}
+html.ia-isolada .ai-coluna-config-v163{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:4px;min-height:0}
+html.ia-isolada .ai-flow-search-v163{flex:0 0 auto;padding:0 10px}
+html.ia-isolada .ai-flow-search-v163 input{padding:4px 0;font-size:.82rem}
+html.ia-isolada .ai-identity-v163{grid-template-columns:1fr 1fr;gap:6px 10px;padding:4px 0}
+html.ia-isolada .ai-icon-picker-v163{grid-column:1/-1}
 @media(max-width:760px){html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{display:flex}html.ia-isolada .editor-studio-body{overflow:auto!important}}
 html.ia-isolada .ai-file-v163{position:relative!important;overflow:hidden}
 html.ia-isolada .ai-file-v163 input{inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
