@@ -157,3 +157,56 @@ body.portfolio-theme-light .ai-setting-row-v163 input,body.portfolio-theme-light
 }
 @media(max-width:520px){.ai-flow-palette-v163{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-flow-head-actions-v163 button{flex:1}.ai-flow-overlay-head-v163{padding:10px}.ai-flow-test-v163{max-height:50vh}.ai-test-result-v163{grid-template-columns:80px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.ai-setting-row-v163 input,.ai-setting-row-v163 input::after,.ai-flow-toggle-v163,.ai-flow-toggle-v163::after{transition:none}}
+
+/* ===== Modo "ia-isolada" (aba 03 IA do editor): visual leve, só com tokens do sistema-de-design.css ===== */
+html.ia-isolada .ai-manager-v163{--ia-linha:var(--ds-linha-suave)}
+html.ia-isolada .editor-studio-tab.ai-manager-v163{gap:12px;padding:16px 18px;overflow:auto}
+html.ia-isolada .ai-manager-head-v163 small,html.ia-isolada .ai-flow-palette-v163>small{color:var(--ds-rotulo)}
+html.ia-isolada .ai-manager-head-v163 h3,html.ia-isolada .ai-setting-row-v163 strong,html.ia-isolada .ai-flow-main-v163 strong,html.ia-isolada .ai-icon-actions-v163 strong{color:var(--ds-titulo)}
+html.ia-isolada .ai-manager-head-v163 p,html.ia-isolada .ai-setting-row-v163 small,html.ia-isolada .ai-manager-footer-v163,html.ia-isolada .ai-flow-main-v163 small,html.ia-isolada .ai-icon-actions-v163 small,html.ia-isolada .ai-field-v163 span{color:var(--ds-suave)}
+html.ia-isolada .ai-manager-settings-v163,html.ia-isolada .ai-manager-footer-v163{border-color:var(--ia-linha)}
+html.ia-isolada .ai-setting-row-v163+.ai-setting-row-v163{border-top-color:var(--ia-linha)}
+/* Botões: o principal segue o padrão do editor (contorno azul), o secundário é só texto com linha fina. */
+html.ia-isolada .ai-primary-v163{background:var(--ds-principal-fundo)!important;border:1px solid var(--ds-principal-borda)!important;color:var(--ds-principal-texto)!important}
+html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!important}
+.ai-secondary-v163{border:1px solid var(--ds-linha);border-radius:9px;background:transparent;color:var(--ds-texto);padding:8px 11px;font:600 .66rem/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.ai-secondary-v163:hover{background:var(--ds-hover)}
+.ai-head-actions-v163{display:flex;gap:8px;flex-shrink:0}
+/* Aparência do assistente: sem moldura, campos em grade simples. */
+.ai-identity-v163{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:12px 0;border-bottom:1px solid var(--ds-linha-suave)}
+.ai-icon-picker-v163{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.ai-icon-preview-v163{display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;border:1px dashed var(--ds-linha);border-radius:50%;overflow:hidden;background:var(--ds-campo)}
+.ai-icon-preview-v163 img,.ai-icon-preview-v163 video{width:100%;height:100%;object-fit:cover}
+.ai-icon-actions-v163{display:grid;gap:3px}
+.ai-icon-actions-v163>strong{font-size:.72rem}
+.ai-icon-actions-v163>small{font-size:.62rem}
+.ai-icon-actions-v163>span{display:flex;gap:8px;margin-top:6px}
+.ai-file-v163 input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.ai-file-v163{position:relative}
+.ai-field-v163{display:grid;gap:5px}
+.ai-field-v163 span{font-size:.62rem;font-weight:600}
+.ai-field-v163 input,.ai-field-v163 select{width:100%;min-width:0;padding:8px 10px;border:1px solid var(--ds-linha);border-radius:8px;background:var(--ds-campo);color:var(--ds-texto);font:500 .72rem/1.2 Inter,sans-serif}
+.ai-field-v163 input:focus,.ai-field-v163 select:focus{outline:2px solid var(--ds-foco);outline-offset:1px}
+@media(max-width:620px){.ai-identity-v163{grid-template-columns:1fr}}
+html.ia-isolada .ai-flow-search-v163{background:var(--ds-campo);border-color:var(--ds-linha);color:var(--ds-suave)}
+html.ia-isolada .ai-flow-search-v163 input{background:transparent;color:var(--ds-texto);border:0;box-shadow:none}
+/* Lista: linhas finas em vez de cartões. */
+html.ia-isolada .ai-flow-row-v163{background:transparent;border:0;border-bottom:1px solid var(--ds-linha-suave);border-radius:0;padding:10px 2px}
+html.ia-isolada .ai-flow-row-v163:hover{background:var(--ds-hover)}
+html.ia-isolada .ai-flow-list-v163{gap:0}
+/* Interruptores */
+html.ia-isolada .ai-setting-row-v163 input,html.ia-isolada .ai-flow-toggle-v163{background:var(--ds-linha)!important;border-color:var(--ds-linha)!important}
+html.ia-isolada .ai-setting-row-v163 input::after,html.ia-isolada .ai-flow-toggle-v163::after{background:var(--ds-suave)!important}
+html.ia-isolada .ai-setting-row-v163 input:checked,html.ia-isolada .ai-flow-toggle-v163:checked{background:var(--ds-acento)!important;border-color:var(--ds-acento)!important}
+html.ia-isolada .ai-setting-row-v163 input:checked::after,html.ia-isolada .ai-flow-toggle-v163:checked::after{background:var(--ds-acento-texto)!important}
+html.ia-isolada .ai-flow-toggle-v163{width:30px!important;min-width:30px!important;max-width:30px!important;height:18px!important}
+/* Editor do fluxo: mesma superfície do painel, sem blocos pesados. */
+html.ia-isolada .ai-flow-overlay-v163{background:var(--ds-painel);color:var(--ds-texto)}
+html.ia-isolada .ai-flow-overlay-head-v163,html.ia-isolada .ai-editor-status-v163,html.ia-isolada .ai-flow-palette-v163,html.ia-isolada .ai-flow-center-v163 .ai-canvas-toolbar-v163,html.ia-isolada .ai-flow-inspector-v163,html.ia-isolada .ai-flow-test-v163{background:transparent;border-color:var(--ds-linha-suave)}
+html.ia-isolada .ai-flow-canvas-v163{background-color:var(--ds-fundo-2)}
+html.ia-isolada .ai-flow-node-v163{background:var(--ds-painel);color:var(--ds-texto);border:1px solid var(--ds-linha);box-shadow:none}
+html.ia-isolada .ai-flow-node-v163 *{color:inherit}
+html.ia-isolada .ai-flow-palette-v163 button,html.ia-isolada .ai-connection-row-v163{background:transparent;border:1px solid var(--ds-linha-suave);color:var(--ds-texto)}
+html.ia-isolada .ai-flow-palette-v163 button:hover{background:var(--ds-hover)}
+html.ia-isolada .ai-flow-title-v163 input,html.ia-isolada .ai-inspector-fields-v163 input[type="text"],html.ia-isolada .ai-inspector-fields-v163 textarea,html.ia-isolada .ai-inspector-fields-v163 select,html.ia-isolada .ai-flow-test-v163 input{background:var(--ds-campo);color:var(--ds-texto);border-color:var(--ds-linha)}
+html.ia-isolada .ai-flow-overlay-head-v163 button:not(.ai-primary-v163){background:transparent;color:var(--ds-texto);border-color:var(--ds-linha)}

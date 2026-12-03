@@ -935,7 +935,8 @@ components:
         avatarUrl:
           type: string
           maxLength: 3000000
-          description: URL ou data URL do avatar.
+          description: "URL ou data URL do ícone do assistente: imagem, GIF ou vídeo curto
+            (mp4/webm)."
           example: ""
         welcomeMessage:
           type: string
@@ -966,6 +967,15 @@ components:
         visible:
           type: boolean
           description: Exibe o acesso ao chat no portfólio.
+        position:
+          type: string
+          enum:
+            - inferior-direita
+            - inferior-esquerda
+            - superior-direita
+            - superior-esquerda
+          description: "Canto do site onde o ícone do assistente aparece (padrão:
+            inferior-direita)."
       title: AssistantIdentity
       example:
         name: Assistente do portfólio

@@ -239,7 +239,7 @@ const executarCandidato = (
   }
 }
 
-export const answerFromPortfolio = (
+const responderPelosFluxos = (
   message: string,
   portfolio: PortfolioDocument,
   options: {
@@ -334,3 +334,19 @@ export const executarLaboratorio = (
   const passou = normalizarTexto(resultado.reply).includes(normalizarTexto(caso.expectedContains))
   return { ...caso, passou, resultado }
 })
+
+// A personalidade só muda o jeito de falar (abertura da resposta); quais fluxos respondem não muda.
+const ABERTURA_POR_TOM: Record<string, string> = { acolhedor: 'Claro! ', informal: 'Olha só: ' }
+
+export const answerFromPortfolio = (
+  message: string,
+  portfolio: PortfolioDocument,
+  options: Parameters<typeof responderPelosFluxos>[2] = {},
+): AssistantMessageResponse => {
+  const resposta = responderPelosFluxos(message, portfolio, options)
+  const rascunho = prepararRascunhoAssistente(portfolio)
+  const configuracao = options.useDraft ? rascunho : configuracaoPublicada(portfolio, rascunho)
+  const abertura = ABERTURA_POR_TOM[configuracao.identity.tone] ?? ''
+  const respondeuPeloFluxo = !resposta.fallbackReason && resposta.intent !== 'saudacao' && resposta.intent !== 'desativada'
+  return abertura && respondeuPeloFluxo ? { ...resposta, reply: abertura + resposta.reply } : resposta
+}

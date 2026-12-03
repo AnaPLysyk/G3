@@ -1,4 +1,4 @@
-import { aparenciaInicial, criarComponente, idNovo, type ComponenteDoSite, type SecaoDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
+import { aparenciaInicial, criarComponente, idNovo, obterSite, type ComponenteDoSite, type SecaoDoSite, type TipoDeComponente, type WebsiteDocument } from '../../compartilhado/modelo-site'
 
 // Modelo completo do portfólio profissional aprovado. Ele usa somente campos que a pessoa
 // consegue alterar nos painéis de Conteúdo e Aparência; não depende do endereço nem do id
@@ -234,4 +234,129 @@ export function criarSitePortfolioProfissional(): WebsiteDocument {
     }],
     aparencia,
   }
+}
+
+interface PerfilDaAna {
+  name?: string
+  location?: string
+  email?: string
+  whatsapp?: string
+  github?: string
+  linkedin?: string
+  photoUrl?: string
+}
+
+const SITE_DA_ANA = {
+  linkedin: 'https://www.linkedin.com/in/ana-lysyk/',
+  github: 'https://github.com/AnaPLysyk',
+  repositorioDoPortfolio: 'https://github.com/AnaPLysyk/ana-portifolio',
+  publicacoesDoPrumo: 'https://github.com/AnaPLysyk/Prumo-QA-Releases',
+  youtube: 'https://www.youtube.com/watch?v=h5PbhC7EE7s',
+}
+
+// O portfólio da Ana usa o mesmo editor e o mesmo renderizador dos demais sites. Enquanto ela não
+// salvar um site próprio, ele nasce do modelo profissional com o texto que já estava no ar e com
+// os contatos do perfil dela. Cada ajuste é achado por "tipo:título" do modelo.
+export function criarSiteDaAna(perfil: PerfilDaAna = {}): WebsiteDocument {
+  const nome = perfil.name || 'Ana Paula de Lima Lysyk'
+  const github = perfil.github || SITE_DA_ANA.github
+  const linkedin = perfil.linkedin || SITE_DA_ANA.linkedin
+  const whatsapp = (perfil.whatsapp || '+55 (51) 99991-7265').replace(/\D/g, '')
+  const email = perfil.email || 'lysykana@gmail.com'
+  const cidade = 'Rio Grande do Sul · Brasil'
+
+  const ajustes: Record<string, Partial<ComponenteDoSite>> = {
+    'texto:Analista de Testes · QA Web, API e automação': { texto: 'Analista de Testes Pleno · QA Web, API e Automação' },
+    'texto:Oi, eu sou profissional de qualidade de software.': { texto: 'Oi, eu sou Ana.' },
+    'texto:Atuo com testes funcionais, exploratórios, APIs e integrações. Investigo o comportamento na interface, nos serviços e nos dados para entender a origem de cada falha.': {
+      texto: 'Atuo com testes funcionais, exploratórios, APIs, integrações e regressão. Investigo o que acontece na interface, nos serviços e nos dados.',
+    },
+    'texto:Em paralelo, desenvolvo automações com Playwright e TypeScript e mantenho um laboratório próprio para avaliar ferramentas de QA com cenários controlados.': {
+      texto: 'Uso Playwright e TypeScript para automatizar cenários e desenvolvo projetos pessoais para testar ideias. Aqui estão minha trajetória, meus projetos públicos e as decisões por trás deles.',
+    },
+    'link:GitHub ↗': { link: github },
+    'link:LinkedIn ↗': { link: linkedin },
+    'link:Sua cidade · Brasil': { titulo: perfil.location || cidade },
+    'texto:Trabalhei com fluxos críticos, APIs, integrações, banco de dados, logs, documentação e evidências. Em paralelo, desenvolvo automações e um laboratório próprio de testes.': {
+      texto: 'Trabalhei com fluxos críticos, APIs, integrações, banco de dados, logs, documentação e evidências. Em paralelo, desenvolvo automações e um laboratório próprio para avaliar ferramentas de QA e agentes de IA com cenários controlados.',
+    },
+    'cartao:Projeto autoral': { titulo: 'Prumo QA', texto: 'Projeto pessoal de engenharia de qualidade, com testes, evidências, contratos e ferramentas MCP. O código e as limitações conhecidas estão documentados no GitHub.' },
+    'cartao:Laboratório de testes': { titulo: 'Prumo QA Lab' },
+    'cartao:Comunicação técnica': { titulo: 'Arena TC · comunicação técnica', texto: 'Apresentei “Do corpo negro ao computador quântico”, conectando física, tecnologia e computação de forma acessível.' },
+    'link:Assistir no YouTube ↗': { link: SITE_DA_ANA.youtube },
+    'cartao:Reconhecimento em equipe': { titulo: 'TC Awards 2025 · 1º lugar em equipe', texto: 'Testing Courses — plataforma gamificada de formação em QA, projeto vencedor do TC Awards e posteriormente adquirido pela Testing Company.' },
+    'texto:Minha base está na análise e execução de testes, com contato constante com API, banco e investigação. Também trabalho com automação e sigo aprimorando cobertura, estabilidade e manutenção das suítes.': {
+      texto: 'Minha base está na análise e execução de testes, com contato constante com API, banco e investigação. Também trabalho com Playwright e TypeScript e sigo aprimorando cobertura, estabilidade e manutenção das suítes.',
+    },
+    'link:github.com/seu-usuario ↗': { titulo: `${github.replace(/^https?:\/\//, '')} ↗`, link: github },
+    'projeto:Projeto principal': { titulo: 'Prumo QA', link: SITE_DA_ANA.publicacoesDoPrumo },
+    'projeto:Portfólio profissional': { link: SITE_DA_ANA.repositorioDoPortfolio },
+    'projeto:Laboratório de testes': { titulo: 'Prumo QA Lab', texto: 'Ambiente de testes com requisitos fictícios, lacunas conhecidas e avaliações repetíveis. Uso critérios definidos antes da execução para distinguir o que foi detectado, o que falhou e o que não foi executado.\n\nNode.js, testes determinísticos, mutantes e relatórios que explicam o alcance e os limites das avaliações com e sem agentes de IA.' },
+    'experiencia:Testes manuais → QA Analyst Pleno': {
+      preco: 'Jan 2025 — 05 out 2026',
+      subtitulo: 'Testing Company',
+      itens: [
+        'Entrei na Testing Company trabalhando mais focada em testes manuais. No dia a dia, passei por projetos diferentes, desde documentação voltada para usuários até validação de produtos internos e sistemas de clientes.',
+        'Com o tempo, fui assumindo cenários mais técnicos, envolvendo API, banco, integrações, logs, regressão e investigação de falhas. Um dos projetos que mais marcou meu crescimento foi o de emissão de identidade, com vários sistemas e integrações trabalhando juntos para atender fluxos de estados como Santa Catarina, Bahia e Tocantins. Foi nesse período que amadureci bastante como QA e comecei a desenvolver minha prática com automação usando Playwright e TypeScript.',
+      ],
+    },
+    'experiencia:Tester Manual · Freelance': {
+      subtitulo: 'uTest · Remoto',
+      itens: [
+        'Na uTest, participei de projetos pontuais de teste manual. Eu explorava os fluxos, observava a experiência de uso e registrava os problemas encontrados com contexto, passos e evidências.',
+        'Foi uma experiência importante para treinar meu olhar para detalhe e melhorar a forma de reportar bugs, pensando sempre em deixar a informação clara para quem precisaria entender e reproduzir o problema depois.',
+      ],
+    },
+    'experiencia:Suporte técnico': {
+      subtitulo: 'A9 Tecnologia',
+      itens: [
+        'Na A9 Tecnologia, eu dava suporte a um sistema voltado para o setor de gastronomia. Atendia clientes, ensinava a usar o sistema, ajudava na instalação e configuração nas máquinas e também resolvia problemas de impressoras e do ambiente quando era necessário.',
+        'Quando encontrava algum comportamento errado, eu testava, registrava o problema e repassava as informações para o time responsável. Foi ali que comecei a juntar atendimento, investigação e teste no mesmo trabalho — uma base que depois fez bastante sentido na minha transição para QA.',
+      ],
+    },
+    'experiencia:Vendedora → Subgerente': {
+      subtitulo: 'Sunglass Hut',
+      itens: [
+        'Na Sunglass Hut, comecei como vendedora e depois fui promovida a subgerente. Além do atendimento e da rotina comercial, passei a apoiar a operação da loja e a parte administrativa no dia a dia.',
+        'Como o gerente ficava em outra cidade, eu assumia bastante da organização local: acompanhava fechamento, preparava e enviava relatórios, apoiava a gestão da equipe e mantinha a comunicação com a gerência. Foi uma fase importante para desenvolver responsabilidade, organização e segurança para lidar com pessoas e prioridades.',
+      ],
+    },
+    'cartao:Análise e Desenvolvimento de Sistemas': { subtitulo: 'ETEP EAD · 1º semestre' },
+    'cartao:Inteligência Artificial': { subtitulo: 'ETEP EAD · Extensão em andamento' },
+    'cartao:Cursos e treinamentos internos': { subtitulo: 'Testing Company' },
+    'link:LinkedIn': { link: linkedin },
+    'link:GitHub': { link: github },
+    'link:WhatsApp': { link: `https://wa.me/${whatsapp}` },
+    'link:E-mail': { link: `mailto:${email}` },
+  }
+
+  function ajustar(componentes: ComponenteDoSite[]): ComponenteDoSite[] {
+    return componentes.map((item) => ({
+      ...item,
+      ...ajustes[`${item.tipo}:${item.titulo}`] ?? ajustes[`${item.tipo}:${item.texto}`],
+      ...(item.filhos ? { filhos: ajustar(item.filhos) } : {}),
+    }))
+  }
+
+  const modelo = criarSitePortfolioProfissional()
+  return {
+    ...modelo,
+    nome,
+    logo: perfil.photoUrl || undefined,
+    rodape: { esquerda: `${nome} · QA Analyst · portfólio profissional`, direita: '' },
+    paginas: modelo.paginas.map((pagina) => ({
+      ...pagina,
+      secoes: pagina.secoes.map((secao) => ({ ...secao, componentes: ajustar(secao.componentes) })),
+    })),
+  }
+}
+
+// Único ponto que decide qual site mostrar: o salvo no portfólio ou, no caso da Ana ainda sem
+// site salvo, o convertido do portfólio antigo.
+export function obterSiteDoPortfolio(
+  endereco: string,
+  conteudo: { website?: unknown; prototypeState?: Record<string, string>; profile?: PerfilDaAna },
+): WebsiteDocument {
+  if (endereco === 'ana' && !conteudo.website) return obterSite(criarSiteDaAna(conteudo.profile), undefined, conteudo.profile?.name)
+  return obterSite(conteudo.website, conteudo.prototypeState, conteudo.profile?.name ?? '')
 }

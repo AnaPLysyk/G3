@@ -25,6 +25,10 @@ import './editor-de-site.css'
 type AbaEditor = 'conteudo' | 'aparencia' | 'ia'
 type Dispositivo = 'computador' | 'tablet' | 'celular'
 
+// O editor é recriado a cada troca de site (a seleção e o rascunho são de um site só). A aba e o dispositivo
+// são preferência da pessoa, não do site: ficam aqui, fora do componente, e a tela nova nasce como a anterior.
+const preferenciasDaTela: { aba: AbaEditor; dispositivo: Dispositivo } = { aba: 'conteudo', dispositivo: 'computador' }
+
 // Tudo o que os painéis precisam para ler e alterar o site em edição.
 export interface Edicao {
   site: WebsiteDocument
@@ -89,9 +93,11 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     futuro: [],
   }))
   const site = historico.atual
-  const [aba, setAba] = useState<AbaEditor>('conteudo')
+  const [aba, setAbaAtual] = useState<AbaEditor>(preferenciasDaTela.aba)
+  const setAba = (nova: AbaEditor) => { preferenciasDaTela.aba = nova; setAbaAtual(nova) }
   const [tema] = useState<'claro' | 'escuro'>(temaInicial)
-  const [dispositivo, setDispositivo] = useState<Dispositivo>('computador')
+  const [dispositivo, setDispositivoAtual] = useState<Dispositivo>(preferenciasDaTela.dispositivo)
+  const setDispositivo = (novo: Dispositivo) => { preferenciasDaTela.dispositivo = novo; setDispositivoAtual(novo) }
   const [previsualizandoPublicacao, setPrevisualizandoPublicacao] = useState(false)
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
@@ -111,6 +117,17 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // O servidor tem uma versão mais nova do site; a pessoa escolhe entre a dele e a dela.
   const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
+
+  // A aba IA salva por conta própria (no iframe). Recebe a nova revisão e o conteúdo para não gerar conflito ao salvar o site.
+  useEffect(() => {
+    function receber(evento: MessageEvent) {
+      const dados = evento.data as { tipo?: string; revisao?: number; conteudo?: MeuPortfolio['conteudo']; alteracoesNaoPublicadas?: boolean } | null
+      if (evento.origin !== window.location.origin || dados?.tipo !== 'assistente-salvo' || !dados.conteudo || typeof dados.revisao !== 'number') return
+      aoSalvar({ ...portfolio, revisao: dados.revisao, conteudo: dados.conteudo, alteracoesNaoPublicadas: dados.alteracoesNaoPublicadas ?? portfolio.alteracoesNaoPublicadas })
+    }
+    window.addEventListener('message', receber)
+    return () => window.removeEventListener('message', receber)
+  }, [portfolio, aoSalvar])
 
   useEffect(() => {
     document.documentElement.classList.toggle('modo-previa-publicacao', previsualizandoPublicacao)

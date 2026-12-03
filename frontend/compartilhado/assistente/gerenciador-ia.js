@@ -137,6 +137,10 @@
     if (Number.isFinite(next)) revision = next;
     else revision += 1;
     if (result?.publicadoEm !== undefined) publicadoEm = result.publicadoEm || '';
+    // Dentro do editor novo (iframe), avisa a página-mãe: sem isso o editor acusaria conflito de revisão ao voltar para Conteúdo.
+    if (result?.conteudo && Number.isFinite(next) && window.parent !== window) {
+      window.parent.postMessage({tipo:'assistente-salvo', revisao:next, conteudo:result.conteudo, alteracoesNaoPublicadas:result.alteracoesNaoPublicadas}, window.location.origin);
+    }
   }
 
   function assistantPayload() {
@@ -351,7 +355,51 @@
     $('aiKnowledgeSummaryV163').textContent = draft.usePortfolioKnowledge
       ? 'Conhecimento do portfólio ativo'
       : 'Conhecimento do portfólio inativo';
+    renderIdentity();
     renderFlows();
+  }
+
+  // Aparência do assistente: ícone (imagem, GIF ou vídeo), nome, personalidade, boas-vindas e posição.
+  const MAX_ICON_BYTES = 2 * 1024 * 1024;
+
+  function renderIdentity() {
+    const identity = draft.identity || {};
+    const set = (id, value) => { const node = $(id); if (node && document.activeElement !== node) node.value = value; };
+    set('aiNameV163', identity.name || '');
+    set('aiToneV163', identity.tone || 'profissional');
+    set('aiWelcomeV163', identity.welcomeMessage || '');
+    set('aiPositionV163', identity.position || 'inferior-direita');
+    const preview = $('aiIconPreviewV163');
+    if (!preview) return;
+    const url = identity.avatarUrl || '';
+    preview.replaceChildren();
+    if (!url) return;
+    const isVideo = /^data:video\//.test(url) || /\.(mp4|webm)(\?|$)/i.test(url);
+    const media = document.createElement(isVideo ? 'video' : 'img');
+    media.src = url;
+    if (isVideo) Object.assign(media, {muted:true, loop:true, autoplay:true, playsInline:true});
+    else media.alt = '';
+    preview.appendChild(media);
+  }
+
+  function changeIdentity(changes, message) {
+    draft.identity = {
+      name:'Assistente do portfólio', avatarUrl:'', welcomeMessage:'Olá! Como posso ajudar?', tone:'profissional',
+      suggestions:[], unknownMessage:'Não encontrei essa informação.', visible:true,
+      ...draft.identity, ...changes,
+    };
+    dirty = true;
+    renderManager();
+    void queuePersist(false, message).catch(() => {});
+  }
+
+  function readIconFile(file) {
+    if (!file) return;
+    if (file.size > MAX_ICON_BYTES) { showStatus('O ícone precisa ter até 2 MB.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => changeIdentity({avatarUrl:String(reader.result)}, 'Ícone do assistente salvo.');
+    reader.onerror = () => showStatus('Não foi possível ler o arquivo do ícone.');
+    reader.readAsDataURL(file);
   }
 
   function renderFlows() {
@@ -1029,6 +1077,13 @@
   function bindEvents() {
     $('aiNewFlowV163')?.addEventListener('click', () => createFlow().catch(error => showStatus(error.message)));
     $('aiFlowSearchV163')?.addEventListener('input', renderFlows);
+    $('aiPublishManagerV163')?.addEventListener('click', () => { publishDraft().catch(() => {}); });
+    $('aiIconFileV163')?.addEventListener('change', event => { readIconFile(event.target.files?.[0]); event.target.value = ''; });
+    $('aiIconRemoveV163')?.addEventListener('click', () => changeIdentity({avatarUrl:''}, 'Ícone removido.'));
+    $('aiNameV163')?.addEventListener('change', event => changeIdentity({name:event.target.value.trim()}, 'Nome salvo.'));
+    $('aiToneV163')?.addEventListener('change', event => changeIdentity({tone:event.target.value}, 'Personalidade salva.'));
+    $('aiWelcomeV163')?.addEventListener('change', event => changeIdentity({welcomeMessage:event.target.value.trim()}, 'Boas-vindas salvas.'));
+    $('aiPositionV163')?.addEventListener('change', event => changeIdentity({position:event.target.value}, 'Posição salva.'));
     $('aiEnabledV163')?.addEventListener('change', event => {
       draft.enabled = event.target.checked;
       dirty = true;

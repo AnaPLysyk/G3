@@ -263,7 +263,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
     evento.target.value = ''
     if (!arquivo) return
     try {
-      const endereco = await importarImagem(arquivo)
+      const endereco = await importarImagem(arquivo, 'fundo')
       edicao.atualizarSite((atual) => acompanharFundo({
         ...atual,
         aparencia: {
@@ -587,7 +587,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           evento.target.value = ''
           if (!arquivo) return
           try {
-            mudarFundo({ tipoDeFundo: arquivo.type === 'image/gif' ? 'gif' : 'imagem', imagemDeFundo: await importarImagem(arquivo) })
+            mudarFundo({ tipoDeFundo: arquivo.type === 'image/gif' ? 'gif' : 'imagem', imagemDeFundo: await importarImagem(arquivo, 'fundo') })
             aoErrar('')
           } catch (falha) {
             aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar o arquivo.')

@@ -640,7 +640,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     additionalProperties: false,
     properties: {
       name: text('Nome exibido no chat (pode ficar vazio enquanto estiver desativado).', 'Assistente do portfólio', 120, 0),
-      avatarUrl: text('URL ou data URL do avatar.', '', 3000000, 0),
+      avatarUrl: text('URL ou data URL do ícone do assistente: imagem, GIF ou vídeo curto (mp4/webm).', '', 3000000, 0),
       welcomeMessage: text('Mensagem de boas-vindas (pode ficar vazia enquanto estiver desativado).', 'Olá! Como posso ajudar?', 1200, 0),
       tone: { type: 'string', enum: ['profissional', 'acolhedor', 'direto', 'informal'] },
       suggestions: {
@@ -650,6 +650,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
       },
       unknownMessage: text('Resposta quando nenhum fluxo corresponde (pode ficar vazia enquanto estiver desativado).', 'Não encontrei essa informação.', 1200, 0),
       visible: { type: 'boolean', description: 'Exibe o acesso ao chat no portfólio.' },
+      position: { type: 'string', enum: ['inferior-direita', 'inferior-esquerda', 'superior-direita', 'superior-esquerda'], description: 'Canto do site onde o ícone do assistente aparece (padrão: inferior-direita).' },
     },
     examples: [examples.assistantIdentity],
   })

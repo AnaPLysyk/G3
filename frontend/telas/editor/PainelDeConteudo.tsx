@@ -53,7 +53,7 @@ import type { ConfigDoWhatsapp } from '../../compartilhado/pedido'
 import { criarSiteG3Institucional } from './modelo-g3-institucional'
 import { criarSiteMvpAcai } from './modelo-mvp-acai'
 import { criarSitePortfolioProfissional } from './modelo-portfolio-profissional'
-import { importarImagem } from './importar-imagem'
+import { importarImagem, type PerfilDeImagem } from './importar-imagem'
 import { FormularioNovoWhatsapp, PainelDeRecursos } from './PainelDeRecursos'
 import type { Edicao } from './EditorDeSite'
 
@@ -94,21 +94,26 @@ function BotaoIcone({ rotulo, simbolo, aoClicar, desabilitado }: {
 
 // ---------- Propriedades do elemento: só os campos que pertencem ao tipo selecionado ----------
 
-export function CampoDeImagem({ valor, rotulo, aoMudar, aoErrar }: {
+export function CampoDeImagem({ valor, rotulo, aoMudar, aoErrar, perfil }: {
   valor: string
   rotulo: string
+  perfil?: PerfilDeImagem
   aoMudar: (valor: string) => void
   aoErrar: (mensagem: string) => void
 }) {
   const importada = valor.startsWith('data:')
   const [arrastando, definirArrastando] = useState(false)
+  const [importando, definirImportando] = useState(false)
   async function importar(arquivo: File | undefined) {
     if (!arquivo) return
+    definirImportando(true)
     try {
-      aoMudar(await importarImagem(arquivo))
+      aoMudar(await importarImagem(arquivo, perfil))
       aoErrar('')
     } catch (falha) {
       aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar a imagem.')
+    } finally {
+      definirImportando(false)
     }
   }
   async function aoEscolher(evento: ChangeEvent<HTMLInputElement>) {
@@ -128,8 +133,8 @@ export function CampoDeImagem({ valor, rotulo, aoMudar, aoErrar }: {
         {importada
           ? <><img className="campo__miniatura" src={valor} alt="" /><small>Imagem importada</small><button type="button" onClick={() => aoMudar('')}>Remover</button></>
           : <span className="soltar__texto"><span aria-hidden="true">⇪</span>Arraste uma imagem aqui ou</span>}
-        <label className="botao-arquivo">Importar
-          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={aoEscolher} />
+        <label className="botao-arquivo" aria-busy={importando}>{importando ? 'Reduzindo…' : 'Importar'}
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={aoEscolher} disabled={importando} />
         </label>
       </div>
       {!importada && <input type="url" aria-label={`${rotulo} — endereço`} value={valor} placeholder="ou cole o endereço https://..." onChange={(evento) => aoMudar(evento.target.value)} />}
@@ -143,21 +148,40 @@ function CampoDeImagens({ valor, aoMudar, aoErrar }: {
   aoErrar: (mensagem: string) => void
 }) {
   const [endereco, setEndereco] = useState('')
+  const [importando, definirImportando] = useState(false)
+  const [arrastando, definirArrastando] = useState(false)
+  // Cada imagem é tratada sozinha: uma que falha não derruba as boas do mesmo lote, e a pessoa vê quais ficaram de fora.
+  async function importar(arquivos: File[]) {
+    if (arquivos.length === 0) return
+    definirImportando(true)
+    const novas: string[] = []
+    const falhas: string[] = []
+    let motivo = ''
+    for (const arquivo of arquivos) {
+      try {
+        novas.push(await importarImagem(arquivo, 'galeria'))
+      } catch (falha) {
+        falhas.push(arquivo.name)
+        motivo = motivo || (falha instanceof Error ? falha.message : 'Não foi possível importar a imagem.')
+      }
+    }
+    if (novas.length > 0) aoMudar([...valor, ...novas])
+    aoErrar(falhas.length === 0 ? '' : `${falhas.length} de ${arquivos.length} ${arquivos.length === 1 ? 'imagem' : 'imagens'} não ${falhas.length === 1 ? 'foi adicionada' : 'foram adicionadas'} (${falhas.slice(0, 3).join(', ')}${falhas.length > 3 ? '…' : ''}). ${motivo}`)
+    definirImportando(false)
+  }
   async function aoEscolher(evento: ChangeEvent<HTMLInputElement>) {
     const arquivos = Array.from(evento.target.files ?? [])
     evento.target.value = ''
-    try {
-      const novas: string[] = []
-      for (const arquivo of arquivos) novas.push(await importarImagem(arquivo))
-      aoMudar([...valor, ...novas])
-      aoErrar('')
-    } catch (falha) {
-      aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar a imagem.')
-    }
+    await importar(arquivos)
   }
   return (
-    <div className="campo">
-      <span>Imagens</span>
+    <div
+      className={`campo${arrastando ? ' is-arrastando' : ''}`}
+      onDragOver={(evento) => { evento.preventDefault(); definirArrastando(true) }}
+      onDragLeave={() => definirArrastando(false)}
+      onDrop={(evento) => { evento.preventDefault(); definirArrastando(false); void importar(Array.from(evento.dataTransfer.files ?? [])) }}
+    >
+      <span>Imagens <small>(arraste vários arquivos aqui ou use Importar)</small></span>
       <ul className="campo__miniaturas">
         {valor.map((imagem, indice) => (
           <li key={`${indice}-${imagem.slice(-24)}`}>
@@ -169,8 +193,8 @@ function CampoDeImagens({ valor, aoMudar, aoErrar }: {
       <div className="campo__linha">
         <input type="url" aria-label="Adicionar imagem por endereço" value={endereco} placeholder="https://..." onChange={(evento) => setEndereco(evento.target.value)} />
         <button type="button" onClick={() => { if (endereco.trim()) { aoMudar([...valor, endereco.trim()]); setEndereco('') } }}>Adicionar</button>
-        <label className="botao-arquivo">Importar
-          <input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={aoEscolher} />
+        <label className="botao-arquivo" aria-busy={importando}>{importando ? 'Reduzindo…' : 'Importar'}
+          <input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={aoEscolher} disabled={importando} />
         </label>
       </div>
     </div>
@@ -727,8 +751,8 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
       <summary>Site · logotipo, WhatsApp e tipo</summary>
       <section className="bloco" aria-label="Identificação do site">
           <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
-          <CampoDeImagem rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
-          <CampoDeImagem rotulo="Ícone da aba do navegador (opcional)" valor={site.icone ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, icone: valor }))} aoErrar={aoErrar} />
+          <CampoDeImagem perfil="logotipo" rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
+          <CampoDeImagem perfil="icone" rotulo="Ícone da aba do navegador (opcional)" valor={site.icone ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, icone: valor }))} aoErrar={aoErrar} />
           <label className="campo">Legenda ao lado do nome (opcional)
             <input maxLength={80} placeholder="Ex.: Engenharia de software" value={site.legenda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, legenda: evento.target.value || undefined }))} />
           </label>

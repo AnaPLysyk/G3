@@ -19,7 +19,7 @@ export interface MeuPortfolio {
 
 export interface PortfolioConteudo extends Record<string, unknown> {
   website?: WebsiteDocument
-  profile?: { name?: string }
+  profile?: { name?: string; location?: string; email?: string; whatsapp?: string; github?: string; linkedin?: string; photoUrl?: string }
   prototypeState?: Record<string, string>
 }
 

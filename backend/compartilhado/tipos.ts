@@ -454,6 +454,7 @@ export interface AssistantContext {
 }
 
 export type AssistantTone = 'profissional' | 'acolhedor' | 'direto' | 'informal'
+export type CantoDoAssistente = 'inferior-direita' | 'inferior-esquerda' | 'superior-direita' | 'superior-esquerda'
 export type AssistantBlockType = 'pergunta' | 'resposta' | 'condicao' | 'ligacao'
 export type AssistantConnectionCondition = 'proximo' | 'sim' | 'nao'
 
@@ -465,6 +466,8 @@ export interface AssistantIdentity {
   suggestions: string[]
   unknownMessage: string
   visible: boolean
+  // Canto do site onde o ícone do assistente aparece. Ausente = inferior-direita.
+  position?: CantoDoAssistente
 }
 
 export interface AssistantFlowBlock {

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import type { WebsiteDocument } from '../../compartilhado/modelo-site'
 import { MODELOS_DE_SITE, obterSite } from '../../compartilhado/modelo-site'
 import RenderizadorDeSite from '../site-publico/RenderizadorDeSite'
+import AssistenteDoSite, { assistenteDeveAparecer, type AssistentePublicado } from '../site-publico/AssistenteDoSite'
 
 // Quem visita o site publicado não baixa o editor: ele só carrega no modo de edição.
 const EditorDeSite = lazy(() => import('./EditorDeSite'))
@@ -85,7 +86,15 @@ function SiteGenerico() {
 
   if (erro) return <main className="site-generico__erro" role="alert">{erro}</main>
   if (!portfolio || !site) return <main className="site-generico__carregando" role="status">Carregando o site…</main>
-  if (!modoEdicao) return <RenderizadorDeSite site={site} />
+  if (!modoEdicao) {
+    const assistente = portfolio.conteudo.assistant as AssistentePublicado | undefined
+    return (
+      <>
+        <RenderizadorDeSite site={site} />
+        {assistenteDeveAparecer(assistente) && <AssistenteDoSite endereco={endereco} assistente={assistente!} />}
+      </>
+    )
+  }
 
   return (
     <Suspense fallback={<main className="site-generico__carregando" role="status">Carregando o site…</main>}>
