@@ -212,6 +212,14 @@ export interface EstiloDoSite {
   alinhamentoVertical?: 'topo' | 'centro' | 'base'
   disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine' | 'a-direita'
   barraInferior?: string
+  apresentacao?: 'comum' | 'abertura-com-marca' | 'vitrine-de-paineis' | 'titulo-e-lista-numerada' | 'fechamento-em-faixa' | 'abertura-de-loja'
+  rotuloNumerado?: string
+  rotuloSuperior?: string
+  faixaEsquerda?: string
+  faixaDireita?: string
+  alturaMinima?: number
+  alturaMinimaNoCelular?: number
+  destacarUltimaLinha?: boolean
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
@@ -404,6 +412,7 @@ export interface AparenciaDoSite {
   contornos?: 'padrao' | 'suaves' | 'nenhum'
   fundoUniforme?: boolean
   estiloEditorial?: boolean
+  estruturaDoSite?: 'padrao' | 'institucional-em-colunas' | 'loja-de-cardapio'
 }
 
 export interface WebsiteDocument {

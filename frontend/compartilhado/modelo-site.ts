@@ -9,6 +9,7 @@ import {
   parDeFonte,
   type AlinhamentoVertical,
   type AlturaDaSecao,
+  type ApresentacaoDaSecao,
   type CaixaDeTexto,
   type ContornosDoSite,
   type DirecaoDeRolagem,
@@ -18,6 +19,7 @@ import {
   type EstiloDosBotoes,
   type EstiloDosCards,
   type EstiloInicial,
+  type EstruturaDoSite,
   type LarguraDaPagina,
   type PaletaDeCores,
   type VarianteDoCabecalho,
@@ -97,7 +99,7 @@ export type AnimacaoDeEntrada = 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
 export type EfeitoAoPassar = 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
 export type ChaveDeFonte = 'sans' | 'serif' | 'arredondada' | 'moderna' | 'condensada' | 'mono' | (typeof FONTES_EXTRAS)[number]['chave']
 export type { ConfigDeFragmentos }
-export type { AlinhamentoVertical, AlturaDaSecao, CaixaDeTexto, ContornosDoSite, DirecaoDeRolagem, DisposicaoDaSecao, LarguraDaPagina, DivisorDeSecao, EscalaDeTexto, EstiloDosBotoes, EstiloDosCards, VarianteDoCabecalho, VarianteDoHero, VarianteDoRodape }
+export type { AlinhamentoVertical, AlturaDaSecao, ApresentacaoDaSecao, EstruturaDoSite, CaixaDeTexto, ContornosDoSite, DirecaoDeRolagem, DisposicaoDaSecao, LarguraDaPagina, DivisorDeSecao, EscalaDeTexto, EstiloDosBotoes, EstiloDosCards, VarianteDoCabecalho, VarianteDoHero, VarianteDoRodape }
 
 // Só fontes já instaladas nos aparelhos: nada de licença nem de download externo.
 export const FONTES_DO_SITE: ReadonlyArray<{ chave: ChaveDeFonte; rotulo: string; css: string }> = [
@@ -211,6 +213,8 @@ export interface AparenciaDoSite {
   fundoUniforme?: boolean
   // Tipografia editorial: títulos grandes e justos, rótulos em caixa-alta espaçada, cabeçalho e rodapé em linhas finas.
   estiloEditorial?: boolean
+  // Cabeçalho e rodapé do site inteiro (ausente = pelo que o site já tem: sites antigos do G3 e do Açaí seguem iguais).
+  estruturaDoSite?: EstruturaDoSite
 }
 
 export interface EstiloDoSite {
@@ -264,6 +268,20 @@ export interface EstiloDoSite {
   disposicao?: DisposicaoDaSecao
   // Faixa fina no pé da seção de tela cheia, com este texto à esquerda (e os controles da marca à direita).
   barraInferior?: string
+  // Acabamento pronto da seção (ausente = comum). Os rótulos e alturas abaixo alimentam esses acabamentos.
+  apresentacao?: ApresentacaoDaSecao
+  // Rótulo numerado no lugar do título da seção, ex.: "01 / A EMPRESA" (o título continua alimentando o menu).
+  rotuloNumerado?: string
+  // Rótulo pequeno acima do título da abertura com marca.
+  rotuloSuperior?: string
+  // Textos nos dois cantos do pé do fechamento em faixa.
+  faixaEsquerda?: string
+  faixaDireita?: string
+  // Altura mínima da seção em pixels, no computador e no celular (ausente ou 0 = automática).
+  alturaMinima?: number
+  alturaMinimaNoCelular?: number
+  // Só em título: a última linha ganha a cor de destaque, as anteriores ficam cada uma na sua linha.
+  destacarUltimaLinha?: boolean
 }
 
 export interface ComponenteDoSite {
@@ -384,7 +402,8 @@ export interface WebsiteDocument {
   // Chamada à direita do cabeçalho.
   chamada?: { texto: string; link: string }
   // Texto do rodapé "Só navegação" em barra: esquerda e direita.
-  rodape?: { esquerda: string; direita: string }
+  // Na estrutura "loja de cardápio": lema, complemento do © e aviso final (ausente = o que o modelo antigo mostrava).
+  rodape?: { esquerda: string; direita: string; lema?: string; complemento?: string; aviso?: string }
   tipo: TipoDeSite
   segmento: string
   paginas: PaginaDoSite[]
@@ -1325,5 +1344,45 @@ export function atualizarExemplosDoSegmento(site: WebsiteDocument, segmento: str
         }
       }),
     })),
+  }
+}
+
+// ---------- Sites antigos do G3 Institucional e do Açaí da Thaís ----------
+// Esses sites foram salvos antes de existirem os campos de acabamento. Por identificador da seção, estes padrões entregam
+// exatamente o visual de antes; o que a pessoa preencher nos painéis (mesmo vazio ou 0) sempre vence.
+const ACABAMENTO_DAS_SECOES_ANTIGAS: Record<string, Partial<EstiloDoSite>> = {
+  'g3-abertura': { apresentacao: 'abertura-com-marca', rotuloSuperior: 'G3 / Engenharia de software', barraInferior: 'G3 / Desenvolvimento de software' },
+  'g3-empresa': { rotuloNumerado: '01 / A EMPRESA', alturaMinima: 502, alturaMinimaNoCelular: 398 },
+  'g3-produtos': { apresentacao: 'vitrine-de-paineis', rotuloNumerado: '02 / PRODUTOS', alturaMinima: 1577, alturaMinimaNoCelular: 2050 },
+  'g3-tecnologia': { apresentacao: 'titulo-e-lista-numerada', rotuloNumerado: '03 / TECNOLOGIA', alturaMinima: 564, alturaMinimaNoCelular: 555 },
+  'g3-fechamento': { apresentacao: 'fechamento-em-faixa', rotuloNumerado: '04 / G3', alturaMinima: 423, alturaMinimaNoCelular: 406, faixaEsquerda: 'G3 © 2026', faixaDireita: 'Estudo de identidade digital' },
+  'acai-da-thais-inicio': { apresentacao: 'abertura-de-loja' },
+}
+
+export function estiloDaSecaoComAcabamento(secao: Pick<SecaoDoSite, 'id' | 'estilo'>): EstiloDoSite | undefined {
+  const antigo = ACABAMENTO_DAS_SECOES_ANTIGAS[secao.id]
+  return antigo ? { ...antigo, ...secao.estilo } : secao.estilo
+}
+
+// Sem o campo, a estrutura vem do acabamento das seções: abertura de loja = loja de cardápio; qualquer outro acabamento = institucional.
+export function estruturaDoSite(aparencia: Pick<AparenciaDoSite, 'estruturaDoSite'>, secoes: Array<Pick<SecaoDoSite, 'id' | 'estilo'>>): EstruturaDoSite {
+  if (aparencia.estruturaDoSite) return aparencia.estruturaDoSite
+  const apresentacoes = secoes.map((secao) => estiloDaSecaoComAcabamento(secao)?.apresentacao)
+  if (apresentacoes.includes('abertura-de-loja')) return 'loja-de-cardapio'
+  if (apresentacoes.some((apresentacao) => apresentacao && apresentacao !== 'comum')) return 'institucional-em-colunas'
+  return 'padrao'
+}
+
+// Título de abertura do Açaí antigo: sem o campo, a última linha da frase do modelo continua em destaque.
+export function destacaUltimaLinha(componente: Pick<ComponenteDoSite, 'id' | 'titulo' | 'estilo'>): boolean {
+  return componente.estilo?.destacarUltimaLinha ?? (componente.id === 'acai-da-thais-titulo' && componente.titulo === 'Chuva de sabor\nem cada copo.')
+}
+
+// Rodapé da loja de cardápio: o site antigo "Açaí da Thaís" sem os campos continua mostrando a marca de demonstração.
+export function complementoEAvisoDoRodape(site: Pick<WebsiteDocument, 'nome' | 'rodape'>): { complemento: string; aviso: string } {
+  const demonstracaoAntiga = site.nome === 'Açaí da Thaís'
+  return {
+    complemento: site.rodape?.complemento ?? (demonstracaoAntiga ? ' · Demonstração' : ''),
+    aviso: site.rodape?.aviso ?? (demonstracaoAntiga ? 'Valores ilustrativos.' : ''),
   }
 }

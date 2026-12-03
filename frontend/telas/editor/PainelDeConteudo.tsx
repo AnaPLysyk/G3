@@ -22,6 +22,9 @@ import {
   listarExemplos,
   estilosDoTipo,
   aplicarEstiloInicial,
+  complementoEAvisoDoRodape,
+  estiloDaSecaoComAcabamento,
+  estruturaDoSite,
 } from '../../compartilhado/modelo-site'
 import {
   CAMPOS_NA_PREVIA,
@@ -599,6 +602,11 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   }
 
   // O bloco "Site" (logotipo, WhatsApp, tipo e segmento) fica sempre à mão, com ou sem elemento selecionado.
+  const mudarRodape = (parcial: { lema?: string; complemento?: string; aviso?: string }) =>
+    edicao.atualizarSite((atual) => ({ ...atual, rodape: { esquerda: atual.rodape?.esquerda ?? '', direita: atual.rodape?.direita ?? '', ...atual.rodape, ...parcial } }))
+  // Grava o campo (mesmo vazio): é assim que a pessoa desliga o acabamento que um site antigo trazia pelo identificador.
+  const mudarAcabamento = (alvo: SecaoDoSite, parcial: Partial<EstiloDoSite>) =>
+    edicao.atualizarSecao(alvo.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, ...parcial } }))
   const blocoDoSite = (aberto: boolean) => (
     <details className="detalhes detalhes--site" open={aberto}>
       <summary>Site · logotipo, WhatsApp e tipo</summary>
@@ -620,12 +628,27 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
           <p className="dica">O botão só aparece no site com texto e um link válido (https, mailto, tel ou #seção).</p>
           <div className="duas-colunas">
             <label className="campo">Rodapé, à esquerda
-              <input maxLength={80} value={site.rodape?.esquerda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { esquerda: evento.target.value, direita: atual.rodape?.direita ?? '' } }))} />
+              <input maxLength={80} value={site.rodape?.esquerda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { ...atual.rodape, esquerda: evento.target.value, direita: atual.rodape?.direita ?? '' } }))} />
             </label>
             <label className="campo">Rodapé, à direita
-              <input maxLength={80} value={site.rodape?.direita ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { esquerda: atual.rodape?.esquerda ?? '', direita: evento.target.value } }))} />
+              <input maxLength={80} value={site.rodape?.direita ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { ...atual.rodape, esquerda: atual.rodape?.esquerda ?? '', direita: evento.target.value } }))} />
             </label>
           </div>
+          {estruturaDoSite(site.aparencia, site.paginas.flatMap((pagina) => pagina.secoes)) === 'loja-de-cardapio' && (
+            <>
+              <label className="campo">Rodapé da loja: frase abaixo da marca
+                <input maxLength={120} placeholder="Em branco: repete o texto da abertura" value={site.rodape?.lema ?? ''} onChange={(evento) => mudarRodape({ lema: evento.target.value || undefined })} />
+              </label>
+              <div className="duas-colunas">
+                <label className="campo">Depois do © e do nome
+                  <input maxLength={40} placeholder="Ex.:  · Demonstração" value={complementoEAvisoDoRodape(site).complemento} onChange={(evento) => mudarRodape({ complemento: evento.target.value })} />
+                </label>
+                <label className="campo">Aviso final
+                  <input maxLength={80} placeholder="Ex.: Valores ilustrativos." value={complementoEAvisoDoRodape(site).aviso} onChange={(evento) => mudarRodape({ aviso: evento.target.value })} />
+                </label>
+              </div>
+            </>
+          )}
           <label className="campo campo--icone">WhatsApp (com DDD)
             <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
               <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
@@ -857,8 +880,26 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                       <input value={item.rotuloDoMenu ?? ''} maxLength={40} placeholder={item.titulo || 'Usa o nome da seção'} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, rotuloDoMenu: evento.target.value || undefined }))} />
                     </label>
                     <label className="campo">Faixa no pé da seção (opcional)
-                      <input value={item.estilo?.barraInferior ?? ''} maxLength={80} placeholder="Ex.: G3 / Desenvolvimento de software" onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, barraInferior: evento.target.value || undefined } }))} />
+                      <input value={estiloDaSecaoComAcabamento(item)?.barraInferior ?? ''} maxLength={80} placeholder="Ex.: G3 / Desenvolvimento de software" onChange={(evento) => mudarAcabamento(item, { barraInferior: evento.target.value })} />
                     </label>
+                    <label className="campo">Rótulo numerado no lugar do título (opcional)
+                      <input value={estiloDaSecaoComAcabamento(item)?.rotuloNumerado ?? ''} maxLength={40} placeholder="Ex.: 01 / A EMPRESA" onChange={(evento) => mudarAcabamento(item, { rotuloNumerado: evento.target.value })} />
+                    </label>
+                    {estiloDaSecaoComAcabamento(item)?.apresentacao === 'abertura-com-marca' && (
+                      <label className="campo">Rótulo pequeno acima do título
+                        <input value={estiloDaSecaoComAcabamento(item)?.rotuloSuperior ?? ''} maxLength={60} placeholder="Ex.: G3 / Engenharia de software" onChange={(evento) => mudarAcabamento(item, { rotuloSuperior: evento.target.value })} />
+                      </label>
+                    )}
+                    {estiloDaSecaoComAcabamento(item)?.apresentacao === 'fechamento-em-faixa' && (
+                      <div className="duas-colunas">
+                        <label className="campo">Crédito à esquerda
+                          <input value={estiloDaSecaoComAcabamento(item)?.faixaEsquerda ?? ''} maxLength={60} placeholder="Ex.: G3 © 2026" onChange={(evento) => mudarAcabamento(item, { faixaEsquerda: evento.target.value })} />
+                        </label>
+                        <label className="campo">Crédito à direita
+                          <input value={estiloDaSecaoComAcabamento(item)?.faixaDireita ?? ''} maxLength={60} placeholder="Ex.: Estudo de identidade digital" onChange={(evento) => mudarAcabamento(item, { faixaDireita: evento.target.value })} />
+                        </label>
+                      </div>
+                    )}
                     <label className="marcar"><input type="checkbox" checked={item.noRodape !== false} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, noRodape: evento.target.checked ? undefined : false }))} /> Mostrar no menu do rodapé (quando o rodapé tem atalhos)</label>
                   </details>
                   <ol className="elementos" aria-label="Elementos da seção">

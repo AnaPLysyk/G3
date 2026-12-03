@@ -69,6 +69,55 @@ test('Açaí publicado no celular: respiro de 90px e links em coluna à direita'
   expect(Math.abs(nav.right - (390 - 20)), 'coluna de links na margem direita').toBeLessThanOrEqual(4)
 })
 
+// O visual vem dos campos do documento (estrutura do site, acabamento e rótulos da seção), não dos identificadores:
+// o mesmo site com ids arbitrários tem de medir igual ao modelo.
+function comIdsProprios(site: any, mapa: Record<string, string>): any {
+  if (Array.isArray(site)) return site.map((item) => comIdsProprios(item, mapa))
+  if (!site || typeof site !== 'object') return site
+  return Object.fromEntries(Object.entries(site).map(([chave, valor]) => {
+    if (chave === 'id' && typeof valor === 'string' && mapa[valor]) return [chave, mapa[valor]]
+    if (chave === 'link' && typeof valor === 'string' && valor.startsWith('#') && mapa[valor.slice(1)]) return [chave, `#${mapa[valor.slice(1)]}`]
+    return [chave, comIdsProprios(valor, mapa)]
+  }))
+}
+
+for (const largura of [1440, 390]) {
+  test(`G3 com identificadores próprios mede igual ao modelo em ${largura}px`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 900 })
+    const medidas = async (chave: string, site: unknown) => {
+      await abrirPublico(page, chave, site)
+      const alvos = ['.site-renderer__topo', '.site-renderer__marca', '.site-renderer__topo nav a:nth-child(4)', '.site-renderer__rodape',
+        ...[1, 2, 3, 4, 5].flatMap((n) => [`main > section:nth-of-type(${n})`, `main > section:nth-of-type(${n}) .site-componente--titulo`])]
+      const lista = []
+      for (const alvo of alvos) lista.push(await medir(page, alvo))
+      const rotulos = await page.locator('main > section > h2').evaluateAll((titulos) => titulos.map((h2) => getComputedStyle(h2, '::after').content))
+      return { lista, rotulos }
+    }
+    const modelo = await medidas('g3', criarSiteG3Institucional())
+    const proprio = await medidas('g3-proprio', comIdsProprios(criarSiteG3Institucional(), { 'g3-abertura': 'a1', 'g3-empresa': 'b2', 'g3-produtos': 'c3', 'g3-tecnologia': 'd4', 'g3-fechamento': 'e5' }))
+    expect(await page.locator('#a1, #b2, #c3, #d4, #e5').count(), 'ids próprios no DOM').toBe(5)
+    expect(proprio).toEqual(modelo)
+    expect(modelo.rotulos).toContain('"01 / A EMPRESA"')
+    expect(modelo.rotulos).toContain('"03 / TECNOLOGIA"')
+  })
+}
+
+test('Açaí com identificadores próprios mede igual ao modelo e a marca do cabeçalho vem do nome do site', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const medidas = async (chave: string, site: unknown) => {
+    await abrirPublico(page, chave, site)
+    const lista = []
+    for (const alvo of ['.site-renderer__marca', '.acai-thais__marca', '.site-renderer__rodape', '.acai-thais__marca-rodape', '.acai-thais__lema', 'main > section:nth-of-type(1) .site-componente--titulo', '.cardapio__cabecalho']) lista.push(await medir(page, alvo))
+    return { lista, titulo: await page.locator('main h1').innerHTML(), rodape: await page.locator('.site-renderer__rodape').innerText() }
+  }
+  const modelo = await medidas('acai', criarSiteAcaiDaThais())
+  const proprio = await medidas('acai-proprio', comIdsProprios(criarSiteAcaiDaThais(), { 'acai-da-thais-inicio': 'inicio-da-loja', 'acai-da-thais-titulo': 'titulo-da-loja', cardapio: 'menu-da-loja' }))
+  expect(await page.locator('#inicio-da-loja').count()).toBe(1)
+  expect(proprio).toEqual(modelo)
+  expect(modelo.titulo).toContain('<em>em cada copo.</em>')
+})
+
 // Os dois sites nascem de uma conta nova, pela tela, com os recursos do editor — e aparecem em Exemplos.
 test('conta nova monta G3 e Açaí da Thaís do zero e os dois aparecem na galeria de exemplos', async ({ page, browser }) => {
   test.setTimeout(180_000)

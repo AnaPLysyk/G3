@@ -11,6 +11,9 @@ import {
   acompanharFundo,
   avisosDeContraste,
   chaveDeFonte,
+  destacaUltimaLinha,
+  estiloDaSecaoComAcabamento,
+  estruturaDoSite,
   corrigirContraste,
   coresDaPaleta,
   paletaDoSegmento,
@@ -19,12 +22,14 @@ import {
 import {
   ALINHAMENTOS_VERTICAIS,
   ALTURAS_DA_SECAO,
+  APRESENTACOES_DA_SECAO,
   CONTORNOS_DO_SITE,
   DIRECOES_DE_ROLAGEM,
   DISPOSICOES_DA_SECAO,
   DIVISORES_DE_SECAO,
   ESCALAS_DE_TEXTO,
   ESTILOS_DE_BOTOES,
+  ESTRUTURAS_DO_SITE,
   ESTILOS_DE_CARDS,
   HARMONIAS,
   LARGURAS_DA_PAGINA,
@@ -197,6 +202,7 @@ function Deslizante({ rotulo, valor, minimo, maximo, passo = 1, formato, desabil
 export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao; aoErrar: (mensagem: string) => void }) {
   const { site, secao, componente } = edicao
   const a = site.aparencia
+  const estruturaAtual = estruturaDoSite(a, site.paginas.flatMap((pagina) => pagina.secoes))
   const escopo: Escopo = componente ? 'elemento' : secao ? 'secao' : 'site'
   const local: EstiloDoSite | undefined = componente?.estilo ?? (componente ? undefined : secao?.estilo)
   const [enderecoDaMidia, definirEnderecoDaMidia] = useState('')
@@ -228,6 +234,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
     }
   }
 
+  const acabamentoDaSecao = secao ? estiloDaSecaoComAcabamento(secao) : undefined
   const efetivo = <K extends keyof EstiloDoSite>(campo: K, padrao: NonNullable<EstiloDoSite[K]>): NonNullable<EstiloDoSite[K]> =>
     (local?.[campo] ?? padrao) as NonNullable<EstiloDoSite[K]>
 
@@ -379,6 +386,9 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
                 </select>
               </label>
             </div>
+          )}
+          {componente.tipo === 'titulo' && (
+            <label className="marcar"><input type="checkbox" checked={destacaUltimaLinha(componente)} onChange={(evento) => mudarEstilo('destacarUltimaLinha', evento.target.checked)} /> Destacar a última linha com a cor de destaque (cada linha do título fica separada)</label>
           )}
           {['titulo', 'texto', 'preco', 'icone'].includes(componente.tipo) && (
             <label className="marcar"><input type="checkbox" checked={Boolean(componente.estilo?.textoEmDegrade)} onChange={(evento) => mudarEstilo('textoEmDegrade', evento.target.checked)} /> Gradiente no texto</label>
@@ -556,6 +566,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           <Opcoes titulo="Cabeçalho" lista={VARIANTES_DO_CABECALHO} valor={a.varianteDoCabecalho} classe="cab" aoMudar={(v) => mudarSite('varianteDoCabecalho', v)} />
           <Opcoes titulo="Divisor entre seções" lista={DIVISORES_DE_SECAO} valor={a.divisorDeSecao} classe="div" aoMudar={(v) => mudarSite('divisorDeSecao', v)} />
           <Opcoes titulo="Rodapé" lista={VARIANTES_DO_RODAPE} valor={a.varianteDoRodape} classe="rod" aoMudar={(v) => mudarSite('varianteDoRodape', v)} />
+          <Escolha titulo="Estrutura do cabeçalho e do rodapé" lista={ESTRUTURAS_DO_SITE} valor={estruturaAtual} aoMudar={(v) => mudarSite('estruturaDoSite', v)} dica={ESTRUTURAS_DO_SITE.find((item) => item.valor === estruturaAtual)?.dica} />
         </Grupo>
       )}
       {escopo === 'secao' && secao && (() => {
@@ -638,6 +649,15 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           <Escolha titulo="Altura da seção" lista={ALTURAS_DA_SECAO} valor={secao?.estilo?.alturaDaSecao ?? 'auto'} aoMudar={(v) => mudarEstilo('alturaDaSecao', v)} />
           <Escolha titulo="Alinhamento vertical" lista={ALINHAMENTOS_VERTICAIS} valor={secao?.estilo?.alinhamentoVertical ?? 'centro'} aoMudar={(v) => mudarEstilo('alinhamentoVertical', v)} />
           <Escolha titulo="Disposição dos elementos" lista={DISPOSICOES_DA_SECAO} valor={secao?.estilo?.disposicao ?? 'empilhado'} aoMudar={(v) => mudarEstilo('disposicao', v)} dica="Título ao lado põe o nome da seção como rótulo; vitrine alterna imagem e texto nos produtos." />
+          <Escolha titulo="Acabamento da seção" lista={APRESENTACOES_DA_SECAO} valor={acabamentoDaSecao?.apresentacao ?? 'comum'} aoMudar={(v) => mudarEstilo('apresentacao', v)} dica={APRESENTACOES_DA_SECAO.find((item) => item.valor === (acabamentoDaSecao?.apresentacao ?? 'comum'))?.dica} />
+          <div className="duas-colunas">
+            <label className="campo">Altura mínima (computador, px)
+              <input type="number" min={0} max={4000} step={10} placeholder="Automática" value={acabamentoDaSecao?.alturaMinima || ''} onChange={(evento) => mudarEstilo('alturaMinima', Number(evento.target.value) || 0)} />
+            </label>
+            <label className="campo">Altura mínima (celular, px)
+              <input type="number" min={0} max={4000} step={10} placeholder="Automática" value={acabamentoDaSecao?.alturaMinimaNoCelular || ''} onChange={(evento) => mudarEstilo('alturaMinimaNoCelular', Number(evento.target.value) || 0)} />
+            </label>
+          </div>
           <label className="marcar"><input type="checkbox" checked={secao?.noMenu !== false} onChange={(evento) => secao && edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, noMenu: evento.target.checked }))} />Mostrar no menu do cabeçalho</label>
         </Grupo>
       )}

@@ -83,6 +83,7 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
     fundoUniforme: true,
     pesoDosTitulos: 400,
     espacoEntreLetras: -4,
+    estruturaDoSite: 'loja-de-cardapio' as const,
   }
 
   return {
@@ -105,9 +106,9 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
           noRodape: false,
           sobretitulo: dados.nome,
           chamadaDeRolagem: { texto: 'Deslize para escolher', link: '#cardapio' },
-          estilo: { alturaDaSecao: 'tela', alinhamentoVertical: 'centro', disposicao: 'a-direita' },
+          estilo: { apresentacao: 'abertura-de-loja', alturaDaSecao: 'tela', alinhamentoVertical: 'centro', disposicao: 'a-direita' },
           componentes: [
-            componente('titulo', { id: 'acai-da-thais-titulo', titulo: 'Chuva de sabor\nem cada copo.', estilo: { alinhamento: 'esquerda' } }),
+            componente('titulo', { id: 'acai-da-thais-titulo', titulo: 'Chuva de sabor\nem cada copo.', estilo: { alinhamento: 'esquerda', destacarUltimaLinha: true } }),
             componente('texto', { texto: dados.texto }),
             componente('botao', { titulo: dados.botao, link: '#cardapio', estilo: { corDoBotao: '#f0cdb2' } }),
             componente('fluxo', {

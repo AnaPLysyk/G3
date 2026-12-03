@@ -185,3 +185,52 @@ test('paleta a partir de uma cor e "Surpreenda-me" geram cores válidas e coeren
   assert.ok(luminancia(escura.corDoTexto) > luminancia(escura.corDeFundo))
   assert.ok(aparenciaInicial('branco').tipoDeFundo === 'solido')
 })
+
+// Sites antigos do G3 e do Açaí não têm os campos de acabamento: o padrão por identificador entrega o mesmo visual.
+test('seção antiga do G3 recebe o acabamento por identificador e o campo preenchido manda', async () => {
+  const { estiloDaSecaoComAcabamento, estruturaDoSite } = await import('../../frontend/compartilhado/modelo-site.ts')
+  const antiga = { id: 'g3-produtos', estilo: { disposicao: 'vitrine' } }
+  const acabamento = estiloDaSecaoComAcabamento(antiga)
+  assert.equal(acabamento.apresentacao, 'vitrine-de-paineis')
+  assert.equal(acabamento.rotuloNumerado, '02 / PRODUTOS')
+  assert.equal(acabamento.alturaMinima, 1577)
+  assert.equal(acabamento.disposicao, 'vitrine')
+  // Preencher (mesmo vazio ou 0) desliga o padrão antigo.
+  const editada = estiloDaSecaoComAcabamento({ id: 'g3-produtos', estilo: { rotuloNumerado: '', alturaMinima: 0, apresentacao: 'comum' } })
+  assert.equal(editada.rotuloNumerado, '')
+  assert.equal(editada.alturaMinima, 0)
+  assert.equal(editada.apresentacao, 'comum')
+  // Seção com outro identificador não ganha nada.
+  assert.equal(estiloDaSecaoComAcabamento({ id: 'minha-secao', estilo: undefined }), undefined)
+
+  const g3 = [{ id: 'g3-abertura' }, { id: 'g3-empresa' }]
+  assert.equal(estruturaDoSite({}, g3), 'institucional-em-colunas')
+  assert.equal(estruturaDoSite({}, [{ id: 'acai-da-thais-inicio' }, { id: 'cardapio' }]), 'loja-de-cardapio')
+  assert.equal(estruturaDoSite({}, [{ id: 'a', estilo: { apresentacao: 'abertura-de-loja' } }]), 'loja-de-cardapio')
+  assert.equal(estruturaDoSite({}, [{ id: 'a', estilo: { apresentacao: 'fechamento-em-faixa' } }]), 'institucional-em-colunas')
+  assert.equal(estruturaDoSite({}, [{ id: 'a' }, { id: 'b' }]), 'padrao')
+  assert.equal(estruturaDoSite({ estruturaDoSite: 'padrao' }, g3), 'padrao')
+})
+
+test('os modelos G3 e Açaí preenchem os campos de acabamento sem depender dos identificadores antigos', async () => {
+  const { criarSiteG3Institucional } = await import('../../frontend/telas/editor/modelo-g3-institucional.ts')
+  const { criarSiteAcaiDaThais } = await import('../../frontend/telas/editor/modelo-acai-da-thais.ts')
+  const { estiloDaSecaoComAcabamento, destacaUltimaLinha } = await import('../../frontend/compartilhado/modelo-site.ts')
+  const g3 = criarSiteG3Institucional()
+  assert.equal(g3.aparencia.estruturaDoSite, 'institucional-em-colunas')
+  for (const secao of g3.paginas[0].secoes) {
+    // Sem o padrão por identificador, o estilo da seção já traz o acabamento escolhido.
+    const semPadrao = { ...secao, id: 'outro-id' }
+    assert.deepEqual(estiloDaSecaoComAcabamento(semPadrao), secao.estilo, secao.id)
+  }
+  assert.deepEqual(g3.paginas[0].secoes.map((secao) => secao.estilo.apresentacao), ['abertura-com-marca', undefined, 'vitrine-de-paineis', 'titulo-e-lista-numerada', 'fechamento-em-faixa'])
+  assert.equal(g3.paginas[0].secoes[1].estilo.rotuloNumerado, '01 / A EMPRESA')
+
+  const acai = criarSiteAcaiDaThais()
+  assert.equal(acai.aparencia.estruturaDoSite, 'loja-de-cardapio')
+  assert.equal(acai.paginas[0].secoes[0].estilo.apresentacao, 'abertura-de-loja')
+  const titulo = acai.paginas[0].secoes[0].componentes[0]
+  assert.equal(titulo.estilo.destacarUltimaLinha, true)
+  assert.equal(destacaUltimaLinha({ ...titulo, id: 'outro', estilo: undefined }), false)
+  assert.equal(destacaUltimaLinha({ ...titulo, estilo: undefined }), true, 'site antigo sem o campo segue destacando')
+})

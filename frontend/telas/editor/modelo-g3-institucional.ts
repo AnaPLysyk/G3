@@ -50,6 +50,7 @@ export function criarSiteG3Institucional(): WebsiteDocument {
     raioDaBorda: 0,
     sombra: 'nenhuma' as const,
     contornos: 'nenhum' as const,
+    estruturaDoSite: 'institucional-em-colunas' as const,
   }
   return {
     versao: 1,
@@ -67,11 +68,11 @@ export function criarSiteG3Institucional(): WebsiteDocument {
           componente('titulo', { titulo: 'Desenvolvemos\nsoftware.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Produtos próprios para qualidade de software, automação de testes e criação de sites.' }),
           componente('link', { titulo: 'Conheça o Prumo ↘', link: '#g3-produtos' }),
-        ], { alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 112, orbita: 40, tamanhoMinimo: 2.4, tamanhoMaximo: 22.4, transparencia: 14 } }, false),
+        ], { apresentacao: 'abertura-com-marca', rotuloSuperior: 'G3 / Engenharia de software', barraInferior: 'G3 / Desenvolvimento de software', alturaDaSecao: 'tela', alinhamentoVertical: 'base', disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#153437', fimDoDegrade: '#050a0b', fragmentos: { ...FRAGMENTOS_G3, quantidade: 112, orbita: 40, tamanhoMinimo: 2.4, tamanhoMaximo: 22.4, transparencia: 14 } }, false),
         secao('g3-empresa', 'Empresa', [
           componente('titulo', { titulo: 'Uma empresa de tecnologia. Dois produtos em evolução.', estilo: { tamanhoDoTexto: 85 } }),
           componente('texto', { titulo: '', texto: 'A G3 desenvolve o Prumo QA e o Prumo G3: ferramentas para testar, automatizar e criar na web.' }),
-        ], { disposicao: 'rotulo-e-conteudo', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#d5e7e4', fimDoDegrade: '#e8f2f1', corDoTexto: '#345254', corDosTitulos: '#0f2527', corDeDestaque: '#005862' }),
+        ], { rotuloNumerado: '01 / A EMPRESA', alturaMinima: 502, alturaMinimaNoCelular: 398, disposicao: 'rotulo-e-conteudo', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#d5e7e4', fimDoDegrade: '#e8f2f1', corDoTexto: '#345254', corDosTitulos: '#0f2527', corDeDestaque: '#005862' }),
         secao('g3-produtos', 'Produtos', [
           componente('titulo', { titulo: 'Conheça o Prumo.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Duas soluções, desenvolvidas pela G3, e um exemplo do que se cria com elas.' }),
@@ -105,17 +106,17 @@ export function criarSiteG3Institucional(): WebsiteDocument {
             itens: ['Cardápio', 'Pedido', 'WhatsApp'],
             estilo: PAINEL_CARDAPIO,
           }),
-        ], { disposicao: 'vitrine', tipoDeFundo: 'solido', corDeFundo: '#071313', fragmentos: FRAGMENTOS_G3 }),
+        ], { apresentacao: 'vitrine-de-paineis', rotuloNumerado: '02 / PRODUTOS', alturaMinima: 1577, alturaMinimaNoCelular: 2050, disposicao: 'vitrine', tipoDeFundo: 'solido', corDeFundo: '#071313', fragmentos: FRAGMENTOS_G3 }),
         secao('g3-tecnologia', 'Tecnologia', [
           componente('titulo', { titulo: 'Design, código e qualidade.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Desenvolvemos produtos que combinam experiência de uso, engenharia e testes de software.' }),
           componente('lista', { titulo: '', itens: ['Design de produto', 'Desenvolvimento', 'Testes e qualidade', 'Automação'] }),
-        ], { disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#116b72', fimDoDegrade: '#00444c', corDoTexto: '#e8f2f1', corDosTitulos: '#ffffff', corDeDestaque: '#b2d8d6' }),
+        ], { apresentacao: 'titulo-e-lista-numerada', rotuloNumerado: '03 / TECNOLOGIA', alturaMinima: 564, alturaMinimaNoCelular: 555, disposicao: 'duas-colunas', tipoDeFundo: 'degrade-radial', inicioDoDegrade: '#116b72', fimDoDegrade: '#00444c', corDoTexto: '#e8f2f1', corDosTitulos: '#ffffff', corDeDestaque: '#b2d8d6' }),
         secao('g3-fechamento', 'Conheça a G3 ↗', [
           componente('titulo', { titulo: 'Engenharia de software.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Prumo QA e Prumo G3 são produtos da G3. Este site apresenta nossa proposta de identidade digital.' }),
           componente('link', { titulo: 'Voltar ao início ↑', link: '#g3-abertura' }),
-        ], { fragmentos: FRAGMENTOS_G3 }),
+        ], { apresentacao: 'fechamento-em-faixa', rotuloNumerado: '04 / G3', alturaMinima: 423, alturaMinimaNoCelular: 406, faixaEsquerda: 'G3 © 2026', faixaDireita: 'Estudo de identidade digital', fragmentos: FRAGMENTOS_G3 }),
       ],
     }],
     aparencia,

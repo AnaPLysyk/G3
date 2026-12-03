@@ -1,7 +1,7 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
-import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
+import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
 import type {
   AparenciaDoSite,
@@ -95,6 +95,18 @@ function estiloLocal(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSit
     ['--site-border' as string]: estilo?.corDaBorda ? corSegura(estilo.corDaBorda, aparencia.corDaBorda) : undefined,
     ['--site-card' as string]: estilo?.corDoCard ? corSegura(estilo.corDoCard, aparencia.corDoCard) : undefined,
     ['--site-shadow' as string]: estilo?.sombra === undefined ? undefined : sombraCss(estilo.sombra),
+  }
+}
+
+// Textos e alturas do acabamento da seção viajam como variáveis CSS: o CSS desenha, o documento decide o conteúdo.
+function variaveisDoAcabamento(estilo: EstiloDoSite | undefined): CSSProperties {
+  return {
+    ['--secao-rotulo-numerado' as string]: estilo?.rotuloNumerado ? JSON.stringify(estilo.rotuloNumerado) : undefined,
+    ['--secao-rotulo-superior' as string]: estilo?.rotuloSuperior ? JSON.stringify(estilo.rotuloSuperior) : undefined,
+    ['--secao-faixa-esquerda' as string]: estilo?.faixaEsquerda ? JSON.stringify(estilo.faixaEsquerda) : undefined,
+    ['--secao-faixa-direita' as string]: estilo?.faixaDireita ? JSON.stringify(estilo.faixaDireita) : undefined,
+    ['--secao-altura-minima' as string]: estilo?.alturaMinima ? `${Math.max(0, Math.min(4000, estilo.alturaMinima))}px` : undefined,
+    ['--secao-altura-minima-celular' as string]: estilo?.alturaMinimaNoCelular ? `${Math.max(0, Math.min(4000, estilo.alturaMinimaNoCelular))}px` : undefined,
   }
 }
 
@@ -567,8 +579,9 @@ function renderizarComponente({
   if (componente.tipo === 'titulo') {
     // Uma página tem um único h1: o título de abertura. Os demais títulos são h2.
     const Nivel = tituloPrincipal ? 'h1' : 'h2'
-    if (!modoEdicao && componente.id === 'acai-da-thais-titulo' && componente.titulo === 'Chuva de sabor\nem cada copo.') {
-      return <Nivel className={classe} style={estilo} onClick={selecionar}><span>Chuva de sabor</span><em>em cada copo.</em></Nivel>
+    const linhasDoTitulo = componente.titulo.split('\n')
+    if (!modoEdicao && destacaUltimaLinha(componente) && linhasDoTitulo.length > 1) {
+      return <Nivel className={classe} style={estilo} data-destaque-ultima-linha="1" onClick={selecionar}>{linhasDoTitulo.slice(0, -1).map((linha, posicao) => <span key={posicao}>{linha}</span>)}<em>{linhasDoTitulo[linhasDoTitulo.length - 1]}</em></Nivel>
     }
     return <Nivel className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco /></Nivel>
   }
@@ -943,7 +956,8 @@ export default function RenderizadorDeSite({
   const componentesDaSecao = (secao: SecaoDoSite) => modoEdicao ? secao.componentes : secao.componentes.filter((componente) => !componente.exemplo)
   const secoes = pagina?.secoes.filter((secao) => secao.visivel
     && (modoEdicao || secao.componentes.length === 0 || (componentesDaSecao(secao).length > 0 && !soTemMidiaVazia({ ...secao, componentes: componentesDaSecao(secao) })))) ?? []
-  const modeloAcaiDaThais = secoes.some((secao) => secao.id === 'acai-da-thais-inicio')
+  const estrutura = estruturaDoSite(aparencia, secoes)
+  const lojaDeCardapio = estrutura === 'loja-de-cardapio'
   // O primeiro título de componente da página é o h1; sem ele, a página fica sem h1 em vez de ter vários.
   const idDoTituloPrincipal = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'titulo')?.id
   const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesDaSecao(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
@@ -952,7 +966,10 @@ export default function RenderizadorDeSite({
   const emoji = EMOJI_POR_SEGMENTO[site.segmento] ?? EMOJI_POR_TIPO[site.tipo] ?? '✦'
   const linkPadrao = numeroDoWhatsapp ? `https://wa.me/${numeroDoWhatsapp}` : ''
   // Rodapé do cardápio: lema da abertura e WhatsApp da loja (o mesmo número do botão de pedido).
-  const lemaDaLoja = secoes.find((secao) => secao.id === 'acai-da-thais-inicio')?.componentes.find((componente) => componente.tipo === 'texto')?.texto ?? ''
+  const aberturaDaLoja = secoes.find((secao) => estiloDaSecaoComAcabamento(secao)?.apresentacao === 'abertura-de-loja')
+  const lemaDaLoja = site.rodape?.lema ?? aberturaDaLoja?.componentes.find((componente) => componente.tipo === 'texto')?.texto ?? ''
+  const { complemento: complementoDoRodape, aviso: avisoDoRodape } = complementoEAvisoDoRodape(site)
+  const [marcaLinha1, marcaLinha2] = linhasDaMarca(site.nome)
   const numeroDaLoja = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'whatsapp')?.whatsapp?.numero ?? ''
   const lojaValida = numeroDaLoja ? validarNumeroWhatsapp(numeroDaLoja) : null
   const whatsappDaLoja = lojaValida?.valido
@@ -1118,8 +1135,7 @@ export default function RenderizadorDeSite({
       ref={raiz}
       className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}${temCtaFixo ? ' site-tem-cta' : ''}`}
       data-tipo-site={site.tipo}
-      data-modelo={modeloAcaiDaThais ? 'acai-da-thais' : undefined}
-      data-marca-padrao={modeloAcaiDaThais ? '1' : undefined}
+      data-estrutura={estrutura !== 'padrao' ? estrutura : undefined}
       data-fundo={aparencia.tipoDeFundo}
       data-cabecalho={aparencia.varianteDoCabecalho}
       data-rodape={aparencia.varianteDoRodape}
@@ -1138,11 +1154,11 @@ export default function RenderizadorDeSite({
       data-largura={aparencia.larguraDaPagina === 'total' ? 'total' : undefined}
       data-rolagem={rolagemLateral ? 'horizontal' : undefined}
       data-contornos={aparencia.contornos && aparencia.contornos !== 'padrao' ? aparencia.contornos : undefined}
-      style={estiloDaPagina(aparencia)}
+      style={{ ...estiloDaPagina(aparencia), ['--site-marca-linha-1' as string]: JSON.stringify(marcaLinha1), ['--site-marca-linha-2' as string]: JSON.stringify(marcaLinha2) }}
     >
       {!modoEdicao && secoes.length > 0 && (
-        <a className="site-pular" href={`#${modeloAcaiDaThais && secoes.some((secao) => secao.id === 'cardapio') ? 'cardapio' : secoes[0].id}`}>
-          {modeloAcaiDaThais ? 'Ir para o cardápio' : 'Pular para o conteúdo'}
+        <a className="site-pular" href={`#${lojaDeCardapio && secoes.some((secao) => secao.id === 'cardapio') ? 'cardapio' : secoes[0].id}`}>
+          {lojaDeCardapio ? 'Ir para o cardápio' : 'Pular para o conteúdo'}
         </a>
       )}
       {aparencia.tipoDeFundo === 'video' && urlSegura(aparencia.imagemDeFundo) && (
@@ -1178,8 +1194,8 @@ export default function RenderizadorDeSite({
                 {urlSegura(site.logo)
                   ? <img src={urlSegura(site.logo)} alt={site.nome ? `Logotipo de ${site.nome}` : 'Logotipo'} data-logo-acao={modoEdicao ? 'trocar' : undefined} title={modoEdicao ? 'Clique para trocar o logotipo' : undefined} />
                   : modoEdicao && <span className="site-renderer__logo-vazio" role="button" tabIndex={0} data-logo-acao="trocar">＋ Logo</span>}
-                {modeloAcaiDaThais && !modoEdicao
-                  ? <span className="acai-thais__marca">{linhasDaMarca(site.nome)[0]}<small>{linhasDaMarca(site.nome)[1]}</small></span>
+                {lojaDeCardapio && !modoEdicao
+                  ? <span className="acai-thais__marca">{marcaLinha1}<small>{marcaLinha2}</small></span>
                   : <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />}
                 {site.legenda && <small className="site-renderer__legenda">{site.legenda}</small>}
               </a>
@@ -1198,7 +1214,7 @@ export default function RenderizadorDeSite({
                   >{item.titulo}</a>
                 ))
                 : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}>{secao.rotuloDoMenu || secao.titulo}</a>)}
-              {modeloAcaiDaThais && cardapioDaPagina && <a href="#meu-pedido" onClick={(evento) => irParaSecaoDoMenu(evento, 'meu-pedido')}>Meu pedido</a>}
+              {lojaDeCardapio && cardapioDaPagina && <a href="#meu-pedido" onClick={(evento) => irParaSecaoDoMenu(evento, 'meu-pedido')}>Meu pedido</a>}
             </nav>
             {site.chamada?.texto && urlSegura(site.chamada.link) && (
               <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>{site.chamada.texto}</a>
@@ -1209,6 +1225,7 @@ export default function RenderizadorDeSite({
           {secoes.map((secao) => {
             const itensDaSecao = componentesDaSecao(secao)
             const fundoProprio = fundoDaSecao(secao.estilo, aparencia)
+            const acabamento = estiloDaSecaoComAcabamento(secao)
             return (
             <section
               key={secao.id}
@@ -1221,8 +1238,13 @@ export default function RenderizadorDeSite({
               data-altura={secao.estilo?.alturaDaSecao === 'tela' ? 'tela' : undefined}
               data-alinha-v={secao.estilo?.alinhamentoVertical}
               data-disposicao={secao.estilo?.disposicao && secao.estilo.disposicao !== 'empilhado' ? secao.estilo.disposicao : undefined}
+              data-apresentacao={acabamento?.apresentacao && acabamento.apresentacao !== 'comum' ? acabamento.apresentacao : undefined}
+              data-rotulo-numerado={acabamento?.rotuloNumerado ? '1' : undefined}
+              data-rotulo-superior={acabamento?.rotuloSuperior ? '1' : undefined}
+              data-altura-minima={acabamento?.alturaMinima ? '1' : undefined}
+              data-altura-minima-celular={acabamento?.alturaMinimaNoCelular ? '1' : undefined}
               className={`site-renderer__secao${fundoProprio ? ' site-renderer__secao--fundo-proprio' : ''}${fragmentosAtivos(secao.estilo?.fragmentos) ? ' site-renderer__secao--fragmentos' : ''}${itensDaSecao[0]?.tipo === 'titulo' ? ' site-renderer__secao--hero' : ''}${itensDaSecao[0]?.tipo === 'titulo' && (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) !== 'cartao' && heroEscuro(secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao) ? ' site-renderer__secao--hero-escuro' : ''}${classeDeEntrada(secao.estilo?.animacaoDeEntrada ?? entradaDoSite)}${modoEdicao && secaoSelecionada === secao.id ? ' is-selecionada' : ''}`}
-              style={estiloLocal(secao.estilo, aparencia)}
+              style={{ ...estiloLocal(secao.estilo, aparencia), ...variaveisDoAcabamento(acabamento) }}
               onClick={(evento) => aoClicarNaSecao(evento, secao, modoEdicao, aoSelecionarSecao)}
             >
               {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
@@ -1251,7 +1273,7 @@ export default function RenderizadorDeSite({
                 {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
               {(() => {
-                const barra = secao.estilo?.barraInferior ?? (secao.id === 'g3-abertura' ? 'G3 / Desenvolvimento de software' : '')
+                const barra = acabamento?.barraInferior ?? ''
                 return barra && <span className="site-renderer__barra-inferior">{barra}</span>
               })()}
               {(() => {
@@ -1272,28 +1294,28 @@ export default function RenderizadorDeSite({
         )}
         {site.nome && (
           <footer className="site-renderer__rodape">
-            {modeloAcaiDaThais
-              ? <strong className="acai-thais__marca-rodape">{linhasDaMarca(site.nome)[0]}<small>{linhasDaMarca(site.nome)[1]}</small></strong>
+            {lojaDeCardapio
+              ? <strong className="acai-thais__marca-rodape">{marcaLinha1}<small>{marcaLinha2}</small></strong>
               : <strong>{site.nome}</strong>}
             {aparencia.varianteDoRodape === 'colunas' && secoes.length > 1 && (
               <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}</nav>
             )}
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
-                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.rotuloDoMenu || secao.titulo}</a>)}
+                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!lojaDeCardapio || estiloDaSecaoComAcabamento(secao)?.apresentacao !== 'abertura-de-loja')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.rotuloDoMenu || secao.titulo}</a>)}
                 {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
-                {modeloAcaiDaThais && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
-                <a href="#site-inicio">{modeloAcaiDaThais ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
+                {lojaDeCardapio && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
+                <a href="#site-inicio">{lojaDeCardapio ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
             )}
             {(site.rodape?.esquerda || site.rodape?.direita) && (
               <p className="site-renderer__rodape-texto"><span>{site.rodape.esquerda}</span><span>{site.rodape.direita}</span></p>
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
-            {modeloAcaiDaThais && lemaDaLoja && <p className="acai-thais__lema">{lemaDaLoja}</p>}
-            <small>© {new Date().getFullYear()} {site.nome}{modeloAcaiDaThais && site.nome === 'Açaí da Thaís' ? ' · Demonstração' : ''}</small>
-            {modeloAcaiDaThais && site.nome === 'Açaí da Thaís' && <span className="acai-thais__valores">Valores ilustrativos.</span>}
-            {modeloAcaiDaThais && configDoFluxo && !semMovimento && (
+            {lojaDeCardapio && lemaDaLoja && <p className="acai-thais__lema">{lemaDaLoja}</p>}
+            <small>© {new Date().getFullYear()} {site.nome}{lojaDeCardapio ? complementoDoRodape : ''}</small>
+            {lojaDeCardapio && avisoDoRodape && <span className="acai-thais__valores">{avisoDoRodape}</span>}
+            {lojaDeCardapio && configDoFluxo && !semMovimento && (
               <details className="acai-thais__movimento">
                 <summary>Movimento</summary>
                 <button type="button" className="site-renderer__pausar acai-thais__pausar" aria-pressed={movimentoPausado} onClick={() => definirMovimentoPausado((atual) => !atual)}>
@@ -1304,7 +1326,7 @@ export default function RenderizadorDeSite({
           </footer>
         )}
       </div>
-      {!modeloAcaiDaThais && configDoFluxo && !semMovimento && (
+      {!lojaDeCardapio && configDoFluxo && !semMovimento && (
         <button type="button" className="site-renderer__pausar" aria-pressed={movimentoPausado} onClick={() => definirMovimentoPausado((atual) => !atual)}>
           {movimentoPausado ? 'Ativar movimento' : 'Pausar movimento'}
         </button>

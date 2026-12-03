@@ -99,6 +99,25 @@ export const DISPOSICOES_DA_SECAO = [
 ] as const
 export type DisposicaoDaSecao = (typeof DISPOSICOES_DA_SECAO)[number]['valor']
 
+// Acabamento de uma seção já pronto no CSS (abertura com marca, vitrine de painéis...). Ausente = seção comum (ou o acabamento do modelo antigo, pelo identificador).
+export const APRESENTACOES_DA_SECAO = [
+  { valor: 'comum', rotulo: 'Comum', dica: 'Sem acabamento especial.' },
+  { valor: 'abertura-com-marca', rotulo: 'Abertura com marca', dica: 'Tela cheia: marca grande ao centro, título e texto embaixo, faixa com o rótulo no pé. Use na primeira seção.' },
+  { valor: 'vitrine-de-paineis', rotulo: 'Vitrine de painéis', dica: 'Título e texto lado a lado e, embaixo, painéis de produto alternando imagem e texto (use elementos do tipo Produto).' },
+  { valor: 'titulo-e-lista-numerada', rotulo: 'Título e lista numerada', dica: 'Título e texto em duas colunas e uma faixa com os itens da lista numerados (01, 02...).' },
+  { valor: 'fechamento-em-faixa', rotulo: 'Fechamento em faixa', dica: 'Título grande e botão em coluna única, com créditos nos cantos do pé da seção. Use na última seção.' },
+  { valor: 'abertura-de-loja', rotulo: 'Abertura de loja', dica: 'Tela cheia com título grande à esquerda, frase curta e botão; o movimento do site aparece à direita.' },
+] as const
+export type ApresentacaoDaSecao = (typeof APRESENTACOES_DA_SECAO)[number]['valor']
+
+// Estrutura do cabeçalho e do rodapé do site inteiro. Ausente = decide pelo que o site já tem (sites antigos continuam iguais).
+export const ESTRUTURAS_DO_SITE = [
+  { valor: 'padrao', rotulo: 'Padrão', dica: 'Cabeçalho e rodapé comuns, conforme as variantes escolhidas.' },
+  { valor: 'institucional-em-colunas', rotulo: 'Institucional em colunas', dica: 'Cabeçalho em colunas com o menu centralizado, o último item como chamada sublinhada e um filete embaixo. O rodapé padrão fica oculto: os créditos vão na seção de fechamento em faixa.' },
+  { valor: 'loja-de-cardapio', rotulo: 'Loja de cardápio', dica: 'Marca em duas linhas, "Meu pedido" no menu e rodapé em grade com a marca, os atalhos, o WhatsApp da loja e o botão de pausar o movimento.' },
+] as const
+export type EstruturaDoSite = (typeof ESTRUTURAS_DO_SITE)[number]['valor']
+
 export const VARIANTES_DO_RODAPE = [
   { valor: 'simples', rotulo: 'Simples' },
   { valor: 'colunas', rotulo: 'Colunas' },
