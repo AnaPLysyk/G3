@@ -1,4 +1,5 @@
 import type { PortfolioDocument } from '../../compartilhado/tipos.js'
+import { criarFluxosDoPortfolio } from '../../assistente/fluxos-do-portfolio.js'
 
 export const portfolioSeed: PortfolioDocument = {
   profile: {
@@ -253,6 +254,9 @@ export const portfolioSeed: PortfolioDocument = {
     },
   },
 }
+
+// Os fluxos do assistente da Ana nascem dos dados do próprio portfólio (perfil, experiência, projetos, contato...).
+portfolioSeed.assistant.flows = criarFluxosDoPortfolio(portfolioSeed)
 
 export const criarPortfolioInicialEmBranco = (): PortfolioDocument => ({
   profile: {
