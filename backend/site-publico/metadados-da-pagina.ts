@@ -85,5 +85,7 @@ export function aplicarMetadadosNoHtml(html: string, metadados: string) {
     .replace(/<meta\s+name="description"[^>]*>\s*/gi, '')
     .replace(/<meta\s+property="og:[^"]*"[^>]*>\s*/gi, '')
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
+    // O ícone do Prumo é só da plataforma: o site de cada pessoa usa o ícone dele (ou nenhum).
+    .replace(/<link\s+rel="icon"[^>]*>\s*/gi, '')
   return semMetadadosFixos.replace('</head>', `    ${metadados}\n  </head>`)
 }
