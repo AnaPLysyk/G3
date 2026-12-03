@@ -64,8 +64,8 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const percurso = Math.max(0, a - (corte + 34))
       const onda = suave(corte + 19, corte + 194, a)
       const centro = (W / 2) / sx - m.dx + (a - 105) * Math.tan(m.angulo)
-      const deriva = onda * (3.2 * Math.sin(percurso * 0.009 - tempo * 1.3) + 1.5 * Math.sin(percurso * 0.025 - tempo * 2))
-      const afinar = 1 - 0.3 * suave(corte + 80, corte + 1800, a)
+      const deriva = onda * (3.2 * Math.sin(percurso * 0.009 - tempo * 1.3) + 1.5 * Math.sin(percurso * 0.025 - tempo * 2) + 9 * suave(corte + 150, corte + 700, a) * Math.sin(percurso * 0.0042 - tempo * 0.55))
+      const afinar = 1 - 0.42 * suave(corte + 80, corte + 1600, a)
       // Líquido grosso não vira fio: a largura nunca fica menor que uma fração da tela (em unidades da foto).
       const minimo = Math.min(W * 0.14, 76) / sx
       // Ondas de espessura que descem com a corrente: a fita incha e afina devagar, como líquido de verdade.
@@ -95,7 +95,12 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const dupla = document.createElement('canvas'); dupla.width = tw; dupla.height = alturaDoCiclo * 2
       const gd = dupla.getContext('2d')!
       gd.drawImage(una, 0, 0); gd.drawImage(una, 0, alturaDoCiclo)
-      ciclica = dupla
+      // Desfoque leve, feito uma única vez: tira os riscos duros e retos da foto e deixa o brilho de líquido espesso.
+      const suavizada = document.createElement('canvas'); suavizada.width = dupla.width; suavizada.height = dupla.height
+      const gs = suavizada.getContext('2d')!
+      if ('filter' in gs) gs.filter = `blur(${Math.max(1.2, tw / 90).toFixed(1)}px)`
+      gs.drawImage(dupla, 0, 0)
+      ciclica = suavizada
     }
 
     // Do fim da zona da foto para baixo: uma única fita recortada (sem fatias), com a textura correndo por dentro,
@@ -129,7 +134,8 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       }
       for (let y = yA; y < yB; ) {
         const h = y < corte + ENTRADA_FIM ? 4 : bloco
-        const origem = ((((y * ksv - tempo * 64) % alturaDoCiclo) + alturaDoCiclo) % alturaDoCiclo)
+        // Lê a partir da metade da textura dupla: as bordas desfocadas dela nunca aparecem.
+        const origem = ((((y * ksv - tempo * 64) % alturaDoCiclo) + alturaDoCiclo) % alturaDoCiclo) + alturaDoCiclo * 0.5
         // Cada bloco é inclinado para acompanhar a curva da fita: sem degraus de lado nas descidas diagonais.
         const inclinacao = (centroEm(y + h) - centroEm(y)) / h
         ctx!.save()
