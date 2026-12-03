@@ -111,9 +111,9 @@ test('no computador a abertura, o filete dos links e o ritmo das seções batem 
   expect(m.meta!.paddingTop).toBe('17px')
   expect(m.meta!.borda).toBe('1px')
   expect(m.meta!.estilo).toBe('solid')
-  // Ritmo das demais seções: 78px / 82px, com a largura lateral de "tela cheia".
-  expect(m.segunda!.paddingTop).toBe('78px')
-  expect(m.segunda!.paddingBottom).toBe('82px')
+  // Ritmo das demais seções: 76px / 76px (medido no protótipo aprovado), com a largura lateral de "tela cheia".
+  expect(m.segunda!.paddingTop).toBe('76px')
+  expect(m.segunda!.paddingBottom).toBe('76px')
   expect(parseFloat(m.segunda!.paddingInline)).toBeGreaterThan(90)
   // "No meu dia a dia": quatro colunas lado a lado (as variantes de abertura não podem empilhá-las).
   expect(m.rotina).not.toBeNull()

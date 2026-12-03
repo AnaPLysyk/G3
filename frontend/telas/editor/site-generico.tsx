@@ -1,7 +1,8 @@
 import { StrictMode, lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebsiteDocument } from '../../compartilhado/modelo-site'
-import { MODELOS_DE_SITE, obterSite } from '../../compartilhado/modelo-site'
+import { MODELOS_DE_SITE } from '../../compartilhado/modelo-site'
+import { obterSiteDoPortfolio } from './modelo-portfolio-profissional'
 import RenderizadorDeSite from '../site-publico/RenderizadorDeSite'
 import AssistenteDoSite, { assistenteDeveAparecer, type AssistentePublicado } from '../site-publico/AssistenteDoSite'
 
@@ -42,11 +43,7 @@ function SiteGenerico() {
         return
       }
 
-      const website = obterSite(
-        resultado.conteudo.website,
-        resultado.conteudo.prototypeState,
-        resultado.conteudo.profile?.name ?? '',
-      )
+      const website = obterSiteDoPortfolio(resultado.endereco, resultado.conteudo)
       const portfolioAtual = {
         ...resultado,
         conteudo: { ...resultado.conteudo, website },

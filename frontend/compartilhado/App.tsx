@@ -96,13 +96,12 @@ function carregarArquivo(doc: Document, tipo: 'css' | 'js', id: string, src: str
 
 interface QuadroProps {
   endereco: string
-  // Visitante não vê cadeado nem login: só o portfólio.
-  visitante: boolean
-  abrirEditor: boolean
+  // Só o site estático, sem API, ainda mostra o protótipo da Ana; com API todo site usa o renderizador genérico.
+  prototipo: boolean
 }
 
-// O endereço original continua usando o protótipo; contas novas usam o editor genérico.
-function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
+// Quadro do site publicado para quem visita: sem cadeado nem login, só o portfólio.
+function QuadroDoPortfolio({ endereco, prototipo }: QuadroProps) {
   // O protótipo traz o conteúdo da Ana. O quadro só aparece depois de carregar o conteúdo
   // solicitado, para não exibir dados ou preferências de outra conta durante a troca.
   const [conteudoDaContaPronto, setConteudoDaContaPronto] = useState(false)
@@ -113,7 +112,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     const doc = quadro.contentDocument
     if (!janela || !doc) return
 
-    if (endereco !== 'ana') {
+    if (!prototipo) {
       setConteudoDaContaPronto(true)
       return
     }
@@ -123,21 +122,14 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     // A aba mostra o título individual do site publicado, não o da tela inicial.
     if (doc.title) document.title = doc.title
 
-    if (visitante) {
-      const estilo = doc.createElement('style')
-      estilo.textContent = '#portfolioLock,#editorLogin,#editorBackdrop,[data-sem-conteudo]{display:none!important}'
-      doc.head.appendChild(estilo)
-    }
-    if (visitante || abrirEditor) {
-      try {
-        await janela.__portfolioLoadFromServer?.(abrirEditor)
-        if (visitante) janela.dispatchEvent(new janela.CustomEvent('portfolio:assistant-state'))
-        // Se a pessoa clicou em Sair enquanto o conteúdo carregava, o quadro já saiu da página.
-        // Abrir o editor agora escreveria dados da conta no armazenamento depois do logout.
-        if (abrirEditor && quadro.isConnected) janela.__portfolioAbrirEditor?.()
-      } finally {
-        setConteudoDaContaPronto(true)
-      }
+    const estilo = doc.createElement('style')
+    estilo.textContent = '#portfolioLock,#editorLogin,#editorBackdrop,[data-sem-conteudo]{display:none!important}'
+    doc.head.appendChild(estilo)
+    try {
+      await janela.__portfolioLoadFromServer?.(false)
+      janela.dispatchEvent(new janela.CustomEvent('portfolio:assistant-state'))
+    } finally {
+      setConteudoDaContaPronto(true)
     }
   }
 
@@ -145,7 +137,7 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
     <main className="prototype-shell">
       <iframe
         className="prototype-frame"
-        src={`${endereco === 'ana' ? '/prototipo.html' : '/site-generico.html'}?portfolio=${encodeURIComponent(endereco)}${abrirEditor ? '&modo=editor' : ''}`}
+        src={`${prototipo ? '/prototipo.html' : '/site-generico.html'}?portfolio=${encodeURIComponent(endereco)}`}
         title="Portfólio profissional"
         style={{ visibility: conteudoDaContaPronto ? 'visible' : 'hidden' }}
         onLoad={aoCarregar}
@@ -183,7 +175,7 @@ function PortfolioPublico({ endereco }: { endereco: string }) {
     )
   }
   return (
-    <QuadroDoPortfolio endereco={endereco} visitante abrirEditor={false} />
+    <QuadroDoPortfolio endereco={endereco} prototipo={situacao === 'sem-api'} />
   )
 }
 
@@ -502,15 +494,11 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
 
   return (
     <>
-      {meu.endereco === 'ana'
-        ? <QuadroDoPortfolio key={meu.endereco} endereco={meu.endereco} visitante={false} abrirEditor />
-        : <Suspense fallback={<main className="prototype-shell" />}><EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} /></Suspense>}
+      <Suspense fallback={<main className="prototype-shell" />}><EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} /></Suspense>
       <nav className="barra-conta" aria-label="Seu portfólio">
-        {meu.endereco !== 'ana' && (
-          <button type="button" onClick={() => { setPainelSites(!painelSites); setPainelSeguranca(false) }} aria-expanded={painelSites}>
-            Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
-          </button>
-        )}
+        <button type="button" onClick={() => { setPainelSites(!painelSites); setPainelSeguranca(false) }} aria-expanded={painelSites}>
+          Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
+        </button>
         {/* A situação do site aparece em bolinha só na lista Meus sites; na barra fica o texto para leitor de tela. */}
         <span className="so-leitor">{situacaoDoSite({ ...meu, ...sites.find((site) => site.endereco === meu.endereco) }).texto}</span>
         <button type="button" className="barra-icone" onClick={compartilhar} aria-label="Compartilhar" title="Compartilhar o link do site">
@@ -530,7 +518,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         </button>
       </nav>
       {painelComercial && ehAdministradora && <Comercial aoFechar={() => setPainelComercial(false)} />}
-      {painelSites && meu.endereco !== 'ana' && (
+      {painelSites && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
           <div className="barra-seguranca-cabecalho">
             <h2>Meus sites</h2>

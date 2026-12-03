@@ -343,6 +343,21 @@ export function criarSiteDaAna(perfil: PerfilDaAna = {}): WebsiteDocument {
     ...modelo,
     nome,
     logo: perfil.photoUrl || undefined,
+    // Visual escuro que o portfólio da Ana já tinha; a Aparência do editor continua podendo mudar tudo.
+    aparencia: {
+      ...modelo.aparencia,
+      corDeFundo: '#060b16',
+      inicioDoDegrade: '#060b16',
+      fimDoDegrade: '#0b1426',
+      corDoPadrao: '#5b8def',
+      corDoTexto: '#b4c1d9',
+      corDosTitulos: '#eef3ff',
+      corDeDestaque: '#ffc9dc',
+      corDoBotao: '#5b8def',
+      corDoLink: '#7fb0ff',
+      corDaBorda: '#2a3a5a',
+      corDoCard: '#0d172b',
+    },
     rodape: { esquerda: `${nome} · QA Analyst · portfólio profissional`, direita: '' },
     paginas: modelo.paginas.map((pagina) => ({
       ...pagina,

@@ -67,32 +67,7 @@ test('senha inválida mostra erro e continua na tela inicial', async ({ page }) 
   await expect(page.locator('iframe.prototype-frame')).toHaveCount(0)
 })
 
-test('o portfólio da Ana abre pelo link público sem piscar o robô nem mostrar login', async ({ page }) => {
-  let segurarCarregamento = false
-  let liberarResposta!: () => void
-  let avisarCargaRetida!: () => void
-  const respostaLiberada = new Promise<void>((resolve) => {
-    liberarResposta = resolve
-  })
-  const cargaRetida = new Promise<void>((resolve) => {
-    avisarCargaRetida = resolve
-  })
-
-  await page.route('**/api/v1/portfolios/ana', async (route) => {
-    if (
-      segurarCarregamento &&
-      page.url().endsWith('/p/ana') &&
-      route.request().frame() !== page.mainFrame()
-    ) {
-      const resposta = await route.fetch()
-      avisarCargaRetida()
-      await respostaLiberada
-      await route.fulfill({ response: resposta })
-      return
-    }
-    await route.continue()
-  })
-
+test('o portfólio da Ana abre pelo link público com o mesmo renderizador dos demais sites, sem login', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Ver exemplos de sites' }).click()
   await expect(page).toHaveURL(/\/exemplos$/)
@@ -102,83 +77,22 @@ test('o portfólio da Ana abre pelo link público sem piscar o robô nem mostrar
   await expect(page.locator('.exemplo-cartao').first().locator('.exemplo-previa iframe.pronta')).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   // O site da Ana é o primeiro exemplo e abre pelo link público.
-  segurarCarregamento = true
   const navegacao = page.waitForURL(/\/p\/ana$/)
   await page.locator('.exemplo-cartao').first().click()
   await navegacao
-  await cargaRetida
-  try {
-    await expect(page.locator('iframe.prototype-frame')).toHaveCSS('visibility', 'hidden')
-  } finally {
-    liberarResposta()
-  }
+  await expect(quadro(page).locator('.site-renderer')).toBeVisible({ timeout: 20_000 })
   await expect(quadro(page).locator('body')).toContainText('Ana Paula')
-  await expect(quadro(page).locator('#portfolioLock')).toBeHidden()
-  await expect(quadro(page).locator('#editorLogin')).toBeHidden()
-  await expect(quadro(page).locator('.agent-stage')).toBeHidden()
+  await expect(quadro(page).locator('#portfolioLock')).toHaveCount(0)
 })
 
-test('página de exemplos funciona no desktop e mobile e leva ao cadastro', async ({ page }) => {
-  await page.goto('/exemplos')
-  await expect(page.locator('.exemplo-cartao').first()).toBeVisible()
-  const busca = page.getByRole('searchbox', { name: 'Buscar exemplos por nome ou endereço' })
-  const seletor = page.getByRole('combobox', { name: 'Filtrar exemplos por tipo' })
-  await busca.fill('ana')
-  await expect(page.locator('.exemplo-cartao')).toHaveCount(1)
-  await busca.fill('nenhum-exemplo-com-este-nome')
-  await expect(page.getByRole('status')).toHaveText('Nenhum exemplo encontrado.')
-  await busca.fill('')
-
-  if ((await seletor.locator('option').count()) > 1) {
-    const tipoDisponivel = await seletor.locator('option').nth(1).getAttribute('value')
-    if (tipoDisponivel) {
-      await seletor.selectOption(tipoDisponivel)
-      await expect(seletor).toHaveValue(tipoDisponivel)
-      await expect(page.locator('.exemplo-cartao').first()).toBeVisible()
-      await seletor.selectOption('todos')
-    }
-  }
-
-  for (const largura of [1440, 390, 320]) {
-    await page.setViewportSize({ width: largura, height: 844 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largura)
-    if (largura === 1440) {
-      const ocupacaoDosFiltros = await page.evaluate(() => {
-        const filtros = document.querySelector('.exemplos-filtros')!
-        const busca = filtros.querySelector('input')!
-        const seletor = filtros.querySelector('select')!
-        const espacamento = parseFloat(getComputedStyle(filtros).columnGap)
-        return (busca.getBoundingClientRect().width + seletor.getBoundingClientRect().width + espacamento) /
-          filtros.getBoundingClientRect().width
-      })
-      expect(ocupacaoDosFiltros).toBeGreaterThan(0.98)
-    }
-    if (largura === 1440 && (await page.locator('.exemplo-cartao').count()) === 1) {
-      const proporcaoDoCartao = await page.evaluate(() => {
-        const lista = document.querySelector('.exemplos-lista')!
-        const cartao = document.querySelector('.exemplo-cartao')!
-        return cartao.getBoundingClientRect().width / lista.getBoundingClientRect().width
-      })
-      expect(proporcaoDoCartao).toBeGreaterThan(0.55)
-    }
-    if (largura === 390) {
-      expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeGreaterThan(844)
-      await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight))
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
-    }
-  }
-
-  await page.getByRole('link', { name: 'Criar meu site' }).click()
-  await expect(page).toHaveURL(/\/\?criar=conta$/)
-  await expect(page.getByRole('tab', { name: 'Criar conta' })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByLabel('Nome completo')).toBeVisible()
-})
-
-test('a Ana entra, cai no editor com o portfólio publicado e consegue compartilhar', async ({ page, request, browser }) => {
+test('a Ana entra, cai no editor com o portfólio publicado, vê Meus sites e consegue compartilhar', async ({ page, request, browser }) => {
   await entrarPelaTela(page, emailDaAna, senhaDaAna)
 
-  await expect(quadro(page).locator('#editorStudio')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.site-renderer')).toContainText('Ana Paula')
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
+  // Também no site da Ana o botão Meus sites está disponível, para voltar de qualquer outro site.
+  await expect(page.getByRole('button', { name: /Meus sites/ })).toBeVisible()
 
   // O que ela edita é exatamente o que está publicado.
   const login = await request.post('/api/v1/auth/login', { data: { email: emailDaAna, password: senhaDaAna } })

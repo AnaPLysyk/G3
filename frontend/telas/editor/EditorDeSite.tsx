@@ -7,7 +7,7 @@ import type {
 } from '../../compartilhado/modelo-site'
 import {
   MODELOS_DE_SITE, acompanharFundo, alterarComponenteNaArvore, atualizarConteudoDoComponente, buscarComponente, copiaDoComponenteComIdsNovos,
-  inserirComponenteNaArvore, localizarComponente, moverComponenteNaArvore, obterSite, removerComponenteDaArvore, todosOsComponentes,
+  inserirComponenteNaArvore, localizarComponente, moverComponenteNaArvore, removerComponenteDaArvore, todosOsComponentes,
 } from '../../compartilhado/modelo-site'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/RenderizadorDeSite'
@@ -18,6 +18,7 @@ import PainelDeConteudo from './PainelDeConteudo'
 import PreviaInterativa, { type AcaoDoElemento, type AlvoDeImagem } from './PreviaInterativa'
 import { importarImagem } from './importar-imagem'
 import { idNovo, type EstiloDoSite } from '../../compartilhado/modelo-site'
+import { obterSiteDoPortfolio } from './modelo-portfolio-profissional'
 import PainelDeAparencia from './PainelDeAparencia'
 import EnderecoDoSite from './EnderecoDoSite'
 import './editor-de-site.css'
@@ -72,11 +73,7 @@ function temaInicial(): 'claro' | 'escuro' {
 const NUMERO_DA_ABA: Record<AbaEditor, string> = { conteudo: '01', aparencia: '02', ia: '03' }
 
 function siteDoPortfolio(portfolio: MeuPortfolio) {
-  return obterSite(
-    portfolio.conteudo?.website,
-    portfolio.conteudo?.prototypeState,
-    portfolio.conteudo?.profile?.name ?? '',
-  )
+  return obterSiteDoPortfolio(portfolio.endereco, portfolio.conteudo ?? {})
 }
 
 export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }: Props) {
