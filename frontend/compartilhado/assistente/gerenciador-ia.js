@@ -346,7 +346,8 @@
   function renderManager() {
     const enabled = $('aiEnabledV163');
     const knowledge = $('aiUsePortfolioKnowledgeV163');
-    if (enabled) enabled.checked = draft.enabled;
+    // "Ativada" vale só quando o assistente está ligado E aparece no site (identity.visible).
+    if (enabled) enabled.checked = draft.enabled && draft.identity?.visible !== false;
     if (knowledge) knowledge.checked = draft.usePortfolioKnowledge;
     const active = draft.flows.filter(flow => flow.enabled).length;
     $('aiFlowSummaryV163').textContent = active
@@ -1086,9 +1087,7 @@
     $('aiPositionV163')?.addEventListener('change', event => changeIdentity({position:event.target.value}, 'Posição salva.'));
     $('aiEnabledV163')?.addEventListener('change', event => {
       draft.enabled = event.target.checked;
-      dirty = true;
-      renderManager();
-      void queuePersist(false, 'Ativação global salva.').catch(() => {});
+      changeIdentity({visible:event.target.checked}, event.target.checked ? 'Assistente ativado.' : 'Assistente desativado.');
     });
     $('aiUsePortfolioKnowledgeV163')?.addEventListener('change', event => {
       draft.usePortfolioKnowledge = event.target.checked;

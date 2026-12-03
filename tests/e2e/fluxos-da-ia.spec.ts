@@ -17,7 +17,7 @@ async function api(page: Page, metodo: string, caminho: string, corpo?: unknown)
 
 async function abrirAbaIA(page: Page) {
   await page.goto('/')
-  const email = `fluxos.${Date.now()}@teste.local`
+  const email = `fluxos.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@teste.local`
   await api(page, 'POST', '/auth/register', { nome: 'Dona dos Fluxos', email, password: 'senha-segura-123' })
   const verificada = await api(page, 'POST', '/auth/register/verify', { email, codigo: '123456' })
   await page.evaluate((token) => sessionStorage.setItem('portfolio_access_token', token), verificada.json!.accessToken as string)
@@ -67,6 +67,10 @@ test('a aba IA é legível e cria 3 fluxos que continuam depois de recarregar', 
 test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o visitante conversa no site', async ({ page, browser }) => {
   const ia = await abrirAbaIA(page)
   await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible({ timeout: 20_000 })
+
+  // Conta nova começa com o assistente desligado: ligar o interruptor "Ativada" o mostra no site.
+  await expect(ia.getByRole('switch', { name: /Ativada/ })).not.toBeChecked()
+  await ia.getByRole('switch', { name: /Ativada/ }).check()
 
   // Aparência do assistente: nome, personalidade acolhedora, posição e ícone (imagem pequena).
   await ia.getByLabel('Nome do assistente').fill('Duda')
