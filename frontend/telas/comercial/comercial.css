@@ -2,19 +2,20 @@
    Fundo chapado, filetes no lugar de cartões, cor só para estado. Mesmos tokens nos dois temas e uma faixa
    livre embaixo (76px) onde fica a barra da conta. */
 .comercial {
-  --fundo: #0a0f1c;
-  --painel: rgba(255, 255, 255, 0.03);
-  --linha: rgba(143, 166, 205, 0.14);
-  --texto: #e6edf7;
-  --suave: #8a99ae;
-  --titulo: #f1f5fb;
-  --acento: #6ea8ff;
-  --campo: rgba(255, 255, 255, 0.04);
-  --hover: rgba(110, 168, 255, 0.07);
-  --erro-fundo: rgba(255, 90, 110, 0.1);
-  --erro-texto: #ff9aa8;
-  --ok: #7fdca0;
-  --atencao: #f0c36a;
+  /* Cores, raios e fontes vêm do sistema de design (frontend/compartilhado/sistema-de-design.css). */
+  --fundo: var(--ds-fundo);
+  --painel: var(--ds-painel);
+  --linha: var(--ds-linha);
+  --texto: var(--ds-texto);
+  --suave: var(--ds-suave);
+  --titulo: var(--ds-titulo);
+  --acento: var(--ds-acento);
+  --campo: var(--ds-campo);
+  --hover: var(--ds-hover);
+  --erro-fundo: var(--ds-erro-fundo);
+  --erro-texto: var(--ds-erro-texto);
+  --ok: var(--ds-ok);
+  --atencao: var(--ds-atencao);
   position: fixed;
   inset: 0;
   z-index: 2147482000;
@@ -26,22 +27,9 @@
   color: var(--texto);
   color-scheme: dark;
   background: var(--fundo);
-  font: 14px/1.5 'IBM Plex Sans', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  font: var(--ds-fonte-base)/1.5 var(--ds-fonte);
 }
 .comercial[data-tema='claro'] {
-  --fundo: #f4f7fb;
-  --painel: rgba(31, 86, 184, 0.04);
-  --linha: rgba(72, 101, 143, 0.2);
-  --texto: #233954;
-  --suave: #566d8d;
-  --titulo: #102d53;
-  --acento: #1f56b8;
-  --campo: #ffffff;
-  --hover: rgba(31, 86, 184, 0.06);
-  --erro-fundo: #fff0f2;
-  --erro-texto: #9c1c33;
-  --ok: #17603a;
-  --atencao: #8a5a00;
   color-scheme: light;
 }
 .comercial *, .comercial *::before, .comercial *::after { box-sizing: border-box; }
@@ -57,10 +45,10 @@
 
 /* Botões pequenos e discretos; a cor de acento só marca o envio de um formulário. */
 .comercial button {
-  min-height: 30px;
+  min-height: var(--ds-altura-botao);
   padding: 0 12px;
   border: 1px solid var(--linha);
-  border-radius: 6px;
+  border-radius: var(--ds-raio-botao);
   background: transparent;
   color: var(--texto);
   font-size: 0.85rem;
@@ -92,7 +80,7 @@
 
 /* Campos */
 .comercial label { display: grid; gap: 3px; color: var(--suave); font-size: 0.78rem; }
-.comercial input, .comercial select { width: 100%; min-height: 32px; padding: 4px 9px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo); color: var(--texto); }
+.comercial input, .comercial select { width: 100%; min-height: var(--ds-altura-campo); padding: 4px 9px; border: 1px solid var(--linha); border-radius: var(--ds-raio-campo); background: var(--campo); color: var(--texto); }
 .comercial textarea { width: 100%; min-height: 90px; padding: 6px 9px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo); color: var(--texto); resize: vertical; }
 .comercial .comercial__marcar { display: flex; align-items: center; gap: 8px; }
 .comercial .comercial__marcar input { width: auto; min-height: 0; }
@@ -188,3 +176,50 @@ form.comercial__plano > :is(h3, p, button, .comercial__nota, .comercial__qr) { g
 /* Botões dentro de formulários não esticam; texto de ajuda fica discreto. */
 .comercial__acao-conta > button, .comercial form > button, .comercial__detalhe > button { justify-self: start; }
 .comercial__detalhe small, .comercial__gestao small { color: var(--suave); font-size: 0.8rem; }
+
+/* ===== Cor como guia =====
+   Cada seção tem a própria cor: ela marca a aba, os títulos, os links e os botões de envio daquela tela.
+   Os estados (verde, âmbar, vermelho) continuam separados e sempre vêm com texto. */
+.comercial {
+  --c-visao-geral: var(--ds-azul); --c-usuarios: var(--ds-verde); --c-sites: var(--ds-ciano); --c-planos: var(--ds-roxo);
+  --c-pagamentos: var(--ds-amarelo); --c-servicos: var(--ds-laranja); --c-infraestrutura: var(--ds-cinza); --c-historico: var(--ds-cinza);
+}
+.comercial button[role='tab'][data-aba='visao-geral'] { --cor-aba: var(--c-visao-geral); }
+.comercial button[role='tab'][data-aba='usuarios'] { --cor-aba: var(--c-usuarios); }
+.comercial button[role='tab'][data-aba='sites'] { --cor-aba: var(--c-sites); }
+.comercial button[role='tab'][data-aba='planos'] { --cor-aba: var(--c-planos); }
+.comercial button[role='tab'][data-aba='pagamentos'] { --cor-aba: var(--c-pagamentos); }
+.comercial button[role='tab'][data-aba='servicos'] { --cor-aba: var(--c-servicos); }
+.comercial button[role='tab'][data-aba='infraestrutura'] { --cor-aba: var(--c-infraestrutura); }
+.comercial button[role='tab'][data-aba='historico'] { --cor-aba: var(--c-historico); }
+.comercial button[role='tab']::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--cor-aba); opacity: 0.55; }
+.comercial button[role='tab'][aria-selected='true']::before { opacity: 1; }
+.comercial button[role='tab'][aria-selected='true'] { border-bottom-color: var(--cor-aba); }
+
+/* Dentro de cada seção, o destaque (links, envio, títulos) assume a cor dela. */
+.comercial__corpo[data-aba='visao-geral'] { --acento: var(--c-visao-geral); }
+.comercial__corpo[data-aba='usuarios'] { --acento: var(--c-usuarios); }
+.comercial__corpo[data-aba='sites'] { --acento: var(--c-sites); }
+.comercial__corpo[data-aba='planos'] { --acento: var(--c-planos); }
+.comercial__corpo[data-aba='pagamentos'] { --acento: var(--c-pagamentos); }
+.comercial__corpo[data-aba='servicos'] { --acento: var(--c-servicos); }
+.comercial__corpo[data-aba='infraestrutura'] { --acento: var(--c-infraestrutura); }
+.comercial__corpo[data-aba='historico'] { --acento: var(--c-historico); }
+.comercial__secao, .comercial__detalhe h3, .comercial__plano h3 { color: var(--acento); }
+
+/* Visão geral: cada número com a sua cor. */
+.comercial__kpis li:nth-child(1) strong { color: var(--ok); }
+.comercial__kpis li:nth-child(2) strong { color: var(--c-visao-geral); }
+.comercial__kpis li:nth-child(3) strong { color: var(--c-planos); }
+.comercial__kpis li:nth-child(4) strong { color: var(--c-sites); }
+.comercial__kpis li { border-left-color: var(--linha); }
+
+/* Planos: uma faixa de cor à esquerda identifica cada plano. */
+.comercial__plano[data-plano] { padding-left: 14px; border-left: 3px solid var(--suave); }
+.comercial__plano[data-plano='essencial'] { border-left-color: var(--c-visao-geral); }
+.comercial__plano[data-plano='designer'] { border-left-color: var(--c-planos); }
+.comercial__plano[data-plano='designer-manutencao'] { border-left-color: var(--c-servicos); }
+.comercial__plano[data-plano='gratuito'] { border-left-color: var(--c-usuarios); }
+
+/* Linha de lista: a barra da esquerda aparece ao abrir, na cor da seção. */
+.comercial__cliente[open] { border-left: 3px solid var(--acento); }

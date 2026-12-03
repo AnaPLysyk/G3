@@ -1150,15 +1150,6 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   background: rgba(110, 168, 255, 0.16);
 }
 
-.barra-situacao {
-  padding: 7px 12px;
-  color: #9aa8c2;
-}
-
-.barra-situacao.publicado {
-  color: #7be0a4;
-}
-
 .barra-aviso {
   position: fixed;
   left: 16px;
@@ -1775,8 +1766,7 @@ html.modo-previa-publicacao .barra-conta { display: none; }
   }
 
   .barra-conta button,
-  .barra-conta a,
-  .barra-situacao {
+  .barra-conta a {
     padding: 6px 10px;
   }
 
@@ -1812,3 +1802,13 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .servico-indisponivel h1 { margin: 0; font-size: 1.3rem; }
 .servico-indisponivel p { max-width: 46ch; margin: 0; color: #a9b8cf; }
 .servico-indisponivel button { min-height: 40px; padding: 0 20px; border: 1px solid #6ea8ff; border-radius: 20px; background: transparent; color: #edf3fb; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Barra da conta: situação do site em bolinha, ações como ícones. */
+.barra-ponto { display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #8a99b0; }
+.barra-ponto--verde { background: var(--ds-verde); }
+.barra-ponto--amarelo { background: var(--ds-amarelo); }
+.barra-ponto--vermelho { background: var(--ds-vermelho); }
+.barra-conta > .barra-ponto { margin: 0 2px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.barra-conta button.barra-icone { display: inline-flex; align-items: center; justify-content: center; padding: 7px 9px; }
+.barra-site-nome strong { display: flex; align-items: center; }

@@ -248,10 +248,17 @@ test('sites: lista com dono e plano, suspende um site só, e reativar respeita o
   assert.equal(marcado.motivoDaSuspensao, 'Conteúdo em análise por denúncia.')
   assert.equal(marcado.suspensoPelaAdministracao, true)
   assert.equal((await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(contas.sitesup.token) })).statusCode, 200, 'o editor da pessoa segue funcionando')
+  // A dona vê o site como fora do ar, com motivo genérico: a justificativa da administradora é anotação interna.
+  const dosSites = async () => (await app.inject({ method: 'GET', url: '/api/v1/me/portfolios', headers: auth(contas.sitesup.token) })).json()
+  const paraADona = (await dosSites()).find((item) => item.endereco === site.endereco)
+  assert.equal(paraADona.suspenso, true)
+  assert.equal(paraADona.motivoDaSuspensao, 'Suspenso pela administração')
+  assert.ok(!JSON.stringify(paraADona).includes('Conteúdo em análise'), 'a justificativa interna não vaza para a dona')
 
   assert.equal((await admin('POST', `/api/v1/admin/sites/${linha.id}/reativar`, { justificativa: 'Análise concluída, sem problema.' })).statusCode, 200)
   assert.equal((await admin('POST', `/api/v1/admin/sites/${linha.id}/reativar`, { justificativa: 'Análise concluída, sem problema.' })).statusCode, 409)
   assert.equal((await visitar(site.endereco)).statusCode, 200)
+  assert.equal((await dosSites()).find((item) => item.endereco === site.endereco).suspenso, false, 'reativado, volta a aparecer no ar')
   const eventos = (await detalhe('sitesup')).acoes.map((evento) => evento.acao)
   assert.ok(eventos.includes('site_suspenso') && eventos.includes('site_reativado'))
 

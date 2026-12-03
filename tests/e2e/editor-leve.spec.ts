@@ -1,0 +1,59 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Visual leve do painel do editor (Conteúdo, Aparência): grupos viram linhas com seta, abas viram texto
+// sublinhado e o rodapé tem botões menores. Evidências em test-results/editor-leve/ (escuro, claro, celular).
+
+test.use({ viewport: { width: 1440, height: 900 } })
+test.setTimeout(90_000)
+const pasta = 'test-results/editor-leve'
+
+async function api(page: Page, metodo: string, caminho: string, corpo?: unknown) {
+  return page.evaluate(async ({ metodo, caminho, corpo }) => {
+    const resposta = await fetch(`/api/v1${caminho}`, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+    return { status: resposta.status, json: await resposta.json().catch(() => null) as Record<string, any> | null }
+  }, { metodo, caminho, corpo })
+}
+
+async function abrirEditor(page: Page, tema: 'claro' | 'escuro') {
+  await page.goto('/')
+  const email = `leve.${Date.now()}@teste.local`
+  await api(page, 'POST', '/auth/register', { nome: 'Dona do Editor Leve', email, password: 'senha-segura-123' })
+  const verificada = await api(page, 'POST', '/auth/register/verify', { email, codigo: '123456' })
+  await page.evaluate(({ token, tema }) => { sessionStorage.setItem('portfolio_access_token', token); localStorage.setItem('prumo-tema', tema) }, { token: verificada.json!.accessToken as string, tema })
+  await page.reload()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: /^Cardápio/ }).first().click()
+}
+
+for (const tema of ['escuro', 'claro'] as const) {
+  test(`painel leve em tema ${tema}: grupos sem moldura, abas em texto e sem rolagem horizontal`, async ({ page }) => {
+    await abrirEditor(page, tema)
+    const lateral = page.getByRole('complementary', { name: 'Área de edição' })
+
+    // Grupo recolhível: sem borda própria e com a seta no fim da linha.
+    const resumo = lateral.locator('.detalhes > summary').first()
+    await expect(resumo).toBeVisible()
+    expect(await resumo.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
+    expect(await resumo.evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(/▸|▾/)
+    // Abas: texto com sublinhado, sem fundo de trilho.
+    const abas = lateral.getByRole('navigation', { name: 'Áreas do editor' })
+    expect(await abas.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+    await page.screenshot({ path: `${pasta}/conteudo-${tema}.png` })
+
+    await abas.getByRole('button', { name: /Aparência/ }).click()
+    await expect(lateral.getByRole('region', { name: 'Aparência' })).toBeVisible()
+    await page.screenshot({ path: `${pasta}/aparencia-${tema}.png` })
+
+    // Rodapé: botão Publicar menor que antes (42px) e ainda clicável.
+    const publicar = lateral.getByRole('button', { name: 'Publicar' })
+    expect((await publicar.boundingBox())!.height).toBeLessThanOrEqual(38)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+  })
+}
+
+test('no celular o painel leve cabe na tela', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await abrirEditor(page, 'escuro')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+  await page.screenshot({ path: `${pasta}/conteudo-celular.png` })
+})

@@ -243,7 +243,7 @@ export default function ExemplosDeSites() {
         <div>
           <h2>Quer ver o seu aqui?</h2>
           <p>
-            Publique seu site para ele aparecer automaticamente. Você pode ocultá-lo desmarcando <strong>Em exemplos</strong>{' '}
+            Publique seu site para ele aparecer automaticamente. Você pode ocultá-lo desmarcando <strong>Publicar em exemplos de sites</strong>{' '}
             na barra da sua conta.
           </p>
         </div>

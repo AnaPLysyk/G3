@@ -1,0 +1,129 @@
+/* ============================================================================
+   SISTEMA DE DESIGN DO PRUMO — o único lugar para mudar a identidade das telas.
+   ============================================================================
+   Quem usa: editor de sites (Conteúdo, Aparência, IA), central Comercial, pagamento e assinatura.
+   Como mudar: edite SÓ os valores abaixo. Cada tela liga as próprias variáveis a estes tokens
+   (ex.: `--acento: var(--ds-azul)` em comercial.css e editor-de-site.css), então um valor mudado aqui
+   muda as três telas de uma vez, nos dois temas.
+
+   Regras de uso
+   - Cor de MARCA (--ds-azul) é o destaque padrão: foco, link, botão principal, aba ativa.
+   - Cor de SEÇÃO (verde, ciano, roxo, amarelo, laranja...) só identifica uma área (ex.: cada aba do Comercial).
+   - Cor de ESTADO (ok, atenção, erro) só diz como algo está. Sempre vem com texto ou ícone: a cor nunca é o único sinal.
+   - Formas: botões e campos usam os raios abaixo; caixas grandes (janelas) usam --ds-raio-janela.
+   - Tema: o escuro é o padrão (:root). O claro entra em qualquer elemento com data-tema="claro".
+
+   O que NÃO está aqui: a aparência dos sites que as pessoas criam. Ela vem do documento de cada site e é
+   desenhada pelo renderizador (RenderizadorDeSite), nunca por estes tokens.
+   ========================================================================= */
+
+/* ---- Tema escuro (padrão) ------------------------------------------------ */
+:root {
+  /* Paleta (nomes de cor; os papéis abaixo apontam para elas) */
+  --ds-azul: #6ea8ff;
+  --ds-verde: #4ade80;
+  --ds-ciano: #22d3ee;
+  --ds-roxo: #c084fc;
+  --ds-amarelo: #f5c451;
+  --ds-laranja: #fb923c;
+  --ds-vermelho: #ff6b81;
+  --ds-cinza: #94a3b8;
+
+  /* Superfícies e texto */
+  --ds-fundo: #030611;
+  --ds-fundo-2: #060b15;
+  --ds-painel: #070c18;
+  --ds-campo: rgba(12, 20, 34, 0.5);
+  --ds-cabecalho: transparent;
+  --ds-trilho: transparent;
+  --ds-rodape: rgba(5, 10, 19, 0.72);
+  --ds-linha: rgba(143, 166, 205, 0.16);
+  --ds-linha-suave: rgba(143, 166, 205, 0.09);
+  --ds-texto: #edf3fb;
+  --ds-titulo: #edf2f9;
+  --ds-suave: #8393a9;
+  --ds-rotulo: #7d92b3;
+  --ds-hover: rgba(110, 168, 255, 0.1);
+  --ds-selecionado: rgba(110, 168, 255, 0.15);
+  --ds-foco: rgba(110, 168, 255, 0.75);
+
+  /* Marca e botão principal */
+  --ds-acento: var(--ds-azul);
+  --ds-acento-texto: #04101f;
+  --ds-principal-fundo: rgba(110, 168, 255, 0.12);
+  --ds-principal-borda: rgba(110, 168, 255, 0.55);
+  --ds-principal-texto: #6ea8ff;
+
+  /* Estados (sempre com texto ou ícone junto) */
+  --ds-ok: var(--ds-verde);
+  --ds-ok-fundo: #10301f;
+  --ds-ok-texto: #9ce8b8;
+  --ds-atencao: var(--ds-amarelo);
+  --ds-atencao-texto: #ffd37a;
+  --ds-erro: var(--ds-vermelho);
+  --ds-erro-fundo: #3a1420;
+  --ds-erro-texto: #ffb4c0;
+}
+
+/* ---- Tema claro: só o que muda ------------------------------------------- */
+[data-tema='claro'] {
+  --ds-azul: #1f56b8;
+  --ds-verde: #15803d;
+  --ds-ciano: #0e7490;
+  --ds-roxo: #7e22ce;
+  --ds-amarelo: #a16207;
+  --ds-laranja: #c2410c;
+  --ds-vermelho: #b91c3c;
+  --ds-cinza: #475569;
+
+  --ds-fundo: #eaf2fb;
+  --ds-fundo-2: #dfe9f5;
+  --ds-painel: #f8fafd;
+  --ds-campo: #ffffff;
+  --ds-cabecalho: rgba(241, 246, 252, 0.96);
+  --ds-trilho: #e8eff8;
+  --ds-rodape: #eef4fb;
+  --ds-linha: rgba(72, 101, 143, 0.2);
+  --ds-linha-suave: rgba(72, 101, 143, 0.1);
+  --ds-texto: #233954;
+  --ds-titulo: #102d53;
+  --ds-suave: #566d8d;
+  --ds-rotulo: #536b8d;
+  --ds-hover: rgba(31, 86, 184, 0.08);
+  --ds-selecionado: rgba(31, 86, 184, 0.12);
+  --ds-foco: rgba(31, 86, 184, 0.7);
+
+  /* Papéis que apontam para a paleta precisam ser repetidos aqui: uma variável herda o valor JÁ resolvido do
+     tema escuro, então sem isto o azul, o verde, o amarelo e o vermelho ficariam com as cores do escuro. */
+  --ds-acento: var(--ds-azul);
+  --ds-ok: var(--ds-verde);
+  --ds-atencao: var(--ds-amarelo);
+  --ds-erro: var(--ds-vermelho);
+
+  --ds-acento-texto: #ffffff;
+  --ds-principal-fundo: #2f6fd8;
+  --ds-principal-borda: #2a62bf;
+  --ds-principal-texto: #ffffff;
+
+  --ds-ok-fundo: #e6f6ed;
+  --ds-ok-texto: #17603a;
+  --ds-atencao-texto: #7a4a00;
+  --ds-erro-fundo: #fff0f2;
+  --ds-erro-texto: #9c1c33;
+}
+
+/* ---- Forma, tamanho e tipografia (iguais nos dois temas) ----------------- */
+:root {
+  --ds-raio-botao: 6px;
+  --ds-raio-campo: 8px;
+  --ds-raio-janela: 14px;
+  --ds-raio-pilula: 999px;
+  --ds-altura-botao: 32px;
+  --ds-altura-campo: 34px;
+  --ds-espaco: 8px;
+  --ds-espaco-grande: 16px;
+  --ds-fonte: 'IBM Plex Sans', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --ds-fonte-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ds-fonte-base: 14px;
+  --ds-fonte-pequena: 0.78rem;
+}

@@ -426,6 +426,9 @@ export interface ResumoDeSite {
   alteracoesNaoPublicadas: boolean
   emExemplos: boolean
   atualizadoEm: string
+  // Publicado, mas fora do ar (bloqueio, suspensão ou assinatura vencida). O motivo vem em texto genérico.
+  suspenso?: boolean
+  motivoDaSuspensao?: string
 }
 
 export async function listarMeusSites(): Promise<ResumoDeSite[]> {

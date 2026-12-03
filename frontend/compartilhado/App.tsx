@@ -511,26 +511,21 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
           </button>
         )}
-        <span className={meu.publicado ? 'barra-situacao publicado' : 'barra-situacao'}>
-          {meu.publicado ? (meu.alteracoesNaoPublicadas ? 'Publicado · rascunho novo' : 'Publicado') : 'Rascunho'}
-        </span>
-        <button type="button" onClick={compartilhar}>
-          Compartilhar
+        <PontoDeSituacao situacao={situacaoDoSite({ ...meu, ...sites.find((site) => site.endereco === meu.endereco) })} />
+        <button type="button" className="barra-icone" onClick={compartilhar} aria-label="Compartilhar" title="Compartilhar o link do site">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="18" cy="19" r="2.6" /><path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3" /></svg>
         </button>
-        <a href={`/p/${meu.endereco}`} target="_blank" rel="noreferrer">
-          Visitar
-        </a>
-        <label className="barra-exemplos" title="Seu site aparece automaticamente em Exemplos; desmarque para ocultá-lo">
+        <label className="barra-exemplos" title="Seu site aparece em Exemplos de sites; desmarque para ocultá-lo">
           <input type="checkbox" checked={meu.emExemplos} onChange={alternarEmExemplos} />
-          Em exemplos
+          Publicar em exemplos de sites
         </label>
         {ehAdministradora && (
           <button type="button" onClick={() => { setPainelSites(false); setPainelSeguranca(false); setPainelComercial(!painelComercial) }} aria-expanded={painelComercial}>
             Comercial
           </button>
         )}
-        <button type="button" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca}>
-          Minha conta
+        <button type="button" className="barra-icone" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca} aria-label="Minha conta" title="Minha conta">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
         </button>
       </nav>
       {painelComercial && ehAdministradora && <Comercial aoFechar={() => setPainelComercial(false)} />}
@@ -544,12 +539,12 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             {sites.map((site, posicao) => {
               const nome = site.nome || `Site ${posicao + 1}`
               const atual = site.endereco === meu.endereco
-              const situacao = site.publicado ? (site.alteracoesNaoPublicadas ? 'Publicado · rascunho novo' : 'Publicado') : 'Rascunho'
+              const situacao = situacaoDoSite(site)
               return (
                 <li key={site.endereco} className={atual ? 'barra-site barra-site-atual' : 'barra-site'}>
                   <div className="barra-site-nome">
-                    <strong>{nome}</strong>
-                    <small>{atual ? `Editando · ${situacao}` : situacao}</small>
+                    <strong><PontoDeSituacao situacao={situacao} />{nome}</strong>
+                    {(atual || site.suspenso) && <small>{[atual && 'Editando', site.suspenso && situacao.texto].filter(Boolean).join(' · ')}</small>}
                   </div>
                   <div className="barra-site-acoes">
                     {!atual && <button type="button" onClick={() => abrirSite(site.endereco)}>Editar</button>}
@@ -646,6 +641,20 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       )}
     </>
   )
+}
+
+// Situação do site em uma bolinha: verde = publicado, amarelo = rascunho, vermelho = fora do ar.
+// O texto fica disponível para leitores de tela e na dica do mouse; a cor nunca é o único sinal.
+interface SituacaoDoSite { cor: 'verde' | 'amarelo' | 'vermelho'; texto: string }
+
+function situacaoDoSite(site: { publicado: boolean; alteracoesNaoPublicadas: boolean; suspenso?: boolean; motivoDaSuspensao?: string }): SituacaoDoSite {
+  if (site.suspenso) return { cor: 'vermelho', texto: `Fora do ar${site.motivoDaSuspensao ? ` · ${site.motivoDaSuspensao}` : ''}` }
+  if (site.publicado) return { cor: 'verde', texto: site.alteracoesNaoPublicadas ? 'Publicado · rascunho novo' : 'Publicado' }
+  return { cor: 'amarelo', texto: 'Rascunho' }
+}
+
+function PontoDeSituacao({ situacao }: { situacao: SituacaoDoSite }) {
+  return <span className={`barra-ponto barra-ponto--${situacao.cor}`} title={situacao.texto}><span className="so-leitor">{situacao.texto}</span></span>
 }
 
 export default function App() {

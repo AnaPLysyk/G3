@@ -300,7 +300,7 @@ Front (telas em `frontend/telas/`, compartilhados em `frontend/compartilhado/`):
 - `frontend/site-generico.html` — entrada pública de sites genéricos; `/p/ana` mantém `frontend/prototipo.html` e sua aparência original
 - `frontend/prototipo.html` — protótipo original da Ana e integração legada usada pela aba IA
 - `frontend/telas/editor/`, `frontend/telas/site-publico/` — estilos e telas React organizados por responsabilidade
-- `frontend/compartilhado/` — base (`base.css`, `identidade-visual.css`), ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado e login do protótipo), `refinamentos/` e `assistente/` (chat e gerenciador de IA, usados pelo editor e pelo site publicado)
+- `frontend/compartilhado/` — base (`base.css`, `identidade-visual.css`), **sistema de design** (`sistema-de-design.css`: único lugar das cores, formas e estados do editor, da central Comercial e do pagamento; leia o comentário no topo do arquivo), ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado e login do protótipo), `refinamentos/` e `assistente/` (chat e gerenciador de IA, usados pelo editor e pelo site publicado)
 - `administracao` existe só no backend: ainda não tem tela
 
 Backend (uma pasta por módulo):

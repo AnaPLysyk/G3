@@ -4,33 +4,34 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 
 .site-editor {
-  --fundo: #030611;
-  --fundo2: #060b15;
-  --painel: #070c18;
-  --linha: rgba(143, 166, 205, 0.16);
-  --linha-suave: rgba(143, 166, 205, 0.09);
-  --texto: #edf3fb;
-  --suave: #8393a9;
-  --rotulo: #7d92b3;
-  --titulo: #edf2f9;
-  --acento: #6ea8ff;
-  --acento-texto: #04101f;
-  --campo: rgba(12, 20, 34, 0.5);
-  --hover: rgba(110, 168, 255, 0.1);
-  --selecionado: rgba(110, 168, 255, 0.15);
-  --aviso: #ffd37a;
-  --erro-fundo: #3a1420;
-  --erro-texto: #ffb4c0;
-  --ok-fundo: #10301f;
-  --ok-texto: #9ce8b8;
-  --foco: rgba(110, 168, 255, 0.75);
-  --cabecalho: transparent;
-  --trilho: transparent;
-  --rodape: rgba(5, 10, 19, 0.72);
-  --salvar-fundo: rgba(110, 168, 255, 0.12);
-  --salvar-borda: rgba(110, 168, 255, 0.55);
-  --salvar-texto: #6ea8ff;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Cores, raios e fontes vêm do sistema de design (frontend/compartilhado/sistema-de-design.css). */
+  --fundo: var(--ds-fundo);
+  --fundo2: var(--ds-fundo-2);
+  --painel: var(--ds-painel);
+  --linha: var(--ds-linha);
+  --linha-suave: var(--ds-linha-suave);
+  --texto: var(--ds-texto);
+  --suave: var(--ds-suave);
+  --rotulo: var(--ds-rotulo);
+  --titulo: var(--ds-titulo);
+  --acento: var(--ds-acento);
+  --acento-texto: var(--ds-acento-texto);
+  --campo: var(--ds-campo);
+  --hover: var(--ds-hover);
+  --selecionado: var(--ds-selecionado);
+  --aviso: var(--ds-atencao-texto);
+  --erro-fundo: var(--ds-erro-fundo);
+  --erro-texto: var(--ds-erro-texto);
+  --ok-fundo: var(--ds-ok-fundo);
+  --ok-texto: var(--ds-ok-texto);
+  --foco: var(--ds-foco);
+  --cabecalho: var(--ds-cabecalho);
+  --trilho: var(--ds-trilho);
+  --rodape: var(--ds-rodape);
+  --salvar-fundo: var(--ds-principal-fundo);
+  --salvar-borda: var(--ds-principal-borda);
+  --salvar-texto: var(--ds-principal-texto);
+  --mono: var(--ds-fonte-mono);
   position: fixed;
   inset: 0;
   display: flex;
@@ -48,32 +49,6 @@
 }
 
 .site-editor[data-tema='claro'] {
-  --fundo: #eaf2fb;
-  --fundo2: #dfe9f5;
-  --painel: #f8fafd;
-  --linha: rgba(72, 101, 143, 0.2);
-  --linha-suave: rgba(72, 101, 143, 0.1);
-  --texto: #233954;
-  --suave: #566d8d;
-  --rotulo: #536b8d;
-  --titulo: #102d53;
-  --acento: #1f56b8;
-  --acento-texto: #ffffff;
-  --campo: #ffffff;
-  --hover: rgba(31, 86, 184, 0.08);
-  --selecionado: rgba(31, 86, 184, 0.12);
-  --aviso: #7a4a00;
-  --erro-fundo: #fff0f2;
-  --erro-texto: #9c1c33;
-  --ok-fundo: #e6f6ed;
-  --ok-texto: #17603a;
-  --foco: rgba(31, 86, 184, 0.7);
-  --cabecalho: rgba(241, 246, 252, 0.96);
-  --trilho: #e8eff8;
-  --rodape: #eef4fb;
-  --salvar-fundo: #2f6fd8;
-  --salvar-borda: #2a62bf;
-  --salvar-texto: #ffffff;
   color-scheme: light;
   background: linear-gradient(#eaf2fb 0%, #dee9f5 45%, #eaf2fa 100%);
 }
@@ -755,3 +730,70 @@
 .site-editor__aviso p { margin: 0; }
 .site-editor__aviso button, .site-editor .site-editor__tentar-de-novo { min-height: 32px; padding: 0 12px; border: 1px solid var(--linha-suave); border-radius: 16px; background: transparent; color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
 .site-editor__aviso button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ===== Visual leve do painel (Conteúdo, Aparência, IA) =====
+   Menos caixa dentro de caixa: grupos viram linhas com seta, ações viram texto, abas viram sublinhado.
+   Só estilo; a estrutura e o comportamento do editor não mudam. */
+
+/* Abas: texto com sublinhado, sem trilho com fundo. */
+.site-editor__abas { gap: 20px; margin: 0 18px 4px; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--linha-suave); border-radius: 0; }
+.site-editor__abas button { flex: 0 0 auto; min-height: 38px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; }
+.site-editor[data-tema='claro'] .site-editor__abas button[aria-pressed='true'] { border: 0; border-bottom: 2px solid var(--acento); background: none; box-shadow: none; }
+
+/* Grupos recolhíveis: linha com seta, sem botão. */
+.site-editor .detalhes { border-bottom: 1px solid var(--linha-suave); }
+.site-editor .detalhes > summary,
+.site-editor .detalhes--site > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--texto);
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+.site-editor .detalhes > summary::-webkit-details-marker { display: none; }
+.site-editor .detalhes > summary::after { content: '▸'; color: var(--suave); font-size: 0.75rem; }
+.site-editor .detalhes[open] > summary::after { content: '▾'; }
+.site-editor .detalhes > summary:hover { border: 0; background: var(--hover); }
+.site-editor .detalhes[open] > summary { margin-bottom: 4px; }
+.site-editor .detalhes--site { margin: 0 0 6px; }
+
+/* Ações pequenas (Remover, Importar, Adicionar...): sem moldura, só um fundo suave. */
+.site-editor .acoes-compactas button,
+.site-editor .campo__linha button { border-color: transparent; background: var(--hover); border-radius: 6px; font-weight: 550; }
+.site-editor .acoes-compactas button:hover:not(:disabled),
+.site-editor .campo__linha button:hover { border-color: transparent; background: var(--selecionado); }
+.site-editor .botao-arquivo { border-color: transparent; border-radius: 6px; background: var(--acento); font-weight: 600; }
+
+/* Campos: contorno discreto, sem fundo de caixa. */
+.site-editor__corpo-lateral textarea,
+.site-editor__corpo-lateral input:not([type='checkbox']):not([type='range']):not([type='color']):not([type='radio']),
+.site-editor__corpo-lateral select { border-color: var(--linha-suave); border-radius: 8px; background: transparent; }
+.site-editor__corpo-lateral textarea:hover,
+.site-editor__corpo-lateral input:not([type='checkbox']):not([type='range']):not([type='color']):hover,
+.site-editor__corpo-lateral select:hover { border-color: color-mix(in srgb, var(--acento) 50%, var(--linha-suave)); }
+
+/* Área de soltar arquivo: tracejado fino e sem fundo colorido. */
+.site-editor .soltar { padding: 10px; border: 1px dashed var(--linha); border-radius: 10px; background: transparent; }
+
+/* Biblioteca de elementos: sem caixa em volta, botões leves. */
+.site-editor .biblioteca { padding: 2px 0 8px; border: 0; border-radius: 0; background: transparent; }
+.site-editor .biblioteca__elementos button { border-color: transparent; background: var(--hover); }
+.site-editor .biblioteca__elementos button:hover { border-color: var(--acento); transform: none; }
+
+/* Modelos prontos: miniaturas sem sombra nem "pulo" ao passar o mouse. */
+.site-editor .modelos button { border-color: var(--linha-suave); background: transparent; box-shadow: none; }
+.site-editor .modelos button:hover { transform: none; box-shadow: none; border-color: var(--acento); }
+
+/* Rodapé: botões menores; só Publicar tem preenchimento. */
+.site-editor__cancelar,
+.site-editor__salvar,
+.site-editor__botao-principal { min-height: 36px; padding: 0 16px; border-radius: 8px; }
+.site-editor__cancelar, .site-editor__salvar { border-color: transparent; }
+.site-editor__botao-principal:hover:not(:disabled) { transform: none; }

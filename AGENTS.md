@@ -202,6 +202,7 @@ Onde procurar cada problema:
 | Publicação | `backend/site-publico/` |
 | Respostas da IA | `backend/assistente/` |
 | Identidade visual | `frontend/compartilhado/` |
+| Cores, raios, tamanhos e estados das telas do editor, do Comercial e do pagamento (sistema de design) | `frontend/compartilhado/sistema-de-design.css` |
 
 Regras de nomes e identificação:
 

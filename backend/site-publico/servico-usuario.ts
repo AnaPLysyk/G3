@@ -104,6 +104,10 @@ export interface ExemploDeSite {
 }
 
 // O título do exemplo é o nome que a dona deu ao próprio site, não o nome do cadastro.
+// Textos que a própria plataforma gera passam como estão; qualquer outro é justificativa de administradora.
+const motivoParaADona = (motivo: string) =>
+  motivo === 'Período gratuito ou assinatura vencidos' || motivo.startsWith('Conta ') ? motivo : 'Suspenso pela administração'
+
 function dadosDoEditor(estadoDoEditor?: string): { nome?: string; tipo?: string } {
   if (!estadoDoEditor) return {}
   try {
@@ -220,10 +224,18 @@ export class PortfolioUsuarioService {
   // Resumo de cada site da conta para o seletor "Meus sites": sem o conteúdo completo.
   async listarDaConta(usuarioId: string) {
     const portfolios = await this.repositorio.listarPortfoliosDoUsuario(usuarioId)
-    return portfolios.map((portfolio) => {
+    // Só site publicado pode estar "fora do ar". O motivo volta em texto genérico: a justificativa que a
+    // administradora digitou é anotação interna e não deve aparecer para a dona.
+    const motivos = await Promise.all(portfolios.map(async (portfolio) => (
+      portfolio.publicado && this.assinaturas ? this.assinaturas.motivoDaSuspensao(usuarioId, portfolio.id) : undefined
+    )))
+    return portfolios.map((portfolio, indice) => {
       const dona = paraADona(portfolio)
       const { nome } = dadosDoEditor(portfolio.conteudo.prototypeState?.ana_portfolio_editor_v106)
+      const motivo = motivos[indice]
       return {
+        suspenso: Boolean(motivo),
+        motivoDaSuspensao: motivo ? motivoParaADona(motivo) : undefined,
         endereco: dona.endereco,
         nome: (dona.conteudo.website?.nome?.trim() || nome?.trim() || dona.conteudo.profile?.name?.trim() || '').slice(0, 80),
         publicado: dona.publicado,

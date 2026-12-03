@@ -161,14 +161,14 @@ export const registerPortfolioUsuarioRoutes = async (
       schema: {
         tags: ['Portfolio'],
         summary: 'Lista os sites da conta autenticada',
-        description: privateDoc('Um resumo por site (sem o conteúdo), do mais antigo para o mais novo. O primeiro é o site principal, usado quando uma rota "me" não recebe ?endereco=. O campo "nome" vem vazio enquanto o site ainda não foi nomeado.'),
+        description: privateDoc('Um resumo por site (sem o conteúdo), do mais antigo para o mais novo. O primeiro é o site principal, usado quando uma rota "me" não recebe ?endereco=. O campo "nome" vem vazio enquanto o site ainda não foi nomeado. `suspenso` indica site publicado que está fora do ar.'),
         security: secured,
         response: {
           200: {
             type: 'array',
             items: {
               type: 'object',
-              required: ['endereco', 'nome', 'publicado', 'alteracoesNaoPublicadas', 'emExemplos', 'atualizadoEm'],
+              required: ['endereco', 'nome', 'publicado', 'alteracoesNaoPublicadas', 'emExemplos', 'atualizadoEm', 'suspenso'],
               properties: {
                 endereco: { type: 'string', examples: ['maria-3f9a1c2b'] },
                 nome: { type: 'string', examples: ['Padaria da Maria'] },
@@ -176,6 +176,8 @@ export const registerPortfolioUsuarioRoutes = async (
                 alteracoesNaoPublicadas: { type: 'boolean' },
                 emExemplos: { type: 'boolean' },
                 atualizadoEm: { type: 'string', format: 'date-time' },
+                suspenso: { type: 'boolean', description: 'Verdadeiro quando o site está publicado mas fora do ar (conta bloqueada ou removida, site ou conta suspensos, assinatura ou período gratuito vencidos).', examples: [false] },
+                motivoDaSuspensao: { type: 'string', description: 'Motivo em texto genérico, só quando `suspenso` é verdadeiro.', examples: ['Período gratuito ou assinatura vencidos'] },
               },
             },
           },

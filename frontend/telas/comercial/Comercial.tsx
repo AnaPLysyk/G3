@@ -37,12 +37,12 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         <h2>Comercial</h2>
         <div className="comercial__abas" role="tablist" aria-label="Seções do comercial">
           {ABAS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setAba(item.id) }}>{item.rotulo}</button>
+            <button key={item.id} type="button" role="tab" data-aba={item.id} aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setAba(item.id) }}>{item.rotulo}</button>
           ))}
         </div>
         <button type="button" className="comercial__fechar" onClick={aoFechar} aria-label="Fechar comercial">×</button>
       </header>
-      <div className="comercial__corpo" role="tabpanel">
+      <div className="comercial__corpo" role="tabpanel" data-aba={aba}>
         {aba === 'visao-geral' && <AbaVisaoGeral />}
         {aba === 'usuarios' && <AbaUsuarios key={planoDosUsuarios ?? 'todos'} planoInicial={planoDosUsuarios} />}
         {aba === 'sites' && (
@@ -161,7 +161,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   }
 
   return (
-    <form className="comercial__plano" onSubmit={salvar} aria-label={`Plano ${plano.nome}`}>
+    <form className="comercial__plano" data-plano={plano.id} onSubmit={salvar} aria-label={`Plano ${plano.nome}`}>
       <h3>{plano.nome}</h3>
       <p className="comercial__nota">{usuarios} {usuarios === 1 ? 'usuário' : 'usuários'} neste plano. <button type="button" onClick={aoVerUsuarios} disabled={usuarios === 0}>Ver usuários</button></p>
       <label>Nome<input type="text" value={nome} minLength={2} maxLength={60} onChange={(evento) => setNome(evento.target.value)} required /></label>
