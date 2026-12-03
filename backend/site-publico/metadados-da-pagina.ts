@@ -40,6 +40,8 @@ export function metadadosDoSite(
   const descricao = conteudo ? descricaoDoSite(conteudo, nome) : `Site ${nome}.`
   // Imagem embutida (data:) não serve para compartilhamento; só logo com endereço http(s).
   const imagem = site?.logo && /^https?:\/\//.test(site.logo) ? site.logo : undefined
+  // O ícone da aba, quando tem endereço http(s), vale mais que o logotipo; importado (data:) só entra via JavaScript.
+  const icone = site?.icone && /^https?:\/\//.test(site.icone) ? site.icone : imagem
 
   const linhas = [
     `<title>${escapar(nome)}</title>`,
@@ -56,11 +58,11 @@ export function metadadosDoSite(
     linhas.push(
       `<meta property="og:image" content="${escapar(imagem)}" />`,
       `<meta name="twitter:card" content="summary_large_image" />`,
-      `<link rel="icon" href="${escapar(imagem)}" />`,
     )
   } else {
-    linhas.push(`<meta name="twitter:card" content="summary" />`, `<link rel="icon" href="data:," />`)
+    linhas.push(`<meta name="twitter:card" content="summary" />`)
   }
+  linhas.push(`<link rel="icon" href="${escapar(icone ?? 'data:,')}" />`)
   // Rascunho nunca publicado não deve ser indexado.
   if (!conteudo) linhas.push(`<meta name="robots" content="noindex" />`)
   return linhas.join('\n    ')

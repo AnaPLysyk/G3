@@ -37,7 +37,7 @@ import {
 } from '../../compartilhado/opcoes-de-design'
 import { TIPOS_COM_FORMATO } from './catalogo-de-componentes'
 import { FRAGMENTOS_PADRAO, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
-import { normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
+import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
 
@@ -326,7 +326,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
             {(todasAsPaletas ? paletas : paletas.slice(0, 8)).map((paleta) => (
               <li key={paleta.chave}>
                 <button type="button" title={`Aplicar paleta: ${paleta.rotulo}`} onClick={() => aplicarCores(coresDaPaleta(paleta.cores))}>
-                  <span className="paleta__amostras">{paleta.cores.map((cor) => <i key={cor} style={{ background: cor }} />)}</span>
+                  <span className="paleta__amostras">{paleta.cores.map((cor, posicao) => <i key={`${posicao}-${cor}`} style={{ background: cor }} />)}</span>
                   <span className="paleta__nome">{paleta.rotulo}{paleta.clima ? <small> · {paleta.clima}</small> : null}</span>
                 </button>
               </li>
@@ -347,14 +347,16 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           </div>
           <Deslizante rotulo="Tamanho do texto" valor={componente.estilo?.tamanhoDoTexto ?? 100} minimo={50} maximo={250} passo={5} formato={(v) => `${v}%`} aoMudar={(v) => mudarEstilo('tamanhoDoTexto', v)} />
           {componente.tipo === 'marca-animada' && (() => {
-            const marca = normalizarMarca(componente.marca)
+            const marca = normalizarMarca(marcaComPadraoDaG3(componente.marca, secao?.id))
             const mudarMarca = (alteracao: Partial<ConfigDaMarca>) =>
               edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, marca: { ...atual.marca, ...alteracao } }))
             return (
               <>
                 <label className="marcar"><input type="checkbox" checked={marca.abertura} onChange={(evento) => mudarMarca({ abertura: evento.target.checked })} /> Sequência de formação ao entrar na tela</label>
-                <label className="marcar"><input type="checkbox" checked={marca.ruptura} onChange={(evento) => mudarMarca({ ruptura: evento.target.checked })} /> A marca se rompe e se reconstrói</label>
-                <label className="marcar"><input type="checkbox" checked={marca.repulsao} onChange={(evento) => mudarMarca({ repulsao: evento.target.checked })} /> Fragmentos fogem do cursor</label>
+                <label className="marcar"><input type="checkbox" checked={marca.ruptura && !marca.rupturaNaRolagem} onChange={(evento) => mudarMarca({ ruptura: evento.target.checked, rupturaNaRolagem: false })} /> Rompe sozinha, de tempos em tempos</label>
+                <label className="marcar"><input type="checkbox" checked={Boolean(marca.rupturaNaRolagem)} onChange={(evento) => mudarMarca({ rupturaNaRolagem: evento.target.checked, ruptura: false })} /> Rompe ao rolar a página e se reconstrói devagar</label>
+                <label className="marcar"><input type="checkbox" checked={Boolean(marca.controlesFora)} onChange={(evento) => mudarMarca({ controlesFora: evento.target.checked })} /> Mostrar os botões Reconstruir e Pausar abaixo da imagem, não sobre ela</label>
+                <label className="marcar"><input type="checkbox" checked={marca.repulsao} onChange={(evento) => mudarMarca({ repulsao: evento.target.checked })} /> Fragmentos fogem do cursor (só com mouse)</label>
                 {marca.repulsao && (
                   <>
                     <Deslizante rotulo="Força da repulsão" valor={marca.forca} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarMarca({ forca: v })} />

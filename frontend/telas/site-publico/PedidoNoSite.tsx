@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import {
   achar,
   adicionarAoPedido,
@@ -19,6 +19,24 @@ import {
 
 // O pedido é do visitante: vive só neste navegador, nesta página. Nada do que ele escolhe é enviado ao servidor
 // nem altera o conteúdo do proprietário.
+
+// Texto livre do pedido. O que a pessoa digita aparece na hora (estado local); a atualização do pedido, que refaz a
+// página inteira, vai como transição: o React a interrompe se vier outra tecla, então digitar não engasga em celular fraco.
+function TextoDoPedido({ valor, aoConfirmar, ...campo }: { valor: string; aoConfirmar: (texto: string) => void; id: string; rows: number; maxLength: number; placeholder: string }) {
+  const [texto, definirTexto] = useState(valor)
+  const [, iniciarTransicao] = useTransition()
+  return (
+    <textarea
+      {...campo}
+      value={texto}
+      onChange={(e) => {
+        const proximo = e.target.value
+        definirTexto(proximo)
+        iniciarTransicao(() => aoConfirmar(proximo))
+      }}
+    />
+  )
+}
 
 export interface ContextoDoPedido {
   cardapio: ConfigDoCardapio | null
@@ -163,12 +181,12 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   <div key={item.id} className="cardapio__item" data-item={item.id}>
                     <div className="cardapio__item-topo">
                       <strong>{produto?.nome} {produto?.tamanho}</strong>
-                      <button type="button" className="cardapio__remover" onClick={() => aoMudarPedido(removerDoPedido(pedido, item.id))}>Remover</button>
+                      <button type="button" className="cardapio__remover" aria-label={`Remover ${produto?.nome ?? 'item'} ${produto?.tamanho ?? ''} do pedido`.replace(/\s+/g, ' ')} onClick={() => aoMudarPedido(removerDoPedido(pedido, item.id))}>Remover</button>
                     </div>
                     <div className="cardapio__quantidade">
-                      <button type="button" aria-label="Diminuir quantidade" onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, -1))}>−</button>
+                      <button type="button" aria-label={`Diminuir quantidade de ${produto?.nome ?? 'item'} ${produto?.tamanho ?? ''}`.trim()} onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, -1))}>−</button>
                       <span data-quantidade>{item.quantidade}</span>
-                      <button type="button" aria-label="Aumentar quantidade" onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, 1))}>+</button>
+                      <button type="button" aria-label={`Aumentar quantidade de ${produto?.nome ?? 'item'} ${produto?.tamanho ?? ''}`.trim()} onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, 1))}>+</button>
                       <small>copos iguais</small>
                     </div>
                     {complementos.length > 0 && !produto?.semComplementos && (
@@ -198,18 +216,18 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
               })}
               {contexto.whatsappDoResumo?.solicitarEndereco && (
                 <label htmlFor={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega (opcional)
-                  <textarea
+                  <TextoDoPedido
                     id={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}
                     rows={2}
                     maxLength={300}
                     placeholder="Rua, número, bairro e complemento"
-                    value={pedido.endereco ?? ''}
-                    onChange={(e) => aoMudarPedido({ ...pedido, endereco: e.target.value })}
+                    valor={pedido.endereco ?? ''}
+                    aoConfirmar={(endereco) => aoMudarPedido({ ...pedido, endereco })}
                   />
                 </label>
               )}
               <label htmlFor={`obs-${cardapio.categorias[0]?.id ?? 'x'}`}>Observações (opcional)</label>
-              <textarea id={`obs-${cardapio.categorias[0]?.id ?? 'x'}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" value={pedido.observacoes} onChange={(e) => aoMudarPedido({ ...pedido, observacoes: e.target.value })} />
+              <TextoDoPedido id={`obs-${cardapio.categorias[0]?.id ?? 'x'}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" valor={pedido.observacoes} aoConfirmar={(observacoes) => aoMudarPedido({ ...pedido, observacoes })} />
             </div>
             <div className="cardapio__painel">
               <h3>Resumo</h3>

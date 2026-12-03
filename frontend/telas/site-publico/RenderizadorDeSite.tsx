@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
-import { iniciarMarca, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
+import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, familiaDaFonte } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
@@ -585,7 +585,7 @@ function renderizarComponente({
     // No modo edição a imagem fica estática: clicar nela troca o arquivo, como nas outras imagens.
     // Mesma estrutura do site publicado (.site-marca), só que parada: assim a posição e o tamanho coincidem.
     if (modoEdicao) return <figure className={classe} style={estilo} onClick={selecionar}><div className="site-marca"><img className="site-marca__imagem" src={media} alt={textoAlternativo(componente)} /></div></figure>
-    return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={componente.marca} semMovimento={aparencia.movimento === 'nenhum'} controlesFora={secaoId === 'g3-abertura'} /></div>
+    return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={marcaComPadraoDaG3(componente.marca, secaoId)} semMovimento={aparencia.movimento === 'nenhum'} controlesFora={componente.marca?.controlesFora ?? secaoId === 'g3-abertura'} /></div>
   }
   if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {
     // Cada foto lembra de onde veio (mídia principal ou item da lista) para trocar ou remover a certa.
@@ -1226,7 +1226,7 @@ export default function RenderizadorDeSite({
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
               {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
-                {secao.id === 'acai-da-thais-inicio' && <span className="acai-thais__sobretitulo">{site.nome}</span>}
+                {(secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo">{secao.sobretitulo ?? site.nome}</span>}
                 {itensDaSecao.map((componente) => (
                   <Componente
                     key={componente.id}
@@ -1246,7 +1246,10 @@ export default function RenderizadorDeSite({
                 ))}
                 {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
-              {secao.id === 'acai-da-thais-inicio' && <a className="acai-thais__rolar" href="#cardapio">Deslize para escolher <b aria-hidden="true">↓</b></a>}
+              {(() => {
+                const chamada = secao.chamadaDeRolagem ?? (secao.id === 'acai-da-thais-inicio' ? { texto: 'Deslize para escolher', link: '#cardapio' } : null)
+                return chamada && chamada.link && <a className="site-renderer__rolar" href={chamada.link}>{chamada.texto} <b aria-hidden="true">↓</b></a>
+              })()}
             </section>
             )
           })}
@@ -1269,7 +1272,7 @@ export default function RenderizadorDeSite({
             )}
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
-                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
+                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
                 {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
                 {modeloAcaiDaThais && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{modeloAcaiDaThais ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>

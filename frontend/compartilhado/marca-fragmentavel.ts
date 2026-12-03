@@ -2,12 +2,16 @@
 // abertura (fragmentos se aproximam e formam a marca), ruptura periódica, reconstrução e repulsão do cursor.
 // Em repouso a imagem inteira é desenhada, então a silhueta original nunca se perde.
 
+import { criarMedidorDeQuadros } from './fragmentos-metalicos'
+
 export interface ConfigDaMarca {
   abertura: boolean // toca a sequência de formação ao entrar na tela
   repulsao: boolean // fragmentos fogem do cursor
   forca: number // 0 a 100
   raio: number // 40 a 300 px
   ruptura: boolean // a marca se rompe e se reconstrói de tempos em tempos
+  rupturaNaRolagem?: boolean // em vez de tempos em tempos, a marca se rompe quando a página rola e volta devagar
+  controlesFora?: boolean // os botões Reconstruir/Pausar ficam na faixa da seção, não sob o logotipo
   // Malha própria (opcional): 6 números por triângulo, em pixels de uma imagem com `malhaLargura` de largura.
   // Sem ela, a marca é dividida automaticamente em triângulos.
   malha?: number[]
@@ -15,6 +19,14 @@ export interface ConfigDaMarca {
 }
 
 export const MARCA_PADRAO: Omit<ConfigDaMarca, 'malha' | 'malhaLargura'> = { abertura: true, repulsao: true, forca: 70, raio: 125, ruptura: true }
+
+// A G3 já publicada foi salva antes de existir a ruptura na rolagem: sem o campo, ela passa a se comportar como o modelo atual
+// (sem pulsar na abertura; rompe ao rolar). Quem escolher no painel (campo preenchido) manda.
+// O painel usa a mesma função para mostrar o que o site realmente faz.
+export function marcaComPadraoDaG3<T extends Partial<ConfigDaMarca>>(marca: T | undefined, secaoId: string | undefined) {
+  if (secaoId !== 'g3-abertura' || marca?.rupturaNaRolagem !== undefined) return marca
+  return { ...marca, abertura: false, ruptura: false, rupturaNaRolagem: true }
+}
 
 export function normalizarMarca(valor: unknown): ConfigDaMarca {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Record<keyof ConfigDaMarca, unknown>>
@@ -25,6 +37,8 @@ export function normalizarMarca(valor: unknown): ConfigDaMarca {
     forca: num(v.forca, 0, 100, MARCA_PADRAO.forca),
     raio: Math.round(num(v.raio, 40, 300, MARCA_PADRAO.raio)),
     ruptura: v.ruptura !== false,
+    ...(v.controlesFora === true ? { controlesFora: true } : {}),
+    ...(v.rupturaNaRolagem === true ? { rupturaNaRolagem: true } : {}),
     ...(Array.isArray(v.malha) && v.malha.length >= 6 && v.malha.length % 6 === 0 && v.malha.length <= 12000 && v.malha.every((n) => typeof n === 'number' && Number.isFinite(n))
       ? { malha: v.malha as number[], malhaLargura: num(v.malhaLargura, 100, 8000, 1440) }
       : {}),
@@ -123,6 +137,9 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
   const escala = () => caixaDaImagem.w / imagem.naturalWidth
   let tempo = semMovimento || !config.abertura ? 6 : 0
   let pausado = semMovimento, visivel = false, quadro = 0, ultimo = 0
+  const medidor = criarMedidorDeQuadros()
+  // Rolagem: cada movimento da página soma energia; ela some devagar e a marca volta com ela.
+  let energiaDaRolagem = 0
   let cursor = { x: -9999, y: -9999, ativo: false }
 
   const medir = () => {
@@ -134,7 +151,7 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     const posicao = imagem.getBoundingClientRect(), tela = canvas.getBoundingClientRect()
     caixaDaImagem = { x: posicao.left - tela.left, y: posicao.top - tela.top, w: posicao.width || canvas.clientWidth, h: posicao.height || canvas.clientHeight }
     // Até 2x: em telas de alta densidade (notebooks e celulares) as bordas da marca ficam nítidas, sem serrilhado.
-    const d = Math.min(window.devicePixelRatio || 1, 2)
+    const d = Math.min(window.devicePixelRatio || 1, medidor.nivel >= 1 ? 1 : 2)
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * d))
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * d))
     desenhar(0)
@@ -155,7 +172,10 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     const cx = ox + iw / 2, cy = oy + ih / 2
     const abertura = config.abertura && !semMovimento ? 1 - suave(tempo / 1.38) + Math.sin(Math.PI * suave((tempo - 1.35) / 1.5)) * 0.8 : 0
     const periodo = (((tempo - 4.2) % 10) + 10) % 10
-    const ciclo = config.ruptura && !semMovimento && tempo > 4.2 ? Math.pow(Math.max(0, Math.sin(periodo / 10 * Math.PI)), 8) * 0.29 : 0
+    const podeRomper = !semMovimento && medidor.nivel < 2
+    const ciclo = !podeRomper ? 0
+      : config.rupturaNaRolagem ? energiaDaRolagem * 0.29
+      : config.ruptura && tempo > 4.2 ? Math.pow(Math.max(0, Math.sin(periodo / 10 * Math.PI)), 8) * 0.29 : 0
     const proximo = config.repulsao && cursor.ativo && px > ox - 80 && px < ox + iw + 80 && py > oy - 70 && py < oy + ih + 70
     const agitada = abertura > 0.003 || ciclo > 0.018 || proximo || malha.some((f) => Math.hypot(f.dx, f.dy) > 1.1)
     if (!agitada) { g!.drawImage(imagem, ox, oy, iw, ih); return }
@@ -199,13 +219,27 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
   const passo = (agora: number) => {
     quadro = 0
     if (pausado || document.hidden || !visivel) return
+    if (ultimo && medidor.registrar(agora - ultimo)) {
+      if (medidor.nivel >= 3) {
+        // Aparelho sem fôlego: a marca volta inteira e fica parada (o botão "Reconstruir" ainda a anima).
+        tempo = 6
+        for (const f of malha) { f.dx = f.dy = f.vx = f.vy = 0 }
+        desenhar(0)
+        pausado = true
+        return
+      }
+      medir() // nova resolução
+    }
     const dt = ultimo ? Math.min(0.035, (agora - ultimo) / 1000) : 0.016
     ultimo = agora; tempo += dt
+    energiaDaRolagem = energiaDaRolagem < 0.002 ? 0 : energiaDaRolagem * Math.exp(-dt / 2.5)
     desenhar(dt)
     quadro = requestAnimationFrame(passo)
   }
   const rodar = () => { if (!quadro && !pausado && visivel && !document.hidden) quadro = requestAnimationFrame(passo) }
 
+  // Em captura porque 'scroll' não sobe até a janela quando a rolagem acontece dentro de um elemento (rolagem lateral).
+  const aoRolar = () => { if (config.rupturaNaRolagem && !semMovimento) { energiaDaRolagem = Math.min(1, energiaDaRolagem + 0.07); rodar() } }
   const aoMover = (e: PointerEvent) => { if (e.pointerType !== 'touch') cursor = { x: e.clientX, y: e.clientY, ativo: true } }
   const aoSair = () => { cursor.ativo = false }
   const aoMudarVisibilidade = () => { ultimo = 0; rodar() }
@@ -219,13 +253,14 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
   redimensionamento.observe(imagem)
   visibilidade.observe(canvas)
   window.addEventListener('pointermove', aoMover, { passive: true })
+  window.addEventListener('scroll', aoRolar, { passive: true, capture: true })
   window.addEventListener('blur', aoSair)
   document.addEventListener('visibilitychange', aoMudarVisibilidade)
   medir()
 
   return {
     reconstruir() {
-      tempo = 0; ultimo = 0
+      tempo = 0; ultimo = 0; energiaDaRolagem = 0
       for (const f of malha) { f.dx = f.dy = f.vx = f.vy = 0 }
       pausado = false
       rodar()
@@ -239,6 +274,7 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
       if (quadro) cancelAnimationFrame(quadro)
       redimensionamento.disconnect(); visibilidade.disconnect()
       window.removeEventListener('pointermove', aoMover)
+      window.removeEventListener('scroll', aoRolar, { capture: true })
       window.removeEventListener('blur', aoSair)
       document.removeEventListener('visibilitychange', aoMudarVisibilidade)
     },

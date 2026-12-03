@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FRAGMENTOS_PADRAO, normalizarFragmentos } from '../../frontend/compartilhado/fragmentos-metalicos.ts'
+import { FRAGMENTOS_PADRAO, criarMedidorDeQuadros, normalizarFragmentos } from '../../frontend/compartilhado/fragmentos-metalicos.ts'
 
 test('dado um site sem configuração, os fragmentos ficam desligados', () => {
   assert.equal(normalizarFragmentos(undefined).ativo, false)
@@ -25,4 +25,34 @@ test('o tamanho máximo nunca fica menor que o mínimo', () => {
 test('proteger conteúdo vem ligado por padrão', () => {
   assert.equal(normalizarFragmentos({}).protegerConteudo, true)
   assert.equal(normalizarFragmentos({ protegerConteudo: false }).protegerConteudo, false)
+})
+
+test('dado um aparelho que acompanha (16 ms por quadro), a animação nunca é reduzida', () => {
+  const medidor = criarMedidorDeQuadros()
+  for (let i = 0; i < 300; i++) medidor.registrar(16)
+  assert.equal(medidor.nivel, 0)
+})
+
+test('dado um quadro lento isolado, a animação não é reduzida', () => {
+  const medidor = criarMedidorDeQuadros()
+  for (let i = 0; i < 50; i++) medidor.registrar(16)
+  medidor.registrar(200)
+  for (let i = 0; i < 50; i++) medidor.registrar(16)
+  assert.equal(medidor.nivel, 0)
+})
+
+test('dado um aparelho que só entrega 3 quadros por segundo, a animação sobe de nível até parar', () => {
+  const medidor = criarMedidorDeQuadros()
+  const niveis = new Set()
+  for (let i = 0; i < 200; i++) {
+    if (medidor.registrar(300)) niveis.add(medidor.nivel)
+  }
+  assert.deepEqual([...niveis], [1, 2, 3])
+  assert.equal(medidor.nivel, 3)
+})
+
+test('dado um aparelho médio (60 ms por quadro), a animação reduz mas continua rodando', () => {
+  const medidor = criarMedidorDeQuadros()
+  for (let i = 0; i < 300; i++) medidor.registrar(60)
+  assert.equal(medidor.nivel, 1)
 })

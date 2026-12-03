@@ -1399,7 +1399,7 @@ h1.site-componente--titulo { margin-block: 0; }
   font-size: 24px;
   text-align: right;
 }
-.site-renderer[data-modelo='acai-da-thais'] .acai-thais__sobretitulo {
+.site-renderer .site-renderer__sobretitulo {
   align-self: end;
   color: var(--site-accent);
   font-size: .625rem;
@@ -1431,7 +1431,7 @@ h1.site-componente--titulo { margin-block: 0; }
   margin: 24px 0 30px;
   font-size: 18px;
 }
-.site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar {
+.site-renderer .site-renderer__rolar {
   position: absolute;
   right: var(--site-pad-x);
   bottom: 35px;
@@ -1444,7 +1444,7 @@ h1.site-componente--titulo { margin-block: 0; }
   text-decoration: none;
   text-transform: uppercase;
 }
-.site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar b { font-size: 23px; font-weight: 400; }
+.site-renderer .site-renderer__rolar b { font-size: 23px; font-weight: 400; }
 .site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho {
   display: flex;
   align-items: end;
@@ -1484,7 +1484,7 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio { min-height: max(var(--site-altura-tela, 100svh), calc(66vw + 430px)); }
   .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--titulo { font-size: clamp(52px, 5.95vw, 96px); max-width: 520px; }
   .site-renderer[data-modelo='acai-da-thais'] #acai-da-thais-inicio .site-componente--texto { max-width: 270px; margin: 18px 0 22px; font-size: 16px; }
-  .site-renderer[data-modelo='acai-da-thais'] .acai-thais__rolar { right: var(--site-pad-x); bottom: 24px; }
+  .site-renderer .site-renderer__rolar { right: var(--site-pad-x); bottom: 24px; }
   .site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho { display: block; }
   .site-renderer[data-modelo='acai-da-thais'] .cardapio__cabecalho p { margin: -14px 0 24px; }
 }
@@ -2494,3 +2494,11 @@ h1.site-componente--titulo { margin-block: 0; }
 /* Abertura do G3: os fragmentos não passam por trás do menu (a faixa do cabeçalho tem 84px, 67px no celular). */
 .site-renderer:has(#g3-abertura) #g3-abertura > .site-fragmentos { clip-path: inset(84px 0 0 0); }
 @media (max-width: 600px) { .site-renderer:has(#g3-abertura) #g3-abertura > .site-fragmentos { clip-path: inset(67px 0 0 0); } }
+
+/* G3: em celulares baixos (≤ 660 px de altura) o título e o texto sobem e encostam na marca; ela sobe junto. */
+@media (max-width: 600px) and (max-height: 660px) {
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-marca { top: 34%; }
+}
+@media (max-width: 600px) and (max-height: 600px) {
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-marca { top: 28%; width: min(62%, 1030px); }
+}

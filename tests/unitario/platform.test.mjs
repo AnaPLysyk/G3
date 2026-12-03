@@ -1024,6 +1024,8 @@ test('largura da página, rolagem lateral e contornos: a API salva o modelo G3 c
   // O modelo usa tela cheia, contornos "nenhum", seção em tela cheia, disposição e menu por seção.
   const g3 = criarSiteG3Institucional()
   g3.aparencia.direcaoDeRolagem = 'horizontal'
+  // Sobretítulo, link de rolagem e saída do menu do rodapé são campos da seção, não ids fixos do código.
+  Object.assign(g3.paginas[0].secoes[0], { sobretitulo: 'Minha loja', noRodape: false, chamadaDeRolagem: { texto: 'Deslize', link: '#empresa' } })
   const ok = await salvar(g3)
   assert.equal(ok.statusCode, 200, ok.body)
   const publico = (await app.inject({ method: 'GET', url: `/api/v1/portfolios/${atual.endereco}` })).json().conteudo.website
@@ -1032,6 +1034,11 @@ test('largura da página, rolagem lateral e contornos: a API salva o modelo G3 c
   assert.equal(publico.aparencia.contornos, 'nenhum')
   assert.equal(publico.paginas[0].secoes[0].estilo.alturaDaSecao, 'tela')
   assert.equal(publico.paginas[0].secoes[0].noMenu, false)
+  assert.equal(publico.paginas[0].secoes[0].componentes[0].marca.controlesFora, true)
+
+  assert.equal(publico.paginas[0].secoes[0].sobretitulo, 'Minha loja')
+  assert.equal(publico.paginas[0].secoes[0].noRodape, false)
+  assert.deepEqual(publico.paginas[0].secoes[0].chamadaDeRolagem, { texto: 'Deslize', link: '#empresa' })
   assert.deepEqual(publico.paginas[0].secoes.slice(1).map((secao) => secao.titulo), ['Empresa', 'Produtos', 'Tecnologia', 'Conheça a G3 ↗'])
   assert.equal(publico.paginas[0].secoes[2].componentes.find((componente) => componente.titulo === 'Prumo QA').preco, '01 / QUALIDADE DE SOFTWARE')
   assert.match(publico.paginas[0].secoes[4].componentes.find((componente) => componente.tipo === 'texto').texto, /proposta de identidade digital/)
@@ -1043,4 +1050,15 @@ test('largura da página, rolagem lateral e contornos: a API salva o modelo G3 c
     else ruim.paginas[0].secoes[0].estilo[campo] = valor
     assert.equal((await salvar(ruim)).statusCode, 400, `${campo}=${valor} deveria ser recusado`)
   }
+})
+
+test('metadados do site: o ícone da aba com endereço http(s) vale mais que o logotipo; importado (data:) fica de fora do HTML', async () => {
+  const { metadadosDoSite } = await import('../../backend/site-publico/metadados-da-pagina.ts')
+  const conteudo = (website) => ({ website: { nome: 'Loja', paginas: [], ...website } })
+  const comIcone = metadadosDoSite(conteudo({ logo: 'https://exemplo.com/logo.png', icone: 'https://exemplo.com/icone.png' }), 'loja', 'https://x.test')
+  assert.match(comIcone, /<link rel="icon" href="https:\/\/exemplo\.com\/icone\.png" \/>/)
+  const soLogo = metadadosDoSite(conteudo({ logo: 'https://exemplo.com/logo.png' }), 'loja', 'https://x.test')
+  assert.match(soLogo, /<link rel="icon" href="https:\/\/exemplo\.com\/logo\.png" \/>/)
+  const importado = metadadosDoSite(conteudo({ icone: 'data:image/webp;base64,AAAA' }), 'loja', 'https://x.test')
+  assert.match(importado, /<link rel="icon" href="data:," \/>/)
 })

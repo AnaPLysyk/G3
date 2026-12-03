@@ -351,6 +351,12 @@ export interface SecaoDoSite {
   noMenu?: boolean
   // Nome curto no menu do cabeçalho (ausente = o título da seção).
   rotuloDoMenu?: string
+  // false tira a seção só do menu do rodapé (no cabeçalho ela continua, conforme noMenu).
+  noRodape?: boolean
+  // Linha pequena acima dos elementos da seção (ex.: nome da loja sobre o título de abertura).
+  sobretitulo?: string
+  // Link de rolagem no pé da seção (ex.: "Deslize para escolher ↓" apontando para o cardápio).
+  chamadaDeRolagem?: { texto: string; link: string }
   componentes: ComponenteDoSite[]
   estilo?: EstiloDoSite
 }

@@ -102,6 +102,9 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
           id: 'acai-da-thais-inicio',
           titulo: 'Início',
           visivel: true,
+          noRodape: false,
+          sobretitulo: dados.nome,
+          chamadaDeRolagem: { texto: 'Deslize para escolher', link: '#cardapio' },
           estilo: { alturaDaSecao: 'tela', alinhamentoVertical: 'centro', disposicao: 'a-direita' },
           componentes: [
             componente('titulo', { id: 'acai-da-thais-titulo', titulo: 'Chuva de sabor\nem cada copo.', estilo: { alinhamento: 'esquerda' } }),

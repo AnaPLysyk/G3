@@ -982,6 +982,18 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                       visivel: { type: 'boolean' },
                       noMenu: { type: 'boolean', description: 'false tira a seção do menu do cabeçalho.' },
                       rotuloDoMenu: { type: 'string', maxLength: 40, description: 'Nome curto no menu do cabeçalho.' },
+                      noRodape: { type: 'boolean', description: 'false tira a seção só do menu do rodapé.' },
+                      sobretitulo: { type: 'string', maxLength: 80, description: 'Linha pequena acima dos elementos da seção.' },
+                      chamadaDeRolagem: {
+                        type: 'object',
+                        description: 'Link de rolagem no pé da seção, por exemplo "Deslize para escolher".',
+                        additionalProperties: false,
+                        required: ['texto', 'link'],
+                        properties: {
+                          texto: { type: 'string', maxLength: 80 },
+                          link: { type: 'string', maxLength: 200, description: 'Âncora da página, como #cardapio.' },
+                        },
+                      },
                       componentes: {
                         type: 'array',
                         maxItems: 100,
@@ -1007,6 +1019,8 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                                 abertura: { type: 'boolean' },
                                 repulsao: { type: 'boolean' },
                                 ruptura: { type: 'boolean' },
+                                rupturaNaRolagem: { type: 'boolean', description: 'A marca se rompe quando a página rola e volta devagar, em vez de se romper de tempos em tempos.' },
+                                controlesFora: { type: 'boolean', description: 'Os botões Reconstruir e Pausar ficam na faixa da seção.' },
                                 forca: { type: 'number', minimum: 0, maximum: 100 },
                                 raio: { type: 'integer', minimum: 40, maximum: 300 },
                                 malha: { type: 'array', maxItems: 12000, items: { type: 'number' }, description: 'Triângulos próprios da marca: 6 números por triângulo.' },

@@ -63,7 +63,7 @@ export function criarSiteG3Institucional(): WebsiteDocument {
       slug: '/',
       secoes: [
         secao('g3-abertura', 'G3 / Engenharia de software', [
-          componente('marca-animada', { titulo: 'G3, marca em titânio verde-petróleo', midia: LOGOTIPO_G3, marca: { malha: MALHA_G3, malhaLargura: MALHA_G3_LARGURA } }),
+          componente('marca-animada', { titulo: 'G3, marca em titânio verde-petróleo', midia: LOGOTIPO_G3, marca: { malha: MALHA_G3, malhaLargura: MALHA_G3_LARGURA, controlesFora: true, abertura: false, ruptura: false, rupturaNaRolagem: true } }),
           componente('titulo', { titulo: 'Desenvolvemos\nsoftware.', estilo: { tamanhoDoTexto: 100 } }),
           componente('texto', { titulo: '', texto: 'Produtos próprios para qualidade de software, automação de testes e criação de sites.' }),
           componente('link', { titulo: 'Conheça o Prumo ↘', link: '#g3-produtos' }),

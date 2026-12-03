@@ -150,6 +150,27 @@ function desenharFragmento(g: CanvasRenderingContext2D, p: Fragmento, x: number,
   g.restore()
 }
 
+// Mede quanto tempo cada quadro leva e sobe o nível de economia quando o aparelho não acompanha.
+// Nível 0 = normal; 1 = menos fragmentos e resolução 1x; 2 = ainda menos e sem a ruptura da marca;
+// 3 = para de animar e deixa um quadro parado. O nível só sobe: aparelho que engasgou não volta a pesar.
+export function criarMedidorDeQuadros() {
+  let media = 16, quadros = 0, nivel = 0
+  return {
+    get nivel() { return nivel },
+    // Devolve true quando o nível mudou.
+    registrar(milissegundos: number) {
+      media = media * 0.9 + Math.min(200, milissegundos) * 0.1
+      quadros += 1
+      if (quadros < 10) return false // os primeiros quadros incluem decodificação de imagem
+      const limites = [40, 70, 130]
+      if (nivel >= limites.length || media <= limites[nivel]) return false
+      nivel += 1
+      media = 16; quadros = 0
+      return true
+    },
+  }
+}
+
 const SELETOR_PROTEGIDO = 'h1,h2,h3,h4,p,li,a,button,input,textarea,select,img,video,figure,table,label,nav,.site-renderer__marca'
 
 interface OpcoesDoCampo {
@@ -167,12 +188,14 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
   let cursor = { x: -9999, y: -9999, ativo: false }
   let protegidas: DOMRect[] = []
   let proximaLeitura = 0
+  let parado = false
+  const medidor = criarMedidorDeQuadros()
 
   const medir = () => {
     largura = area.clientWidth; altura = area.clientHeight
     // Limita a resolução: telas muito densas não ganham nada com mais pixels aqui.
     // Páginas longas também: no máximo ~4 milhões de pixels por canvas.
-    escalaDaTela = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(4_000_000 / Math.max(1, largura * altura)))
+    escalaDaTela = Math.min(window.devicePixelRatio || 1, medidor.nivel >= 1 ? 1 : 1.65, Math.sqrt(4_000_000 / Math.max(1, largura * altura)))
     canvas.width = Math.max(1, Math.round(largura * escalaDaTela))
     canvas.height = Math.max(1, Math.round(altura * escalaDaTela))
     desenhar(0)
@@ -192,7 +215,8 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
     const agora = performance.now()
     if (agora > proximaLeitura) { lerAreasProtegidas(); proximaLeitura = agora + 400 }
     const celular = largura < 701
-    const total = celular ? Math.ceil(fragmentos.length * 0.58) : fragmentos.length
+    const economia = [1, 0.5, 0.25, 0.25][medidor.nivel]
+    const total = Math.ceil((celular ? Math.ceil(fragmentos.length * 0.58) : fragmentos.length) * economia)
     const ritmo = config.velocidade / 20
     const t = tempo
     const px = cursor.x - caixa.left, py = cursor.y - caixa.top
@@ -231,13 +255,17 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
 
   const passo = (agora: number) => {
     quadro = 0
-    if (!visivel || document.hidden || opcoes.semMovimento) return
+    if (!visivel || document.hidden || opcoes.semMovimento || parado) return
+    if (ultimo && medidor.registrar(agora - ultimo)) {
+      if (medidor.nivel >= 3) { parado = true; desenhar(0); return }
+      medir() // nova resolução
+    }
     const dt = ultimo ? Math.min(0.035, (agora - ultimo) / 1000) : 0.016
     ultimo = agora; tempo += dt
     desenhar(dt)
     quadro = requestAnimationFrame(passo)
   }
-  const rodar = () => { if (!quadro && visivel && !document.hidden && !opcoes.semMovimento) quadro = requestAnimationFrame(passo) }
+  const rodar = () => { if (!quadro && visivel && !document.hidden && !opcoes.semMovimento && !parado) quadro = requestAnimationFrame(passo) }
 
   const aoMoverCursor = (e: PointerEvent) => { if (e.pointerType !== 'touch') cursor = { x: e.clientX, y: e.clientY, ativo: true } }
   const aoSairDoCursor = () => { cursor.ativo = false }

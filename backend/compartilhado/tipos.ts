@@ -266,7 +266,7 @@ export interface ComponenteDoSite {
   exemplo?: boolean
   formato?: 'grade' | 'lista' | 'destaque' | 'carrossel'
   estilo?: EstiloDoSite
-  marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean; malha?: number[]; malhaLargura?: number }
+  marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean; rupturaNaRolagem?: boolean; controlesFora?: boolean; malha?: number[]; malhaLargura?: number }
   cardapio?: ConfigDoCardapio
   whatsapp?: ConfigDoWhatsapp
   fluxo?: ConfigDoFluxo
@@ -335,6 +335,9 @@ export interface SecaoDoSite {
   visivel: boolean
   noMenu?: boolean
   rotuloDoMenu?: string
+  noRodape?: boolean
+  sobretitulo?: string
+  chamadaDeRolagem?: { texto: string; link: string }
   componentes: ComponenteDoSite[]
   estilo?: EstiloDoSite
 }

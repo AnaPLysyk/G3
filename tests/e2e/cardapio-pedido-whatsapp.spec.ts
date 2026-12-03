@@ -148,9 +148,10 @@ test('visitante monta o pedido, confere os valores e o WhatsApp leva a mensagem 
     '',
     'Total estimado: R$ 48,00',
   ].join('\n')
-  const href = (await a1.site.locator('a.site-whatsapp').getAttribute('href')) ?? ''
-  expect(href.startsWith(`https://wa.me/${NUMERO_A}?text=`)).toBe(true)
-  expect(decodeURIComponent(href.split('?text=')[1])).toBe(esperado)
+  // O texto das observações entra no pedido como transição do React (digitar não engasga): o link se atualiza logo em seguida.
+  const lerHref = async () => (await a1.site.locator('a.site-whatsapp').getAttribute('href')) ?? ''
+  await expect.poll(async () => decodeURIComponent((await lerHref()).split('?text=')[1] ?? '')).toBe(esperado)
+  expect((await lerHref()).startsWith(`https://wa.me/${NUMERO_A}?text=`)).toBe(true)
   await a1.pagina.screenshot({ path: 'test-results/evidencias/acai-pedido-desktop.png' })
 
   // Isolamento: o visitante 2 (mesmo site) e o site B continuam sem pedido, e B aponta para o outro número.
@@ -274,8 +275,8 @@ test('site publicado não tem rolagem horizontal nas larguras principais e a cas
     // A camada de movimento é canvas e não captura cliques: o botão do cardápio continua clicável.
     await expect(site.locator('canvas.site-fluxo-cascata')).toHaveCount(1)
     if (largura === 1440) {
-      await expect(site.locator('.acai-thais__sobretitulo')).toHaveText('Açaí da Thaís')
-      await expect(site.locator('.acai-thais__rolar')).toContainText('Deslize para escolher')
+      await expect(site.locator('.site-renderer__sobretitulo')).toHaveText('Açaí da Thaís')
+      await expect(site.locator('.site-renderer__rolar')).toContainText('Deslize para escolher')
       await expect(site.locator('.cardapio__cabecalho p')).toHaveText('Escolha seu tamanho e personalize seu copo.')
       await expect(site.locator('.site-renderer__topo a[href="#meu-pedido"]')).toHaveText('Meu pedido')
       await expect(site.locator('.site-renderer__rodape')).toContainText('Valores ilustrativos.')

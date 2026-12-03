@@ -765,13 +765,13 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                   <input value={pagina.slug} maxLength={60} onChange={(evento) => mudarPagina({ slug: evento.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} />
                 </label>
                 {(!pagina.slug || site.paginas.some((outra) => outra.id !== pagina.id && outra.slug === pagina.slug)) && (
-                  <p className="dica dica--exemplo">Use um endereço que nenhuma outra página tenha (só letras, números e hífen).</p>
+                  <p className="dica dica--exemplo">{pagina.slug ? 'Já existe outra página com este endereço.' : 'Escreva um endereço para esta página.'} Use só letras minúsculas, números e hífen.</p>
                 )}
               </>
             )}
             <div className="acoes-compactas">
-              <BotaoIcone rotulo="Mover página para cima" simbolo="↑" aoClicar={() => reordenarPaginas(indiceDaPagina, indiceDaPagina - 1)} desabilitado={indiceDaPagina <= 0} />
-              <BotaoIcone rotulo="Mover página para baixo" simbolo="↓" aoClicar={() => reordenarPaginas(indiceDaPagina, indiceDaPagina + 1)} desabilitado={indiceDaPagina < 0 || indiceDaPagina === site.paginas.length - 1} />
+              <BotaoIcone rotulo={`Mover a página ${pagina.titulo || 'sem nome'} para cima`} simbolo="↑" aoClicar={() => reordenarPaginas(indiceDaPagina, indiceDaPagina - 1)} desabilitado={indiceDaPagina <= 0} />
+              <BotaoIcone rotulo={`Mover a página ${pagina.titulo || 'sem nome'} para baixo`} simbolo="↓" aoClicar={() => reordenarPaginas(indiceDaPagina, indiceDaPagina + 1)} desabilitado={indiceDaPagina < 0 || indiceDaPagina === site.paginas.length - 1} />
             </div>
             <label className="marcar"><input type="checkbox" checked={pagina.visivel !== false} onChange={(evento) => mudarPagina({ visivel: evento.target.checked })} /> Visível no site</label>
             <label className="marcar"><input type="checkbox" checked={pagina.noMenu !== false} onChange={(evento) => mudarPagina({ noMenu: evento.target.checked })} /> Aparece no menu</label>
@@ -816,6 +816,25 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                   <label className="campo">Nome da seção
                     <input value={item.titulo} maxLength={120} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, titulo: evento.target.value }))} />
                   </label>
+                  <details className="detalhes">
+                    <summary>Detalhes da seção</summary>
+                    <label className="campo">Linha acima dos elementos (sobretítulo)
+                      <input value={item.sobretitulo ?? ''} maxLength={80} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, sobretitulo: evento.target.value || undefined }))} />
+                    </label>
+                    <div className="duas-colunas">
+                      <label className="campo">Link de rolagem (texto)
+                        <input value={item.chamadaDeRolagem?.texto ?? ''} maxLength={80} placeholder="Deslize para escolher" onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, chamadaDeRolagem: evento.target.value ? { texto: evento.target.value, link: atual.chamadaDeRolagem?.link ?? '' } : undefined }))} />
+                      </label>
+                      <label className="campo">Destino
+                        <select disabled={!item.chamadaDeRolagem} value={item.chamadaDeRolagem?.link ?? ''} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => atual.chamadaDeRolagem ? ({ ...atual, chamadaDeRolagem: { ...atual.chamadaDeRolagem, link: evento.target.value } }) : atual)}>
+                          <option value="">{item.chamadaDeRolagem ? 'Escolha a seção' : 'Escreva o texto primeiro'}</option>
+                          {secoes.filter((outra) => outra.id !== item.id).map((outra) => <option key={outra.id} value={`#${outra.id}`}>{outra.titulo || 'Sem nome'}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="dica">O link só aparece no site depois que você escolhe o destino.</p>
+                    <label className="marcar"><input type="checkbox" checked={item.noRodape !== false} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, noRodape: evento.target.checked ? undefined : false }))} /> Mostrar no menu do rodapé (quando o rodapé tem atalhos)</label>
+                  </details>
                   <ol className="elementos" aria-label="Elementos da seção">
                     {item.componentes.map((filho, posicao) => (
                       <li key={filho.id} {...arrastavel('componentes', posicao, reordenarElementos)}>
