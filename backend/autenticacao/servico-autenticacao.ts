@@ -392,7 +392,7 @@ export class AutenticacaoService {
     let usuario = await this.repositorio.buscarUsuarioPorGoogle(perfil.subject)
     if (usuario) {
       if (usuario.status !== 'ativo') throw new ErroAutenticacao('USUARIO_BLOQUEADO')
-      return usuarioPublico(usuario)
+      return { usuario: usuarioPublico(usuario), senhaLocalPendente: false }
     }
 
     usuario = await this.repositorio.buscarUsuarioPorEmail(perfil.email)
@@ -400,7 +400,7 @@ export class AutenticacaoService {
       if (usuario.status !== 'ativo') throw new ErroAutenticacao('USUARIO_BLOQUEADO')
       if (usuario.emailVerificado === false) throw new ErroAutenticacao('CONTA_NAO_VERIFICADA')
       await this.repositorio.vincularGoogle(usuario.id, perfil.subject, perfil.email)
-      return usuarioPublico(usuario)
+      return { usuario: usuarioPublico(usuario), senhaLocalPendente: false }
     }
 
     const novo = await this.criarUsuario(
@@ -429,9 +429,9 @@ export class AutenticacaoService {
       const contaCriadaDuranteLogin = await this.repositorio.buscarUsuarioPorEmail(novo.email)
       if (!contaCriadaDuranteLogin) throw new ErroAutenticacao('GOOGLE_CONTA_NAO_CRIADA')
       await this.repositorio.vincularGoogle(contaCriadaDuranteLogin.id, perfil.subject, perfil.email)
-      return usuarioPublico(contaCriadaDuranteLogin)
+      return { usuario: usuarioPublico(contaCriadaDuranteLogin), senhaLocalPendente: false }
     }
-    return usuarioPublico(novo)
+    return { usuario: usuarioPublico(novo), senhaLocalPendente: true }
   }
 
   async vincularContaGoogle(usuarioId: string, perfil: PerfilGoogle) {

@@ -25,7 +25,7 @@ O front já cobre:
 - assistente visual;
 - fluxo de visualizar/editar.
 
-O cadeado permite criar uma conta com confirmação por e-mail, entrar com senha, código de acesso ou Google e recuperar a senha. Cada sessão pode ser encerrada individualmente; alterar ou redefinir a senha encerra as demais sessões. O editor mantém `localStorage` apenas como cache de prévia; ao confirmar, o estado visual é enviado ao backend e publicado no PostgreSQL. Outro navegador carrega o estado publicado pela API.
+O cadeado permite criar uma conta com confirmação por e-mail, entrar com senha, código de acesso ou Google e recuperar a senha. No primeiro login Google, a pessoa pode criar uma senha própria do Prumo por código enviado ao e-mail verificado; a senha do Google nunca é solicitada nem recebida. Depois, o login por e-mail e senha funciona sem conexão Google. Cada sessão pode ser encerrada individualmente; alterar ou redefinir a senha encerra as demais sessões. O editor mantém `localStorage` apenas como cache de prévia; ao confirmar, o estado visual é enviado ao backend e publicado no PostgreSQL. Outro navegador carrega o estado publicado pela API.
 
 Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`. Em produção, credenciais e segredos ficam somente nas variáveis privadas do servidor. Senhas são armazenadas com `scrypt`; o JWT expira em duas horas e sua sessão pode ser revogada no servidor.
 

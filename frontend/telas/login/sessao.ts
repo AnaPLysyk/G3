@@ -74,13 +74,19 @@ const solicitar = async (caminho: string, dados: Record<string, string>, autenti
   return resposta
 }
 
-const guardarSessao = async (resposta: Response) => {
-  const sessao = await resposta.json()
+interface SessaoDaApi {
+  accessToken: string
+  usuario: { email: string }
+}
+
+const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
+  const sessao = await resposta.json() as SessaoDaApi
   // As chaves do protótipo ainda são compartilhadas pelo navegador. Remove o
   // perfil anterior antes de montar o iframe da nova sessão.
   limparCacheDoPortfolio()
   sessionStorage.setItem('portfolio_access_token', sessao.accessToken)
   sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
+  return sessao
 }
 
 export async function entrar(email: string, senha: string) {
@@ -125,7 +131,8 @@ export async function redefinirSenha(email: string, codigo: string, senhaNova: s
 
 export async function trocarTicketGoogle(ticket: string) {
   const resposta = await solicitar('/auth/google/session', { ticket })
-  await guardarSessao(resposta)
+  const sessao = await guardarSessao(resposta)
+  return sessao.usuario
 }
 
 export async function iniciarLoginGoogle() {

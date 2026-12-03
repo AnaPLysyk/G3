@@ -320,12 +320,28 @@ test('Google usa state de uso único, PKCE e ticket curto em vez de colocar JWT 
   const ticket = destino.searchParams.get('google_ticket')
   assert.ok(ticket)
   assert.equal(destino.searchParams.get('accessToken'), null)
+  assert.equal(destino.searchParams.get('google_password'), 'setup')
 
   const sessao = await enviar('POST', '/api/v1/auth/google/session', { ticket })
   assert.equal(sessao.statusCode, 200, sessao.body)
   assert.equal(sessao.json().usuario.email, perfilGoogle.email)
   assert.equal((await enviar('POST', '/api/v1/auth/google/session', { ticket })).statusCode, 401)
   assert.equal((await concluirGoogle(state)).headers.location.includes('google_error'), true)
+
+  const codigoSenha = await enviar('POST', '/api/v1/auth/password/forgot', { email: perfilGoogle.email })
+  assert.equal(codigoSenha.statusCode, 202)
+  assert.equal(emailsEnviados.at(-1).tipo, 'redefinir-senha')
+  const redefinicao = await enviar('POST', '/api/v1/auth/password/reset', {
+    email: perfilGoogle.email,
+    codigo: '123456',
+    senhaNova: 'senha-google-local-123',
+  })
+  assert.equal(redefinicao.statusCode, 200)
+  const loginLocal = await enviar('POST', '/api/v1/auth/login', {
+    email: perfilGoogle.email,
+    password: 'senha-google-local-123',
+  })
+  assert.equal(loginLocal.statusCode, 200, loginLocal.body)
 })
 
 test('Google vincula somente conta autenticada com o mesmo e-mail verificado', async () => {

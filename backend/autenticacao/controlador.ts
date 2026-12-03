@@ -391,7 +391,7 @@ export const registerAuthRoutes = async (
       schema: {
         tags: ['Auth'],
         summary: 'Recebe a resposta do Google OAuth',
-        description: publicDoc('Valida state e PKCE, confirma o e-mail Google e conclui login ou vinculação. A sessão de login é trocada por um ticket curto de uso único; o JWT não aparece na URL.'),
+        description: publicDoc('Valida state e PKCE, confirma o e-mail Google e conclui login ou vinculação. Em uma conta nova, orienta a pessoa a definir uma senha própria do Prumo com código enviado ao e-mail. A sessão de login é trocada por um ticket curto de uso único; o JWT não aparece na URL.'),
         querystring: {
           type: 'object',
           properties: {
@@ -422,14 +422,17 @@ export const registerAuthRoutes = async (
           return destino('google', 'vinculado')
         }
 
-        const usuario = await autenticacao.autenticarGoogle(perfil)
+        const resultado = await autenticacao.autenticarGoogle(perfil)
         const ticket = randomBytes(32).toString('base64url')
         await repositorio.criarTicketLoginGoogle({
           hashTicket: hashSha256(ticket),
-          usuarioId: usuario.id,
+          usuarioId: resultado.usuario.id,
           expiraEm: new Date(Date.now() + 60_000).toISOString(),
         })
-        return destino('google_ticket', ticket)
+        const url = new URL('/', base)
+        url.searchParams.set('google_ticket', ticket)
+        if (resultado.senhaLocalPendente) url.searchParams.set('google_password', 'setup')
+        return reply.redirect(url.toString())
       } catch (erro) {
         request.log.error({ err: erro }, 'Falha ao concluir autenticação Google.')
         return destino('google_error', 'falha')

@@ -3810,8 +3810,9 @@ paths:
 
 
         Valida state e PKCE, confirma o e-mail Google e conclui login ou
-        vinculação. A sessão de login é trocada por um ticket curto de uso
-        único; o JWT não aparece na URL.
+        vinculação. Em uma conta nova, orienta a pessoa a definir uma senha
+        própria do Prumo com código enviado ao e-mail. A sessão de login é
+        trocada por um ticket curto de uso único; o JWT não aparece na URL.
       parameters:
         - schema:
             type: string

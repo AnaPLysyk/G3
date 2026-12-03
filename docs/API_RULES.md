@@ -83,6 +83,8 @@ Solicitações de cadastro, login por código e recuperação respondem de forma
 
 O Google OAuth é executado pelo backend com `state` de uso único, PKCE e e-mail Google verificado. Vincular uma identidade exige uma sessão Prumo ativa e o mesmo endereço de e-mail. O JWT não é colocado na URL: o callback cria um ticket curto e de uso único, trocado por sessão no backend.
 
+No primeiro login de uma conta nova via Google, a interface oferece a criação de uma senha própria do Prumo usando um código enviado ao e-mail verificado. A senha do Google não é solicitada nem recebida. Depois de criada, a senha permite entrar pelo formulário de e-mail e senha sem autenticar no Google.
+
 Sessões JWT expiram em duas horas. O banco guarda somente o hash do token, e a conta pode listar e revogar sessões individualmente.
 
 Em desenvolvimento local, a administradora usa `ana@ana.com` / `dev123`. Fora do ambiente local, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e o segredo JWT devem existir apenas em variáveis privadas do servidor.

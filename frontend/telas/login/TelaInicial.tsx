@@ -18,7 +18,13 @@ interface Props {
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-type EtapaAcesso = 'credenciais' | 'confirmar-cadastro' | 'codigo-login' | 'recuperar-senha' | 'redefinir-senha'
+type EtapaAcesso =
+  | 'credenciais'
+  | 'confirmar-cadastro'
+  | 'codigo-login'
+  | 'recuperar-senha'
+  | 'redefinir-senha'
+  | 'definir-senha-google'
 
 export default function TelaInicial({ aoEntrar }: Props) {
   const [tema, setTema] = useState<'claro' | 'escuro'>(() => {
@@ -56,12 +62,23 @@ export default function TelaInicial({ aoEntrar }: Props) {
     }
     const parametros = new URLSearchParams(window.location.search)
     const ticket = parametros.get('google_ticket')
+    const senhaGooglePendente = parametros.get('google_password') === 'setup'
     const erroGoogle = parametros.get('google_error')
     if (ticket) {
       window.history.replaceState({}, '', '/')
       setEnviando(true)
       trocarTicketGoogle(ticket)
-        .then(aoEntrar)
+        .then(async (usuario) => {
+          if (!senhaGooglePendente) {
+            aoEntrar()
+            return
+          }
+          setModo('entrar')
+          setEmail(usuario.email)
+          setEtapa('definir-senha-google')
+          await solicitarRedefinicaoSenha(usuario.email)
+          setMensagem('Enviamos um código ao seu e-mail. Crie uma senha do Prumo para entrar sem usar o Google.')
+        })
         .catch((falha) => setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir o login Google.'))
         .finally(() => setEnviando(false))
     } else if (erroGoogle) {
@@ -91,10 +108,10 @@ export default function TelaInicial({ aoEntrar }: Props) {
       if (criando && senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
       if (senha.length > 128) return setErro('Senha muito longa (máximo 128 caracteres).')
     }
-    if (etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha') {
+    if (etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') {
       if (!/^\d{6}$/.test(codigo)) return setErro('Informe o código de seis dígitos recebido por e-mail.')
     }
-    if (etapa === 'redefinir-senha') {
+    if (etapa === 'redefinir-senha' || etapa === 'definir-senha-google') {
       if (senhaNova.length < 8) return setErro('A nova senha precisa ter pelo menos 8 caracteres.')
       if (senhaNova.length > 128) return setErro('Senha muito longa (máximo 128 caracteres).')
     }
@@ -118,6 +135,16 @@ export default function TelaInicial({ aoEntrar }: Props) {
         await solicitarRedefinicaoSenha(email)
         setEtapa('redefinir-senha')
         setMensagem('Se houver uma conta com este e-mail, enviaremos um código para redefinir a senha.')
+      } else if (etapa === 'definir-senha-google') {
+        await redefinirSenha(email, codigo, senhaNova)
+        setEtapa('credenciais')
+        setModo('entrar')
+        setCodigo('')
+        setSenha(senhaNova)
+        setSenhaNova('')
+        setMensagem('Senha criada. Entrando com seu e-mail e senha do Prumo…')
+        await entrar(email, senhaNova)
+        aoEntrar()
       } else {
         const resultado = await redefinirSenha(email, codigo, senhaNova)
         setEtapa('credenciais')
@@ -278,9 +305,11 @@ export default function TelaInicial({ aoEntrar }: Props) {
                   ? 'Recupere sua senha'
                   : etapa === 'redefinir-senha'
                     ? 'Crie uma nova senha'
-                    : criando
-                      ? 'Crie seu espaço no Prumo'
-                      : 'Bem-vindo de volta'}
+                    : etapa === 'definir-senha-google'
+                      ? 'Defina sua senha do Prumo'
+                      : criando
+                        ? 'Crie seu espaço no Prumo'
+                        : 'Bem-vindo de volta'}
           </h2>
 
           {criando && etapa === 'credenciais' && (
@@ -298,7 +327,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               placeholder="seu@email.com"
-              readOnly={etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha'}
+              readOnly={etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google'}
             />
           </label>
 
@@ -320,7 +349,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
             </label>
           )}
 
-          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha') && (
+          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') && (
             <label>
               Código recebido por e-mail
               <input
@@ -335,9 +364,9 @@ export default function TelaInicial({ aoEntrar }: Props) {
             </label>
           )}
 
-          {etapa === 'redefinir-senha' && (
+          {(etapa === 'redefinir-senha' || etapa === 'definir-senha-google') && (
             <label>
-              Nova senha
+              {etapa === 'definir-senha-google' ? 'Senha do Prumo' : 'Nova senha'}
               <input
                 type="password"
                 value={senhaNova}
@@ -363,6 +392,8 @@ export default function TelaInicial({ aoEntrar }: Props) {
                     ? 'Enviar código de recuperação'
                     : etapa === 'redefinir-senha'
                       ? 'Redefinir senha'
+                      : etapa === 'definir-senha-google'
+                        ? 'Criar senha e entrar'
                       : criando
                         ? 'Enviar código de confirmação'
                         : 'Entrar'}
@@ -395,23 +426,35 @@ export default function TelaInicial({ aoEntrar }: Props) {
             </>
           )}
 
-          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha') && (
+          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') && (
             <p className="inicio-rodape">
               <button className="inicio-link" type="button" onClick={reenviarCodigo} disabled={enviando}>
                 Reenviar código
               </button>
-              {' · '}
-              <button
-                className="inicio-link"
-                type="button"
-                onClick={() => {
-                  setEtapa('credenciais')
-                  setCodigo('')
-                  setErro('')
-                  setMensagem('')
-                }}
-              >
-                Voltar
+              {etapa !== 'definir-senha-google' && (
+                <>
+                  {' · '}
+                  <button
+                    className="inicio-link"
+                    type="button"
+                    onClick={() => {
+                      setEtapa('credenciais')
+                      setCodigo('')
+                      setErro('')
+                      setMensagem('')
+                    }}
+                  >
+                    Voltar
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+
+          {etapa === 'definir-senha-google' && (
+            <p className="inicio-rodape">
+              <button className="inicio-link" type="button" onClick={aoEntrar}>
+                Continuar com Google por enquanto
               </button>
             </p>
           )}
