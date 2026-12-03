@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Site publicado." />
     <title>Site</title>
+    <!-- Mesma folha de fontes do protótipo aprovado: sem ela, 'Space Grotesk' e 'IBM Plex' do renderizador
+     caem na fonte do sistema e o texto muda de largura (e de quebra de linha) em relação ao site de referência.
+     Quem não usa essas famílias — G3 e açaí — não faz o download dos arquivos. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
     <div id="site-root"></div>

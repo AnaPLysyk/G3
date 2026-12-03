@@ -1,4 +1,4 @@
-import type { PortfolioDocument } from '../compartilhado/tipos.js'
+import type { ComponenteDoSite, PortfolioDocument } from '../compartilhado/tipos.js'
 
 // O HTML de /p/:endereco nasce com a identidade do portfólio da Ana (título, Open Graph,
 // canonical). Rastreadores e prévias de compartilhamento não executam JavaScript, então
@@ -17,13 +17,23 @@ function resumir(texto: string, limite: number) {
   return limpo.length <= limite ? limpo : `${limpo.slice(0, limite - 1).trimEnd()}…`
 }
 
+// Primeiro texto real entre os elementos, na ordem da página; olha também o que está dentro de cartões, colunas etc.
+function primeiroTexto(componentes: ComponenteDoSite[]): string | null {
+  for (const componente of componentes) {
+    if (componente.exemplo) continue
+    if (componente.texto?.trim()) return componente.texto
+    const dentro = primeiroTexto(componente.filhos ?? [])
+    if (dentro) return dentro
+  }
+  return null
+}
+
 // A descrição vem do primeiro texto real do site; textos de exemplo ficam de fora.
 function descricaoDoSite(conteudo: PortfolioDocument, nome: string) {
   for (const pagina of conteudo.website?.paginas ?? []) {
     for (const secao of pagina.secoes) {
-      for (const componente of secao.componentes) {
-        if (!componente.exemplo && componente.texto?.trim()) return resumir(componente.texto, 160)
-      }
+      const texto = primeiroTexto(secao.componentes)
+      if (texto) return resumir(texto, 160)
     }
   }
   return `Site ${nome}.`

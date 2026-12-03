@@ -1,7 +1,7 @@
-import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement } from 'react'
+import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
-import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte } from '../../compartilhado/modelo-site'
+import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte, TIPOS_QUE_ACEITAM_FILHOS, todosOsComponentes } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
 import type {
   AparenciaDoSite,
@@ -147,10 +147,32 @@ function camadaDeFundo(aparencia: AparenciaDoSite) {
     }
   }
   if (tipo === 'estrelas') {
+    // Céu do portfólio aprovado: névoa de três luzes (rosa + dois azuis) sobre o degradê vertical,
+    // com os pontos do campo de estrelas por cima. A cor dos pontos é a "cor do padrão" e o tamanho do
+    // campo é a "escala do fundo" — os mesmos campos de Aparência que decidem o céu dos outros modelos.
+    if (aparencia.estruturaDoSite === 'portfolio-profissional') {
+      const azul = corSegura(aparencia.corDoPadrao, '#76aef4')
+      const rosa = corSegura(aparencia.corDeDestaque, '#ffc9dc')
+      const ponto = (forca: number) => `color-mix(in srgb, ${azul} ${forca}%, transparent)`
+      const escala = Math.max(40, Math.min(300, Number(aparencia.escalaDoFundo ?? 100))) / 100
+      const passo = `${Math.round(320 * escala)}px ${Math.round(320 * escala)}px`
+      const neblina = `radial-gradient(circle at 12% 14%, color-mix(in srgb, ${rosa} 12%, transparent), transparent 224px), radial-gradient(circle at 84% 10%, color-mix(in srgb, ${azul} 16%, transparent), transparent 320px), radial-gradient(circle at 78% 76%, color-mix(in srgb, color-mix(in srgb, ${azul} 62%, #ffffff) 12%, transparent), transparent 256px), linear-gradient(180deg, ${fundo} 0%, ${inicio} 45%, ${fim} 100%)`
+      return {
+        backgroundColor: fundo,
+        backgroundImage: `radial-gradient(1.5px 1.5px at 14% 21%, ${ponto(55)} 50%, transparent), radial-gradient(1px 1px at 61% 9%, ${ponto(45)} 50%, transparent), radial-gradient(1.5px 1.5px at 88% 63%, ${ponto(50)} 50%, transparent), radial-gradient(1px 1px at 37% 82%, ${ponto(38)} 50%, transparent), radial-gradient(1px 1px at 6% 47%, ${ponto(30)} 50%, transparent), ${neblina}`,
+        backgroundSize: `${passo}, ${passo}, ${passo}, ${passo}, ${passo}, auto, auto, auto, auto`,
+      }
+    }
+    // As estrelas seguem o documento: cor de fundo, degradê e cor do padrão decidem o céu.
+    // Céu claro com pontos escuros e céu escuro com pontos claros saem dos mesmos campos.
+    const cor = corSegura(aparencia.corDoPadrao, '#ffffff')
+    const estrela = (forca: number) => `color-mix(in srgb, ${cor} ${forca}%, transparent)`
+    const escala = Math.max(40, Math.min(300, Number(aparencia.escalaDoFundo ?? 100))) / 100
+    const passo = `${Math.round(260 * escala)}px ${Math.round(260 * escala)}px`
     return {
-      backgroundColor: '#070a1c',
-      backgroundImage: 'radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent), radial-gradient(1px 1px at 70% 30%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 40% 75%, #fff 50%, transparent), radial-gradient(1px 1px at 88% 82%, #fff 50%, transparent), radial-gradient(1px 1px at 25% 52%, #cfe0ff 50%, transparent)',
-      backgroundSize: '260px 260px',
+      backgroundColor: fundo,
+      backgroundImage: `radial-gradient(1.5px 1.5px at 12% 18%, ${estrela(60)} 50%, transparent), radial-gradient(1px 1px at 70% 30%, ${estrela(45)} 50%, transparent), radial-gradient(1.5px 1.5px at 40% 75%, ${estrela(60)} 50%, transparent), radial-gradient(1px 1px at 88% 82%, ${estrela(40)} 50%, transparent), radial-gradient(1px 1px at 25% 52%, ${estrela(30)} 50%, transparent), linear-gradient(160deg, ${inicio}, ${fim})`,
+      backgroundSize: `${passo}, ${passo}, ${passo}, ${passo}, ${passo}, auto`,
     }
   }
   if (tipo === 'animado') {
@@ -381,6 +403,30 @@ function textoPuro(bruto: string, multilinha: boolean, semBarra: boolean) {
   return semBarra ? texto.replace(/\|/g, '/') : texto
 }
 
+// O que a pessoa digitou, não o que o CSS mostra: innerText devolve o texto já transformado (maiúsculas de
+// rótulo, espaçamento), então um selo pintado em caixa alta seria salvo em caixa alta para sempre.
+// Aqui percorremos os nós preservando as quebras que o modo plaintext-only cria (<br> e blocos novos).
+function textoDigitado(no: HTMLElement): string {
+  let saida = ''
+  const percorrer = (filho: Node) => {
+    if (filho.nodeType === 3) {
+      saida += filho.nodeValue ?? ''
+      return
+    }
+    if (!(filho instanceof HTMLElement)) return
+    if (filho.tagName === 'BR') {
+      saida += '\n'
+      return
+    }
+    const bloco = /^(DIV|P|LI|H[1-6])$/.test(filho.tagName)
+    if (bloco && saida && !saida.endsWith('\n')) saida += '\n'
+    for (const neto of filho.childNodes) percorrer(neto)
+    if (bloco && saida && !saida.endsWith('\n')) saida += '\n'
+  }
+  for (const filho of no.childNodes) percorrer(filho)
+  return saida
+}
+
 // Na prévia o texto se edita no próprio lugar: clique, escreva, Enter ou clique fora confirma, Esc cancela.
 function Editavel({ valor, aoConfirmar, placeholder, multilinha = false, bloco = false, semBarra = false }: {
   valor: string
@@ -417,7 +463,7 @@ function Editavel({ valor, aoConfirmar, placeholder, multilinha = false, bloco =
       }}
       onBlur={(evento) => {
         const alvo = evento.currentTarget
-        const novo = textoPuro(alvo.innerText, multilinha, semBarra)
+        const novo = textoPuro(textoDigitado(alvo), multilinha, semBarra)
         if (novo !== valor) aoConfirmar(novo)
         else alvo.innerText = valor
       }}
@@ -480,6 +526,26 @@ function classeDeEntrada(entrada: Entrada | undefined) {
   return entrada && entrada !== 'nenhuma' ? ` site-revelar site-entrada--${entrada}` : ''
 }
 
+// Linha de contato do portfólio: o handle sai do próprio endereço (GitHub vira @usuário,
+// wa.me vira o número formatado, mailto vira o e-mail); a pessoa só escreve o rótulo.
+function alcanceDoLink(link: string): string {
+  if (link.startsWith('mailto:')) return link.slice(7)
+  const whatsapp = link.match(/wa\.me\/(\d{10,15})/)
+  if (whatsapp) {
+    const numero = whatsapp[1].match(/^55(\d{2})(\d{4,5})(\d{4})$/)
+    return numero ? `+55 (${numero[1]}) ${numero[2]}-${numero[3]}` : `+${whatsapp[1]}`
+  }
+  try {
+    const url = new URL(link)
+    const partes = url.pathname.split('/').filter(Boolean)
+    if (url.hostname.includes('github.com') && partes[0]) return `@${partes[0]}`
+    if (url.hostname.includes('linkedin.com') && partes[0] === 'in' && partes[1]) return partes[1]
+    return partes[partes.length - 1] ?? url.hostname
+  } catch {
+    return link
+  }
+}
+
 function renderizarComponente({
   componente,
   aparencia,
@@ -493,9 +559,15 @@ function renderizarComponente({
   aoEditar,
   secaoId,
   pedido,
+  desenharFilhos,
+  primeiro,
 }: {
+  // Desenha os elementos que estão dentro deste (cartão, container, colunas, grade); cada um volta a passar por Componente.
+  desenharFilhos: (filhos: ComponenteDoSite[]) => ReactNode
   pedido: ContextoDoPedido
   secaoId: string
+  // Primeiro elemento da seção: a trajetória do portfólio abre o primeiro marco, como no site aprovado.
+  primeiro?: boolean
   componente: ComponenteDoSite
   aparencia: AparenciaDoSite
   modoEdicao: boolean
@@ -517,6 +589,10 @@ function renderizarComponente({
   const formato = componente.formato ?? 'grade'
   const classe = `site-componente site-componente--${componente.tipo} site-formato--${formato} site-hover--${efeitoEfetivo(aparencia, estiloDaSecao, componente.estilo)}${classeDeEntrada(componente.estilo?.animacaoDeEntrada)}${selecionado ? ' is-selecionado' : ''}`
   const itens = componente.itens.filter((item) => item.trim())
+  // Elemento de exemplo ainda não editado não aparece no site publicado, nem o que está dentro dele.
+  const filhosAVer = TIPOS_QUE_ACEITAM_FILHOS.has(componente.tipo)
+    ? (componente.filhos ?? []).filter((filho) => modoEdicao || !filho.exemplo)
+    : []
 
   const editar = (campo: CampoEditavel, indice?: number) =>
     aoEditar ? (valor: string) => aoEditar(campo, valor, indice) : undefined
@@ -537,6 +613,18 @@ function renderizarComponente({
     const noTablet = total > 0 && total < tablet ? total : tablet
     return { ['--site-grid-desktop' as string]: String(noDesktop), ['--site-grid-tablet' as string]: String(noTablet) }
   }
+
+  // Sem filhos nada é desenhado: o elemento continua exatamente como era antes de existir aninhamento.
+  const blocoDeFilhos = filhosAVer.length === 0 ? null : (
+    <div
+      className={`site-filhos site-filhos--${componente.tipo}`}
+      style={componente.tipo === 'colunas'
+        ? { ['--site-grid-desktop' as string]: String(Math.min(filhosAVer.length, 4)), ['--site-grid-tablet' as string]: String(Math.min(filhosAVer.length, 2)) }
+        : componente.tipo === 'grade' ? colunasParaItens(filhosAVer.length) : undefined}
+    >
+      {desenharFilhos(filhosAVer)}
+    </div>
+  )
 
   function selecionar(evento: MouseEvent<HTMLElement>) {
     if (!modoEdicao) return
@@ -697,14 +785,15 @@ function renderizarComponente({
     </div>
   }
   if (componente.tipo === 'lista' || componente.tipo === 'grade' || componente.tipo === 'colunas') {
-    if (!linhas.length && !titulo && !modoEdicao) return null
+    if (!linhas.length && !titulo && !modoEdicao && !blocoDeFilhos) return null
     const vazio = <p className="site-renderer__vazio">Use “Itens” no painel para adicionar itens</p>
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
-        {linhas.length === 0 ? modoEdicao ? vazio : null : componente.tipo === 'lista'
+        {linhas.length === 0 ? modoEdicao && !blocoDeFilhos ? vazio : null : componente.tipo === 'lista'
           ? <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>
           : <div className="site-grade" style={colunasParaItens(linhas.length)}>{linhas.map((linha) => <article key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
+        {blocoDeFilhos}
       </div>
     )
   }
@@ -879,6 +968,10 @@ function renderizarComponente({
       return <div className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Texto do botão" /></div>
     }
     if (link) {
+      // Contato do portfólio: rótulo à esquerda, handle do endereço à direita (como no site aprovado).
+      if (componente.tipo === 'link' && estiloDaSecao?.apresentacao === 'contato-de-portfolio') {
+        return <a className={classe} style={estilo} href={link} target={link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" onClick={selecionar}><strong>{label}</strong><span>{alcanceDoLink(link)} ↗</span></a>
+      }
       return <a className={classe} style={estilo} href={modoEdicao ? undefined : link} onClick={selecionar}>{label}</a>
     }
     return <button className={classe} style={estilo} type="button" onClick={selecionar}>{label}</button>
@@ -887,11 +980,82 @@ function renderizarComponente({
     return <div className={classe} style={estilo} onClick={selecionar}><span aria-hidden={modoEdicao ? undefined : 'true'}>{modoEdicao ? <Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="◇" /> : (titulo || '◇')}</span>{(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Legenda" multilinha /></p>}</div>
   }
 
+  // Portfólio aprovado: repositórios e trajetória abrem e fecham no site publicado (na edição
+  // continuam cartões abertos para escrever). O desenho vem do acabamento da seção, não do id.
+  if (!modoEdicao && componente.tipo === 'projeto' && estiloDaSecao?.apresentacao === 'lista-de-projetos') {
+    const paragrafos = componente.texto.split(/\n+/).map((parte) => parte.trim()).filter(Boolean)
+    const selo = componente.preco.trim() || (link ? 'repositório público' : 'sem repositório vinculado')
+    const estado = /públic/i.test(selo) ? 'publico' : link ? 'vinculado' : /privad/i.test(selo) ? 'privado' : 'sem-link'
+    // Repositório ainda sem conteúdo não entra na numeração: aparece com "--", como no site aprovado.
+    const vazio = !link && !texto && itens.length === 0
+    const rotuloDoLink = (() => {
+      try {
+        const endereco = new URL(link)
+        if (endereco.hostname.includes('github.com')) {
+          const slug = endereco.pathname.replace(/^\/+|\/+$/g, '').toLowerCase()
+          if (slug) return `${slug} ↗`
+        }
+      } catch { /* endereço inválido cai no rótulo padrão */ }
+      return 'Abrir no GitHub ↗'
+    })()
+    return (
+      <details className={classe} style={estilo} data-estado={estado} data-vazio={vazio ? '1' : undefined}>
+        <summary>
+          <span className="portfolio-repo__indice" aria-hidden="true">{vazio ? '--' : '00'}</span>
+          <span className="portfolio-repo__principal"><strong>{titulo}</strong>{(componente.subtitulo ?? '').trim() && <span>{componente.subtitulo}</span>}</span>
+          <span className="portfolio-repo__selo">{selo}</span>
+          <span className="portfolio-repo__mais" aria-hidden="true">+</span>
+        </summary>
+        <div className="portfolio-repo__corpo">
+          {paragrafos.length > 0 && (
+            <div className="portfolio-repo__explica">
+              {paragrafos.slice(0, 2).map((paragrafo, posicao) => (
+                <div key={posicao}><small>{posicao === 0 ? 'Sobre o projeto' : 'O que eu uso aqui'}</small><p>{paragrafo}</p></div>
+              ))}
+            </div>
+          )}
+          <div className="portfolio-repo__base">
+            {itens.length > 0 && <span className="portfolio-repo__stack">{itens.join(' · ')}</span>}
+            {link
+              ? <a href={link} target="_blank" rel="noreferrer">{rotuloDoLink}</a>
+              : <span className="portfolio-repo__sem-link">{estado === 'privado' ? 'Código privado' : 'Link não vinculado'}</span>}
+          </div>
+        </div>
+      </details>
+    )
+  }
+  if (!modoEdicao && componente.tipo === 'experiencia' && estiloDaSecao?.apresentacao === 'trajetoria-profissional') {
+    return (
+      <details className={classe} style={estilo} open={primeiro ? true : undefined}>
+        <summary>
+          <span className="portfolio-linha__periodo">{componente.preco}</span>
+          <span className="portfolio-linha__ponto" aria-hidden="true" />
+          <span className="portfolio-linha__principal">
+            {(componente.subtitulo ?? '').trim() && <small>{componente.subtitulo}</small>}
+            <strong>{titulo}</strong>
+            {texto && <em>{texto}</em>}
+          </span>
+          <span className="portfolio-linha__mais" aria-hidden="true">+</span>
+        </summary>
+        {itens.length > 0 && (
+          <div className="portfolio-linha__painel">
+            {itens.map((paragrafo, posicao) => (
+              <p key={posicao} className={posicao === itens.length - 1 && itens.length > 1 ? 'portfolio-linha__crescimento' : undefined}>{paragrafo}</p>
+            ))}
+          </div>
+        )}
+      </details>
+    )
+  }
+
   // Na vitrine a imagem fica de um lado e todo o texto do outro, num bloco só (que se centraliza na vertical).
   const emVitrine = estiloDaSecao?.disposicao === 'vitrine' && (componente.tipo === 'produto' || componente.tipo === 'projeto')
   const conteudoDoCartao = (
     <>
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+      {(componente.subtitulo || (modoEdicao && ['experiencia', 'equipe', 'depoimento', 'mapa', 'cartao', 'projeto'].includes(componente.tipo))) && !media && (
+        <small className="site-componente__subtitulo"><Editavel valor={componente.subtitulo ?? ''} aoConfirmar={editar('subtitulo')} placeholder={['cartao', 'projeto'].includes(componente.tipo) ? 'Rótulo pequeno (opcional)' : 'Empresa, função ou local'} /></small>
+      )}
       {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>}
       {(componente.preco || (modoEdicao && (componente.tipo === 'produto' || componente.tipo === 'projeto'))) && <strong><Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /></strong>}
       {linhas.length > 0 && <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>}
@@ -906,6 +1070,7 @@ function renderizarComponente({
           : <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
         : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
       {emVitrine ? <div className="site-produto__texto">{conteudoDoCartao}</div> : conteudoDoCartao}
+      {blocoDeFilhos}
     </article>
   )
 }
@@ -959,8 +1124,10 @@ export default function RenderizadorDeSite({
   const estrutura = estruturaDoSite(aparencia, secoes)
   const lojaDeCardapio = estrutura === 'loja-de-cardapio'
   // O primeiro título de componente da página é o h1; sem ele, a página fica sem h1 em vez de ter vários.
-  const idDoTituloPrincipal = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'titulo')?.id
-  const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesDaSecao(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
+  // "Em qualquer nível" e "na ordem da página": o elemento vem antes dos filhos, como no HTML.
+  const componentesComFilhos = (secao: SecaoDoSite) => todosOsComponentes(secao.componentes, modoEdicao)
+  const idDoTituloPrincipal = secoes.flatMap(componentesComFilhos).find((componente) => componente.tipo === 'titulo')?.id
+  const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesComFilhos(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
   const digitos = (site.whatsapp ?? '').replace(/\D/g, '')
   const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
   const emoji = EMOJI_POR_SEGMENTO[site.segmento] ?? EMOJI_POR_TIPO[site.tipo] ?? '✦'
@@ -970,7 +1137,7 @@ export default function RenderizadorDeSite({
   const lemaDaLoja = site.rodape?.lema ?? aberturaDaLoja?.componentes.find((componente) => componente.tipo === 'texto')?.texto ?? ''
   const { complemento: complementoDoRodape, aviso: avisoDoRodape } = complementoEAvisoDoRodape(site)
   const [marcaLinha1, marcaLinha2] = linhasDaMarca(site.nome)
-  const numeroDaLoja = secoes.flatMap(componentesDaSecao).find((componente) => componente.tipo === 'whatsapp')?.whatsapp?.numero ?? ''
+  const numeroDaLoja = secoes.flatMap(componentesComFilhos).find((componente) => componente.tipo === 'whatsapp')?.whatsapp?.numero ?? ''
   const lojaValida = numeroDaLoja ? validarNumeroWhatsapp(numeroDaLoja) : null
   const whatsappDaLoja = lojaValida?.valido
     ? { link: `https://wa.me/${lojaValida.numero}`, texto: lojaValida.numero.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') }
@@ -980,12 +1147,32 @@ export default function RenderizadorDeSite({
   const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
 
   // Pedido do visitante: fica só neste navegador. Vale o primeiro cardápio da página.
-  const componentesDaPagina = secoes.flatMap(componentesDaSecao)
+  const componentesDaPagina = secoes.flatMap(componentesComFilhos)
   const cardapioDaPagina: ConfigDoCardapio | null = componentesDaPagina.find((componente) => componente.tipo === 'cardapio' && componente.cardapio)?.cardapio ?? null
   const whatsappDoResumo: ConfigDoWhatsapp | null = componentesDaPagina.find((componente) => componente.tipo === 'whatsapp' && componente.whatsapp?.ativo && componente.whatsapp.posicao === 'resumo')?.whatsapp ?? null
   const [pedidoBruto, definirPedido] = useState<Pedido>(PEDIDO_VAZIO)
   const pedido = cardapioDaPagina ? pedidoValido(cardapioDaPagina, pedidoBruto) : PEDIDO_VAZIO
   const contextoDoPedido: ContextoDoPedido = { cardapio: cardapioDaPagina, pedido, aoMudarPedido: definirPedido, whatsappDoResumo: modoEdicao ? null : whatsappDoResumo }
+  // Um elemento da seção e, recursivamente, os que estão dentro dele: todos usam o mesmo desenho e a mesma seleção.
+  const desenharComponente = (secao: SecaoDoSite, componente: ComponenteDoSite, indice = 0): ReactElement => (
+    <Componente
+      key={componente.id}
+      secaoId={secao.id}
+      componente={componente}
+      aparencia={aparencia}
+      modoEdicao={modoEdicao}
+      selecionado={modoEdicao && componenteSelecionado === componente.id}
+      aoSelecionar={() => aoSelecionarComponente?.(secao.id, componente.id)}
+      emoji={emoji}
+      estiloDaSecao={secao.estilo}
+      linkPadrao={linkPadrao}
+      pedido={contextoDoPedido}
+      tituloPrincipal={componente.id === idDoTituloPrincipal}
+      primeiro={indice === 0}
+      aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
+      desenharFilhos={(filhos) => filhos.map((filho) => desenharComponente(secao, filho))}
+    />
+  )
   // Camada de movimento que atravessa o site inteiro (só no site publicado e na prévia da publicação).
   const componenteDoFluxo = modoEdicao ? undefined : componentesDaPagina.find((componente) => componente.tipo === 'fluxo' && urlSegura(componente.midia) && fluxoNormalizado(componente.fluxo).ativo)
   const configDoFluxo = componenteDoFluxo ? fluxoNormalizado(componenteDoFluxo.fluxo) : null
@@ -1015,6 +1202,17 @@ export default function RenderizadorDeSite({
       elemento.querySelectorAll('.site-revelar.is-visivel').forEach((alvo) => alvo.classList.remove('is-visivel'))
     }
   }, [anima, idDaPaginaAtiva, site])
+
+  // Tipografia do portfólio aprovado: as mesmas famílias do site no ar, carregadas uma vez por documento.
+  // Sem rede o CSS cai nas fontes de reserva e o desenho continua legível.
+  useEffect(() => {
+    if (estrutura !== 'portfolio-profissional' || document.getElementById('fontes-portfolio-profissional')) return
+    const folha = document.createElement('link')
+    folha.id = 'fontes-portfolio-profissional'
+    folha.rel = 'stylesheet'
+    folha.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap'
+    document.head.appendChild(folha)
+  }, [estrutura])
 
   // Botão colocado em posição livre nunca pode cobrir texto no site publicado: se ao medir ele
   // cair sobre um texto vizinho, volta para o lugar normal da seção (na edição a pessoa vê e decide).
@@ -1226,6 +1424,21 @@ export default function RenderizadorDeSite({
             const itensDaSecao = componentesDaSecao(secao)
             const fundoProprio = fundoDaSecao(secao.estilo, aparencia)
             const acabamento = estiloDaSecaoComAcabamento(secao)
+            // Cabeçalho editorial do portfólio: rótulo + título à esquerda e a introdução (ou o perfil
+            // do GitHub, ou os links de contato) à direita. Só vale para a estrutura do portfólio.
+            const apresentacaoDoPortfolio = estrutura === 'portfolio-profissional' ? acabamento?.apresentacao : undefined
+            const cabecaDoPortfolio = apresentacaoDoPortfolio === 'grade-de-competencias' || apresentacaoDoPortfolio === 'lista-de-projetos'
+              || apresentacaoDoPortfolio === 'trajetoria-profissional' || apresentacaoDoPortfolio === 'contato-de-portfolio'
+            const contatoDoPortfolio = apresentacaoDoPortfolio === 'contato-de-portfolio'
+            const indiceDoTituloDeContato = contatoDoPortfolio ? itensDaSecao.findIndex((componente) => componente.tipo === 'titulo') : -1
+            const primeiroDaSecao = itensDaSecao[0]
+            const introducaoNaDireita = cabecaDoPortfolio && !contatoDoPortfolio && primeiroDaSecao
+              && (apresentacaoDoPortfolio === 'lista-de-projetos' ? primeiroDaSecao.tipo === 'link' : primeiroDaSecao.tipo === 'texto')
+              ? primeiroDaSecao
+              : undefined
+            const itensDoCorpo = contatoDoPortfolio
+              ? itensDaSecao.filter((_, indice) => indice !== indiceDoTituloDeContato)
+              : introducaoNaDireita ? itensDaSecao.slice(1) : itensDaSecao
             return (
             <section
               key={secao.id}
@@ -1250,26 +1463,35 @@ export default function RenderizadorDeSite({
               {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
               {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
-              {(secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
+              {cabecaDoPortfolio ? (
+                <div className={`portfolio-cabeca portfolio-cabeca--${apresentacaoDoPortfolio}`}>
+                  <div className="portfolio-cabeca__titulos">
+                    {secao.sobretitulo && <span className="site-renderer__sobretitulo">{secao.sobretitulo}</span>}
+                    {apresentacaoDoPortfolio === 'lista-de-projetos' && (
+                      <svg className="portfolio-cabeca__github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.03c.56.1.77-.24.77-.54v-2.1c-3.14.68-3.8-1.33-3.8-1.33-.51-1.31-1.25-1.66-1.25-1.66-1.03-.7.08-.69.08-.69 1.13.08 1.73 1.17 1.73 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.59 0-1.24.44-2.25 1.16-3.04-.12-.29-.5-1.44.11-2.99 0 0 .95-.3 3.11 1.16A10.8 10.8 0 0 1 12 6.16c.96 0 1.92.13 2.82.38 2.16-1.46 3.1-1.16 3.1-1.16.62 1.55.24 2.7.12 2.99.72.79 1.16 1.8 1.16 3.04 0 4.34-2.65 5.3-5.17 5.58.41.35.77 1.04.77 2.09v3.1c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .7Z"/></svg>
+                    )}
+                    {contatoDoPortfolio
+                      ? indiceDoTituloDeContato >= 0 && desenharComponente(secao, itensDaSecao[indiceDoTituloDeContato], indiceDoTituloDeContato)
+                      : (secao.titulo || modoEdicao) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
+                  </div>
+                  {(introducaoNaDireita || contatoDoPortfolio) && (
+                    <div className="portfolio-cabeca__lado">
+                      {introducaoNaDireita && desenharComponente(secao, introducaoNaDireita)}
+                      {contatoDoPortfolio && itensDoCorpo.map((componente, indice) => desenharComponente(secao, componente, indice))}
+                    </div>
+                  )}
+                </div>
+              ) : (secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
-                {(secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo">{secao.sobretitulo ?? site.nome}</span>}
-                {itensDaSecao.map((componente) => (
-                  <Componente
-                    key={componente.id}
-                    secaoId={secao.id}
-                    componente={componente}
-                    aparencia={aparencia}
-                    modoEdicao={modoEdicao}
-                    selecionado={modoEdicao && componenteSelecionado === componente.id}
-                    aoSelecionar={() => aoSelecionarComponente?.(secao.id, componente.id)}
-                    emoji={emoji}
-                    estiloDaSecao={secao.estilo}
-                    linkPadrao={linkPadrao}
-                    pedido={contextoDoPedido}
-                    tituloPrincipal={componente.id === idDoTituloPrincipal}
-                    aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
-                  />
-                ))}
+                {!cabecaDoPortfolio && (secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo">{secao.sobretitulo ?? site.nome}</span>}
+                {apresentacaoDoPortfolio === 'trajetoria-profissional' ? (
+                  <>
+                    <div className="portfolio-linha-do-tempo">
+                      {itensDoCorpo.filter((componente) => componente.tipo === 'experiencia').map((componente, indice) => desenharComponente(secao, componente, indice))}
+                    </div>
+                    {itensDoCorpo.filter((componente) => componente.tipo !== 'experiencia').map((componente, indice) => desenharComponente(secao, componente, indice))}
+                  </>
+                ) : (contatoDoPortfolio ? [] : itensDoCorpo).map((componente, indice) => desenharComponente(secao, componente, indice))}
                 {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
               {(() => {

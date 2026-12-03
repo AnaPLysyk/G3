@@ -10,6 +10,7 @@ import type {
 import type { DadosSessao } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { ErroPortfolioUsuario, PortfolioUsuarioService } from '../site-publico/servico-usuario.js'
+import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 import { portfolioService } from '../site-publico/servico-portfolio.js'
 import {
   normalizarFluxosAssistente,
@@ -46,8 +47,10 @@ interface RascunhoAssistenteBody {
 export const registerAssistantRoutes = async (
   app: FastifyInstance,
   repositorioPlataforma: RepositorioPlataforma,
+  // Com ele, o assistente público respeita a suspensão do site (trial vencido ou suspensão manual).
+  assinaturas?: ServicoAssinaturas,
 ) => {
-  const portfolios = new PortfolioUsuarioService(repositorioPlataforma)
+  const portfolios = new PortfolioUsuarioService(repositorioPlataforma, assinaturas)
   app.get(
     '/api/v1/assistant/config',
     {
@@ -366,7 +369,7 @@ export const registerAssistantRoutes = async (
             flowId: { type: 'string', maxLength: 120 },
           },
         },
-        response: { 200: { type: 'object', additionalProperties: true }, 400: err400 },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 403: { $ref: 'ErrorResponse#' }, 404: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
@@ -378,6 +381,9 @@ export const registerAssistantRoutes = async (
           flowId: request.body.flowId,
         })
       } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'SITE_SUSPENSO') {
+          return reply.code(403).send({ code: 'SITE_SUSPENSO', message: 'Este site está temporariamente indisponível.' })
+        }
         if (erro instanceof ErroPortfolioUsuario) {
           return reply.code(404).send({ code: erro.codigo, message: 'Portfólio não encontrado.' })
         }

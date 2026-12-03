@@ -4,6 +4,7 @@ import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-p
 import { BrevoEmailSender, type EnviadorEmail } from '../autenticacao/servico-email.js'
 import { consultaDoSite, err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 import { ContatoService, ErroContato, LIMITE_MAXIMO_DE_CONTATOS, LIMITE_PADRAO_DE_CONTATOS } from './servico-contato.js'
+import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 
 const erroDeContato = (reply: FastifyReply, erro: unknown) => {
   if (!(erro instanceof ErroContato)) throw erro
@@ -15,6 +16,9 @@ const erroDeContato = (reply: FastifyReply, erro: unknown) => {
   }
   if (erro.codigo === 'DADOS_INVALIDOS') {
     return reply.code(400).send({ code: 'VALIDATION_ERROR', message: 'Informe nome, e-mail e uma mensagem com texto.' })
+  }
+  if (erro.codigo === 'SITE_SUSPENSO') {
+    return reply.code(403).send({ code: 'SITE_SUSPENSO', message: 'Este site está temporariamente indisponível.' })
   }
   const mensagem = erro.codigo === 'CONTATO_NAO_ENCONTRADO' ? 'Mensagem não encontrada nesta conta.' : 'Site não encontrado.'
   return reply.code(404).send({ code: erro.codigo, message: mensagem })
@@ -59,8 +63,10 @@ export const registerContatoRoutes = async (
   app: FastifyInstance,
   repositorio: RepositorioPlataforma,
   enviadorEmail: EnviadorEmail = new BrevoEmailSender(),
+  // Sem ele, não há controle de suspensão (ambientes de teste).
+  assinaturas?: ServicoAssinaturas,
 ) => {
-  const contatos = new ContatoService(repositorio, enviadorEmail, app.log)
+  const contatos = new ContatoService(repositorio, enviadorEmail, app.log, assinaturas)
 
   app.post<{ Params: { endereco: string }; Body: { nome: string; email: string; mensagem: string; empresa?: string } }>(
     '/api/v1/portfolios/:endereco/contato',
@@ -101,6 +107,7 @@ export const registerContatoRoutes = async (
             properties: { message: { type: 'string', examples: ['Mensagem enviada. Obrigado pelo contato!'] } },
           },
           400: err400,
+          403: erroDoc('Site temporariamente indisponível.', 'SITE_SUSPENSO', 'Este site está temporariamente indisponível.'),
           404: erroDoc('Site inexistente ou não publicado.', 'SITE_NAO_ENCONTRADO', 'Site não encontrado.'),
           429: erroDoc('Muitas mensagens deste IP ou para este site. Tente de novo em alguns minutos.', 'MUITAS_MENSAGENS', 'Muitas mensagens enviadas. Aguarde alguns minutos e tente de novo.'),
         },

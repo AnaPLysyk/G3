@@ -113,6 +113,7 @@ function EditorDoWhatsapp({ edicao, componente }: PropsDoPainel) {
         {caixa('incluirSubtotais', 'Subtotais')}
         {caixa('incluirTotal', 'Valor total')}
         {caixa('solicitarEndereco', 'Solicitar endereço de entrega')}
+        {caixa('perguntarEntrega', 'Perguntar entrega ou retirada')}
       </fieldset>
       <label className="marcar"><input type="checkbox" checked={config.ativo && validacao.valido} disabled={!validacao.valido} onChange={(e) => mudar({ ativo: e.target.checked })} /> Visível no site publicado</label>
     </>

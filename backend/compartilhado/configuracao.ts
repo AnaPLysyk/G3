@@ -11,7 +11,15 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '2h',
   adminName: process.env.ADMIN_NAME ?? 'Ana Paula de Lima Lysyk',
   adminEmail: process.env.ADMIN_EMAIL,
+  // Domínio oficial da plataforma (ex.: prumog3.com.br), sem https:// e sem barra. Ainda não há domínio
+  // contratado: sem ele, o endereço público continua sendo o do próprio servidor + /p/:endereco.
+  // Os links antigos /p/:endereco continuam valendo mesmo depois que endereços amigáveis existirem.
+  dominioOficial: process.env.DOMINIO_OFICIAL?.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '') || undefined,
 }
+
+/** Origem usada nos links públicos dos sites: o domínio oficial, quando configurado, ou a origem da requisição. */
+export const origemPublica = (origemDaRequisicao: string) =>
+  config.dominioOficial ? `https://${config.dominioOficial}` : origemDaRequisicao
 
 const localHosts = new Set(['127.0.0.1', 'localhost', '::1'])
 

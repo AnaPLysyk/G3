@@ -30,6 +30,7 @@ import {
 } from '../../compartilhado/banco/repositorio-plataforma.ts'
 import { criarSiteG3Institucional } from '../../../frontend/telas/editor/modelo-g3-institucional.ts'
 import { criarSiteMvpAcai } from '../../../frontend/telas/editor/modelo-mvp-acai.ts'
+import { todosOsComponentes } from '../../../frontend/compartilhado/modelo-site.ts'
 import { LIMITE_DE_SITES_POR_CONTA } from '../servico-usuario.ts'
 import { EXEMPLOS_DE_SITES, type ExemploDeSite } from './exemplos-de-sites.ts'
 import { criarPortfolioInicialEmBranco } from './semente-portfolio.ts'
@@ -212,7 +213,7 @@ export async function criarAcaiNaConta(repositorio: RepositorioPlataforma, email
   const jaExiste = sites.find((site) => (site.endereco.startsWith('acai-da-thais') || site.conteudo.website?.nome === 'MVP Açaí'))
   if (jaExiste) {
     // Reexecutar atualiza o mesmo site: a URL não muda.
-    const numeroAtual = jaExiste.conteudo.website?.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => secao.componentes)).find((item) => item.tipo === 'whatsapp')?.whatsapp?.numero
+    const numeroAtual = jaExiste.conteudo.website?.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => todosOsComponentes(secao.componentes))).find((item) => item.tipo === 'whatsapp')?.whatsapp?.numero
     const salvo = await repositorio.salvarPortfolio(usuario.id, jaExiste.revisao, { ...jaExiste.conteudo, website: criarSiteMvpAcai(whatsapp ?? numeroAtual) }, 'publicar', jaExiste.endereco)
     return salvo.endereco
   }

@@ -141,6 +141,21 @@ O mesmo serviço normaliza texto, calcula a correspondência determinística, va
 
 ## Persistência
 
+### Estabilidade e saúde
+
+- `GET /health` é liveness; `GET /health/ready` é readiness (consulta o banco com limite de 3 s); `GET /admin/infraestrutura` é o diagnóstico para a administradora. Números de latência e erros vêm de `compartilhado/monitoramento.ts`, na memória do processo (reiniciar zera).
+- O pool PostgreSQL tem `connectionTimeoutMillis` de 8 s, `statement_timeout` de 15 s e `idleTimeoutMillis` de 30 s. Operações de escrita não são repetidas automaticamente.
+- Em produção (`NODE_ENV=production` ou `RENDER=true`) a API **não sobe** sem `DATABASE_URL`: não há fallback para memória.
+- `SIGTERM`/`SIGINT` fecham o servidor (termina requisições em andamento) e o pool, com prazo de 25 s.
+- Cada requisição tem `X-Request-Id` (correlação nos logs). Há `requestTimeout` de 60 s e `keepAliveTimeout` de 65 s. A chave do Brevo tem timeout de 15 s e a falha vira `EMAIL_INDISPONIVEL` sem derrubar o resto.
+- Limite de requisições por IP: só nas rotas de autenticação e contato (persistente). Não há limitador global na API; ele é recomendado na borda (ver `docs/INFRAESTRUTURA.md`).
+
+### Comercial e Pix manual
+
+`backend/assinaturas/controlador-assinaturas.ts` define o contrato HTTP e confere a sessão/papel. `servico-assinaturas.ts` concentra plano, solicitação Pix, cortesia, vencimento e auditoria. O repository guarda planos, configuração Pix, assinaturas, pagamentos e histórico em memória ou PostgreSQL.
+
+A confirmação manual bloqueia pagamento e assinatura na mesma transação, aceita somente o estado `informado`, marca o recebimento e soma 30 dias uma única vez. As telas usam um contrato neutro de solicitação e o campo `metodo`; outro meio de pagamento poderá ser adicionado futuramente sem mudar a regra que autoriza publicar.
+
 Em testes locais sem banco:
 
 ```text

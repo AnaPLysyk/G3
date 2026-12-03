@@ -3,6 +3,7 @@ import type { DadosSessao } from '../compartilhado/contratos.js'
 import type { PortfolioDocument } from '../compartilhado/tipos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { ErroPortfolioUsuario, LIMITE_DE_SITES_POR_CONTA, PortfolioUsuarioService } from './servico-usuario.js'
+import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 import { assistenteParaVisitante } from '../assistente/servico-assistente.js'
 import { consultaDoSite, err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 
@@ -20,8 +21,10 @@ const respostasPublicas = new Map<string, { versao: string; etag: string; corpo:
 export const registerPortfolioUsuarioRoutes = async (
   app: FastifyInstance,
   repositorio: RepositorioPlataforma,
+  // Sem ele, publicar não exige assinatura (só ambientes de teste).
+  assinaturas?: ServicoAssinaturas,
 ) => {
-  const portfolios = new PortfolioUsuarioService(repositorio)
+  const portfolios = new PortfolioUsuarioService(repositorio, assinaturas)
 
   app.get<{ Params: { endereco: string } }>(
     '/api/v1/portfolios/:endereco',
@@ -29,13 +32,13 @@ export const registerPortfolioUsuarioRoutes = async (
       schema: {
         tags: ['Portfolio'],
         summary: 'Exibe um portfólio publicado',
-        description: publicDoc('Visitantes recebem somente portfólios marcados como publicados.'),
+        description: publicDoc('Visitantes recebem somente portfólios marcados como publicados. Endereços antigos (aliases de uma troca de endereço) devolvem o mesmo site, com o endereço atual no campo "endereco". Site com período gratuito vencido ou conta suspensa pela administração devolve 403 SITE_SUSPENSO (página neutra, sem dados da conta); o conteúdo e o endereço ficam guardados.'),
         params: {
           type: 'object',
           required: ['endereco'],
           properties: { endereco: { type: 'string', minLength: 1, maxLength: 80 } },
         },
-        response: { 200: { type: 'object', additionalProperties: true }, 404: { $ref: 'ErrorResponse#' } },
+        response: { 200: { type: 'object', additionalProperties: true }, 403: { $ref: 'ErrorResponse#' }, 404: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
@@ -61,6 +64,11 @@ export const registerPortfolioUsuarioRoutes = async (
         if (request.headers['if-none-match'] === guardado.etag) return reply.code(304).send()
         return reply.type('application/json; charset=utf-8').send(guardado.corpo)
       } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'SITE_SUSPENSO') {
+          // A versão guardada não pode sobreviver à suspensão: a próxima visita liberada recalcula.
+          respostasPublicas.delete(request.params.endereco)
+          return reply.code(403).send({ code: 'SITE_SUSPENSO', message: 'Este site está temporariamente indisponível.' })
+        }
         if (erro instanceof ErroPortfolioUsuario) {
           return reply.code(404).send({ code: erro.codigo, message: 'Portfólio não encontrado.' })
         }
@@ -276,6 +284,89 @@ export const registerPortfolioUsuarioRoutes = async (
     },
   )
 
+  app.get<{ Querystring: { desejado: string; endereco?: string } }>(
+    '/api/v1/me/endereco/disponibilidade',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Consulta se um endereço público pode ser usado',
+        description: privateDoc('Normaliza o texto (maiúsculas, espaços e acentos viram slug), valida tamanho/caracteres/palavras reservadas e confere se o endereço está livre entre sites e aliases de todas as contas. O endereço atual do próprio site e os próprios aliases contam como disponíveis. Não reserva nada: a reserva acontece em PUT /me/endereco.'),
+        security: secured,
+        querystring: {
+          type: 'object',
+          required: ['desejado'],
+          properties: {
+            desejado: { type: 'string', minLength: 1, maxLength: 120, description: 'Texto desejado, ex.: "Meu Portfólio".', examples: ['Meu Portfólio'] },
+            endereco: { type: 'string', minLength: 1, maxLength: 80, description: 'Endereço atual do site consultado; sem ele, o site principal.' },
+          },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['endereco', 'disponivel', 'problema'],
+            properties: {
+              endereco: { type: 'string', description: 'Slug normalizado.', examples: ['meu-portfolio'] },
+              disponivel: { type: 'boolean' },
+              problema: { type: ['string', 'null'], description: 'Motivo da recusa, ou null quando está tudo certo.' },
+            },
+          },
+          400: err400,
+          401: err401,
+        },
+      },
+    },
+    async (request) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      return portfolios.consultarEndereco(sessao.usuarioId, request.query.desejado, request.query.endereco)
+    },
+  )
+
+  app.put<{ Body: { novoEndereco: string; confirmacao?: boolean }; Querystring: ConsultaDoSite }>(
+    '/api/v1/me/endereco',
+    {
+      schema: {
+        tags: ['Portfolio'],
+        summary: 'Personaliza o endereço público do próprio site',
+        description: privateDoc('Troca o trecho final de /p/<endereco>. O identificador interno do site não muda; conteúdo, revisão, publicação e assinatura ficam intactos. Antes da primeira publicação a troca é livre; com o site publicado é preciso enviar "confirmacao": true (o cliente confirma com a pessoa). O endereço antigo vira um alias do mesmo dono: continua abrindo o site (a página HTML redireciona para o endereço atual) e não pode ser apropriado por outra conta. Endereço em uso devolve 409; slug inválido ou reservado devolve 400 com a explicação; site de outra conta é tratado como inexistente (404).'),
+        security: secured,
+        querystring: consultaDoSite,
+        body: {
+          type: 'object',
+          required: ['novoEndereco'],
+          additionalProperties: false,
+          properties: {
+            novoEndereco: { type: 'string', minLength: 1, maxLength: 120, description: 'Texto desejado; o servidor normaliza para slug.', examples: ['meu-portfolio'] },
+            confirmacao: { type: 'boolean', description: 'Obrigatório (true) quando o site já está publicado.' },
+          },
+        },
+        response: {
+          200: { type: 'object', additionalProperties: true },
+          400: err400,
+          401: err401,
+          404: { $ref: 'ErrorResponse#' },
+          409: { $ref: 'ErrorResponse#' },
+        },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      try {
+        return await portfolios.alterarEndereco(sessao.usuarioId, request.body.novoEndereco, request.body.confirmacao === true, request.query.endereco)
+      } catch (erro) {
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'ENDERECO_EM_USO') {
+          return reply.code(409).send({ code: erro.codigo, message: erro.message })
+        }
+        if (erro instanceof ErroPortfolioUsuario && (erro.codigo === 'ENDERECO_INVALIDO' || erro.codigo === 'CONFIRMACAO_NECESSARIA')) {
+          return reply.code(400).send({ code: erro.codigo, message: erro.message })
+        }
+        if (erro instanceof ErroPortfolioUsuario) {
+          return reply.code(404).send({ code: erro.codigo, message: 'Site não encontrado nesta conta.' })
+        }
+        throw erro
+      }
+    },
+  )
+
   app.put<{ Body: SalvarPortfolioBody; Querystring: ConsultaDoSite }>(
     '/api/v1/me/portfolio',
     {
@@ -284,7 +375,7 @@ export const registerPortfolioUsuarioRoutes = async (
       schema: {
         tags: ['Portfolio'],
         summary: 'Salva o rascunho e, se pedido, publica o próprio portfólio',
-        description: privateDoc('A identidade vem da sessão; o body não aceita usuarioId nem portfolioId. Com "publicado": false só o rascunho é gravado e a versão pública não muda (inclusive em quem já está publicado). Com "publicado": true o rascunho vira a versão pública, mantendo o mesmo endereço. Para tirar o site do ar use POST /me/portfolio/despublicar.'),
+        description: privateDoc('A identidade vem da sessão; o body não aceita usuarioId nem portfolioId. Com "publicado": false só o rascunho é gravado e a versão pública não muda (inclusive em quem já está publicado). Com "publicado": true o rascunho vira a versão pública, mantendo o mesmo endereço. Para tirar o site do ar use POST /me/portfolio/despublicar. Elementos dentro de elementos ("filhos", só em cartao, container, colunas e grade) valem até 3 níveis, 50 filhos por elemento e 300 elementos por página; passar disso devolve 400 com a explicação. Salvar rascunho nunca exige assinatura. A primeira publicação inaugura o período gratuito de 30 dias (1 site publicado; o prazo nunca reinicia). Publicar exige autorização conferida no servidor (assinatura vigente, cortesia da administração, período gratuito vigente ou conta da administradora): sem ela a resposta é 402 ASSINATURA_NECESSARIA e nada é gravado (o cliente deve salvar o rascunho com "publicado": false). Se a conta já está no limite de sites publicados do plano, a resposta é 409 LIMITE_DE_PUBLICACAO; publicações simultâneas nunca ultrapassam o limite.'),
         security: secured,
         querystring: consultaDoSite,
         body: {
@@ -305,6 +396,7 @@ export const registerPortfolioUsuarioRoutes = async (
           200: { type: 'object', additionalProperties: true },
           400: err400,
           401: err401,
+          402: { $ref: 'ErrorResponse#' },
           404: { $ref: 'ErrorResponse#' },
           409: { $ref: 'ErrorResponse#' },
         },
@@ -323,6 +415,15 @@ export const registerPortfolioUsuarioRoutes = async (
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONFLITO_REVISAO') {
           return reply.code(409).send({ code: erro.codigo, message: 'O portfólio mudou. Recarregue antes de salvar.' })
+        }
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'ELEMENTOS_INVALIDOS') {
+          return reply.code(400).send({ code: erro.codigo, message: erro.message })
+        }
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'ASSINATURA_NECESSARIA') {
+          return reply.code(402).send({ code: erro.codigo, message: 'Seu período gratuito terminou. Para publicar, contrate um plano. Você continua podendo editar e salvar rascunhos.' })
+        }
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'LIMITE_DE_PUBLICACAO') {
+          return reply.code(409).send({ code: erro.codigo, message: 'Seu plano já está com o limite de sites publicados. Tire outro site do ar antes de publicar este.' })
         }
         if (erro instanceof ErroPortfolioUsuario) {
           return reply.code(404).send({ code: erro.codigo, message: 'Site não encontrado nesta conta.' })

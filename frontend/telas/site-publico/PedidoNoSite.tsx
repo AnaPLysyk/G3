@@ -74,10 +74,11 @@ export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className 
   }
   if (!config.ativo || !numeroValido) return null
   if (!link) {
+    const semEndereco = config.perguntarEntrega && pedido.entrega !== 'retirada' && !pedido.enderecoDeEntrega?.trim() && pedido.itens.length > 0
     return (
       <div className="site-whatsapp-bloco">
         <button type="button" {...extras} className={`site-whatsapp ${className}`} style={style} disabled>{conteudo}</button>
-        <p className="site-whatsapp__dica" role="status">Escolha um produto para montar o pedido.</p>
+        <p className="site-whatsapp__dica" role="status">{semEndereco ? 'Informe o endereço de entrega ou escolha retirada na loja.' : 'Escolha um produto para montar o pedido.'}</p>
       </div>
     )
   }
@@ -214,7 +215,30 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   </div>
                 )
               })}
-              {contexto.whatsappDoResumo?.solicitarEndereco && (
+              {contexto.whatsappDoResumo?.perguntarEntrega ? (
+                <div className="cardapio__complementos" role="radiogroup" aria-label="Como você quer receber">
+                  <label className="cardapio__complemento">
+                    <input type="radio" name={`entrega-${cardapio.categorias[0]?.id ?? 'x'}`} checked={(pedido.entrega ?? 'entrega') === 'entrega'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'entrega' })} />
+                    <span>Entrega no endereço</span>
+                  </label>
+                  <label className="cardapio__complemento">
+                    <input type="radio" name={`entrega-${cardapio.categorias[0]?.id ?? 'x'}`} checked={pedido.entrega === 'retirada'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'retirada' })} />
+                    <span>Retirada na loja</span>
+                  </label>
+                  {(pedido.entrega ?? 'entrega') === 'entrega' && (
+                    <label htmlFor={`endereco-entrega-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega
+                      <TextoDoPedido
+                        id={`endereco-entrega-${cardapio.categorias[0]?.id ?? 'x'}`}
+                        rows={2}
+                        maxLength={300}
+                        placeholder="Rua, número, bairro e complemento"
+                        valor={pedido.enderecoDeEntrega ?? ''}
+                        aoConfirmar={(enderecoDeEntrega) => aoMudarPedido({ ...pedido, enderecoDeEntrega })}
+                      />
+                    </label>
+                  )}
+                </div>
+              ) : contexto.whatsappDoResumo?.solicitarEndereco && (
                 <label htmlFor={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega (opcional)
                   <TextoDoPedido
                     id={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}

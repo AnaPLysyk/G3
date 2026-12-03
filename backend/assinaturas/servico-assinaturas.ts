@@ -1,0 +1,691 @@
+import { randomUUID } from 'node:crypto'
+import type {
+  Assinatura,
+  ConfiguracaoPix,
+  ContagemDeSites,
+  Cortesia,
+  EventoDeAuditoriaComercial,
+  Pagamento,
+  PapelUsuario,
+  PeriodicidadeDoPlano,
+  PeriodoGratuito,
+  Plano,
+  SuspensaoAdministrativa,
+  Usuario,
+} from '../compartilhado/contratos.js'
+import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
+import type { EnviadorEmail } from '../autenticacao/servico-email.js'
+import { ErroBrCode, gerarPixEstatico, gerarTxidUnico, normalizarCidade, validarBrCode, type PixEstatico } from './br-code.js'
+
+export class ErroAssinatura extends Error {
+  constructor(public readonly codigo: string, mensagem = codigo) {
+    super(mensagem)
+  }
+}
+
+// De onde vem o direito de publicar. Cortesia é autorização da administração, não pagamento.
+// Trial é o período gratuito de 30 dias que nasce na primeira publicação e nunca recomeça.
+export type OrigemDoAcesso = 'administradora' | 'cortesia' | 'assinatura' | 'trial' | 'nenhuma'
+
+export interface AutorizacaoDePublicacao {
+  origem: OrigemDoAcesso
+  // Quantos sites a conta pode ter publicados ao mesmo tempo. null = sem limite (administradora).
+  limiteDeSitesPublicados: number | null
+}
+
+export type SituacaoDaAssinatura = 'sem_assinatura' | 'pendente' | 'ativa' | 'vencida' | 'cancelada'
+
+const ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const LIMITE_MAXIMO_DE_SITES_PUBLICADOS = 5
+const LIMITE_MAXIMO_DE_MANUTENCAO = 50
+// Plano usado quando a pessoa não escolhe um e ainda não tem assinatura. Renovação sem escolha mantém o plano contratado.
+const PLANO_PADRAO = 'essencial'
+const DIAS_DE_ACESSO_POR_PAGAMENTO = 30
+export const DIAS_DE_PERIODO_GRATUITO = 30
+const MS_POR_DIA = 24 * 60 * 60 * 1000
+
+// O QR agora é gerado por cobrança a partir da chave + nome + cidade; a imagem personalizada (qrCode) é legado opcional.
+const configuracaoPixCompleta = (pix: ConfiguracaoPix) =>
+  pix.chave.trim().length >= 3 && pix.nomeRecebedor.trim().length >= 2 && pix.cidade.trim().length >= 2
+
+const vigente = (assinatura: Assinatura, agora: Date) =>
+  Boolean(assinatura.proximoVencimento) && new Date(assinatura.proximoVencimento as string) > agora
+
+export function situacaoDaAssinatura(assinatura: Assinatura | undefined, agora: Date): SituacaoDaAssinatura {
+  if (!assinatura) return 'sem_assinatura'
+  if (assinatura.status === 'pendente') return 'pendente'
+  if (assinatura.status === 'cancelada') return 'cancelada'
+  return vigente(assinatura, agora) ? 'ativa' : 'vencida'
+}
+
+const valorMensal = (valorCentavos: number, periodicidade: PeriodicidadeDoPlano) =>
+  periodicidade === 'anual' ? Math.round(valorCentavos / 12) : valorCentavos
+
+// A regra de acesso num lugar só, sem consultar o banco:
+// administradora > cortesia > assinatura vigente > trial vigente (1 site) > nada.
+// Assinatura cancelada continua valendo até o fim do período já pago.
+function calcularAcesso(
+  papel: PapelUsuario,
+  assinatura: Assinatura | undefined,
+  cortesia: Cortesia | undefined,
+  periodo: PeriodoGratuito | undefined,
+  agora: Date,
+): AutorizacaoDePublicacao {
+  if (papel === 'administradora') return { origem: 'administradora', limiteDeSitesPublicados: null }
+  if (cortesia) return { origem: 'cortesia', limiteDeSitesPublicados: cortesia.limiteSitesPublicados }
+  if (assinatura && assinatura.status !== 'pendente' && vigente(assinatura, agora)) {
+    return { origem: 'assinatura', limiteDeSitesPublicados: assinatura.limiteSitesPublicados }
+  }
+  if (periodo && new Date(periodo.venceEm) > agora) return { origem: 'trial', limiteDeSitesPublicados: 1 }
+  return { origem: 'nenhuma', limiteDeSitesPublicados: 0 }
+}
+
+const diasRestantesDoPeriodo = (periodo: PeriodoGratuito, agora: Date) =>
+  Math.max(0, Math.ceil((Date.parse(periodo.venceEm) - agora.getTime()) / MS_POR_DIA))
+
+const resumoDoPeriodo = (periodo: PeriodoGratuito | undefined, agora: Date) =>
+  periodo ? { iniciadoEm: periodo.iniciadoEm, venceEm: periodo.venceEm, diasRestantes: diasRestantesDoPeriodo(periodo, agora) } : null
+
+export interface DadosDoPlano {
+  nome?: unknown
+  descricao?: unknown
+  valorCentavos?: unknown
+  periodicidade?: unknown
+  limiteSitesPublicados?: unknown
+  valorCriacaoCentavos?: unknown
+  limiteManutencao?: unknown
+  servicosInclusos?: unknown
+  disponivel?: unknown
+}
+
+export class ServicoAssinaturas {
+  // O relógio entra por opção para os testes controlarem o tempo (vencimento do trial); em produção é a hora real.
+  constructor(
+    private readonly repositorio: RepositorioPlataforma,
+    private readonly opcoes: { enviadorEmail?: EnviadorEmail; relogio?: () => Date } = {},
+  ) {}
+
+  private agora() { return this.opcoes.relogio ? this.opcoes.relogio() : new Date() }
+
+  async autorizacaoDePublicacao(usuarioId: string, agora = this.agora()): Promise<AutorizacaoDePublicacao> {
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (!usuario) return { origem: 'nenhuma', limiteDeSitesPublicados: 0 }
+    const [assinatura, cortesia, periodo] = await Promise.all([
+      this.repositorio.buscarAssinatura(usuarioId),
+      this.repositorio.buscarCortesiaAtiva(usuarioId),
+      this.repositorio.buscarPeriodoGratuito(usuarioId),
+    ])
+    return calcularAcesso(usuario.papel, assinatura, cortesia, periodo, agora)
+  }
+
+  // Chamada só no caminho de publicação: a primeira publicação bem-sucedida inaugura o trial de 30 dias.
+  // O repositório insere só se ainda não existe período, então apagar/recriar site nunca reinicia a contagem.
+  // Contas que já tiveram acesso pago ou cortesia não ganham trial: o período gratuito é para contas novas.
+  async autorizacaoParaPublicar(usuarioId: string, agora = this.agora()): Promise<AutorizacaoDePublicacao> {
+    const autorizacao = await this.autorizacaoDePublicacao(usuarioId, agora)
+    if (autorizacao.origem !== 'nenhuma') return autorizacao
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (!usuario || usuario.papel === 'administradora') return autorizacao
+    const [cortesias, assinatura] = await Promise.all([
+      this.repositorio.listarCortesias(usuarioId),
+      this.repositorio.buscarAssinatura(usuarioId),
+    ])
+    if (cortesias.length > 0 || assinatura?.proximoVencimento) return autorizacao
+    const iniciou = await this.repositorio.iniciarPeriodoGratuito({
+      usuarioId,
+      iniciadoEm: agora.toISOString(),
+      venceEm: new Date(agora.getTime() + DIAS_DE_PERIODO_GRATUITO * MS_POR_DIA).toISOString(),
+    })
+    // Já existia período (vencido): o trial não recomeça.
+    if (!iniciou) return autorizacao
+    return { origem: 'trial', limiteDeSitesPublicados: 1 }
+  }
+
+  // Portaria de todo acesso público, conferida a cada requisição pela data — não depende de agendador.
+  // Suspensão manual vale acima de qualquer acesso. Cortesia de transição (mesmo revogada) preserva
+  // os sites publicados antes do trial existir; depois disso, vale assinatura, trial vigente ou nada.
+  async siteSuspenso(usuarioId: string, agora = this.agora()): Promise<boolean> {
+    return Boolean(await this.motivoDaSuspensao(usuarioId, undefined, agora))
+  }
+
+  // Mesma portaria, mas também olha a suspensão do site em si (a administração pode suspender um site só).
+  async siteDoPortfolioSuspenso(portfolio: { id: string; usuarioId: string }, agora = this.agora()): Promise<boolean> {
+    return Boolean(await this.motivoDaSuspensao(portfolio.usuarioId, portfolio.id, agora))
+  }
+
+  // Por que o site está fora do ar (undefined = no ar). Uma regra só para o visitante e para a aba Sites.
+  // Conta bloqueada ou removida vale acima de tudo; o desbloqueio não libera sozinho uma assinatura vencida,
+  // porque o acesso é recalculado aqui a cada visita.
+  async motivoDaSuspensao(usuarioId: string, portfolioId?: string, agora = this.agora()): Promise<string | undefined> {
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (usuario?.status === 'removido') return 'Conta removida'
+    if (usuario?.status === 'bloqueado') return 'Conta bloqueada pela administração'
+    if (portfolioId) {
+      const doSite = await this.repositorio.buscarSuspensaoDeSite(portfolioId)
+      if (doSite && !doSite.reativadoEm) return doSite.motivo
+    }
+    const suspensao = await this.repositorio.buscarSuspensaoAdministrativa(usuarioId)
+    if (suspensao && !suspensao.reativadaEm) return suspensao.justificativa
+    if (!usuario || usuario.papel === 'administradora') return undefined
+    const [assinatura, cortesias, periodo] = await Promise.all([
+      this.repositorio.buscarAssinatura(usuarioId),
+      this.repositorio.listarCortesias(usuarioId),
+      this.repositorio.buscarPeriodoGratuito(usuarioId),
+    ])
+    if (cortesias.length > 0) return undefined
+    if (assinatura && assinatura.status !== 'pendente' && vigente(assinatura, agora)) return undefined
+    if (periodo && new Date(periodo.venceEm) > agora) return undefined
+    return 'Período gratuito ou assinatura vencidos'
+  }
+
+  // Sites suspensos um a um pela administração, por endereço (a galeria filtra por endereço).
+  async enderecosDeSitesSuspensos(): Promise<Set<string>> {
+    const ativas = (await this.repositorio.listarSuspensoesDeSites()).filter((suspensao) => !suspensao.reativadoEm)
+    if (ativas.length === 0) return new Set()
+    const ids = new Set(ativas.map((suspensao) => suspensao.portfolioId))
+    return new Set((await this.repositorio.listarSitesAdministrativos()).filter((site) => ids.has(site.id)).map((site) => site.endereco))
+  }
+
+  // ---- Suspensão manual pela administração (justificativa obrigatória, auditada) ----
+
+  async suspenderConta(administradora: { id: string }, usuarioId: string, justificativa: string) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
+    const alvo = await this.contaComum(usuarioId)
+    const atual = await this.repositorio.buscarSuspensaoAdministrativa(alvo.id)
+    if (atual && !atual.reativadaEm) throw new ErroAssinatura('CONTA_JA_SUSPENSA')
+    const suspensao: SuspensaoAdministrativa = {
+      usuarioId: alvo.id, justificativa: motivo, suspensaPor: administradora.id, suspensaEm: this.agora().toISOString(),
+    }
+    await this.repositorio.salvarSuspensaoAdministrativa(suspensao)
+    await this.auditar(administradora.id, 'conta_suspensa', alvo.id, { justificativa: motivo })
+    return suspensao
+  }
+
+  async reativarConta(administradora: { id: string }, usuarioId: string, justificativa: string) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
+    const alvo = await this.contaComum(usuarioId)
+    const atual = await this.repositorio.buscarSuspensaoAdministrativa(alvo.id)
+    if (!atual || atual.reativadaEm) throw new ErroAssinatura('CONTA_NAO_SUSPENSA')
+    const reativada: SuspensaoAdministrativa = {
+      ...atual, reativadaEm: this.agora().toISOString(), reativadaPor: administradora.id, justificativaReativacao: motivo,
+    }
+    await this.repositorio.salvarSuspensaoAdministrativa(reativada)
+    await this.auditar(administradora.id, 'conta_reativada', alvo.id, { justificativa: motivo })
+    return reativada
+  }
+
+  // ---- Troca de plano pela administração ----
+  // Só vale para quem já tem assinatura contratada: muda o plano e o valor daqui para frente e mantém o
+  // vencimento. Nunca cria pagamento (nada foi recebido) e não mexe nos pagamentos já registrados, que
+  // guardam o valor da época. Liberar acesso sem pagamento é cortesia, não troca de plano.
+  async alterarPlanoDaConta(administradora: { id: string }, usuarioId: string, planoId: string, justificativa: string) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
+    const alvo = await this.contaComum(usuarioId)
+    const plano = await this.repositorio.buscarPlano(planoId)
+    if (!plano) throw new ErroAssinatura('PLANO_NAO_ENCONTRADO')
+    if (plano.valorCentavos <= 0) throw new ErroAssinatura('PLANO_INVALIDO', 'Escolha um plano pago. Para encerrar a assinatura, a própria pessoa a cancela em Minha assinatura.')
+    const atual = await this.repositorio.buscarAssinatura(alvo.id)
+    if (!atual || atual.status === 'pendente') throw new ErroAssinatura('SEM_ASSINATURA_CONTRATADA')
+    if (atual.planoId === plano.id) throw new ErroAssinatura('PLANO_JA_CONTRATADO')
+    const nova: Assinatura = {
+      ...atual, planoId: plano.id, valorCentavos: plano.valorCentavos, periodicidade: plano.periodicidade,
+      limiteSitesPublicados: plano.limiteSitesPublicados, atualizadaEm: this.agora().toISOString(),
+    }
+    await this.repositorio.salvarAssinatura(nova)
+    await this.auditar(administradora.id, 'plano_da_conta_alterado', alvo.id, {
+      justificativa: motivo, de: atual.planoId, para: plano.id, valorAnteriorCentavos: atual.valorCentavos, valorNovoCentavos: plano.valorCentavos,
+    })
+    return nova
+  }
+
+  // ---- Avisos de vencimento do trial (7, 3 e 1 dia antes; um envio por marco, para sempre) ----
+
+  async processarNotificacoesDeVencimento(agora = this.agora()) {
+    const enviador = this.opcoes.enviadorEmail
+    if (!enviador?.estaConfigurado()) return { enviadas: 0, falhas: 0 }
+    let enviadas = 0
+    let falhas = 0
+    for (const periodo of await this.repositorio.listarPeriodosGratuitos()) {
+      const diasRestantes = diasRestantesDoPeriodo(periodo, agora)
+      if (diasRestantes <= 0 || Date.parse(periodo.venceEm) <= agora.getTime()) continue
+      // O marco mais próximo do vencimento (1 antes de 3, 3 antes de 7): uma varredura perdida
+      // não dispara os três avisos de uma vez quando o serviço volta.
+      const marco = [1, 3, 7].find((dias) => diasRestantes <= dias)
+      if (!marco) continue
+      const [usuario, assinatura, cortesia] = await Promise.all([
+        this.repositorio.buscarUsuarioPorId(periodo.usuarioId),
+        this.repositorio.buscarAssinatura(periodo.usuarioId),
+        this.repositorio.buscarCortesiaAtiva(periodo.usuarioId),
+      ])
+      // Quem já contratou ou tem cortesia não precisa do aviso de vencimento.
+      if (!usuario || usuario.papel === 'administradora') continue
+      if (cortesia || (assinatura && assinatura.status !== 'pendente' && vigente(assinatura, agora))) continue
+      // Reserva o marco antes do envio: dois processos simultâneos não mandam o mesmo aviso duas vezes.
+      const reservado = await this.repositorio.registrarNotificacaoVencimento(usuario.id, String(marco), agora.toISOString())
+      if (!reservado) continue
+      try {
+        await enviador.enviar({ para: usuario.email, tipo: 'trial-vencendo', diasRestantes })
+        enviadas += 1
+      } catch {
+        falhas += 1
+      }
+    }
+    return { enviadas, falhas }
+  }
+
+  // ---- Visão da própria conta ("Minha assinatura") ----
+
+  async minhaAssinatura(usuarioId: string, agora = this.agora()) {
+    const [assinatura, planos, pagamentos, contagem, autorizacao, pix, periodo, suspensao] = await Promise.all([
+      this.repositorio.buscarAssinatura(usuarioId),
+      this.repositorio.listarPlanos(),
+      this.repositorio.listarPagamentos(usuarioId),
+      this.repositorio.contarSitesPorUsuario(),
+      this.autorizacaoDePublicacao(usuarioId, agora),
+      this.repositorio.buscarConfiguracaoPix(),
+      this.repositorio.buscarPeriodoGratuito(usuarioId),
+      this.repositorio.buscarSuspensaoAdministrativa(usuarioId),
+    ])
+    const gratuito = planos.find((plano) => plano.id === 'gratuito')
+    // Vitrine ordenada por preço: a oferta principal é a mais barata; a pessoa pode escolher qualquer uma.
+    const ofertas = planos
+      .filter((plano) => plano.disponivel && plano.valorCentavos > 0)
+      .sort((a, b) => a.valorCentavos - b.valorCentavos || a.id.localeCompare(b.id))
+    const oferta = ofertas[0] ?? null
+    // Assinatura só pendente (solicitação ainda não confirmada) ainda não é o plano da conta.
+    const contratada = assinatura && assinatura.status !== 'pendente' ? assinatura : undefined
+    const plano = contratada ? planos.find((item) => item.id === contratada.planoId) : gratuito
+    // QR da cobrança aberta: gerado na hora a partir da configuração atual, com valor e txid.
+    const aberto = pagamentos.find((pagamento) => pagamento.status === 'pendente' || pagamento.status === 'informado')
+    const brCode = aberto && configuracaoPixCompleta(pix) ? await this.gerarBrCode(aberto, pix) : null
+    return {
+      plano: { id: contratada?.planoId ?? 'gratuito', nome: plano?.nome ?? 'Gratuito' },
+      valorCentavos: contratada?.valorCentavos ?? 0,
+      periodicidade: contratada?.periodicidade ?? gratuito?.periodicidade ?? 'mensal',
+      situacao: situacaoDaAssinatura(assinatura, agora),
+      proximoVencimento: contratada?.proximoVencimento,
+      acesso: autorizacao,
+      sitesPublicados: contagem[usuarioId]?.publicados ?? 0,
+      pagamentos,
+      oferta,
+      ofertas,
+      pix: configuracaoPixCompleta(pix) ? pix : null,
+      brCode,
+      contratacaoDisponivel: configuracaoPixCompleta(pix),
+      // Período gratuito: datas do servidor e dias que faltam; null para quem nunca publicou.
+      periodoGratuito: resumoDoPeriodo(periodo, agora),
+      suspenso: Boolean(suspensao && !suspensao.reativadaEm),
+    }
+  }
+
+  // Cria uma solicitação Pix. Informar o pagamento não ativa nada; só a confirmação administrativa ativa.
+  // Sem planoId, renova o plano já contratado; para conta nova, usa o plano padrão da vitrine.
+  async solicitarPagamento(usuarioId: string, planoId?: string, agora = this.agora()) {
+    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if (!usuario || usuario.papel === 'administradora') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
+    const existente = await this.repositorio.buscarAssinatura(usuarioId)
+    const idAlvo = planoId ?? existente?.planoId ?? PLANO_PADRAO
+    const plano = await this.repositorio.buscarPlano(idAlvo)
+    // Plano indisponível não aceita novas contratações, mas a renovação do mesmo plano contratado continua possível.
+    const mesmoPlano = existente?.planoId === idAlvo
+    if (!plano || (!plano.disponivel && !mesmoPlano) || plano.valorCentavos <= 0) throw new ErroAssinatura('PLANO_INDISPONIVEL')
+    const pix = await this.repositorio.buscarConfiguracaoPix()
+    if (!configuracaoPixCompleta(pix)) throw new ErroAssinatura('PAGAMENTO_INDISPONIVEL')
+
+    const solicitacaoAberta = (await this.repositorio.listarPagamentos(usuarioId))
+      .find((pagamento) => pagamento.status === 'pendente' || pagamento.status === 'informado')
+    if (solicitacaoAberta) {
+      // Uma cobrança aberta pertence a um plano só; trocar de plano exige concluir ou recusar a atual.
+      if (!mesmoPlano) throw new ErroAssinatura('SOLICITACAO_ABERTA')
+      // Solicitação aberta criada antes do txid existir ganha um agora; o QR é sempre regerado, nunca decorativo.
+      if (!solicitacaoAberta.txid) {
+        await this.repositorio.definirTxidSeAusente(solicitacaoAberta.id, gerarTxidUnico())
+        solicitacaoAberta.txid = (await this.repositorio.buscarPagamento(solicitacaoAberta.id))?.txid
+      }
+      return { pagamento: solicitacaoAberta, pix, brCode: await this.gerarBrCode(solicitacaoAberta, pix) }
+    }
+
+    const instante = agora.toISOString()
+    const assinatura: Assinatura = {
+      id: existente?.id ?? randomUUID(),
+      usuarioId,
+      planoId: plano.id,
+      valorCentavos: plano.valorCentavos,
+      periodicidade: plano.periodicidade,
+      limiteSitesPublicados: plano.limiteSitesPublicados,
+      status: existente?.status ?? 'pendente',
+      proximoVencimento: existente?.proximoVencimento,
+      criadaEm: existente?.criadaEm ?? instante,
+      atualizadaEm: instante,
+    }
+    await this.repositorio.salvarAssinatura(assinatura)
+    const pagamento: Pagamento = {
+      id: randomUUID(), assinaturaId: assinatura.id, usuarioId, valorCentavos: plano.valorCentavos,
+      moeda: 'BRL', status: 'pendente', metodo: 'pix_manual', txid: gerarTxidUnico(), criadoEm: instante,
+    }
+    await this.repositorio.criarPagamento(pagamento)
+    return { pagamento, pix, brCode: await this.gerarBrCode(pagamento, pix) }
+  }
+
+  // QR estático real: payload EMV com valor e txid, checksum conferido antes de entregar. Gerar não confirma nada.
+  private async gerarBrCode(pagamento: Pagamento, pix: ConfiguracaoPix): Promise<PixEstatico> {
+    try {
+      const estatico = await gerarPixEstatico({
+        chave: pix.chave,
+        nomeRecebedor: pix.nomeRecebedor,
+        cidade: pix.cidade,
+        valorCentavos: pagamento.valorCentavos,
+        txid: pagamento.txid,
+      })
+      const validacao = validarBrCode(estatico.payload)
+      if (!validacao.valido) throw new ErroBrCode(validacao.erro ?? 'payload inválido')
+      return estatico
+    } catch (erro) {
+      if (erro instanceof ErroBrCode) throw new ErroAssinatura('PAGAMENTO_INDISPONIVEL', 'Não foi possível gerar o QR Code Pix com a configuração atual.')
+      throw erro
+    }
+  }
+
+  async informarPagamento(usuarioId: string, pagamentoId: string, agora = this.agora()) {
+    if (!ID_UUID.test(pagamentoId)) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    const pagamento = await this.repositorio.buscarPagamento(pagamentoId)
+    if (!pagamento || pagamento.usuarioId !== usuarioId) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    if (pagamento.status === 'informado') return pagamento
+    if (pagamento.status !== 'pendente') throw new ErroAssinatura('PAGAMENTO_NAO_PENDENTE')
+    await this.repositorio.informarPagamento(pagamentoId, usuarioId, agora.toISOString())
+    // A administradora fica sabendo na hora; falha no aviso nunca desfaz o "informado".
+    void this.avisarAdministracaoDePagamento(pagamento)
+    return this.repositorio.buscarPagamento(pagamentoId)
+  }
+
+  private async avisarAdministracaoDePagamento(pagamento: Pagamento) {
+    try {
+      const enviador = this.opcoes.enviadorEmail
+      if (!enviador?.estaConfigurado()) return
+      const [administradora, usuario] = await Promise.all([
+        this.repositorio.listarUsuarios().then((usuarios) => usuarios.find((item) => item.papel === 'administradora')),
+        this.repositorio.buscarUsuarioPorId(pagamento.usuarioId),
+      ])
+      if (!administradora || !usuario) return
+      await enviador.enviar({
+        para: administradora.email,
+        tipo: 'pagamento-informado',
+        pagamento: { nome: usuario.nome, email: usuario.email, valorCentavos: pagamento.valorCentavos },
+      })
+    } catch (erro) {
+      console.warn({ operacao: 'pix-informado', situacao: 'aviso-falhou', mensagem: erro instanceof Error ? erro.message : 'erro desconhecido' }, 'Pagamento informado, mas o aviso à administradora falhou.')
+    }
+  }
+
+  // Cancelar não derruba nada: o acesso vale até o fim do período pago e o site continua no ar.
+  async cancelar(usuarioId: string, agora = this.agora()) {
+    const assinatura = await this.repositorio.buscarAssinatura(usuarioId)
+    if (!assinatura || assinatura.status === 'cancelada') throw new ErroAssinatura('SEM_ASSINATURA_PARA_CANCELAR')
+    await this.repositorio.salvarAssinatura({
+      ...assinatura,
+      status: 'cancelada',
+      proximoVencimento: assinatura.status === 'pendente' ? undefined : assinatura.proximoVencimento,
+      atualizadaEm: agora.toISOString(),
+    })
+  }
+
+  // ---- Área "Comercial" da administradora ----
+
+  async visaoGeral(agora = this.agora()) {
+    const [assinaturas, pagamentos, contagem, periodos, suspensoes] = await Promise.all([
+      this.repositorio.listarAssinaturas(),
+      this.repositorio.listarPagamentos(),
+      this.repositorio.contarSitesPorUsuario(),
+      this.repositorio.listarPeriodosGratuitos(),
+      this.repositorio.listarSuspensoesAdministrativas(),
+    ])
+    const inicioDoMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1))
+    const ativas = assinaturas.filter((assinatura) => situacaoDaAssinatura(assinatura, agora) === 'ativa')
+    return {
+      // Mês e vencimentos em UTC.
+      mes: inicioDoMes.toISOString().slice(0, 7),
+      receitaDoMesCentavos: pagamentos
+        .filter((pagamento) => pagamento.status === 'pago' && pagamento.pagoEm && new Date(pagamento.pagoEm) >= inicioDoMes)
+        .reduce((soma, pagamento) => soma + pagamento.valorCentavos, 0),
+      receitaRecorrenteCentavos: ativas.reduce((soma, assinatura) => soma + valorMensal(assinatura.valorCentavos, assinatura.periodicidade), 0),
+      assinaturasAtivas: ativas.length,
+      pagamentosPendentes: pagamentos.filter((pagamento) => pagamento.status === 'pendente').length,
+      assinaturasVencidas: assinaturas.filter((assinatura) => situacaoDaAssinatura(assinatura, agora) === 'vencida').length,
+      sitesPublicados: Object.values(contagem).reduce((soma: number, item: ContagemDeSites) => soma + item.publicados, 0),
+      trialsAtivos: periodos.filter((periodo) => new Date(periodo.venceEm) > agora).length,
+      trialsVencendoEm7Dias: periodos.filter((periodo) => {
+        const dias = diasRestantesDoPeriodo(periodo, agora)
+        return new Date(periodo.venceEm) > agora && dias <= 7
+      }).length,
+      contasSuspensas: suspensoes.filter((suspensao) => !suspensao.reativadaEm).length,
+    }
+  }
+
+  async listarClientes(agora = this.agora()) {
+    const [usuarios, assinaturas, cortesias, pagamentos, planos, contagem, periodos, suspensoes, acessos] = await Promise.all([
+      this.repositorio.listarUsuarios(),
+      this.repositorio.listarAssinaturas(),
+      this.repositorio.listarCortesias(),
+      this.repositorio.listarPagamentos(),
+      this.repositorio.listarPlanos(),
+      this.repositorio.contarSitesPorUsuario(),
+      this.repositorio.listarPeriodosGratuitos(),
+      this.repositorio.listarSuspensoesAdministrativas(),
+      this.repositorio.ultimosAcessos(),
+    ])
+    return usuarios.filter((usuario) => usuario.papel !== 'administradora').map((usuario) => {
+      const assinatura = assinaturas.find((item) => item.usuarioId === usuario.id)
+      const historico = cortesias.filter((item) => item.usuarioId === usuario.id)
+      const cortesiaAtiva = historico.find((item) => !item.revogadaEm)
+      const periodo = periodos.find((item) => item.usuarioId === usuario.id)
+      const suspensao = suspensoes.find((item) => item.usuarioId === usuario.id)
+      const acesso = calcularAcesso(usuario.papel, assinatura, cortesiaAtiva, periodo, agora)
+      const contratada = assinatura && assinatura.status !== 'pendente' ? assinatura : undefined
+      return {
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        statusDaConta: usuario.status,
+        criadoEm: usuario.criadoEm,
+        ultimoAcessoEm: acessos[usuario.id] ?? null,
+        cortesiasConcedidas: historico.length,
+        pagamentosPendentes: pagamentos.filter((pagamento) => pagamento.usuarioId === usuario.id && (pagamento.status === 'pendente' || pagamento.status === 'informado')).length,
+        plano: { id: contratada?.planoId ?? 'gratuito', nome: planos.find((plano) => plano.id === (contratada?.planoId ?? 'gratuito'))?.nome ?? 'Gratuito' },
+        situacao: situacaoDaAssinatura(assinatura, agora),
+        proximoVencimento: contratada?.proximoVencimento,
+        valorCentavos: contratada?.valorCentavos ?? 0,
+        acesso,
+        sitesTotal: contagem[usuario.id]?.total ?? 0,
+        sitesPublicados: contagem[usuario.id]?.publicados ?? 0,
+        pagamentos: pagamentos.filter((pagamento) => pagamento.usuarioId === usuario.id),
+        // Histórico de cortesias: quem concedeu/revogou e por quê. Sem concedidaPor = cortesia de transição.
+        cortesias: historico,
+        periodoGratuito: resumoDoPeriodo(periodo, agora),
+        suspenso: Boolean(suspensao && !suspensao.reativadaEm),
+      }
+    })
+  }
+
+  async concederCortesia(administradora: { id: string }, usuarioId: string, justificativa: string, limiteSitesPublicados = 1) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
+    if (!Number.isInteger(limiteSitesPublicados) || limiteSitesPublicados < 1 || limiteSitesPublicados > LIMITE_MAXIMO_DE_SITES_PUBLICADOS) {
+      throw new ErroAssinatura('LIMITE_INVALIDO')
+    }
+    const alvo = await this.contaComum(usuarioId)
+    const cortesia: Cortesia = {
+      id: randomUUID(), usuarioId: alvo.id, limiteSitesPublicados, justificativa: motivo,
+      concedidaPor: administradora.id, concedidaEm: this.agora().toISOString(),
+    }
+    try {
+      await this.repositorio.salvarCortesia(cortesia)
+    } catch (erro: any) {
+      if (erro.message === 'CORTESIA_JA_ATIVA') throw new ErroAssinatura('CORTESIA_JA_ATIVA')
+      throw erro
+    }
+    await this.auditar(administradora.id, 'cortesia_concedida', alvo.id, { limiteSitesPublicados, justificativa: motivo })
+    return cortesia
+  }
+
+  // Revogar não despublica: o site continua no ar, mas a conta não republica sem outra autorização.
+  async revogarCortesia(administradora: { id: string }, usuarioId: string, justificativa: string) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
+    const alvo = await this.contaComum(usuarioId)
+    const ativa = await this.repositorio.buscarCortesiaAtiva(alvo.id)
+    if (!ativa) throw new ErroAssinatura('CORTESIA_NAO_ENCONTRADA')
+    const revogada: Cortesia = { ...ativa, revogadaEm: this.agora().toISOString(), revogadaPor: administradora.id, justificativaRevogacao: motivo }
+    await this.repositorio.salvarCortesia(revogada)
+    await this.auditar(administradora.id, 'cortesia_revogada', alvo.id, { justificativa: motivo })
+    return revogada
+  }
+
+  listarPlanos() {
+    return this.repositorio.listarPlanos()
+  }
+
+  buscarConfiguracaoPix() { return this.repositorio.buscarConfiguracaoPix() }
+
+  async atualizarConfiguracaoPix(administradora: { id: string }, dados: { chave?: unknown; nomeRecebedor?: unknown; cidade?: unknown; qrCode?: unknown }) {
+    const chave = typeof dados.chave === 'string' ? dados.chave.trim() : ''
+    const nomeRecebedor = typeof dados.nomeRecebedor === 'string' ? dados.nomeRecebedor.trim() : ''
+    const cidadeBruta = typeof dados.cidade === 'string' ? dados.cidade.trim() : ''
+    const qrCode = typeof dados.qrCode === 'string' ? dados.qrCode.trim() : ''
+    // QR personalizado é opcional (legado): o padrão é gerado por cobrança a partir da chave.
+    const qrValido = qrCode === '' || /^https:\/\//i.test(qrCode) || /^data:image\/(png|jpe?g|webp);base64,/i.test(qrCode)
+    if (chave.length < 3 || chave.length > 200 || nomeRecebedor.length < 2 || nomeRecebedor.length > 120 || cidadeBruta.length < 2 || cidadeBruta.length > 60 || !qrValido || qrCode.length > 1_500_000) {
+      throw new ErroAssinatura('PIX_INVALIDO')
+    }
+    let cidade: string
+    try {
+      cidade = normalizarCidade(cidadeBruta)
+    } catch {
+      throw new ErroAssinatura('PIX_INVALIDO')
+    }
+    const configuracao = { chave, nomeRecebedor, cidade, qrCode, atualizadoEm: this.agora().toISOString() }
+    await this.repositorio.salvarConfiguracaoPix(configuracao)
+    await this.auditar(administradora.id, 'pix_alterado', 'pix_manual', { chaveMascarada: mascararChavePix(chave), nomeRecebedor, cidade })
+    return configuracao
+  }
+
+  listarAuditoria() { return this.repositorio.listarAuditoriaComercial() }
+
+  // A administradora confere o Pix no banco e REGISTRA A REFERÊNCIA BANCÁRIA junto da confirmação.
+  // A mesma referência não aprova duas cobranças; a confirmação + extensão continuam atômicas (FOR UPDATE).
+  async confirmarPagamento(administradora: { id: string }, pagamentoId: string, referenciaBancaria: string, agora = this.agora()) {
+    if (!ID_UUID.test(pagamentoId)) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    const referencia = typeof referenciaBancaria === 'string' ? referenciaBancaria.trim() : ''
+    if (referencia.length < 3 || referencia.length > 120) throw new ErroAssinatura('REFERENCIA_BANCARIA_INVALIDA')
+    const pagamento = await this.repositorio.buscarPagamento(pagamentoId)
+    if (!pagamento) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    const resultado = await this.repositorio.confirmarPagamentoManual(
+      pagamentoId,
+      administradora.id,
+      agora.toISOString(),
+      DIAS_DE_ACESSO_POR_PAGAMENTO,
+      referencia,
+    )
+    if (resultado === 'duplicado') throw new ErroAssinatura('PAGAMENTO_JA_CONFIRMADO')
+    if (resultado === 'nao_informado') throw new ErroAssinatura('PAGAMENTO_NAO_INFORMADO')
+    if (resultado === 'referencia_em_uso') throw new ErroAssinatura('REFERENCIA_BANCARIA_EM_USO')
+    await this.auditar(administradora.id, 'pagamento_confirmado', pagamentoId, {
+      usuarioId: pagamento.usuarioId,
+      valorCentavos: pagamento.valorCentavos,
+      diasDeAcesso: DIAS_DE_ACESSO_POR_PAGAMENTO,
+      referenciaBancaria: referencia,
+    })
+    // A conta fica sabendo da ativação; o site suspenso por vencimento volta ao ar sozinho (portaria por data).
+    void this.avisarContaDeConfirmacao(pagamento.usuarioId)
+    return this.repositorio.buscarPagamento(pagamentoId)
+  }
+
+  private async avisarContaDeConfirmacao(usuarioId: string) {
+    try {
+      const enviador = this.opcoes.enviadorEmail
+      if (!enviador?.estaConfigurado()) return
+      const [usuario, assinatura] = await Promise.all([
+        this.repositorio.buscarUsuarioPorId(usuarioId),
+        this.repositorio.buscarAssinatura(usuarioId),
+      ])
+      if (!usuario) return
+      await enviador.enviar({ para: usuario.email, tipo: 'pagamento-confirmado', vencimento: assinatura?.proximoVencimento })
+    } catch (erro) {
+      console.warn({ operacao: 'pix-confirmado', situacao: 'aviso-falhou', mensagem: erro instanceof Error ? erro.message : 'erro desconhecido' }, 'Pagamento confirmado, mas o aviso à conta falhou.')
+    }
+  }
+
+  async recusarPagamento(administradora: { id: string }, pagamentoId: string, justificativa: string) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
+    const pagamento = ID_UUID.test(pagamentoId) ? await this.repositorio.buscarPagamento(pagamentoId) : undefined
+    if (!pagamento) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    const mudou = (await this.repositorio.transicionarPagamento(pagamentoId, 'informado', 'falhou'))
+      || (await this.repositorio.transicionarPagamento(pagamentoId, 'pendente', 'falhou'))
+    if (!mudou) throw new ErroAssinatura('PAGAMENTO_NAO_PENDENTE')
+    await this.auditar(administradora.id, 'pagamento_recusado', pagamentoId, { usuarioId: pagamento.usuarioId, justificativa: motivo })
+    return this.repositorio.buscarPagamento(pagamentoId)
+  }
+
+  // Assinaturas existentes guardam a própria cópia do valor: mudar o plano vale só para novas contratações.
+  async atualizarPlano(administradora: { id: string }, id: string, dados: DadosDoPlano): Promise<Plano> {
+    const atual = await this.repositorio.buscarPlano(id)
+    if (!atual) throw new ErroAssinatura('PLANO_NAO_ENCONTRADO')
+    const nome = typeof dados.nome === 'string' ? dados.nome.trim() : atual.nome
+    const descricao = typeof dados.descricao === 'string' ? dados.descricao.trim() : atual.descricao
+    const valorCentavos = dados.valorCentavos === undefined ? atual.valorCentavos : dados.valorCentavos
+    const periodicidade = dados.periodicidade === undefined ? atual.periodicidade : dados.periodicidade
+    const limite = dados.limiteSitesPublicados === undefined ? atual.limiteSitesPublicados : dados.limiteSitesPublicados
+    const valorCriacao = dados.valorCriacaoCentavos === undefined ? atual.valorCriacaoCentavos : dados.valorCriacaoCentavos
+    const limiteManutencao = dados.limiteManutencao === undefined ? atual.limiteManutencao : dados.limiteManutencao
+    const servicos = dados.servicosInclusos === undefined ? atual.servicosInclusos : dados.servicosInclusos
+    const disponivel = dados.disponivel === undefined ? atual.disponivel : dados.disponivel
+    if (nome.length < 2 || nome.length > 60 || descricao.length > 300) throw new ErroAssinatura('PLANO_INVALIDO', 'Nome (2 a 60 caracteres) ou descrição (até 300) inválidos.')
+    if (typeof valorCentavos !== 'number' || !Number.isInteger(valorCentavos) || valorCentavos < 0 || valorCentavos > 10_000_000) {
+      throw new ErroAssinatura('PLANO_INVALIDO', 'O valor deve ser um número inteiro de centavos.')
+    }
+    if (periodicidade !== 'mensal' && periodicidade !== 'anual') throw new ErroAssinatura('PLANO_INVALIDO', 'Periodicidade deve ser mensal ou anual.')
+    if (typeof limite !== 'number' || !Number.isInteger(limite) || limite < 0 || limite > LIMITE_MAXIMO_DE_SITES_PUBLICADOS) {
+      throw new ErroAssinatura('PLANO_INVALIDO', `O limite de sites publicados vai de 0 a ${LIMITE_MAXIMO_DE_SITES_PUBLICADOS}.`)
+    }
+    if (typeof valorCriacao !== 'number' || !Number.isInteger(valorCriacao) || valorCriacao < 0 || valorCriacao > 10_000_000) {
+      throw new ErroAssinatura('PLANO_INVALIDO', 'O valor de criação inicial deve ser um número inteiro de centavos.')
+    }
+    if (typeof limiteManutencao !== 'number' || !Number.isInteger(limiteManutencao) || limiteManutencao < 0 || limiteManutencao > LIMITE_MAXIMO_DE_MANUTENCAO) {
+      throw new ErroAssinatura('PLANO_INVALIDO', `O limite de manutenção vai de 0 a ${LIMITE_MAXIMO_DE_MANUTENCAO}.`)
+    }
+    if (!Array.isArray(servicos) || servicos.length > 8 || servicos.some((item) => typeof item !== 'string' || item.trim().length < 2 || item.trim().length > 60)) {
+      throw new ErroAssinatura('PLANO_INVALIDO', 'Serviços inclusos: até 8 itens de 2 a 60 caracteres.')
+    }
+    if (typeof disponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Disponibilidade deve ser verdadeiro ou falso.')
+    if (id === 'gratuito' && valorCentavos !== 0) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não pode ter valor.')
+    if (id === 'gratuito' && (valorCriacao !== 0 || limiteManutencao !== 0)) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não tem criação inicial nem manutenção.')
+
+    const servicosInclusos = servicos.map((item) => (item as string).trim())
+    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, disponivel, atualizadoEm: this.agora().toISOString() }
+    await this.repositorio.salvarPlano(novo)
+    await this.auditar(administradora.id, 'plano_alterado', id, {
+      antes: { valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos },
+      depois: { valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos },
+    })
+    return novo
+  }
+
+  private async contaComum(usuarioId: string): Promise<Usuario> {
+    const usuario = ID_UUID.test(usuarioId) ? await this.repositorio.buscarUsuarioPorId(usuarioId) : undefined
+    if (!usuario) throw new ErroAssinatura('CONTA_NAO_ENCONTRADA')
+    if (usuario.papel === 'administradora') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
+    return usuario
+  }
+
+  private auditar(administradoraId: string, acao: EventoDeAuditoriaComercial['acao'], alvo: string, detalhes: Record<string, unknown>) {
+    return this.repositorio.registrarAuditoriaComercial({ id: randomUUID(), administradoraId, acao, alvo, detalhes, criadaEm: this.agora().toISOString() })
+  }
+}
+
+function mascararChavePix(chave: string) {
+  if (chave.length <= 6) return '***'
+  return `${chave.slice(0, 3)}***${chave.slice(-3)}`
+}

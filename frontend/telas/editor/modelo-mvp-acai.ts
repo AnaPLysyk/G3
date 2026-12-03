@@ -17,9 +17,10 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   texto: 'Você merece o melhor. Entrega grátis.',
   botao: 'Peça Já ↘',
   avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
-  // WhatsApp comercial da loja: +55 51 9405-3059.
-  whatsapp: '555194053059',
+  // WhatsApp comercial da loja: +55 51 98936-8842.
+  whatsapp: '555189368842',
   solicitarEndereco: true,
+  perguntarEntrega: true,
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-sorvetes', nome: 'Sorvetes' }, { id: 'cat-combos', nome: 'Combos' }],
   produtos: [
     copo('acai-330', 'cat-acai', 'Pequeno', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),

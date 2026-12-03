@@ -24,9 +24,15 @@ function SiteGenerico() {
   useEffect(() => {
     let ativo = true
     async function carregar() {
-      const resultado = modoEdicao
-        ? await buscarMeuPortfolio()
-        : await buscarPortfolioPublicado(endereco)
+      let resultado: Awaited<ReturnType<typeof buscarMeuPortfolio>>
+      try {
+        resultado = modoEdicao
+          ? await buscarMeuPortfolio()
+          : await buscarPortfolioPublicado(endereco)
+      } catch {
+        if (ativo) setErro('O serviço está temporariamente indisponível. Tente recarregar a página em instantes.')
+        return
+      }
       if (!ativo) return
       if (!resultado) {
         setErro(modoEdicao

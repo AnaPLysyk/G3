@@ -1,0 +1,129 @@
+/* Área Comercial da administradora. Usa os mesmos tokens do editor, nos dois temas, e deixa livre a faixa
+   de baixo (68px) onde fica a barra da conta. */
+.comercial {
+  --painel: #070c18;
+  --linha: rgba(143, 166, 205, 0.16);
+  --texto: #edf3fb;
+  --suave: #8393a9;
+  --titulo: #edf2f9;
+  --acento: #6ea8ff;
+  --campo: rgba(12, 20, 34, 0.5);
+  --hover: rgba(110, 168, 255, 0.1);
+  --erro-fundo: #3a1420;
+  --erro-texto: #ffb4c0;
+  --ok: #9ce8b8;
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 76px;
+  overflow: hidden;
+  color: var(--texto);
+  color-scheme: dark;
+  background: linear-gradient(#030611 0%, #050919 48%, #030610 100%);
+  font: 14px/1.5 'IBM Plex Sans', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+}
+.comercial[data-tema='claro'] {
+  --painel: #f8fafd;
+  --linha: rgba(72, 101, 143, 0.2);
+  --texto: #233954;
+  --suave: #566d8d;
+  --titulo: #102d53;
+  --acento: #1f56b8;
+  --campo: #ffffff;
+  --hover: rgba(31, 86, 184, 0.08);
+  --erro-fundo: #fff0f2;
+  --erro-texto: #9c1c33;
+  --ok: #17603a;
+  color-scheme: light;
+  background: linear-gradient(#eaf2fb 0%, #dee9f5 45%, #eaf2fa 100%);
+}
+.comercial *, .comercial *::before, .comercial *::after { box-sizing: border-box; }
+.comercial button, .comercial input, .comercial select { font: inherit; }
+.comercial :is(input, select, button, summary):focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+
+.comercial__cabecalho { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.comercial__cabecalho h2 { margin: 0; font-size: 1.15rem; color: var(--titulo); }
+.comercial__abas { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+.comercial button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--suave);
+  font-weight: 600;
+  cursor: pointer;
+}
+.comercial button:hover:not(:disabled) { border-color: var(--acento); color: var(--texto); background: var(--hover); }
+.comercial button[aria-selected='true'] { border-color: var(--acento); color: var(--texto); background: var(--hover); }
+.comercial button:disabled { opacity: 0.45; cursor: not-allowed; }
+.comercial__fechar { width: 36px; padding: 0 !important; font-size: 1.2rem; }
+
+.comercial__corpo { flex: 1; min-height: 0; overflow: auto; }
+.comercial__erro { padding: 9px 12px; border-radius: 10px; background: var(--erro-fundo); color: var(--erro-texto); }
+.comercial__nota { color: var(--suave); }
+
+.comercial__cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.comercial__cartoes li { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--linha); border-radius: 16px; background: var(--painel); }
+.comercial__cartoes span { color: var(--suave); font-size: 0.8rem; }
+.comercial__cartoes strong { font-size: 1.6rem; color: var(--titulo); }
+.comercial__cartoes small { color: var(--suave); }
+
+.comercial__clientes, .comercial__detalhe ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.comercial__cliente { border: 1px solid var(--linha); border-radius: 14px; background: var(--painel); }
+.comercial__cliente summary { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(5, minmax(90px, 1fr)); align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.comercial__cliente-nome { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.comercial__cliente-nome small { color: var(--suave); }
+.comercial__selo { justify-self: start; padding: 2px 10px; border: 1px solid var(--linha); border-radius: 999px; font-size: 0.78rem; }
+.comercial__selo--assinatura { color: var(--ok); }
+.comercial__selo--cortesia { color: var(--acento); }
+.comercial__detalhe { display: grid; gap: 8px; padding: 4px 14px 14px; }
+.comercial__detalhe h3 { margin: 8px 0 0; font-size: 0.9rem; color: var(--titulo); }
+.comercial__detalhe p { margin: 0; }
+.comercial__detalhe li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.comercial__detalhe form, .comercial__plano { display: grid; gap: 10px; }
+.comercial label { display: grid; gap: 4px; color: var(--suave); font-size: 0.82rem; }
+.comercial input, .comercial select { width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid var(--linha); border-radius: 10px; background: var(--campo); color: var(--texto); }
+.comercial textarea { width: 100%; min-height: 100px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 10px; background: var(--campo); color: var(--texto); resize: vertical; }
+.comercial__qr { width: min(220px, 100%); aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #fff; }
+.comercial .comercial__marcar { display: flex; align-items: center; gap: 8px; }
+.comercial .comercial__marcar input { width: auto; min-height: 0; }
+.comercial__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.comercial__planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+.comercial__planos .comercial__nota { grid-column: 1 / -1; margin: 0; }
+.comercial__plano { padding: 16px; border: 1px solid var(--linha); border-radius: 16px; background: var(--painel); }
+.comercial__plano h3 { margin: 0; color: var(--titulo); }
+
+@media (max-width: 760px) {
+  .comercial__cliente summary { grid-template-columns: 1fr 1fr; }
+  .comercial__cliente-nome { grid-column: 1 / -1; }
+}
+
+/* Central administrativa: estados separados, filtros, paginação e infraestrutura. */
+.comercial__cliente summary { grid-template-columns: minmax(170px, 2fr) repeat(5, minmax(100px, 1fr)); align-items: start; }
+.comercial__estado { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.comercial__estado > small { color: var(--suave); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.comercial__selo--ativa, .comercial__selo--no_ar, .comercial__selo--conta-ativo { color: var(--ok); }
+.comercial__selo--vencida, .comercial__selo--pendente, .comercial__selo--fora_do_ar, .comercial__selo--conta-bloqueado { color: var(--erro-texto); border-color: var(--erro-texto); }
+.comercial__selo--conta-removido { color: var(--suave); text-decoration: line-through; }
+.comercial__gestao { display: grid; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--linha); }
+.comercial__acao-conta { display: grid; gap: 8px; }
+.comercial__remocao { padding: 12px; border: 1px solid var(--erro-texto); border-radius: 12px; background: var(--erro-fundo); }
+.comercial .comercial__perigo { border-color: var(--erro-texto); color: var(--erro-texto); }
+.comercial__filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.comercial__paginacao { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.comercial__secao { margin: 22px 0 10px; color: var(--titulo); font-size: 1rem; }
+.comercial__linha-pagamento { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: center; }
+.comercial__link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--linha); border-radius: 18px; color: var(--acento); text-decoration: none; font-weight: 600; }
+.comercial__estado-ok { color: var(--ok); }
+.comercial__estado-falha { color: var(--erro-texto); }
+.comercial__estado-nao_verificado { color: var(--suave); font-size: 1.1rem !important; }
+.comercial__infra h3 { margin: 18px 0 6px; color: var(--titulo); font-size: 0.95rem; }
+
+@media (max-width: 760px) {
+  .comercial__cliente summary { grid-template-columns: 1fr 1fr; }
+}

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import type {
   ComponenteDoSite,
   EstiloDoSite,
@@ -25,6 +25,18 @@ import {
   complementoEAvisoDoRodape,
   estiloDaSecaoComAcabamento,
   estruturaDoSite,
+  LIMITE_DE_FILHOS_POR_ELEMENTO,
+  LIMITE_DE_NIVEIS_DE_ELEMENTOS,
+  TIPOS_QUE_ACEITAM_FILHOS,
+  buscarComponente,
+  caminhoDoComponente,
+  copiaDoComponenteComIdsNovos,
+  inserirComponenteNaArvore,
+  localizarComponente,
+  moverComponenteNaArvore,
+  podeColocarDentro,
+  removerComponenteDaArvore,
+  todosOsComponentes,
 } from '../../compartilhado/modelo-site'
 import {
   CAMPOS_NA_PREVIA,
@@ -39,7 +51,8 @@ import {
 } from './catalogo-de-componentes'
 import type { ConfigDoWhatsapp } from '../../compartilhado/pedido'
 import { criarSiteG3Institucional } from './modelo-g3-institucional'
-import { criarSiteAcaiDaThais } from './modelo-acai-da-thais'
+import { criarSiteMvpAcai } from './modelo-mvp-acai'
+import { criarSitePortfolioProfissional } from './modelo-portfolio-profissional'
 import { importarImagem } from './importar-imagem'
 import { FormularioNovoWhatsapp, PainelDeRecursos } from './PainelDeRecursos'
 import type { Edicao } from './EditorDeSite'
@@ -64,7 +77,7 @@ function copiaComIdsNovos(secao: SecaoDoSite): SecaoDoSite {
     ...structuredClone(secao),
     id: idNovo('secao'),
     titulo: `${secao.titulo} (cópia)`,
-    componentes: secao.componentes.map((componente) => ({ ...structuredClone(componente), id: idNovo('componente') })),
+    componentes: secao.componentes.map(copiaDoComponenteComIdsNovos),
   }
 }
 
@@ -171,11 +184,23 @@ const FORMATOS: ReadonlyArray<{ valor: FormatoDeLista; rotulo: string }> = [
   { valor: 'carrossel', rotulo: 'Carrossel' },
 ]
 
+// Coloca o novo elemento no fim dos filhos do recipiente (cartão, container, colunas, grade) e o seleciona.
+function colocarDentroDe(edicao: Edicao, recipiente: ComponenteDoSite, novo: ComponenteDoSite) {
+  if (!edicao.secao) return
+  edicao.atualizarSecao(edicao.secao.id, (atual) => ({ ...atual, componentes: inserirComponenteNaArvore(atual.componentes, recipiente.id, recipiente.filhos?.length ?? 0, novo) }))
+  edicao.selecionar(edicao.secao.id, novo.id)
+}
+
 function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
   edicao: Edicao
   componente: ComponenteDoSite
   aoErrar: (mensagem: string) => void
 }) {
+  const [adicionandoDentro, definirAdicionandoDentro] = useState(false)
+  const caminho = edicao.secao ? caminhoDoComponente(edicao.secao.componentes, componente.id) : []
+  const pai = caminho.length > 1 ? caminho[caminho.length - 2] : undefined
+  const filhos = componente.filhos ?? []
+  const nomeDoElemento = componente.titulo || ROTULO_COMPONENTE[componente.tipo]
   const todos = camposDoComponente(componente.tipo, edicao.site.tipo)
   const naPrevia = CAMPOS_NA_PREVIA[componente.tipo] ?? []
   const campos = todos.filter((definicao) => !naPrevia.includes(definicao.chave))
@@ -244,6 +269,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
     <div className="propriedades">
       <div className="propriedades__topo">
         <button type="button" className="voltar" onClick={() => edicao.selecionar(edicao.secao?.id ?? '', '')}>← Seção</button>
+        {pai && <button type="button" className="voltar" onClick={() => edicao.selecionar(edicao.secao?.id ?? '', pai.id)}>← {pai.titulo || ROTULO_COMPONENTE[pai.tipo]}</button>}
         <strong>{ROTULO_COMPONENTE[componente.tipo]}</strong>
       </div>
       {todos.length > camposDoPainel.length && <p className="dica">Clique no texto na prévia para escrever.</p>}
@@ -307,20 +333,49 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
         </fieldset>
       )}
       {todos.length === 0 && <p className="dica">Este elemento não tem conteúdo. Ajuste o visual na aba Aparência.</p>}
+      {TIPOS_QUE_ACEITAM_FILHOS.has(componente.tipo) && (
+        <section className="dentro-do-elemento" aria-label={`Dentro de ${nomeDoElemento}`}>
+          <h3>Dentro deste elemento</h3>
+          {filhos.length === 0 && <p className="dica">Nada dentro ainda.</p>}
+          <ol className="elementos">
+            {filhos.map((filho) => (
+              <li key={filho.id} data-nivel={1}>
+                <button type="button" className="nome" onClick={() => edicao.selecionar(edicao.secao?.id ?? '', filho.id)}>
+                  <span aria-hidden="true" className="simbolo">{SIMBOLO_COMPONENTE[filho.tipo]}</span>{nomeDoComponente(filho)}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {caminho.length < LIMITE_DE_NIVEIS_DE_ELEMENTOS && filhos.length < LIMITE_DE_FILHOS_POR_ELEMENTO
+            ? <button type="button" aria-expanded={adicionandoDentro} aria-label={`Adicionar elemento dentro de ${nomeDoElemento}`} onClick={() => definirAdicionandoDentro(!adicionandoDentro)}>+ Elemento dentro deste</button>
+            : <p className="dica">Este elemento já está no último nível: não cabe mais nada dentro dele.</p>}
+          {adicionandoDentro && (
+            <Biblioteca
+              dentroDe={nomeDoElemento}
+              aoEscolher={(tipo) => colocarDentroDe(edicao, componente, criarComponente(tipo))}
+              aoEscolherSecao={() => {}}
+              aoAdicionarWhatsapp={(whatsapp) => colocarDentroDe(edicao, componente, { ...criarComponente('whatsapp'), whatsapp, exemplo: false, titulo: 'WhatsApp' })}
+            />
+          )}
+        </section>
+      )}
     </div>
   )
 }
 
 // ---------- Biblioteca: elementos agrupados por categoria ----------
 
-function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp }: {
+function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp, dentroDe }: {
+  // Nome do elemento que vai receber o novo (cartão, colunas...); sem ele o novo elemento vai para a seção.
+  dentroDe?: string
   aoEscolher: (tipo: TipoDeComponente) => void
   aoEscolherSecao: (pronta: SecaoPronta) => void
   aoAdicionarWhatsapp: (config: ConfigDoWhatsapp) => void
 }) {
   // O WhatsApp só é criado depois que o número for informado e validado.
   const [configurandoWhatsapp, definirConfigurandoWhatsapp] = useState(false)
-  const [modo, definirModo] = useState<'elementos' | 'secoes'>('elementos')
+  const [modoEscolhido, definirModo] = useState<'elementos' | 'secoes'>('elementos')
+  const modo = dentroDe ? 'elementos' : modoEscolhido
   const [categoria, definirCategoria] = useState(CATEGORIAS_DE_COMPONENTES[0].rotulo)
   const [busca, definirBusca] = useState('')
   const termo = busca.trim().toLowerCase()
@@ -331,10 +386,14 @@ function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp }: {
   const prontas = SECOES_PRONTAS.filter((item) => !termo || `${item.rotulo} ${item.descricao}`.toLowerCase().includes(termo))
   return (
     <div className="biblioteca" role="group" aria-label="Biblioteca de elementos">
-      <div className="alternar" role="group" aria-label="O que adicionar">
-        <button type="button" aria-pressed={modo === 'elementos'} onClick={() => definirModo('elementos')}>Elementos</button>
-        <button type="button" aria-pressed={modo === 'secoes'} onClick={() => definirModo('secoes')}>Seções prontas</button>
-      </div>
+      {dentroDe
+        ? <p className="dica">Escolha o elemento que vai dentro de “{dentroDe}”.</p>
+        : (
+          <div className="alternar" role="group" aria-label="O que adicionar">
+            <button type="button" aria-pressed={modo === 'elementos'} onClick={() => definirModo('elementos')}>Elementos</button>
+            <button type="button" aria-pressed={modo === 'secoes'} onClick={() => definirModo('secoes')}>Seções prontas</button>
+          </div>
+        )}
       <input type="search" aria-label="Buscar na biblioteca" placeholder="Buscar (ex.: depoimento, preço, mapa)" value={busca} onChange={(evento) => definirBusca(evento.target.value)} />
       {modo === 'elementos' ? (
         <>
@@ -379,6 +438,8 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   const segmentoConhecido = segmentos.some((item) => item.valor === site.segmento)
   const [personalizado, definirPersonalizado] = useState(Boolean(site.segmento) && !segmentoConhecido)
   const [bibliotecaAberta, definirBibliotecaAberta] = useState(false)
+  // Quando preenchido, o próximo elemento escolhido na biblioteca entra DENTRO deste (cartão, container, colunas, grade).
+  const [recipienteDoNovo, definirRecipienteDoNovo] = useState<string | null>(null)
   const arrastando = useRef<{ lista: 'secoes' | 'componentes' | 'paginas'; indice: number } | null>(null)
   const secoes = pagina?.secoes ?? []
 
@@ -390,7 +451,16 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   }
 
   function aplicarModeloAcaiDaThais() {
-    const modelo = criarSiteAcaiDaThais()
+    // O site da Thaís publicado hoje usa o conjunto MVP (combos, complementos e o número real);
+    // o modelo completo precisa nascer igual a ele, não com os dados reduzidos de demonstração.
+    const modelo = criarSiteMvpAcai('555194053059')
+    edicao.atualizarSite((atual) => ({ ...modelo, paginas: [{ ...modelo.paginas[0], id: atual.paginas[0]?.id ?? modelo.paginas[0].id }] }))
+    definirPersonalizado(false)
+    edicao.selecionar('', '')
+  }
+
+  function aplicarModeloPortfolioProfissional() {
+    const modelo = criarSitePortfolioProfissional()
     edicao.atualizarSite((atual) => ({ ...modelo, paginas: [{ ...modelo.paginas[0], id: atual.paginas[0]?.id ?? modelo.paginas[0].id }] }))
     definirPersonalizado(false)
     edicao.selecionar('', '')
@@ -532,7 +602,10 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
 
   function adicionarElemento(tipo: TipoDeComponente, extra: Partial<ComponenteDoSite> = {}) {
     const novo = { ...criarComponente(tipo), ...extra }
-    if (secao) {
+    const recipiente = secao && recipienteDoNovo ? buscarComponente(secao.componentes, recipienteDoNovo) : undefined
+    if (secao && recipiente) {
+      colocarDentroDe(edicao, recipiente, novo)
+    } else if (secao) {
       edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: [...atual.componentes, novo] }))
       edicao.selecionar(secao.id, novo.id)
     } else {
@@ -541,6 +614,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
       edicao.selecionar(nova.id, novo.id)
     }
     definirBibliotecaAberta(false)
+    definirRecipienteDoNovo(null)
   }
 
   function adicionarSecaoPronta(pronta: SecaoPronta) {
@@ -564,18 +638,18 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
 
   function excluirElemento(alvo: ComponenteDoSite) {
     if (!secao) return
-    edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: atual.componentes.filter((item) => item.id !== alvo.id) }))
+    edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, componentes: removerComponenteDaArvore(atual.componentes, alvo.id) }))
     if (componente?.id === alvo.id) edicao.selecionar(secao.id, '')
   }
 
   function duplicarElemento(alvo: ComponenteDoSite) {
     if (!secao) return
-    const copia: ComponenteDoSite = { ...structuredClone(alvo), id: idNovo('componente'), titulo: alvo.titulo ? `${alvo.titulo} (cópia)` : '' }
+    // A cópia (e tudo o que há dentro dela) recebe ids novos e fica logo depois do original, no mesmo pai.
+    const copia: ComponenteDoSite = { ...copiaDoComponenteComIdsNovos(alvo), titulo: alvo.titulo ? `${alvo.titulo} (cópia)` : '' }
     edicao.atualizarSecao(secao.id, (atual) => {
-      const posicao = atual.componentes.findIndex((item) => item.id === alvo.id)
-      const componentes = [...atual.componentes]
-      componentes.splice(posicao + 1, 0, copia)
-      return { ...atual, componentes }
+      const lugar = localizarComponente(atual.componentes, alvo.id)
+      if (!lugar) return atual
+      return { ...atual, componentes: inserirComponenteNaArvore(atual.componentes, lugar.paiId, lugar.indice + 1, copia) }
     })
     edicao.selecionar(secao.id, copia.id)
   }
@@ -591,6 +665,47 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
       if (origem?.lista === lista) aoSoltar(origem.indice, indice)
     },
   })
+
+  // Uma linha por elemento, em ordem; os que estão dentro de outro vêm logo abaixo dele, recuados (data-nivel).
+  // Os botões usam o nome do elemento para ficarem claros para quem usa leitor de tela.
+  function linhasDosElementos(item: SecaoDoSite, lista: ComponenteDoSite[], nivel: number, paiId: string | null, nomeDoPai: string): ReactNode[] {
+    return lista.flatMap((filho, posicao) => {
+      const nome = filho.titulo || ROTULO_COMPONENTE[filho.tipo]
+      const acima = posicao > 0 ? lista[posicao - 1] : undefined
+      const filhosDele = filho.filhos ?? []
+      const mover = (destinoPai: string | null, indice: number) =>
+        edicao.atualizarSecao(item.id, (atual) => ({ ...atual, componentes: moverComponenteNaArvore(atual.componentes, filho.id, destinoPai, indice) }))
+      const tirarDeDentro = () => {
+        const lugarDoPai = paiId ? localizarComponente(item.componentes, paiId) : undefined
+        if (lugarDoPai) mover(lugarDoPai.paiId, lugarDoPai.indice + 1)
+      }
+      const linha = (
+        <li key={filho.id} data-nivel={nivel} {...(nivel === 1 ? arrastavel('componentes', posicao, reordenarElementos) : {})}>
+          {nivel === 1 && <span className="alca" aria-hidden="true">⠿</span>}
+          <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, filho.id)}>
+            <span aria-hidden="true" className="simbolo">{SIMBOLO_COMPONENTE[filho.tipo]}</span>{nomeDoComponente(filho)}
+          </button>
+          <span className="acoes-linha">
+            <BotaoIcone rotulo={`Mover elemento para cima: ${nome}`} simbolo="↑" aoClicar={() => mover(paiId, posicao - 1)} desabilitado={posicao === 0} />
+            <BotaoIcone rotulo={`Mover elemento para baixo: ${nome}`} simbolo="↓" aoClicar={() => mover(paiId, posicao + 1)} desabilitado={posicao === lista.length - 1} />
+            {acima && TIPOS_QUE_ACEITAM_FILHOS.has(acima.tipo) && (
+              <BotaoIcone rotulo={`Colocar ${nome} dentro de ${acima.titulo || ROTULO_COMPONENTE[acima.tipo]}`} simbolo="→" aoClicar={() => mover(acima.id, acima.filhos?.length ?? 0)} desabilitado={!podeColocarDentro(item.componentes, filho.id, acima.id)} />
+            )}
+            {paiId && <BotaoIcone rotulo={`Tirar ${nome} de dentro de ${nomeDoPai}`} simbolo="←" aoClicar={tirarDeDentro} />}
+            <BotaoIcone rotulo={`Duplicar ${nome}`} simbolo="⧉" aoClicar={() => duplicarElemento(filho)} />
+            <BotaoIcone rotulo={`Excluir ${nome}`} simbolo="×" aoClicar={() => excluirElemento(filho)} />
+          </span>
+        </li>
+      )
+      const aceitaMais = TIPOS_QUE_ACEITAM_FILHOS.has(filho.tipo) && nivel < LIMITE_DE_NIVEIS_DE_ELEMENTOS && filhosDele.length < LIMITE_DE_FILHOS_POR_ELEMENTO
+      const acrescentar = aceitaMais ? [(
+        <li key={`${filho.id}-novo`} data-nivel={nivel + 1} className="elemento-novo-dentro">
+          <button type="button" aria-label={`Adicionar elemento dentro de ${nome}`} onClick={() => { definirRecipienteDoNovo(filho.id); definirBibliotecaAberta(true) }}>+ Elemento dentro deste</button>
+        </li>
+      )] : []
+      return [linha, ...linhasDosElementos(item, filhosDele, nivel + 1, filho.id, nome), ...acrescentar]
+    })
+  }
 
   const indiceDaPagina = site.paginas.findIndex((item) => item.id === pagina?.id)
   const reordenarPaginas = (de: number, para: number) =>
@@ -714,7 +829,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
     return (
       <>
         {blocoDoSite(false)}
-        <PropriedadesDoElemento edicao={edicao} componente={componente} aoErrar={aoErrar} />
+        <PropriedadesDoElemento key={componente.id} edicao={edicao} componente={componente} aoErrar={aoErrar} />
       </>
     )
   }
@@ -731,6 +846,13 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
           <h2>Modelos completos</h2>
           <p className="dica">Sites demonstrativos prontos, feitos com os mesmos recursos disponíveis no editor.</p>
           <ul>
+            <li>
+              <button type="button" onClick={aplicarModeloPortfolioProfissional}>
+                <span className="modelo__miniatura modelo__miniatura--portfolio" aria-hidden="true" style={{ ['--m1' as string]: '#4f8fe8', ['--m2' as string]: '#10233f', ['--m3' as string]: '#edf5ff' }}><i /><i /><i /><i /></span>
+                Portfólio profissional
+              </button>
+              <span className="modelo__estilos">A mesma estrutura do portfólio da Ana</span>
+            </li>
             <li>
               <button type="button" onClick={aplicarModeloG3}>
                 <span className="modelo__miniatura modelo__miniatura--institucional" aria-hidden="true" style={{ ['--m1' as string]: '#005862', ['--m2' as string]: '#7fb9b6', ['--m3' as string]: '#050a0b' }}><i /><i /><i /><i /></span>
@@ -828,10 +950,10 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
           <h2>Seções</h2>
           <div className="acoes-compactas">
             <button type="button" onClick={adicionarSecao}>+ Seção</button>
-            <button type="button" aria-expanded={bibliotecaAberta} onClick={() => definirBibliotecaAberta(!bibliotecaAberta)}>+ Elemento</button>
+            <button type="button" aria-expanded={bibliotecaAberta} onClick={() => { definirBibliotecaAberta(!bibliotecaAberta); definirRecipienteDoNovo(null) }}>+ Elemento</button>
           </div>
         </div>
-        {bibliotecaAberta && <Biblioteca aoEscolher={(tipo) => adicionarElemento(tipo)} aoEscolherSecao={adicionarSecaoPronta} aoAdicionarWhatsapp={(whatsapp) => adicionarElemento('whatsapp', { whatsapp, exemplo: false, titulo: 'WhatsApp' })} />}
+        {bibliotecaAberta && <Biblioteca dentroDe={recipienteDoNovo && secao ? (() => { const recipiente = buscarComponente(secao.componentes, recipienteDoNovo); return recipiente ? (recipiente.titulo || ROTULO_COMPONENTE[recipiente.tipo]) : undefined })() : undefined} aoEscolher={(tipo) => adicionarElemento(tipo)} aoEscolherSecao={adicionarSecaoPronta} aoAdicionarWhatsapp={(whatsapp) => adicionarElemento('whatsapp', { whatsapp, exemplo: false, titulo: 'WhatsApp' })} />}
         {secoes.length === 0 && <p className="dica">Nenhuma seção ainda. Adicione uma seção ou um elemento para começar.</p>}
         <ol className="estrutura" aria-label="Seções da página">
           {secoes.map((item, indice) => (
@@ -840,7 +962,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                 <span className="alca" aria-hidden="true">⠿</span>
                 <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, '')}>
                   <span>{item.titulo || 'Sem nome'}</span>
-                  <small>{item.visivel ? `${item.componentes.length} elementos` : 'oculta'}{secoes.filter((outra) => outra.titulo.trim().toLowerCase() === item.titulo.trim().toLowerCase()).length > 1 ? ' · nome repetido no menu' : ''}</small>
+                  <small>{item.visivel ? `${todosOsComponentes(item.componentes).length} elementos` : 'oculta'}{secoes.filter((outra) => outra.titulo.trim().toLowerCase() === item.titulo.trim().toLowerCase()).length > 1 ? ' · nome repetido no menu' : ''}</small>
                 </button>
                 <span className="acoes-linha">
                   <BotaoIcone rotulo={`Mover ${item.titulo} para cima`} simbolo="↑" aoClicar={() => reordenarSecoes(indice, indice - 1)} desabilitado={indice === 0} />
@@ -903,20 +1025,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                     <label className="marcar"><input type="checkbox" checked={item.noRodape !== false} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, noRodape: evento.target.checked ? undefined : false }))} /> Mostrar no menu do rodapé (quando o rodapé tem atalhos)</label>
                   </details>
                   <ol className="elementos" aria-label="Elementos da seção">
-                    {item.componentes.map((filho, posicao) => (
-                      <li key={filho.id} {...arrastavel('componentes', posicao, reordenarElementos)}>
-                        <span className="alca" aria-hidden="true">⠿</span>
-                        <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, filho.id)}>
-                          <span aria-hidden="true" className="simbolo">{SIMBOLO_COMPONENTE[filho.tipo]}</span>{nomeDoComponente(filho)}
-                        </button>
-                        <span className="acoes-linha">
-                          <BotaoIcone rotulo="Mover elemento para cima" simbolo="↑" aoClicar={() => reordenarElementos(posicao, posicao - 1)} desabilitado={posicao === 0} />
-                          <BotaoIcone rotulo="Mover elemento para baixo" simbolo="↓" aoClicar={() => reordenarElementos(posicao, posicao + 1)} desabilitado={posicao === item.componentes.length - 1} />
-                          <BotaoIcone rotulo={`Duplicar ${filho.titulo || ROTULO_COMPONENTE[filho.tipo]}`} simbolo="⧉" aoClicar={() => duplicarElemento(filho)} />
-                          <BotaoIcone rotulo={`Excluir ${filho.titulo || ROTULO_COMPONENTE[filho.tipo]}`} simbolo="×" aoClicar={() => excluirElemento(filho)} />
-                        </span>
-                      </li>
-                    ))}
+                    {linhasDosElementos(item, item.componentes, 1, null, '')}
                     {item.componentes.length === 0 && <li className="dica">Seção vazia. Use “+ Elemento”.</li>}
                   </ol>
                 </div>

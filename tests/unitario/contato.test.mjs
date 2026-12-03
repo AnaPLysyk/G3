@@ -73,6 +73,8 @@ let donaDoTeto
 
 before(async () => {
   app = await buildApp({
+    // Este teste não trata de planos: publicar fica livre.
+    publicacaoSemAssinatura: true,
     repositorioPlataforma: repositorio,
     autenticacao: {
       // Cadastro também passa por aqui; só os avisos de contato são guardados em emailsEnviados.

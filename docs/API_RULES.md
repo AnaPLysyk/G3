@@ -274,7 +274,19 @@ Nesta fase:
 - sem snapshot publicado, o chat público responde que o assistente não foi publicado;
 - contexts legados são preservados para migração, mas não substituem os fluxos ativos.
 
-## 13. Erros
+## 13. Assinatura e pagamento manual
+
+O Pix é apenas instrução de pagamento: o sistema não consulta banco e não movimenta dinheiro. A conta pode criar uma solicitação e marcá-la como informada, mas não pode confirmá-la. A administradora confere o extrato e confirma; o repositório muda pagamento e assinatura na mesma transação.
+
+Vencimento bloqueia novas publicações, mas não apaga rascunho nem despublica conteúdo existente. Cortesia é autorização separada de receita. O contrato de solicitação e o campo `metodo` isolam a forma de pagamento, para que uma integração futura não altere a regra de acesso nem exija reconstruir as telas.
+
+### Administração de contas e sites
+
+Uma regra por assunto, em `backend/administracao/servico-administracao.ts`: bloquear, desbloquear, revogar sessões, remover (lógico) e suspender site. O estado da conta (`ativo`/`bloqueado`/`removido`), a assinatura (situação financeira) e a publicação (site no ar) são independentes. A portaria pública é uma só, `ServicoAssinaturas.motivoDaSuspensao`: conta removida ou bloqueada vale acima de tudo, depois a suspensão do site, a suspensão da conta e, por fim, o acesso por data (cortesia, assinatura, período gratuito). Por isso desbloquear nunca libera assinatura vencida.
+
+Remoção lógica exige justificativa de 5 a 300 caracteres e o e-mail da conta digitado. Retenção: a conta e os registros ficam guardados por 90 dias (`exclusaoDefinitivaApos`); a exclusão definitiva depois disso é manual, o sistema não apaga sozinho. A conta removida mantém o e-mail reservado (não dá para recadastrar com ele). Troca de plano pela administração só vale para quem já contratou, muda plano e valor daqui para frente, mantém o vencimento e nunca cria nem altera pagamento. Toda ação vai para `auditoria_comercial`, com a administradora, o alvo e a justificativa.
+
+## 14. Erros
 
 Formato:
 
@@ -300,7 +312,7 @@ Códigos principais:
 - `AUTH_NOT_CONFIGURED` — 503;
 - `INTERNAL_ERROR` — 500.
 
-## 14. Banco
+## 15. Banco
 
 PostgreSQL já está conectado (`DATABASE_URL`, migrations em `backend/compartilhado/banco/migracoes/`). A migration `005-autenticacao-completa.sql` adiciona o estado de verificação de e-mail e as tabelas para códigos temporários, identidades Google, state OAuth e tickets de login.
 
@@ -319,7 +331,7 @@ Já implementado: modelo relacional, migrations, PostgreSQL e repository SQL.
 
 Pendente: testes de integração com banco.
 
-## 15. Playwright
+## 16. Playwright
 
 Os testes E2E já rodam em `tests/e2e/` (`npm run test:e2e`, executado no CI).
 

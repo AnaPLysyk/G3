@@ -1,8 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import type {
+  Assinatura,
+  ConfiguracaoPix,
+  ContagemDeSites,
+  Cortesia,
   DestinoDoSalvamento,
+  EventoDeAuditoriaComercial,
+  Pagamento,
+  Plano,
+  StatusDoPagamento,
   LinhaDeExemplo,
+  LinhaDeSiteAdministrativo,
+  SuspensaoDeSite,
   PortfolioUsuario,
   DesafioCodigoAutenticacao,
   EstadoOAuthGoogle,
@@ -11,9 +21,13 @@ import type {
   FiltroEventosEnvioEmail,
   MensagemContato,
   PerfilGoogle,
+  PeriodoGratuito,
   ResultadoCodigoAutenticacao,
   SessaoUsuario,
+  SolicitacaoServico,
+  AutorizacaoEdicao,
   StatusUsuario,
+  SuspensaoAdministrativa,
   TicketLoginGoogle,
   TipoCodigoAutenticacao,
   Usuario,
@@ -21,7 +35,16 @@ import type {
 import { DOMINIO_DAS_CONTAS_DE_EXEMPLO } from '../contratos.js'
 import type { PortfolioDocument } from '../tipos.js'
 
+export interface SaudeDoBanco {
+  tipo: 'memoria' | 'postgres'
+  ok: boolean
+  latenciaMs: number
+  erro?: string
+}
+
 export interface RepositorioPlataforma {
+  /** Consulta mínima com limite de tempo: diz se a persistência está respondendo agora. */
+  verificarSaude(): Promise<SaudeDoBanco>
   buscarUsuarioPorEmail(email: string): Promise<Usuario | undefined>
   buscarUsuarioPorId(id: string): Promise<Usuario | undefined>
   listarUsuarios(): Promise<Usuario[]>
@@ -36,19 +59,31 @@ export interface RepositorioPlataforma {
   buscarPortfolioPorUsuario(usuarioId: string, endereco?: string): Promise<PortfolioUsuario | undefined>
   /** Todos os sites da conta, do mais antigo para o mais novo. */
   listarPortfoliosDoUsuario(usuarioId: string): Promise<PortfolioUsuario[]>
-  criarPortfolio(portfolio: PortfolioUsuario): Promise<void>
+  // Com limiteDeSites, a contagem e a criação são atômicas: lança LIMITE_DE_SITES se a conta já atingiu o limite.
+  criarPortfolio(portfolio: PortfolioUsuario, limiteDeSites?: number): Promise<void>
   excluirPortfolio(usuarioId: string, endereco: string): Promise<void>
   buscarPortfolioPublicado(endereco: string): Promise<PortfolioUsuario | undefined>
+  /** Site pelo endereço atual, publicado ou rascunho, de qualquer conta (uso administrativo com autorização). */
+  buscarPortfolioPorEndereco(endereco: string): Promise<PortfolioUsuario | undefined>
   salvarPortfolio(
     usuarioId: string,
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
     endereco?: string,
+    // Só vale ao publicar: a contagem dos sites publicados da conta e a gravação acontecem juntas,
+    // então publicações simultâneas não passam do limite. Lança LIMITE_DE_PUBLICACAO.
+    limiteDePublicados?: number,
   ): Promise<PortfolioUsuario>
   definirEmExemplos(usuarioId: string, valor: boolean, endereco?: string): Promise<void>
   /** Todos os sites publicados de contas ativas, exceto os que o dono ocultou. */
   listarExemplos(): Promise<LinhaDeExemplo[]>
+  /** Endereço público livre: considera sites ativos e aliases de outras contas. O próprio alias pode ser reutilizado. */
+  enderecoDisponivel(endereco: string, portfolioId?: string): Promise<boolean>
+  /** Troca o endereço público de um site da conta; o antigo vira alias do mesmo site (não apropriável por outra conta). */
+  renomearEndereco(usuarioId: string, enderecoAtual: string | undefined, novoEndereco: string): Promise<PortfolioUsuario>
+  /** Endereços antigos que continuam apontando para o site, do mais antigo para o mais novo. */
+  listarAliases(portfolioId: string): Promise<string[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
   sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
   listarSessoes(usuarioId: string): Promise<SessaoUsuario[]>
@@ -76,6 +111,86 @@ export interface RepositorioPlataforma {
   contarContatos(filtro: FiltroContatos): Promise<number>
   definirContatoLido(id: string, lida: boolean): Promise<MensagemContato | undefined>
   marcarAvisoDeContatoEnviado(id: string): Promise<void>
+  /** Planos, assinaturas, pagamentos e cortesias (módulo comercial). Valores em centavos. */
+  listarPlanos(): Promise<Plano[]>
+  buscarPlano(id: string): Promise<Plano | undefined>
+  salvarPlano(plano: Plano): Promise<void>
+  buscarAssinatura(usuarioId: string): Promise<Assinatura | undefined>
+  listarAssinaturas(): Promise<Assinatura[]>
+  /** Cria ou atualiza a assinatura da conta (uma por conta). */
+  salvarAssinatura(assinatura: Assinatura): Promise<void>
+  criarPagamento(pagamento: Pagamento): Promise<void>
+  buscarPagamento(id: string): Promise<Pagamento | undefined>
+  /** Mais recentes primeiro; sem usuário, de todas as contas. */
+  listarPagamentos(usuarioId?: string): Promise<Pagamento[]>
+  /**
+   * Muda o status do pagamento só se ele ainda estiver em `de`. Devolve false quando outro evento já o
+   * mudou: é isso que torna eventos duplicados do provedor inofensivos.
+   */
+  transicionarPagamento(id: string, de: StatusDoPagamento, para: StatusDoPagamento, referenciaExterna?: string, pagoEm?: string): Promise<boolean>
+  informarPagamento(id: string, usuarioId: string, informadoEm: string): Promise<boolean>
+  /** Grava o txid da cobrança só se ela ainda não tem um (solicitações abertas criadas antes do txid existir). */
+  definirTxidSeAusente(id: string, txid: string): Promise<boolean>
+  /**
+   * Confirma pagamento e soma o período à assinatura na mesma transação. A referência bancária é
+   * registrada junto e não pode ter aprovado outra cobrança ('referencia_em_uso').
+   */
+  confirmarPagamentoManual(id: string, administradoraId: string, confirmadoEm: string, diasDeAcesso: number, referenciaBancaria: string): Promise<'confirmado' | 'duplicado' | 'nao_informado' | 'referencia_em_uso'>
+  buscarConfiguracaoPix(): Promise<ConfiguracaoPix>
+  salvarConfiguracaoPix(configuracao: ConfiguracaoPix): Promise<void>
+  buscarCortesiaAtiva(usuarioId: string): Promise<Cortesia | undefined>
+  /** Histórico completo (ativas e revogadas); sem usuário, de todas as contas. */
+  listarCortesias(usuarioId?: string): Promise<Cortesia[]>
+  /** Cria a cortesia ou grava a revogação dela. */
+  salvarCortesia(cortesia: Cortesia): Promise<void>
+  registrarAuditoriaComercial(evento: EventoDeAuditoriaComercial): Promise<void>
+  listarAuditoriaComercial(): Promise<EventoDeAuditoriaComercial[]>
+  contarSitesPorUsuario(): Promise<Record<string, ContagemDeSites>>
+  /** Período gratuito (trial) da conta: nasce na primeira publicação e nunca recomeça. */
+  buscarPeriodoGratuito(usuarioId: string): Promise<PeriodoGratuito | undefined>
+  listarPeriodosGratuitos(): Promise<PeriodoGratuito[]>
+  /** Insere só se a conta ainda não tem período (devolve false quando já existe): o trial nunca reinicia. */
+  iniciarPeriodoGratuito(periodo: PeriodoGratuito): Promise<boolean>
+  /** Reserva o marco (7/3/1 dias) antes do envio; false = já enviado, não reenviar. */
+  registrarNotificacaoVencimento(usuarioId: string, marco: string, enviadaEm: string): Promise<boolean>
+  buscarSuspensaoAdministrativa(usuarioId: string): Promise<SuspensaoAdministrativa | undefined>
+  listarSuspensoesAdministrativas(): Promise<SuspensaoAdministrativa[]>
+  /** Cria a suspensão ou grava a reativação dela (uma por conta). */
+  salvarSuspensaoAdministrativa(suspensao: SuspensaoAdministrativa): Promise<void>
+  /** Data da sessão mais recente de cada conta (último acesso). Contas que nunca entraram não aparecem. */
+  ultimosAcessos(): Promise<Record<string, string>>
+  /** Todos os sites da plataforma, sem o conteúdo (aba Sites da administração). */
+  listarSitesAdministrativos(): Promise<LinhaDeSiteAdministrativo[]>
+  buscarSuspensaoDeSite(portfolioId: string): Promise<SuspensaoDeSite | undefined>
+  listarSuspensoesDeSites(): Promise<SuspensaoDeSite[]>
+  /** Cria a suspensão do site ou grava a reativação dela (uma por site). */
+  salvarSuspensaoDeSite(suspensao: SuspensaoDeSite): Promise<void>
+  /** Solicitações de serviço (design/manutenção): a dona pede, a administração responde. */
+  /**
+   * Guardas atômicas: design tem no máximo 1 solicitação aberta por site (lança SOLICITACAO_ABERTA);
+   * com limiteAbertas, a contagem de abertas do mesmo tipo da conta e a criação acontecem juntas
+   * (lança LIMITE_DE_SOLICITACOES). Aberta = solicitado ou em_andamento.
+   */
+  criarSolicitacaoServico(solicitacao: SolicitacaoServico, limiteAbertas?: number): Promise<void>
+  buscarSolicitacaoServico(id: string): Promise<SolicitacaoServico | undefined>
+  /** Mais recentes primeiro; sem usuário, de todas as contas (área da administradora). */
+  listarSolicitacoesServico(usuarioId?: string): Promise<SolicitacaoServico[]>
+  /** Grava a resposta/mudança de status da administração (upsert por id). */
+  salvarSolicitacaoServico(solicitacao: SolicitacaoServico): Promise<void>
+  /** Autorização explícita de edição por site: a dona concede com prazo e revoga quando quiser. */
+  /**
+   * No máximo 1 autorização não revogada por site: lança AUTORIZACAO_JA_ATIVA se ainda houver uma
+   * vigente. Uma autorização já vencida (prazoEm <= agora) é marcada como revogada na mesma operação,
+   * abrindo espaço para a nova. `agora` vem do relógio do serviço (ISO).
+   */
+  criarAutorizacaoEdicao(autorizacao: AutorizacaoEdicao, agora: string): Promise<void>
+  buscarAutorizacaoEdicao(id: string): Promise<AutorizacaoEdicao | undefined>
+  /** Autorização válida do site: não revogada e com prazoEm > agora. Sem ela, não há edição administrativa. */
+  buscarAutorizacaoEdicaoAtiva(portfolioId: string, agora: string): Promise<AutorizacaoEdicao | undefined>
+  /** Mais recentes primeiro; sem usuário, de todas as contas (área da administradora). */
+  listarAutorizacoesEdicao(usuarioId?: string): Promise<AutorizacaoEdicao[]>
+  /** Grava a revogação (upsert por id). */
+  salvarAutorizacaoEdicao(autorizacao: AutorizacaoEdicao): Promise<void>
   buscarUsuarioPorGoogle(subject: string): Promise<Usuario | undefined>
   vincularGoogle(usuarioId: string, subject: string, email: string): Promise<void>
   criarUsuarioGoogleComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario, subject: string): Promise<void>
@@ -91,6 +206,19 @@ const copiar = <T>(valor: T): T => structuredClone(valor)
 // Mesma retenção usada nas tabelas do PostgreSQL, para os dois repositórios se comportarem igual.
 const RETENCAO_TENTATIVAS_MS = 24 * 60 * 60 * 1000
 const RETENCAO_EVENTOS_ENVIO_MS = 7 * 24 * 60 * 60 * 1000
+
+// Mesmos planos que as migrações 009 e 014 criam no PostgreSQL. Valores mensais demonstrativos, editáveis.
+// O Profissional legado fica indisponível para novas contratações; assinaturas existentes não mudam.
+const planosIniciais = (): Plano[] => {
+  const agora = new Date().toISOString()
+  return [
+    { id: 'gratuito', nome: 'Gratuito', descricao: 'Criar, editar e salvar rascunhos à vontade. A primeira publicação inaugura 30 dias de período gratuito com 1 site no ar.', valorCentavos: 0, periodicidade: 'mensal', limiteSitesPublicados: 0, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: [], disponivel: true, atualizadoEm: agora },
+    { id: 'profissional', nome: 'Profissional', descricao: 'Tudo do Gratuito, mais a publicação de um site com hospedagem e endereço público exclusivo.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: [], disponivel: false, atualizadoEm: agora },
+    { id: 'essencial', nome: 'Essencial', descricao: 'Um site publicado com editor completo, hospedagem, endereço personalizado, edições e republicações.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Editor completo', 'Hospedagem', 'Endereço personalizado', 'Edições e republicações'], disponivel: true, atualizadoEm: agora },
+    { id: 'designer', nome: 'Designer + 1 site', descricao: 'Criação personalizada pela equipe G3, identidade visual, hospedagem e editor disponível ao proprietário.', valorCentavos: 4990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Hospedagem', 'Editor do proprietário'], disponivel: true, atualizadoEm: agora },
+    { id: 'designer-manutencao', nome: 'Designer + 1 site + manutenção', descricao: 'Tudo do Designer, mais manutenção de conteúdo com solicitações pela plataforma e suporte conforme condições da administração.', valorCentavos: 9990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 4, servicosInclusos: ['Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Hospedagem', 'Editor do proprietário', 'Manutenção de conteúdo', 'Solicitações pela plataforma'], disponivel: true, atualizadoEm: agora },
+  ]
+}
 
 // Para o visitante e para a galeria, o "conteúdo" do site é a versão publicada, não o rascunho.
 function comVersaoPublicada(portfolio: PortfolioUsuario): PortfolioUsuario {
@@ -109,6 +237,24 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private tentativasAutenticacao = new Map<string, number[]>()
   private eventosEnvioEmail: (EventoEnvioEmail & { criadoEm: number })[] = []
   private contatos = new Map<string, MensagemContato>()
+  private planos = new Map<string, Plano>(planosIniciais().map((plano) => [plano.id, plano]))
+  private assinaturas = new Map<string, Assinatura>()
+  private pagamentos = new Map<string, Pagamento>()
+  private configuracaoPix: ConfiguracaoPix = { chave: '', nomeRecebedor: '', cidade: '', qrCode: '', atualizadoEm: new Date().toISOString() }
+  private cortesias = new Map<string, Cortesia>()
+  private auditoriaComercial: EventoDeAuditoriaComercial[] = []
+  private periodosGratuitos = new Map<string, PeriodoGratuito>()
+  private notificacoesVencimento = new Map<string, string>()
+  private suspensoes = new Map<string, SuspensaoAdministrativa>()
+  private suspensoesDeSites = new Map<string, SuspensaoDeSite>()
+  private criadosEm = new Map<string, string>()
+  private solicitacoesServico = new Map<string, SolicitacaoServico>()
+  private autorizacoesEdicao = new Map<string, AutorizacaoEdicao>()
+  private aliasesEndereco = new Map<string, { portfolioId: string; usuarioId: string; criadoEm: string }>()
+
+  async verificarSaude(): Promise<SaudeDoBanco> {
+    return { tipo: 'memoria', ok: true, latenciaMs: 0 }
+  }
 
   async buscarUsuarioPorEmail(email: string) {
     const usuario = [...this.usuarios.values()].find((item) => item.email === email)
@@ -126,11 +272,12 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   async criarUsuarioComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario) {
     if (await this.buscarUsuarioPorEmail(usuario.email)) throw new Error('EMAIL_EM_USO')
-    if ([...this.portfolios.values()].some((item) => item.endereco === portfolio.endereco)) {
+    if ([...this.portfolios.values()].some((item) => item.endereco === portfolio.endereco) || this.aliasesEndereco.has(portfolio.endereco)) {
       throw new Error('ENDERECO_EM_USO')
     }
     this.usuarios.set(usuario.id, copiar(usuario))
     this.portfolios.set(portfolio.id, copiar(portfolio))
+    this.criadosEm.set(portfolio.id, new Date().toISOString())
   }
 
   async atualizarSenha(usuarioId: string, senhaHash: string) {
@@ -150,9 +297,15 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       if (portfolio.usuarioId !== usuarioId) continue
       this.portfolios.delete(chave)
       this.apagarContatosDoPortfolio(portfolio.id)
+      this.apagarAliasesDoPortfolio(portfolio.id)
+      this.apagarSolicitacoesDoPortfolio(portfolio.id)
+      this.apagarAutorizacoesDoPortfolio(portfolio.id)
     }
     for (const [chave, sessao] of this.sessoes) if (sessao.usuarioId === usuarioId) this.sessoes.delete(chave)
     for (const [chave, identidade] of this.identidadesGoogle) if (identidade.usuarioId === usuarioId) this.identidadesGoogle.delete(chave)
+    this.assinaturas.delete(usuarioId)
+    for (const [chave, pagamento] of this.pagamentos) if (pagamento.usuarioId === usuarioId) this.pagamentos.delete(chave)
+    for (const [chave, cortesia] of this.cortesias) if (cortesia.usuarioId === usuarioId) this.cortesias.delete(chave)
   }
 
   async atualizarEmailUsuario(usuarioId: string, email: string) {
@@ -183,11 +336,16 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     return [...this.portfolios.values()].filter((item) => item.usuarioId === usuarioId).map(copiar)
   }
 
-  async criarPortfolio(portfolio: PortfolioUsuario) {
-    if ([...this.portfolios.values()].some((item) => item.endereco === portfolio.endereco)) {
+  async criarPortfolio(portfolio: PortfolioUsuario, limiteDeSites?: number) {
+    if ([...this.portfolios.values()].some((item) => item.endereco === portfolio.endereco) || this.aliasesEndereco.has(portfolio.endereco)) {
       throw new Error('ENDERECO_EM_USO')
     }
+    if (limiteDeSites !== undefined) {
+      const total = [...this.portfolios.values()].filter((item) => item.usuarioId === portfolio.usuarioId).length
+      if (total >= limiteDeSites) throw new Error('LIMITE_DE_SITES')
+    }
     this.portfolios.set(portfolio.id, copiar(portfolio))
+    this.criadosEm.set(portfolio.id, new Date().toISOString())
   }
 
   async excluirPortfolio(usuarioId: string, endereco: string) {
@@ -195,17 +353,71 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     if (!portfolio) return
     this.portfolios.delete(portfolio.id)
     this.apagarContatosDoPortfolio(portfolio.id)
+    this.apagarAliasesDoPortfolio(portfolio.id)
+    this.apagarSolicitacoesDoPortfolio(portfolio.id)
+    this.apagarAutorizacoesDoPortfolio(portfolio.id)
   }
 
   private apagarContatosDoPortfolio(portfolioId: string) {
     for (const [id, contato] of this.contatos) if (contato.portfolioId === portfolioId) this.contatos.delete(id)
   }
 
+  private apagarSolicitacoesDoPortfolio(portfolioId: string) {
+    for (const [id, solicitacao] of this.solicitacoesServico) if (solicitacao.portfolioId === portfolioId) this.solicitacoesServico.delete(id)
+  }
+
+  private apagarAutorizacoesDoPortfolio(portfolioId: string) {
+    for (const [id, autorizacao] of this.autorizacoesEdicao) if (autorizacao.portfolioId === portfolioId) this.autorizacoesEdicao.delete(id)
+  }
+
+  private apagarAliasesDoPortfolio(portfolioId: string) {
+    for (const [endereco, alias] of this.aliasesEndereco) if (alias.portfolioId === portfolioId) this.aliasesEndereco.delete(endereco)
+  }
+
   async buscarPortfolioPublicado(endereco: string) {
     const portfolio = [...this.portfolios.values()].find(
       (item) => item.endereco === endereco && item.publicado && item.conteudoPublicado,
-    )
+    ) ?? this.portfolioDoAlias(endereco)
     return portfolio ? comVersaoPublicada(portfolio) : undefined
+  }
+
+  // Endereço antigo (alias) resolve para o site atual, desde que ele continue publicado.
+  private portfolioDoAlias(endereco: string) {
+    const alias = this.aliasesEndereco.get(endereco)
+    if (!alias) return undefined
+    const portfolio = this.portfolios.get(alias.portfolioId)
+    return portfolio?.publicado && portfolio.conteudoPublicado ? portfolio : undefined
+  }
+
+  async buscarPortfolioPorEndereco(endereco: string) {
+    const portfolio = [...this.portfolios.values()].find((item) => item.endereco === endereco)
+    return portfolio ? copiar(portfolio) : undefined
+  }
+
+  async enderecoDisponivel(endereco: string, portfolioId?: string) {
+    const emUsoPorSite = [...this.portfolios.values()].some((item) => item.endereco === endereco && item.id !== portfolioId)
+    const alias = this.aliasesEndereco.get(endereco)
+    return !emUsoPorSite && (!alias || alias.portfolioId === portfolioId)
+  }
+
+  async renomearEndereco(usuarioId: string, enderecoAtual: string | undefined, novoEndereco: string) {
+    const atual = this.acharPortfolio(usuarioId, enderecoAtual)
+    if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
+    if (atual.endereco === novoEndereco) return copiar(atual)
+    if (!(await this.enderecoDisponivel(novoEndereco, atual.id))) throw new Error('ENDERECO_EM_USO')
+    // O endereço antigo fica reservado para este site; um alias próprio do mesmo endereço é absorvido.
+    this.aliasesEndereco.delete(novoEndereco)
+    this.aliasesEndereco.set(atual.endereco, { portfolioId: atual.id, usuarioId, criadoEm: new Date().toISOString() })
+    const salvo = { ...atual, endereco: novoEndereco }
+    this.portfolios.set(atual.id, salvo)
+    return copiar(salvo)
+  }
+
+  async listarAliases(portfolioId: string) {
+    return [...this.aliasesEndereco.entries()]
+      .filter(([, alias]) => alias.portfolioId === portfolioId)
+      .sort((a, b) => a[1].criadoEm.localeCompare(b[1].criadoEm))
+      .map(([endereco]) => endereco)
   }
 
   async salvarPortfolio(
@@ -214,10 +426,15 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
     endereco?: string,
+    limiteDePublicados?: number,
   ) {
     const atual = this.acharPortfolio(usuarioId, endereco)
     if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
     if (atual.revisao !== revisaoEsperada) throw new Error('CONFLITO_REVISAO')
+    if (destino === 'publicar' && limiteDePublicados !== undefined && !atual.publicado) {
+      const publicados = [...this.portfolios.values()].filter((item) => item.usuarioId === usuarioId && item.publicado).length
+      if (publicados >= limiteDePublicados) throw new Error('LIMITE_DE_PUBLICACAO')
+    }
     const salvo: PortfolioUsuario = {
       ...atual,
       conteudo: copiar(conteudo),
@@ -475,6 +692,256 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     return ticket.usuarioId
   }
 
+  async listarPlanos() {
+    return [...this.planos.values()].map(copiar)
+  }
+
+  async buscarPlano(id: string) {
+    const plano = this.planos.get(id)
+    return plano ? copiar(plano) : undefined
+  }
+
+  async salvarPlano(plano: Plano) {
+    this.planos.set(plano.id, copiar(plano))
+  }
+
+  async buscarAssinatura(usuarioId: string) {
+    const assinatura = this.assinaturas.get(usuarioId)
+    return assinatura ? copiar(assinatura) : undefined
+  }
+
+  async listarAssinaturas() {
+    return [...this.assinaturas.values()].map(copiar)
+  }
+
+  async salvarAssinatura(assinatura: Assinatura) {
+    this.assinaturas.set(assinatura.usuarioId, copiar(assinatura))
+  }
+
+  async criarPagamento(pagamento: Pagamento) {
+    this.pagamentos.set(pagamento.id, copiar(pagamento))
+  }
+
+  async buscarPagamento(id: string) {
+    const pagamento = this.pagamentos.get(id)
+    return pagamento ? copiar(pagamento) : undefined
+  }
+
+  async listarPagamentos(usuarioId?: string) {
+    return [...this.pagamentos.values()]
+      .filter((pagamento) => !usuarioId || pagamento.usuarioId === usuarioId)
+      .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
+      .map(copiar)
+  }
+
+  async transicionarPagamento(id: string, de: StatusDoPagamento, para: StatusDoPagamento, referenciaExterna?: string, pagoEm?: string) {
+    const pagamento = this.pagamentos.get(id)
+    if (!pagamento || pagamento.status !== de) return false
+    this.pagamentos.set(id, {
+      ...pagamento,
+      status: para,
+      referenciaExterna: referenciaExterna ?? pagamento.referenciaExterna,
+      pagoEm: pagoEm ?? pagamento.pagoEm,
+    })
+    return true
+  }
+
+  async informarPagamento(id: string, usuarioId: string, informadoEm: string) {
+    const pagamento = this.pagamentos.get(id)
+    if (!pagamento || pagamento.usuarioId !== usuarioId || pagamento.status !== 'pendente') return false
+    this.pagamentos.set(id, { ...pagamento, status: 'informado', informadoEm })
+    return true
+  }
+
+  async definirTxidSeAusente(id: string, txid: string) {
+    const pagamento = this.pagamentos.get(id)
+    if (!pagamento || pagamento.txid) return false
+    this.pagamentos.set(id, { ...pagamento, txid })
+    return true
+  }
+
+  async confirmarPagamentoManual(id: string, administradoraId: string, confirmadoEm: string, diasDeAcesso: number, referenciaBancaria: string) {
+    const pagamento = this.pagamentos.get(id)
+    if (!pagamento || pagamento.status === 'pago') return 'duplicado' as const
+    if (pagamento.status !== 'informado') return 'nao_informado' as const
+    // A mesma referência bancária não aprova duas cobranças.
+    if ([...this.pagamentos.values()].some((item) => item.id !== id && item.referenciaBancaria === referenciaBancaria)) return 'referencia_em_uso' as const
+    const assinatura = this.assinaturas.get(pagamento.usuarioId)
+    if (!assinatura) return 'duplicado' as const
+    const agora = new Date(confirmadoEm)
+    const base = assinatura.proximoVencimento && new Date(assinatura.proximoVencimento) > agora
+      ? new Date(assinatura.proximoVencimento)
+      : agora
+    base.setUTCDate(base.getUTCDate() + diasDeAcesso)
+    this.pagamentos.set(id, { ...pagamento, status: 'pago', pagoEm: confirmadoEm, confirmadoPor: administradoraId, referenciaBancaria })
+    this.assinaturas.set(assinatura.usuarioId, { ...assinatura, status: 'ativa', proximoVencimento: base.toISOString(), atualizadaEm: confirmadoEm })
+    return 'confirmado' as const
+  }
+
+  async buscarConfiguracaoPix() { return copiar(this.configuracaoPix) }
+
+  async salvarConfiguracaoPix(configuracao: ConfiguracaoPix) { this.configuracaoPix = copiar(configuracao) }
+
+  async buscarCortesiaAtiva(usuarioId: string) {
+    const cortesia = [...this.cortesias.values()].find((item) => item.usuarioId === usuarioId && !item.revogadaEm)
+    return cortesia ? copiar(cortesia) : undefined
+  }
+
+  async listarCortesias(usuarioId?: string) {
+    return [...this.cortesias.values()]
+      .filter((cortesia) => !usuarioId || cortesia.usuarioId === usuarioId)
+      .sort((a, b) => b.concedidaEm.localeCompare(a.concedidaEm))
+      .map(copiar)
+  }
+
+  async salvarCortesia(cortesia: Cortesia) {
+    const ativa = [...this.cortesias.values()].find((item) => item.usuarioId === cortesia.usuarioId && !item.revogadaEm && item.id !== cortesia.id)
+    if (!cortesia.revogadaEm && ativa) throw new Error('CORTESIA_JA_ATIVA')
+    this.cortesias.set(cortesia.id, copiar(cortesia))
+  }
+
+  async registrarAuditoriaComercial(evento: EventoDeAuditoriaComercial) {
+    this.auditoriaComercial.push(copiar(evento))
+  }
+
+  async listarAuditoriaComercial() { return [...this.auditoriaComercial].reverse().map(copiar) }
+
+  async contarSitesPorUsuario() {
+    const contagem: Record<string, ContagemDeSites> = {}
+    for (const portfolio of this.portfolios.values()) {
+      const atual = contagem[portfolio.usuarioId] ?? { total: 0, publicados: 0 }
+      atual.total += 1
+      if (portfolio.publicado) atual.publicados += 1
+      contagem[portfolio.usuarioId] = atual
+    }
+    return contagem
+  }
+
+  async buscarPeriodoGratuito(usuarioId: string) {
+    const periodo = this.periodosGratuitos.get(usuarioId)
+    return periodo ? copiar(periodo) : undefined
+  }
+
+  async listarPeriodosGratuitos() { return [...this.periodosGratuitos.values()].map(copiar) }
+
+  async iniciarPeriodoGratuito(periodo: PeriodoGratuito) {
+    if (this.periodosGratuitos.has(periodo.usuarioId)) return false
+    this.periodosGratuitos.set(periodo.usuarioId, copiar(periodo))
+    return true
+  }
+
+  async registrarNotificacaoVencimento(usuarioId: string, marco: string, enviadaEm: string) {
+    const chave = `${usuarioId}|${marco}`
+    if (this.notificacoesVencimento.has(chave)) return false
+    this.notificacoesVencimento.set(chave, enviadaEm)
+    return true
+  }
+
+  async buscarSuspensaoAdministrativa(usuarioId: string) {
+    const suspensao = this.suspensoes.get(usuarioId)
+    return suspensao ? copiar(suspensao) : undefined
+  }
+
+  async listarSuspensoesAdministrativas() { return [...this.suspensoes.values()].map(copiar) }
+
+  async salvarSuspensaoAdministrativa(suspensao: SuspensaoAdministrativa) {
+    this.suspensoes.set(suspensao.usuarioId, copiar(suspensao))
+  }
+
+  async ultimosAcessos() {
+    const acessos: Record<string, string> = {}
+    for (const sessao of this.sessoes.values()) {
+      const quando = sessao.criadoEm ?? ''
+      if (quando && (!acessos[sessao.usuarioId] || quando > acessos[sessao.usuarioId])) acessos[sessao.usuarioId] = quando
+    }
+    return acessos
+  }
+
+  async listarSitesAdministrativos() {
+    return [...this.portfolios.values()].map((portfolio): LinhaDeSiteAdministrativo => {
+      return {
+        id: portfolio.id, usuarioId: portfolio.usuarioId, endereco: portfolio.endereco,
+        nome: portfolio.conteudo.website?.nome || portfolio.conteudo.profile?.name || portfolio.endereco,
+        tipo: portfolio.conteudo.website?.tipo || 'portfolio',
+        publicado: portfolio.publicado, criadoEm: this.criadosEm.get(portfolio.id) ?? portfolio.atualizadoEm,
+        atualizadoEm: portfolio.atualizadoEm,
+      }
+    })
+  }
+
+  async buscarSuspensaoDeSite(portfolioId: string) {
+    const suspensao = this.suspensoesDeSites.get(portfolioId)
+    return suspensao ? copiar(suspensao) : undefined
+  }
+
+  async listarSuspensoesDeSites() { return [...this.suspensoesDeSites.values()].map(copiar) }
+
+  async salvarSuspensaoDeSite(suspensao: SuspensaoDeSite) {
+    this.suspensoesDeSites.set(suspensao.portfolioId, copiar(suspensao))
+  }
+
+  async criarSolicitacaoServico(solicitacao: SolicitacaoServico, limiteAbertas?: number) {
+    const aberta = (item: SolicitacaoServico) => item.status === 'solicitado' || item.status === 'em_andamento'
+    if (solicitacao.tipo === 'design') {
+      const jaAberta = [...this.solicitacoesServico.values()].some((item) => item.portfolioId === solicitacao.portfolioId && item.tipo === 'design' && aberta(item))
+      if (jaAberta) throw new Error('SOLICITACAO_ABERTA')
+    }
+    if (limiteAbertas !== undefined) {
+      const abertas = [...this.solicitacoesServico.values()].filter((item) => item.usuarioId === solicitacao.usuarioId && item.tipo === solicitacao.tipo && aberta(item)).length
+      if (abertas >= limiteAbertas) throw new Error('LIMITE_DE_SOLICITACOES')
+    }
+    this.solicitacoesServico.set(solicitacao.id, copiar(solicitacao))
+  }
+
+  async buscarSolicitacaoServico(id: string) {
+    const solicitacao = this.solicitacoesServico.get(id)
+    return solicitacao ? copiar(solicitacao) : undefined
+  }
+
+  async listarSolicitacoesServico(usuarioId?: string) {
+    return [...this.solicitacoesServico.values()]
+      .filter((solicitacao) => !usuarioId || solicitacao.usuarioId === usuarioId)
+      .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
+      .map(copiar)
+  }
+
+  async salvarSolicitacaoServico(solicitacao: SolicitacaoServico) {
+    this.solicitacoesServico.set(solicitacao.id, copiar(solicitacao))
+  }
+
+  async criarAutorizacaoEdicao(autorizacao: AutorizacaoEdicao, agora: string) {
+    const existente = [...this.autorizacoesEdicao.values()].find((item) => item.portfolioId === autorizacao.portfolioId && !item.revogadaEm)
+    if (existente) {
+      if (existente.prazoEm > agora) throw new Error('AUTORIZACAO_JA_ATIVA')
+      // Vencida: a nova concessão encerra a anterior no mesmo ato, sem deixar duas "ativas".
+      this.autorizacoesEdicao.set(existente.id, { ...existente, revogadaEm: agora, revogadaPor: autorizacao.concedidaPor })
+    }
+    this.autorizacoesEdicao.set(autorizacao.id, copiar(autorizacao))
+  }
+
+  async buscarAutorizacaoEdicao(id: string) {
+    const autorizacao = this.autorizacoesEdicao.get(id)
+    return autorizacao ? copiar(autorizacao) : undefined
+  }
+
+  async buscarAutorizacaoEdicaoAtiva(portfolioId: string, agora: string) {
+    const ativa = [...this.autorizacoesEdicao.values()]
+      .filter((item) => item.portfolioId === portfolioId && !item.revogadaEm && item.prazoEm > agora)
+      .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))[0]
+    return ativa ? copiar(ativa) : undefined
+  }
+
+  async listarAutorizacoesEdicao(usuarioId?: string) {
+    return [...this.autorizacoesEdicao.values()]
+      .filter((autorizacao) => !usuarioId || autorizacao.usuarioId === usuarioId)
+      .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
+      .map(copiar)
+  }
+
+  async salvarAutorizacaoEdicao(autorizacao: AutorizacaoEdicao) {
+    this.autorizacoesEdicao.set(autorizacao.id, copiar(autorizacao))
+  }
+
   async fechar() {}
 }
 
@@ -501,6 +968,115 @@ const mapearPortfolio = (linha: any): PortfolioUsuario => ({
   atualizadoEm: linha.atualizado_em.toISOString(),
 })
 
+const mapearPlano = (linha: any): Plano => ({
+  id: linha.id,
+  nome: linha.nome,
+  descricao: linha.descricao,
+  valorCentavos: linha.valor_centavos,
+  periodicidade: linha.periodicidade,
+  limiteSitesPublicados: linha.limite_sites_publicados,
+  valorCriacaoCentavos: linha.valor_criacao_centavos ?? 0,
+  limiteManutencao: linha.limite_manutencao ?? 0,
+  servicosInclusos: linha.servicos_inclusos ?? [],
+  disponivel: linha.disponivel,
+  atualizadoEm: linha.atualizado_em.toISOString(),
+})
+
+const mapearAssinatura = (linha: any): Assinatura => ({
+  id: linha.id,
+  usuarioId: linha.usuario_id,
+  planoId: linha.plano_id,
+  valorCentavos: linha.valor_centavos,
+  periodicidade: linha.periodicidade,
+  limiteSitesPublicados: linha.limite_sites_publicados,
+  status: linha.status,
+  proximoVencimento: linha.proximo_vencimento ? linha.proximo_vencimento.toISOString() : undefined,
+  criadaEm: linha.criada_em.toISOString(),
+  atualizadaEm: linha.atualizada_em.toISOString(),
+})
+
+const mapearPagamento = (linha: any): Pagamento => ({
+  id: linha.id,
+  assinaturaId: linha.assinatura_id,
+  usuarioId: linha.usuario_id,
+  valorCentavos: linha.valor_centavos,
+  moeda: linha.moeda,
+  status: linha.status,
+  metodo: linha.metodo,
+  referenciaExterna: linha.referencia_externa ?? undefined,
+  txid: linha.txid ?? undefined,
+  referenciaBancaria: linha.referencia_bancaria ?? undefined,
+  criadoEm: linha.criado_em.toISOString(),
+  informadoEm: linha.informado_em ? linha.informado_em.toISOString() : undefined,
+  pagoEm: linha.pago_em ? linha.pago_em.toISOString() : undefined,
+  confirmadoPor: linha.confirmado_por ?? undefined,
+})
+
+const mapearCortesia = (linha: any): Cortesia => ({
+  id: linha.id,
+  usuarioId: linha.usuario_id,
+  limiteSitesPublicados: linha.limite_sites_publicados,
+  justificativa: linha.justificativa,
+  concedidaPor: linha.concedida_por ?? undefined,
+  concedidaEm: linha.concedida_em.toISOString(),
+  revogadaEm: linha.revogada_em ? linha.revogada_em.toISOString() : undefined,
+  revogadaPor: linha.revogada_por ?? undefined,
+  justificativaRevogacao: linha.justificativa_revogacao ?? undefined,
+})
+
+const mapearPeriodoGratuito = (linha: any): PeriodoGratuito => ({
+  usuarioId: linha.usuario_id,
+  iniciadoEm: linha.iniciado_em.toISOString(),
+  venceEm: linha.vence_em.toISOString(),
+})
+
+const mapearSuspensao = (linha: any): SuspensaoAdministrativa => ({
+  usuarioId: linha.usuario_id,
+  justificativa: linha.justificativa,
+  suspensaPor: linha.suspensa_por ?? undefined,
+  suspensaEm: linha.suspensa_em.toISOString(),
+  reativadaEm: linha.reativada_em ? linha.reativada_em.toISOString() : undefined,
+  reativadaPor: linha.reativada_por ?? undefined,
+  justificativaReativacao: linha.justificativa_reativacao ?? undefined,
+})
+
+const mapearSuspensaoDeSite = (linha: any): SuspensaoDeSite => ({
+  portfolioId: linha.portfolio_id,
+  motivo: linha.motivo,
+  suspensoPor: linha.suspenso_por ?? undefined,
+  suspensoEm: linha.suspenso_em.toISOString(),
+  reativadoEm: linha.reativado_em ? linha.reativado_em.toISOString() : undefined,
+  reativadoPor: linha.reativado_por ?? undefined,
+  justificativaReativacao: linha.justificativa_reativacao ?? undefined,
+})
+
+const mapearSolicitacaoServico = (linha: any): SolicitacaoServico => ({
+  id: linha.id,
+  usuarioId: linha.usuario_id,
+  portfolioId: linha.portfolio_id,
+  endereco: linha.endereco,
+  tipo: linha.tipo,
+  descricao: linha.descricao,
+  status: linha.status,
+  resposta: linha.resposta ?? undefined,
+  criadaEm: linha.criada_em.toISOString(),
+  atualizadaEm: linha.atualizada_em.toISOString(),
+  respondidaEm: linha.respondida_em ? linha.respondida_em.toISOString() : undefined,
+  respondidaPor: linha.respondida_por ?? undefined,
+})
+
+const mapearAutorizacaoEdicao = (linha: any): AutorizacaoEdicao => ({
+  id: linha.id,
+  usuarioId: linha.usuario_id,
+  portfolioId: linha.portfolio_id,
+  endereco: linha.endereco,
+  concedidaPor: linha.concedida_por,
+  prazoEm: linha.prazo_em.toISOString(),
+  revogadaEm: linha.revogada_em ? linha.revogada_em.toISOString() : undefined,
+  revogadaPor: linha.revogada_por ?? undefined,
+  criadaEm: linha.criada_em.toISOString(),
+})
+
 const mapearContato = (linha: any): MensagemContato => ({
   id: linha.id,
   portfolioId: linha.portfolio_id,
@@ -517,9 +1093,31 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
   private readonly pool: Pool
 
   constructor(databaseUrl: string) {
-    this.pool = new Pool({ connectionString: databaseUrl, max: 5 })
+    // Limites de tempo: sem eles, um Neon lento ou fora do ar seguraria as requisições para sempre.
+    // 8 s de conexão cobre o despertar do Neon; 15 s por comando evita consulta presa.
+    this.pool = new Pool({
+      connectionString: databaseUrl,
+      max: 5,
+      connectionTimeoutMillis: 8_000,
+      idleTimeoutMillis: 30_000,
+      statement_timeout: 15_000,
+    })
     // O Neon fecha conexões ociosas ao suspender; sem este handler o Node derruba o processo.
     this.pool.on('error', (erro) => console.error('Conexão ociosa com o PostgreSQL encerrada:', erro.message))
+  }
+
+  async verificarSaude(): Promise<SaudeDoBanco> {
+    const inicio = Date.now()
+    try {
+      await Promise.race([
+        this.pool.query('SELECT 1'),
+        new Promise((_, rejeitar) => setTimeout(() => rejeitar(new Error('O banco não respondeu em 3 segundos.')), 3_000).unref()),
+      ])
+      return { tipo: 'postgres', ok: true, latenciaMs: Date.now() - inicio }
+    } catch (erro) {
+      // Só a mensagem curta: nada de string de conexão nem credencial.
+      return { tipo: 'postgres', ok: false, latenciaMs: Date.now() - inicio, erro: erro instanceof Error ? erro.message.slice(0, 120) : 'Falha desconhecida.' }
+    }
   }
 
   async buscarUsuarioPorEmail(email: string) {
@@ -546,6 +1144,9 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.emailVerificado !== false, usuario.papel, usuario.status, usuario.criadoEm],
       )
+      // O endereço gerado no cadastro também não pode ser um alias de outro site.
+      const aliasExistente = await client.query('SELECT 1 FROM aliases_endereco WHERE endereco = $1 LIMIT 1', [portfolio.endereco])
+      if (aliasExistente.rows[0]) throw new Error('EMAIL_OU_ENDERECO_EM_USO')
       await client.query(
         `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
@@ -605,17 +1206,31 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     return result.rows.map(mapearPortfolio)
   }
 
-  async criarPortfolio(portfolio: PortfolioUsuario) {
+  async criarPortfolio(portfolio: PortfolioUsuario, limiteDeSites?: number) {
+    const cliente = await this.pool.connect()
     try {
-      await this.pool.query(
+      await cliente.query('BEGIN')
+      if (limiteDeSites !== undefined) {
+        // Trava a linha da conta: duas criações simultâneas esperam uma pela outra e a contagem fica correta.
+        await cliente.query('SELECT id FROM usuarios WHERE id = $1 FOR UPDATE', [portfolio.usuarioId])
+        const contagem = await cliente.query('SELECT COUNT(*)::int AS total FROM portfolios WHERE usuario_id = $1', [portfolio.usuarioId])
+        if (contagem.rows[0].total >= limiteDeSites) throw new Error('LIMITE_DE_SITES')
+      }
+      const aliasExistente = await cliente.query('SELECT 1 FROM aliases_endereco WHERE endereco = $1 LIMIT 1', [portfolio.endereco])
+      if (aliasExistente.rows[0]) throw new Error('ENDERECO_EM_USO')
+      await cliente.query(
         `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [portfolio.id, portfolio.usuarioId, portfolio.endereco, portfolio.conteudo, portfolio.conteudoPublicado ?? null,
           portfolio.publicado, portfolio.emExemplos, portfolio.revisao, portfolio.atualizadoEm],
       )
+      await cliente.query('COMMIT')
     } catch (error: any) {
+      await cliente.query('ROLLBACK')
       if (error.code === '23505') throw new Error('ENDERECO_EM_USO')
       throw error
+    } finally {
+      cliente.release()
     }
   }
 
@@ -623,15 +1238,128 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     await this.pool.query('DELETE FROM portfolios WHERE usuario_id = $1 AND endereco = $2', [usuarioId, endereco])
   }
 
+  async buscarPortfolioPorEndereco(endereco: string) {
+    const result = await this.pool.query('SELECT * FROM portfolios WHERE endereco = $1', [endereco])
+    return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+  }
+
   async buscarPortfolioPublicado(endereco: string) {
+    // Não lê o rascunho (conteudo): a leitura pública só usa a versão publicada, e o rascunho pode ser grande.
+    const colunas = 'id, usuario_id, endereco, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em'
     const result = await this.pool.query(
-      'SELECT * FROM portfolios WHERE endereco = $1 AND publicado = true AND conteudo_publicado IS NOT NULL',
+      `SELECT ${colunas} FROM portfolios WHERE endereco = $1 AND publicado = true AND conteudo_publicado IS NOT NULL`,
       [endereco],
     )
-    return result.rows[0] ? comVersaoPublicada(mapearPortfolio(result.rows[0])) : undefined
+    if (result.rows[0]) return comVersaoPublicada(mapearPortfolio(result.rows[0]))
+    // Endereço antigo (alias): resolve para o site atual, desde que ele continue publicado.
+    const porAlias = await this.pool.query(
+      `SELECT ${colunas.split(', ').map((coluna) => `p.${coluna}`).join(', ')}
+         FROM aliases_endereco a JOIN portfolios p ON p.id = a.portfolio_id
+        WHERE a.endereco = $1 AND p.publicado = true AND p.conteudo_publicado IS NOT NULL`,
+      [endereco],
+    )
+    return porAlias.rows[0] ? comVersaoPublicada(mapearPortfolio(porAlias.rows[0])) : undefined
+  }
+
+  async enderecoDisponivel(endereco: string, portfolioId?: string) {
+    const emSite = await this.pool.query(
+      'SELECT 1 FROM portfolios WHERE endereco = $1 AND ($2::uuid IS NULL OR id <> $2) LIMIT 1',
+      [endereco, portfolioId ?? null],
+    )
+    if (emSite.rows[0]) return false
+    const emAlias = await this.pool.query(
+      'SELECT 1 FROM aliases_endereco WHERE endereco = $1 AND ($2::uuid IS NULL OR portfolio_id <> $2) LIMIT 1',
+      [endereco, portfolioId ?? null],
+    )
+    return !emAlias.rows[0]
+  }
+
+  async renomearEndereco(usuarioId: string, enderecoAtual: string | undefined, novoEndereco: string) {
+    const cliente = await this.pool.connect()
+    try {
+      await cliente.query('BEGIN')
+      // Trava pelo endereço desejado: duas contas disputando o mesmo endereço esperam uma pela outra,
+      // e a checagem de site/alias acontece sempre depois da troca anterior estar gravada.
+      await cliente.query('SELECT pg_advisory_xact_lock(hashtext($1))', [novoEndereco])
+      const alvo = await cliente.query(
+        `SELECT * FROM portfolios WHERE usuario_id = $1 AND ($2::text IS NULL OR endereco = $2)
+         ORDER BY criado_em, id LIMIT 1 FOR UPDATE`,
+        [usuarioId, enderecoAtual ?? null],
+      )
+      const atual = alvo.rows[0]
+      if (!atual) throw new Error('PORTFOLIO_NAO_ENCONTRADO')
+      if (atual.endereco === novoEndereco) {
+        await cliente.query('COMMIT')
+        return mapearPortfolio(atual)
+      }
+      const ocupado = await cliente.query('SELECT 1 FROM portfolios WHERE endereco = $1 AND id <> $2 LIMIT 1', [novoEndereco, atual.id])
+      if (ocupado.rows[0]) throw new Error('ENDERECO_EM_USO')
+      const alias = (await cliente.query('SELECT portfolio_id FROM aliases_endereco WHERE endereco = $1', [novoEndereco])).rows[0]
+      if (alias && alias.portfolio_id !== atual.id) throw new Error('ENDERECO_EM_USO')
+      // Alias próprio do mesmo endereço é absorvido; o endereço antigo fica reservado para este site.
+      if (alias) await cliente.query('DELETE FROM aliases_endereco WHERE endereco = $1', [novoEndereco])
+      await cliente.query(
+        'INSERT INTO aliases_endereco (endereco, portfolio_id, usuario_id) VALUES ($1, $2, $3)',
+        [atual.endereco, atual.id, usuarioId],
+      )
+      const salvo = await cliente.query('UPDATE portfolios SET endereco = $2 WHERE id = $1 RETURNING *', [atual.id, novoEndereco])
+      await cliente.query('COMMIT')
+      return mapearPortfolio(salvo.rows[0])
+    } catch (erro: any) {
+      await cliente.query('ROLLBACK')
+      if (erro.code === '23505') throw new Error('ENDERECO_EM_USO')
+      throw erro
+    } finally {
+      cliente.release()
+    }
+  }
+
+  async listarAliases(portfolioId: string) {
+    const resultado = await this.pool.query(
+      'SELECT endereco FROM aliases_endereco WHERE portfolio_id = $1 ORDER BY criado_em, endereco',
+      [portfolioId],
+    )
+    return resultado.rows.map((linha) => linha.endereco as string)
   }
 
   async salvarPortfolio(
+    usuarioId: string,
+    revisaoEsperada: number,
+    conteudo: PortfolioDocument,
+    destino: DestinoDoSalvamento,
+    endereco?: string,
+    limiteDePublicados?: number,
+  ) {
+    if (destino !== 'publicar' || limiteDePublicados === undefined) {
+      return this.gravarPortfolio(this.pool, usuarioId, revisaoEsperada, conteudo, destino, endereco)
+    }
+    const cliente = await this.pool.connect()
+    try {
+      await cliente.query('BEGIN')
+      // Trava a linha da conta: duas publicações simultâneas esperam uma pela outra e a contagem fica correta.
+      await cliente.query('SELECT id FROM usuarios WHERE id = $1 FOR UPDATE', [usuarioId])
+      const alvo = await cliente.query(
+        `SELECT publicado FROM portfolios WHERE usuario_id = $1 AND ($2::text IS NULL OR endereco = $2)
+         ORDER BY criado_em, id LIMIT 1`,
+        [usuarioId, endereco ?? null],
+      )
+      if (alvo.rows[0] && !alvo.rows[0].publicado) {
+        const contagem = await cliente.query('SELECT COUNT(*)::int AS total FROM portfolios WHERE usuario_id = $1 AND publicado', [usuarioId])
+        if (contagem.rows[0].total >= limiteDePublicados) throw new Error('LIMITE_DE_PUBLICACAO')
+      }
+      const salvo = await this.gravarPortfolio(cliente, usuarioId, revisaoEsperada, conteudo, destino, endereco)
+      await cliente.query('COMMIT')
+      return salvo
+    } catch (erro) {
+      await cliente.query('ROLLBACK')
+      throw erro
+    } finally {
+      cliente.release()
+    }
+  }
+
+  private async gravarPortfolio(
+    executor: { query: Pool['query'] },
     usuarioId: string,
     revisaoEsperada: number,
     conteudo: PortfolioDocument,
@@ -646,7 +1374,7 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       assistente: `, conteudo_publicado = CASE WHEN conteudo_publicado IS NULL THEN NULL
                      ELSE jsonb_set(conteudo_publicado, '{assistant}', $3::jsonb -> 'assistant') END`,
     }
-    const result = await this.pool.query(
+    const result = await executor.query(
       `UPDATE portfolios
        SET conteudo = $3, revisao = revisao + 1, atualizado_em = NOW()${alteracoesDaPublicacao[destino]}
        WHERE id = (SELECT id FROM portfolios WHERE usuario_id = $1 AND ($4::text IS NULL OR endereco = $4)
@@ -987,6 +1715,8 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
          VALUES ($1, $2, $3, $4, TRUE, $5, $6, $7)`,
         [usuario.id, usuario.nome, usuario.email, usuario.senhaHash, usuario.papel, usuario.status, usuario.criadoEm],
       )
+      const aliasExistente = await client.query('SELECT 1 FROM aliases_endereco WHERE endereco = $1 LIMIT 1', [portfolio.endereco])
+      if (aliasExistente.rows[0]) throw new Error('IDENTIDADE_GOOGLE_OU_EMAIL_EM_USO')
       await client.query(
         `INSERT INTO portfolios (id, usuario_id, endereco, conteudo, conteudo_publicado, publicado, em_exemplos, revisao, atualizado_em)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
@@ -1064,15 +1794,486 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     return result.rows[0]?.usuario_id
   }
 
+  async listarPlanos() {
+    const result = await this.pool.query('SELECT * FROM planos ORDER BY valor_centavos, id')
+    return result.rows.map(mapearPlano)
+  }
+
+  async buscarPlano(id: string) {
+    const result = await this.pool.query('SELECT * FROM planos WHERE id = $1', [id])
+    return result.rows[0] ? mapearPlano(result.rows[0]) : undefined
+  }
+
+  async salvarPlano(plano: Plano) {
+    await this.pool.query(
+      `UPDATE planos SET nome = $2, descricao = $3, valor_centavos = $4, periodicidade = $5,
+              limite_sites_publicados = $6, disponivel = $7, atualizado_em = $8,
+              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11
+        WHERE id = $1`,
+      [plano.id, plano.nome, plano.descricao, plano.valorCentavos, plano.periodicidade,
+        plano.limiteSitesPublicados, plano.disponivel, plano.atualizadoEm,
+        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos],
+    )
+  }
+
+  async buscarAssinatura(usuarioId: string) {
+    const result = await this.pool.query('SELECT * FROM assinaturas WHERE usuario_id = $1', [usuarioId])
+    return result.rows[0] ? mapearAssinatura(result.rows[0]) : undefined
+  }
+
+  async listarAssinaturas() {
+    const result = await this.pool.query('SELECT * FROM assinaturas ORDER BY criada_em')
+    return result.rows.map(mapearAssinatura)
+  }
+
+  async salvarAssinatura(assinatura: Assinatura) {
+    await this.pool.query(
+      `INSERT INTO assinaturas (id, usuario_id, plano_id, valor_centavos, periodicidade, limite_sites_publicados,
+                                status, proximo_vencimento, criada_em, atualizada_em)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       ON CONFLICT (usuario_id) DO UPDATE SET
+         plano_id = EXCLUDED.plano_id, valor_centavos = EXCLUDED.valor_centavos, periodicidade = EXCLUDED.periodicidade,
+         limite_sites_publicados = EXCLUDED.limite_sites_publicados, status = EXCLUDED.status,
+         proximo_vencimento = EXCLUDED.proximo_vencimento, atualizada_em = EXCLUDED.atualizada_em`,
+      [assinatura.id, assinatura.usuarioId, assinatura.planoId, assinatura.valorCentavos, assinatura.periodicidade,
+        assinatura.limiteSitesPublicados, assinatura.status, assinatura.proximoVencimento ?? null,
+        assinatura.criadaEm, assinatura.atualizadaEm],
+    )
+  }
+
+  async criarPagamento(pagamento: Pagamento) {
+    await this.pool.query(
+      `INSERT INTO pagamentos (id, assinatura_id, usuario_id, valor_centavos, moeda, status, metodo, referencia_externa,
+                               criado_em, informado_em, pago_em, confirmado_por, txid, referencia_bancaria)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [pagamento.id, pagamento.assinaturaId, pagamento.usuarioId, pagamento.valorCentavos, pagamento.moeda,
+        pagamento.status, pagamento.metodo, pagamento.referenciaExterna ?? null, pagamento.criadoEm,
+        pagamento.informadoEm ?? null, pagamento.pagoEm ?? null, pagamento.confirmadoPor ?? null,
+        pagamento.txid ?? null, pagamento.referenciaBancaria ?? null],
+    )
+  }
+
+  async buscarPagamento(id: string) {
+    const result = await this.pool.query('SELECT * FROM pagamentos WHERE id = $1', [id])
+    return result.rows[0] ? mapearPagamento(result.rows[0]) : undefined
+  }
+
+  async listarPagamentos(usuarioId?: string) {
+    const result = await this.pool.query(
+      'SELECT * FROM pagamentos WHERE ($1::uuid IS NULL OR usuario_id = $1) ORDER BY criado_em DESC',
+      [usuarioId ?? null],
+    )
+    return result.rows.map(mapearPagamento)
+  }
+
+  async transicionarPagamento(id: string, de: StatusDoPagamento, para: StatusDoPagamento, referenciaExterna?: string, pagoEm?: string) {
+    // O WHERE status = $2 é o que garante que só um evento vence quando o provedor repete a notificação.
+    const result = await this.pool.query(
+      `UPDATE pagamentos
+          SET status = $3, referencia_externa = COALESCE($4, referencia_externa), pago_em = COALESCE($5, pago_em)
+        WHERE id = $1 AND status = $2`,
+      [id, de, para, referenciaExterna ?? null, pagoEm ?? null],
+    )
+    return (result.rowCount ?? 0) > 0
+  }
+
+  async informarPagamento(id: string, usuarioId: string, informadoEm: string) {
+    const result = await this.pool.query(
+      `UPDATE pagamentos SET status = 'informado', informado_em = $3
+        WHERE id = $1 AND usuario_id = $2 AND status = 'pendente'`,
+      [id, usuarioId, informadoEm],
+    )
+    return (result.rowCount ?? 0) > 0
+  }
+
+  async definirTxidSeAusente(id: string, txid: string) {
+    const result = await this.pool.query(
+      'UPDATE pagamentos SET txid = $2 WHERE id = $1 AND txid IS NULL',
+      [id, txid],
+    )
+    return (result.rowCount ?? 0) > 0
+  }
+
+  async confirmarPagamentoManual(id: string, administradoraId: string, confirmadoEm: string, diasDeAcesso: number, referenciaBancaria: string) {
+    const cliente = await this.pool.connect()
+    try {
+      await cliente.query('BEGIN')
+      const pagamento = (await cliente.query('SELECT * FROM pagamentos WHERE id = $1 FOR UPDATE', [id])).rows[0]
+      if (!pagamento || pagamento.status === 'pago') {
+        await cliente.query('ROLLBACK')
+        return 'duplicado' as const
+      }
+      if (pagamento.status !== 'informado') {
+        await cliente.query('ROLLBACK')
+        return 'nao_informado' as const
+      }
+      // A mesma referência bancária não aprova duas cobranças (o índice único cobre a corrida).
+      const referenciaUsada = (await cliente.query(
+        'SELECT 1 FROM pagamentos WHERE referencia_bancaria = $1 AND id <> $2',
+        [referenciaBancaria, id],
+      )).rows[0]
+      if (referenciaUsada) {
+        await cliente.query('ROLLBACK')
+        return 'referencia_em_uso' as const
+      }
+      const assinatura = (await cliente.query('SELECT * FROM assinaturas WHERE usuario_id = $1 FOR UPDATE', [pagamento.usuario_id])).rows[0]
+      if (!assinatura) {
+        await cliente.query('ROLLBACK')
+        return 'duplicado' as const
+      }
+      await cliente.query(
+        `UPDATE pagamentos SET status = 'pago', pago_em = $2, confirmado_por = $3, referencia_bancaria = $4 WHERE id = $1`,
+        [id, confirmadoEm, administradoraId, referenciaBancaria],
+      )
+      await cliente.query(
+        `UPDATE assinaturas
+            SET status = 'ativa',
+                proximo_vencimento = GREATEST(COALESCE(proximo_vencimento, $2::timestamptz), $2::timestamptz)
+                                      + ($3::text || ' days')::interval,
+                atualizada_em = $2
+          WHERE usuario_id = $1`,
+        [pagamento.usuario_id, confirmadoEm, diasDeAcesso],
+      )
+      await cliente.query('COMMIT')
+      return 'confirmado' as const
+    } catch (erro: any) {
+      await cliente.query('ROLLBACK')
+      // 23505 no índice único da referência: outra confirmação simultânea registrou a mesma referência.
+      if (erro?.code === '23505') return 'referencia_em_uso' as const
+      throw erro
+    } finally {
+      cliente.release()
+    }
+  }
+
+  async buscarConfiguracaoPix() {
+    const linha = (await this.pool.query('SELECT * FROM configuracao_pix WHERE id = TRUE')).rows[0]
+    return {
+      chave: linha?.chave ?? '',
+      nomeRecebedor: linha?.nome_recebedor ?? '',
+      cidade: linha?.cidade ?? '',
+      qrCode: linha?.qr_code ?? '',
+      atualizadoEm: linha?.atualizado_em?.toISOString() ?? new Date(0).toISOString(),
+    }
+  }
+
+  async salvarConfiguracaoPix(configuracao: ConfiguracaoPix) {
+    await this.pool.query(
+      `INSERT INTO configuracao_pix (id, chave, nome_recebedor, cidade, qr_code, atualizado_em)
+       VALUES (TRUE, $1, $2, $3, $4, $5)
+       ON CONFLICT (id) DO UPDATE SET chave = EXCLUDED.chave, nome_recebedor = EXCLUDED.nome_recebedor,
+                                      cidade = EXCLUDED.cidade, qr_code = EXCLUDED.qr_code, atualizado_em = EXCLUDED.atualizado_em`,
+      [configuracao.chave, configuracao.nomeRecebedor, configuracao.cidade, configuracao.qrCode, configuracao.atualizadoEm],
+    )
+  }
+
+  async buscarCortesiaAtiva(usuarioId: string) {
+    const result = await this.pool.query('SELECT * FROM cortesias WHERE usuario_id = $1 AND revogada_em IS NULL', [usuarioId])
+    return result.rows[0] ? mapearCortesia(result.rows[0]) : undefined
+  }
+
+  async listarCortesias(usuarioId?: string) {
+    const result = await this.pool.query(
+      'SELECT * FROM cortesias WHERE ($1::uuid IS NULL OR usuario_id = $1) ORDER BY concedida_em DESC',
+      [usuarioId ?? null],
+    )
+    return result.rows.map(mapearCortesia)
+  }
+
+  async salvarCortesia(cortesia: Cortesia) {
+    try {
+      await this.pool.query(
+        `INSERT INTO cortesias (id, usuario_id, limite_sites_publicados, justificativa, concedida_por, concedida_em,
+                                revogada_em, revogada_por, justificativa_revogacao)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (id) DO UPDATE SET revogada_em = EXCLUDED.revogada_em, revogada_por = EXCLUDED.revogada_por,
+                                        justificativa_revogacao = EXCLUDED.justificativa_revogacao`,
+        [cortesia.id, cortesia.usuarioId, cortesia.limiteSitesPublicados, cortesia.justificativa, cortesia.concedidaPor ?? null,
+          cortesia.concedidaEm, cortesia.revogadaEm ?? null, cortesia.revogadaPor ?? null, cortesia.justificativaRevogacao ?? null],
+      )
+    } catch (error: any) {
+      // Índice único parcial: só uma cortesia ativa por conta.
+      if (error.code === '23505') throw new Error('CORTESIA_JA_ATIVA')
+      throw error
+    }
+  }
+
+  async registrarAuditoriaComercial(evento: EventoDeAuditoriaComercial) {
+    await this.pool.query(
+      'INSERT INTO auditoria_comercial (id, administradora_id, acao, alvo, detalhes, criada_em) VALUES ($1, $2, $3, $4, $5, $6)',
+      [evento.id, evento.administradoraId, evento.acao, evento.alvo, evento.detalhes, evento.criadaEm],
+    )
+  }
+
+  async listarAuditoriaComercial() {
+    const resultado = await this.pool.query('SELECT * FROM auditoria_comercial ORDER BY criada_em DESC')
+    return resultado.rows.map((linha) => ({
+      id: linha.id,
+      administradoraId: linha.administradora_id,
+      acao: linha.acao,
+      alvo: linha.alvo,
+      detalhes: linha.detalhes,
+      criadaEm: linha.criada_em.toISOString(),
+    }))
+  }
+
+  async contarSitesPorUsuario() {
+    const result = await this.pool.query(
+      `SELECT usuario_id, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE publicado)::int AS publicados
+         FROM portfolios GROUP BY usuario_id`,
+    )
+    const contagem: Record<string, ContagemDeSites> = {}
+    for (const linha of result.rows) contagem[linha.usuario_id] = { total: linha.total, publicados: linha.publicados }
+    return contagem
+  }
+
+  async buscarPeriodoGratuito(usuarioId: string) {
+    const linha = (await this.pool.query('SELECT * FROM periodo_gratuito WHERE usuario_id = $1', [usuarioId])).rows[0]
+    return linha ? mapearPeriodoGratuito(linha) : undefined
+  }
+
+  async listarPeriodosGratuitos() {
+    const resultado = await this.pool.query('SELECT * FROM periodo_gratuito ORDER BY iniciado_em')
+    return resultado.rows.map(mapearPeriodoGratuito)
+  }
+
+  async iniciarPeriodoGratuito(periodo: PeriodoGratuito) {
+    // ON CONFLICT DO NOTHING: a chave primária por conta garante que o trial nunca recomeça,
+    // mesmo com duas publicações simultâneas.
+    const resultado = await this.pool.query(
+      `INSERT INTO periodo_gratuito (usuario_id, iniciado_em, vence_em) VALUES ($1, $2, $3)
+       ON CONFLICT (usuario_id) DO NOTHING`,
+      [periodo.usuarioId, periodo.iniciadoEm, periodo.venceEm],
+    )
+    return (resultado.rowCount ?? 0) > 0
+  }
+
+  async registrarNotificacaoVencimento(usuarioId: string, marco: string, enviadaEm: string) {
+    // A reserva do marco acontece antes do envio: se outro processo já reservou, não reenvia.
+    const resultado = await this.pool.query(
+      `INSERT INTO notificacoes_vencimento (usuario_id, marco, enviada_em) VALUES ($1, $2, $3)
+       ON CONFLICT (usuario_id, marco) DO NOTHING`,
+      [usuarioId, marco, enviadaEm],
+    )
+    return (resultado.rowCount ?? 0) > 0
+  }
+
+  async buscarSuspensaoAdministrativa(usuarioId: string) {
+    const linha = (await this.pool.query('SELECT * FROM suspensoes_administrativas WHERE usuario_id = $1', [usuarioId])).rows[0]
+    return linha ? mapearSuspensao(linha) : undefined
+  }
+
+  async listarSuspensoesAdministrativas() {
+    const resultado = await this.pool.query('SELECT * FROM suspensoes_administrativas ORDER BY suspensa_em DESC')
+    return resultado.rows.map(mapearSuspensao)
+  }
+
+  async salvarSuspensaoAdministrativa(suspensao: SuspensaoAdministrativa) {
+    await this.pool.query(
+      `INSERT INTO suspensoes_administrativas (usuario_id, justificativa, suspensa_por, suspensa_em,
+                                               reativada_em, reativada_por, justificativa_reativacao)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (usuario_id) DO UPDATE SET justificativa = EXCLUDED.justificativa, suspensa_por = EXCLUDED.suspensa_por,
+                                              suspensa_em = EXCLUDED.suspensa_em, reativada_em = EXCLUDED.reativada_em,
+                                              reativada_por = EXCLUDED.reativada_por,
+                                              justificativa_reativacao = EXCLUDED.justificativa_reativacao`,
+      [suspensao.usuarioId, suspensao.justificativa, suspensao.suspensaPor ?? null, suspensao.suspensaEm,
+        suspensao.reativadaEm ?? null, suspensao.reativadaPor ?? null, suspensao.justificativaReativacao ?? null],
+    )
+  }
+
+  async ultimosAcessos() {
+    const resultado = await this.pool.query('SELECT usuario_id, MAX(criado_em) AS ultimo FROM sessoes GROUP BY usuario_id')
+    const acessos: Record<string, string> = {}
+    for (const linha of resultado.rows) acessos[linha.usuario_id] = linha.ultimo.toISOString()
+    return acessos
+  }
+
+  async listarSitesAdministrativos() {
+    // O nome e o tipo ficam dentro do JSON do documento; o conteúdo inteiro não sai do banco.
+    const resultado = await this.pool.query(
+      `SELECT id, usuario_id, endereco, publicado, criado_em, atualizado_em,
+              COALESCE(NULLIF(conteudo->'website'->>'nome', ''), NULLIF(conteudo->'profile'->>'name', ''), endereco) AS nome,
+              COALESCE(NULLIF(conteudo->'website'->>'tipo', ''), 'portfolio') AS tipo
+         FROM portfolios ORDER BY criado_em DESC`,
+    )
+    return resultado.rows.map((linha): LinhaDeSiteAdministrativo => ({
+      id: linha.id, usuarioId: linha.usuario_id, endereco: linha.endereco, nome: linha.nome, tipo: linha.tipo,
+      publicado: linha.publicado, criadoEm: linha.criado_em.toISOString(), atualizadoEm: linha.atualizado_em.toISOString(),
+    }))
+  }
+
+  async buscarSuspensaoDeSite(portfolioId: string) {
+    const linha = (await this.pool.query('SELECT * FROM sites_suspensos WHERE portfolio_id = $1', [portfolioId])).rows[0]
+    return linha ? mapearSuspensaoDeSite(linha) : undefined
+  }
+
+  async listarSuspensoesDeSites() {
+    const resultado = await this.pool.query('SELECT * FROM sites_suspensos ORDER BY suspenso_em DESC')
+    return resultado.rows.map(mapearSuspensaoDeSite)
+  }
+
+  async salvarSuspensaoDeSite(suspensao: SuspensaoDeSite) {
+    await this.pool.query(
+      `INSERT INTO sites_suspensos (portfolio_id, motivo, suspenso_por, suspenso_em, reativado_em, reativado_por, justificativa_reativacao)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (portfolio_id) DO UPDATE SET motivo = EXCLUDED.motivo, suspenso_por = EXCLUDED.suspenso_por,
+                                                suspenso_em = EXCLUDED.suspenso_em, reativado_em = EXCLUDED.reativado_em,
+                                                reativado_por = EXCLUDED.reativado_por,
+                                                justificativa_reativacao = EXCLUDED.justificativa_reativacao`,
+      [suspensao.portfolioId, suspensao.motivo, suspensao.suspensoPor ?? null, suspensao.suspensoEm,
+        suspensao.reativadoEm ?? null, suspensao.reativadoPor ?? null, suspensao.justificativaReativacao ?? null],
+    )
+  }
+
+  async criarSolicitacaoServico(solicitacao: SolicitacaoServico, limiteAbertas?: number) {
+    const cliente = await this.pool.connect()
+    try {
+      await cliente.query('BEGIN')
+      if (solicitacao.tipo === 'design') {
+        const aberta = await cliente.query(
+          `SELECT 1 FROM solicitacoes_servico
+            WHERE portfolio_id = $1 AND tipo = 'design' AND status IN ('solicitado', 'em_andamento')`,
+          [solicitacao.portfolioId],
+        )
+        if (aberta.rowCount) throw new Error('SOLICITACAO_ABERTA')
+      }
+      if (limiteAbertas !== undefined) {
+        const contagem = await cliente.query(
+          `SELECT COUNT(*)::int AS abertas FROM solicitacoes_servico
+            WHERE usuario_id = $1 AND tipo = $2 AND status IN ('solicitado', 'em_andamento')`,
+          [solicitacao.usuarioId, solicitacao.tipo],
+        )
+        if (contagem.rows[0].abertas >= limiteAbertas) throw new Error('LIMITE_DE_SOLICITACOES')
+      }
+      await cliente.query(
+        `INSERT INTO solicitacoes_servico (id, usuario_id, portfolio_id, endereco, tipo, descricao, status,
+                                           resposta, criada_em, atualizada_em, respondida_em, respondida_por)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        [solicitacao.id, solicitacao.usuarioId, solicitacao.portfolioId, solicitacao.endereco, solicitacao.tipo,
+          solicitacao.descricao, solicitacao.status, solicitacao.resposta ?? null, solicitacao.criadaEm,
+          solicitacao.atualizadaEm, solicitacao.respondidaEm ?? null, solicitacao.respondidaPor ?? null],
+      )
+      await cliente.query('COMMIT')
+    } catch (erro: any) {
+      await cliente.query('ROLLBACK').catch(() => {})
+      // Índice único parcial: outra solicitação simultânea abriu design para o mesmo site.
+      if (erro?.code === '23505') throw new Error('SOLICITACAO_ABERTA')
+      throw erro
+    } finally {
+      cliente.release()
+    }
+  }
+
+  async buscarSolicitacaoServico(id: string) {
+    const linha = (await this.pool.query('SELECT * FROM solicitacoes_servico WHERE id = $1', [id])).rows[0]
+    return linha ? mapearSolicitacaoServico(linha) : undefined
+  }
+
+  async listarSolicitacoesServico(usuarioId?: string) {
+    const resultado = await this.pool.query(
+      'SELECT * FROM solicitacoes_servico WHERE ($1::uuid IS NULL OR usuario_id = $1) ORDER BY criada_em DESC',
+      [usuarioId ?? null],
+    )
+    return resultado.rows.map(mapearSolicitacaoServico)
+  }
+
+  async salvarSolicitacaoServico(solicitacao: SolicitacaoServico) {
+    await this.pool.query(
+      `INSERT INTO solicitacoes_servico (id, usuario_id, portfolio_id, endereco, tipo, descricao, status,
+                                         resposta, criada_em, atualizada_em, respondida_em, respondida_por)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, resposta = EXCLUDED.resposta,
+                                      atualizada_em = EXCLUDED.atualizada_em, respondida_em = EXCLUDED.respondida_em,
+                                      respondida_por = EXCLUDED.respondida_por`,
+      [solicitacao.id, solicitacao.usuarioId, solicitacao.portfolioId, solicitacao.endereco, solicitacao.tipo,
+        solicitacao.descricao, solicitacao.status, solicitacao.resposta ?? null, solicitacao.criadaEm,
+        solicitacao.atualizadaEm, solicitacao.respondidaEm ?? null, solicitacao.respondidaPor ?? null],
+    )
+  }
+
+  async criarAutorizacaoEdicao(autorizacao: AutorizacaoEdicao, agora: string) {
+    const cliente = await this.pool.connect()
+    try {
+      await cliente.query('BEGIN')
+      const existente = await cliente.query(
+        'SELECT * FROM autorizacao_edicao WHERE portfolio_id = $1 AND revogada_em IS NULL',
+        [autorizacao.portfolioId],
+      )
+      if (existente.rows[0]) {
+        if (existente.rows[0].prazo_em.toISOString() > agora) throw new Error('AUTORIZACAO_JA_ATIVA')
+        // Vencida: a nova concessão encerra a anterior no mesmo ato, sem deixar duas "ativas".
+        await cliente.query(
+          'UPDATE autorizacao_edicao SET revogada_em = $2, revogada_por = $3 WHERE id = $1',
+          [existente.rows[0].id, agora, autorizacao.concedidaPor],
+        )
+      }
+      await cliente.query(
+        `INSERT INTO autorizacao_edicao (id, usuario_id, portfolio_id, endereco, concedida_por, prazo_em, criada_em)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [autorizacao.id, autorizacao.usuarioId, autorizacao.portfolioId, autorizacao.endereco,
+          autorizacao.concedidaPor, autorizacao.prazoEm, autorizacao.criadaEm],
+      )
+      await cliente.query('COMMIT')
+    } catch (erro: any) {
+      await cliente.query('ROLLBACK').catch(() => {})
+      // Índice único parcial: outra concessão simultânea abriu autorização para o mesmo site.
+      if (erro?.code === '23505') throw new Error('AUTORIZACAO_JA_ATIVA')
+      throw erro
+    } finally {
+      cliente.release()
+    }
+  }
+
+  async buscarAutorizacaoEdicao(id: string) {
+    const linha = (await this.pool.query('SELECT * FROM autorizacao_edicao WHERE id = $1', [id])).rows[0]
+    return linha ? mapearAutorizacaoEdicao(linha) : undefined
+  }
+
+  async buscarAutorizacaoEdicaoAtiva(portfolioId: string, agora: string) {
+    const linha = (await this.pool.query(
+      `SELECT * FROM autorizacao_edicao
+        WHERE portfolio_id = $1 AND revogada_em IS NULL AND prazo_em > $2::timestamptz
+        ORDER BY criada_em DESC LIMIT 1`,
+      [portfolioId, agora],
+    )).rows[0]
+    return linha ? mapearAutorizacaoEdicao(linha) : undefined
+  }
+
+  async listarAutorizacoesEdicao(usuarioId?: string) {
+    const resultado = await this.pool.query(
+      'SELECT * FROM autorizacao_edicao WHERE ($1::uuid IS NULL OR usuario_id = $1) ORDER BY criada_em DESC',
+      [usuarioId ?? null],
+    )
+    return resultado.rows.map(mapearAutorizacaoEdicao)
+  }
+
+  async salvarAutorizacaoEdicao(autorizacao: AutorizacaoEdicao) {
+    await this.pool.query(
+      `INSERT INTO autorizacao_edicao (id, usuario_id, portfolio_id, endereco, concedida_por, prazo_em,
+                                       revogada_em, revogada_por, criada_em)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (id) DO UPDATE SET revogada_em = EXCLUDED.revogada_em, revogada_por = EXCLUDED.revogada_por`,
+      [autorizacao.id, autorizacao.usuarioId, autorizacao.portfolioId, autorizacao.endereco,
+        autorizacao.concedidaPor, autorizacao.prazoEm, autorizacao.revogadaEm ?? null,
+        autorizacao.revogadaPor ?? null, autorizacao.criadaEm],
+    )
+  }
+
   async fechar() {
     await this.pool.end()
   }
 }
 
-export const criarRepositorioPlataforma = (): RepositorioPlataforma =>
-  process.env.DATABASE_URL
-    ? new RepositorioPlataformaPostgres(process.env.DATABASE_URL)
-    : new RepositorioPlataformaEmMemoria()
+export const criarRepositorioPlataforma = (): RepositorioPlataforma => {
+  if (process.env.DATABASE_URL) return new RepositorioPlataformaPostgres(process.env.DATABASE_URL)
+  // Em produção, banco ausente é erro de configuração: subir em memória perderia os dados a cada reinício
+  // e daria a impressão de que tudo funciona.
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER === 'true') {
+    throw new Error('DATABASE_URL não configurada: em produção a plataforma não sobe com repositório em memória.')
+  }
+  return new RepositorioPlataformaEmMemoria()
+}
 
 export const criarPortfolioInicial = (
   usuarioId: string,

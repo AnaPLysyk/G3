@@ -1,0 +1,79 @@
+/* "Minha assinatura" (dentro do painel escuro da barra da conta) e a janela de contratação do editor.
+   A janela herda os tokens do editor (--painel, --texto, --linha...) e por isso acompanha o tema claro/escuro. */
+
+.minha-assinatura__dados { display: grid; gap: 6px; margin: 0 0 8px; }
+.minha-assinatura__dados div { display: flex; justify-content: space-between; gap: 8px; }
+.minha-assinatura__dados dt { color: #9aa8c2; }
+.minha-assinatura__dados dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.minha-assinatura__nota { color: #9aa8c2; margin: 4px 0; }
+.barra-conta-seguranca .minha-assinatura__cancelar { border-color: rgba(255, 120, 120, 0.45); color: #ff9a9a; }
+.minha-assinatura__pix { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--linha, rgba(143, 166, 205, 0.2)); border-radius: 12px; }
+.minha-assinatura__pix img { width: min(220px, 100%); aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 8px; }
+.minha-assinatura__pix input { width: 100%; min-height: 36px; }
+
+/* Campos e lista das seções "Minha assinatura" e "Solicitações de serviço" no painel da conta.
+   O painel é escuro por design; os valores repetem o skin dos inputs já existentes nele. */
+.minha-assinatura label { display: grid; gap: 4px; color: #9aa8c2; }
+.minha-assinatura select,
+.minha-assinatura textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #263957;
+  border-radius: 8px;
+  background: #070d1d;
+  color: #f3f6fc;
+  font: inherit;
+}
+.minha-assinatura textarea { min-height: 84px; resize: vertical; }
+.minha-assinatura select:focus-visible,
+.minha-assinatura textarea:focus-visible { outline: 2px solid #6ea8ff; outline-offset: 1px; }
+.minha-assinatura__solicitacoes li { flex-wrap: wrap; }
+.minha-assinatura__resposta { flex-basis: 100%; color: #9aa8c2; }
+
+.contratacao__fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 6, 17, 0.62);
+}
+.contratacao {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  background: var(--painel);
+  color: var(--texto);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+.contratacao h2 { margin: 0; font-size: 1.1rem; color: var(--titulo); }
+.contratacao p { margin: 0; }
+.contratacao__aviso { color: var(--suave); font-size: 0.85rem; }
+.contratacao__preco { font-size: 1.05rem; }
+.contratacao__preco strong { font-size: 1.6rem; color: var(--titulo); }
+.contratacao__beneficios { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+.contratacao__erro { padding: 9px 12px; border-radius: 10px; background: var(--erro-fundo); color: var(--erro-texto); font-size: 0.85rem; }
+.contratacao__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.contratacao__acoes button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--suave);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.contratacao__acoes button:hover:not(:disabled) { border-color: var(--acento); color: var(--texto); background: var(--hover); }
+.contratacao__acoes .contratacao__principal { border-color: var(--salvar-borda); background: var(--salvar-fundo); color: var(--salvar-texto); }
+.contratacao__acoes button:disabled { opacity: 0.45; cursor: not-allowed; }
+.contratacao :is(button):focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }

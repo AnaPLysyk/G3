@@ -312,6 +312,120 @@ export interface ComponenteDoSite {
   whatsapp?: ConfigDoWhatsapp
   // Só para 'fluxo': cascata contínua ou mídia animada que atravessa o site inteiro.
   fluxo?: Partial<ConfigDoFluxo>
+  // Só para cartao, container, colunas e grade: elementos desenhados DENTRO deste. Ausente = sem filhos.
+  filhos?: ComponenteDoSite[]
+}
+
+// ---------- Elementos dentro de elementos ----------
+// Mesmos limites do servidor (backend/site-publico/servico-usuario.ts): mudar um exige mudar o outro.
+export const TIPOS_QUE_ACEITAM_FILHOS: ReadonlySet<TipoDeComponente> = new Set(['cartao', 'container', 'colunas', 'grade'])
+export const LIMITE_DE_NIVEIS_DE_ELEMENTOS = 3
+export const LIMITE_DE_FILHOS_POR_ELEMENTO = 50
+export const LIMITE_DE_ELEMENTOS_POR_PAGINA = 300
+
+// Todos os elementos na ordem em que aparecem na página: cada um vem antes dos seus filhos.
+// Sem incluirExemplos, elemento de exemplo some junto com o que há dentro dele (como no site publicado).
+export function todosOsComponentes(lista: ComponenteDoSite[], incluirExemplos = true): ComponenteDoSite[] {
+  return lista.flatMap((componente) => incluirExemplos || !componente.exemplo
+    ? [componente, ...todosOsComponentes(componente.filhos ?? [], incluirExemplos)]
+    : [])
+}
+
+// Procura o elemento pelo id em qualquer nível.
+export function buscarComponente(lista: ComponenteDoSite[], id: string): ComponenteDoSite | undefined {
+  for (const componente of lista) {
+    if (componente.id === id) return componente
+    const dentro = buscarComponente(componente.filhos ?? [], id)
+    if (dentro) return dentro
+  }
+  return undefined
+}
+
+// Caminho do elemento da seção até o procurado (o último é ele mesmo); vazio se o id não existe.
+export function caminhoDoComponente(lista: ComponenteDoSite[], id: string): ComponenteDoSite[] {
+  for (const componente of lista) {
+    if (componente.id === id) return [componente]
+    const dentro = caminhoDoComponente(componente.filhos ?? [], id)
+    if (dentro.length) return [componente, ...dentro]
+  }
+  return []
+}
+
+// Quantos níveis de elementos existem a partir deste (1 = não tem filhos).
+export function niveisDoComponente(componente: ComponenteDoSite): number {
+  return 1 + Math.max(0, ...(componente.filhos ?? []).map(niveisDoComponente))
+}
+
+// Troca o elemento de id dado (em qualquer nível) pelo resultado de `alterar`; o resto continua o mesmo objeto.
+export function alterarComponenteNaArvore(lista: ComponenteDoSite[], id: string, alterar: (atual: ComponenteDoSite) => ComponenteDoSite): ComponenteDoSite[] {
+  return lista.map((componente) => {
+    if (componente.id === id) return alterar(componente)
+    if (!componente.filhos?.length) return componente
+    const filhos = alterarComponenteNaArvore(componente.filhos, id, alterar)
+    return filhos.some((filho, posicao) => filho !== componente.filhos![posicao]) ? { ...componente, filhos } : componente
+  })
+}
+
+// Tira o elemento (e tudo o que há dentro dele) da árvore. Um pai que fica sem filhos volta a não ter o campo.
+export function removerComponenteDaArvore(lista: ComponenteDoSite[], id: string): ComponenteDoSite[] {
+  return lista
+    .filter((componente) => componente.id !== id)
+    .map((componente) => {
+      if (!componente.filhos?.length) return componente
+      const filhos = removerComponenteDaArvore(componente.filhos, id)
+      if (filhos.length === componente.filhos.length && filhos.every((filho, posicao) => filho === componente.filhos![posicao])) return componente
+      const { filhos: _antigos, ...semFilhos } = componente
+      return filhos.length ? { ...componente, filhos } : semFilhos
+    })
+}
+
+// Onde o elemento está: a lista de irmãos, a posição nela e o id do pai (null = direto na seção).
+export function localizarComponente(lista: ComponenteDoSite[], id: string, paiId: string | null = null): { paiId: string | null; irmaos: ComponenteDoSite[]; indice: number } | undefined {
+  const indice = lista.findIndex((componente) => componente.id === id)
+  if (indice >= 0) return { paiId, irmaos: lista, indice }
+  for (const componente of lista) {
+    const dentro = localizarComponente(componente.filhos ?? [], id, componente.id)
+    if (dentro) return dentro
+  }
+  return undefined
+}
+
+// Pode colocar o elemento dentro do pai? Só em recipientes, nunca dentro de si mesmo e respeitando os limites.
+export function podeColocarDentro(lista: ComponenteDoSite[], id: string, paiId: string): boolean {
+  const elemento = buscarComponente(lista, id)
+  const caminhoDoPai = caminhoDoComponente(lista, paiId)
+  const pai = caminhoDoPai[caminhoDoPai.length - 1]
+  if (!elemento || !pai || !TIPOS_QUE_ACEITAM_FILHOS.has(pai.tipo)) return false
+  if (caminhoDoPai.some((componente) => componente.id === id)) return false
+  if (caminhoDoPai.length + niveisDoComponente(elemento) > LIMITE_DE_NIVEIS_DE_ELEMENTOS) return false
+  const jaEstaLa = pai.filhos?.some((filho) => filho.id === id) ? 1 : 0
+  return (pai.filhos?.length ?? 0) - jaEstaLa < LIMITE_DE_FILHOS_POR_ELEMENTO
+}
+
+// Coloca o elemento na posição `indice` da lista do pai (paiId) ou, sem paiId, da própria seção.
+// Um pai que ainda era exemplo deixa de ser: seus textos de modelo saem e ele passa a aparecer no site publicado.
+export function inserirComponenteNaArvore(lista: ComponenteDoSite[], paiId: string | null, indice: number, novo: ComponenteDoSite): ComponenteDoSite[] {
+  const colocar = (irmaos: ComponenteDoSite[]) => [...irmaos.slice(0, indice), novo, ...irmaos.slice(indice)]
+  if (!paiId) return colocar(lista)
+  return alterarComponenteNaArvore(lista, paiId, (pai) => {
+    const real = pai.exemplo ? atualizarConteudoDoComponente(pai, {}) : pai
+    return { ...real, filhos: colocar(real.filhos ?? []) }
+  })
+}
+
+// Tira o elemento de onde está e o coloca na posição `indice` (contada sem ele) do pai, ou da seção se paiId for null.
+// Movimento que não cabe (ver podeColocarDentro) deixa tudo como estava.
+export function moverComponenteNaArvore(lista: ComponenteDoSite[], id: string, paiId: string | null, indice: number): ComponenteDoSite[] {
+  const elemento = buscarComponente(lista, id)
+  if (!elemento || (paiId && !podeColocarDentro(lista, id, paiId))) return lista
+  return inserirComponenteNaArvore(removerComponenteDaArvore(lista, id), paiId, indice, elemento)
+}
+
+// Cópia com ids novos em toda a árvore (o elemento e todos os filhos), para duplicar sem repetir ids.
+export function copiaDoComponenteComIdsNovos(original: ComponenteDoSite): ComponenteDoSite {
+  const copia: ComponenteDoSite = { ...structuredClone(original), id: idNovo('componente') }
+  if (original.filhos?.length) copia.filhos = original.filhos.map(copiaDoComponenteComIdsNovos)
+  return copia
 }
 
 type CamposDeConteudoDoComponente = Pick<
@@ -1162,7 +1276,7 @@ export function coresDoFundo(fundo: CamposDeFundo): string[] {
   const tipo = fundo.tipoDeFundo
   let base: string[]
   if (tipo === 'degrade' || tipo === 'degrade-radial' || tipo === 'animado') base = [fundo.inicioDoDegrade, fundo.fimDoDegrade]
-  else if (tipo === 'estrelas') base = ['#070a1c']
+  else if (tipo === 'estrelas') base = [fundo.corDeFundo, fundo.inicioDoDegrade, fundo.fimDoDegrade]
   else if ((tipo === 'imagem' || tipo === 'gif' || tipo === 'video') && fundo.imagemDeFundo) base = ['#6b6b6b', '#9a9a9a']
   else base = [fundo.corDeFundo]
   const opacidade = Math.max(0, Math.min(1, fundo.opacidadeSobreposta || 0))
@@ -1304,13 +1418,13 @@ export function acompanharFundo(site: WebsiteDocument): WebsiteDocument {
 // ---------- Textos de exemplo ----------
 
 export function contarExemplos(site: WebsiteDocument) {
-  return site.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => secao.componentes)).filter((componente) => componente.exemplo).length
+  return site.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => todosOsComponentes(secao.componentes))).filter((componente) => componente.exemplo).length
 }
 
 // Lista, para o aviso antes de publicar, onde ainda há texto de modelo.
 export function listarExemplos(site: WebsiteDocument) {
   return site.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) =>
-    secao.componentes.filter((componente) => componente.exemplo).map((componente) => ({
+    todosOsComponentes(secao.componentes).filter((componente) => componente.exemplo).map((componente) => ({
       secao: secao.titulo || 'Seção sem nome',
       elemento: componente.titulo || componente.tipo,
     }))))

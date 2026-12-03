@@ -1,0 +1,141 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Central administrativa no servidor real (memória, sem rede externa): a administradora encontra uma conta,
+// bloqueia, desbloqueia e remove pela interface, e consulta planos, sites e infraestrutura.
+// Evidências visuais em test-results/central-administrativa/ (escuro, claro e celular).
+
+test.use({ viewport: { width: 1440, height: 900 } })
+test.setTimeout(120_000)
+
+const EMAIL_ADMIN = 'admin-e2e@teste.local'
+const SENHA_ADMIN = 'senha-e2e-da-admin'
+const pasta = 'test-results/central-administrativa'
+
+async function api(page: Page, token: string | null, metodo: string, caminho: string, corpo?: unknown) {
+  if (!page.url().startsWith('http')) await page.goto('/')
+  return page.evaluate(async ({ token, metodo, caminho, corpo }) => {
+    const resposta = await fetch(`/api/v1${caminho}`, {
+      method: metodo,
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    })
+    const texto = await resposta.text()
+    let json: unknown = null
+    try { json = JSON.parse(texto) } catch { /* 204 */ }
+    return { status: resposta.status, json: json as Record<string, any> | null }
+  }, { token, metodo, caminho, corpo })
+}
+
+async function criarConta(page: Page, nome: string, email: string) {
+  await api(page, null, 'POST', '/auth/register', { nome, email, password: 'senha-segura-123' })
+  const verificada = await api(page, null, 'POST', '/auth/register/verify', { email, codigo: '123456' })
+  expect(verificada.status).toBe(200)
+  return verificada.json!.accessToken as string
+}
+
+async function entrarComoAdmin(page: Page) {
+  await page.goto('/')
+  await page.evaluate(() => sessionStorage.removeItem('portfolio_access_token'))
+  await page.reload()
+  await page.getByLabel('E-mail').fill(EMAIL_ADMIN)
+  await page.getByLabel('Senha').fill(SENHA_ADMIN)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Comercial' })).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Comercial' }).click()
+  return page.getByRole('region', { name: 'Comercial' })
+}
+
+test('a administradora encontra, bloqueia, desbloqueia e remove uma conta pela central', async ({ page }) => {
+  const sufixo = Date.now()
+  const email = `maria.central.${sufixo}@teste.local`
+  const tokenDaConta = await criarConta(page, 'Maria Central', email)
+  const central = await entrarComoAdmin(page)
+
+  await central.getByRole('tab', { name: 'Usuários' }).click()
+  await central.getByLabel('Buscar por nome ou e-mail').fill(`maria.central.${sufixo}`)
+  const linha = central.locator('details.comercial__cliente').filter({ hasText: email })
+  await expect(linha).toHaveCount(1)
+  await expect(linha.getByText('Conta ativa')).toBeVisible()
+  await linha.locator('summary').click()
+  await expect(linha.getByText(/Cadastro em/)).toBeVisible()
+  await expect(linha.getByRole('heading', { name: 'Sites da conta' })).toBeVisible()
+  await page.screenshot({ path: `${pasta}/usuarios-escuro.png`, fullPage: true })
+
+  // Bloquear exige justificativa; sem ela o botão fica desabilitado.
+  const bloquear = linha.getByRole('button', { name: 'Bloquear conta' })
+  await expect(bloquear).toBeDisabled()
+  await linha.getByLabel('Justificativa (aparece no histórico)').fill('Teste de bloqueio pela central.')
+  await bloquear.click()
+  await expect(linha.getByRole('status').filter({ hasText: 'Conta bloqueada: sessões encerradas' })).toBeVisible()
+  await expect(linha.getByText('Conta bloqueada', { exact: true }).first()).toBeVisible()
+  // A sessão que a pessoa já tinha deixou de valer e ela não consegue entrar.
+  expect((await api(page, tokenDaConta, 'GET', '/me/portfolio')).status).toBe(401)
+  expect((await api(page, null, 'POST', '/auth/login', { email, password: 'senha-segura-123' })).status).not.toBe(200)
+  await expect(linha.getByText('Conta bloqueada', { exact: false }).first()).toBeVisible()
+  await expect(linha.getByText('Histórico de ações administrativas')).toBeVisible()
+  await expect(linha.getByText('Teste de bloqueio pela central.')).toBeVisible()
+
+  await linha.getByLabel('Justificativa (aparece no histórico)').fill('Bloqueio revisado e encerrado.')
+  await linha.getByRole('button', { name: 'Desbloquear conta' }).click()
+  await expect(linha.getByRole('status').filter({ hasText: 'Conta desbloqueada' })).toBeVisible()
+  expect((await api(page, null, 'POST', '/auth/login', { email, password: 'senha-segura-123' })).status).toBe(200)
+
+  // Remoção: confirmação digitando o e-mail; a conta some da lista padrão e o login deixa de funcionar.
+  await linha.getByLabel('Justificativa (aparece no histórico)').fill('Pedido de encerramento da conta.')
+  await linha.getByRole('button', { name: 'Remover conta…' }).click()
+  const confirmar = linha.getByRole('button', { name: 'Confirmar remoção' })
+  await expect(confirmar).toBeDisabled()
+  await linha.getByLabel(/Digite o e-mail da conta/).fill(email)
+  await confirmar.click()
+  await expect(central.locator('details.comercial__cliente').filter({ hasText: email })).toHaveCount(0)
+  expect((await api(page, null, 'POST', '/auth/login', { email, password: 'senha-segura-123' })).status).not.toBe(200)
+  await central.getByRole('combobox', { name: /^Conta/ }).selectOption('removido')
+  await expect(central.locator('details.comercial__cliente').filter({ hasText: email }).getByText('Conta removida').first()).toBeVisible()
+})
+
+test('planos mostram quantos usuários têm, sites listam o proprietário e infraestrutura não finge saúde', async ({ page }) => {
+  const sufixo = Date.now()
+  const email = `site.central.${sufixo}@teste.local`
+  await criarConta(page, 'Dono do Site', email)
+  const central = await entrarComoAdmin(page)
+
+  await central.getByRole('tab', { name: 'Planos' }).click()
+  const gratuito = central.locator('form.comercial__plano').filter({ has: page.getByRole('heading', { name: 'Gratuito' }) })
+  await expect(gratuito.getByText(/\d+ usuários? neste plano/)).toBeVisible()
+  await gratuito.getByRole('button', { name: 'Ver usuários' }).click()
+  await expect(central.getByRole('tab', { name: 'Usuários' })).toHaveAttribute('aria-selected', 'true')
+  await expect(central.getByRole('combobox', { name: /^Plano/ })).toHaveValue('gratuito')
+
+  await central.getByRole('tab', { name: 'Sites' }).click()
+  await central.getByLabel('Buscar por site, endereço ou proprietário').fill(`site.central.${sufixo}`)
+  const site = central.getByRole('list', { name: 'Sites da plataforma' }).locator('details.comercial__cliente')
+  await expect(site).toHaveCount(1)
+  await expect(site.getByText('Dono do Site')).toBeVisible()
+  await expect(site.getByText('Rascunho')).toBeVisible()
+
+  await central.getByRole('tab', { name: 'Infraestrutura' }).click()
+  const estado = central.getByRole('list', { name: 'Estado da infraestrutura' })
+  await expect(estado.locator('li').filter({ hasText: 'Aplicação (liveness)' }).locator('strong').filter({ hasText: 'Funcionando' })).toBeVisible()
+  await expect(estado.locator('li').filter({ hasText: 'Pronta para atender' }).locator('strong').filter({ hasText: 'Funcionando' })).toBeVisible()
+  await expect(estado.locator('li').filter({ hasText: 'Backups' }).locator('strong').filter({ hasText: 'Não verificado' })).toBeVisible()
+  await expect(estado.locator('li').filter({ hasText: 'Último deploy' }).locator('strong').filter({ hasText: 'Não verificado' })).toBeVisible()
+  await expect(estado.locator('li').filter({ hasText: 'Entrega real dos e-mails' }).locator('strong').filter({ hasText: 'Não verificado' })).toBeVisible()
+  await page.screenshot({ path: `${pasta}/infraestrutura-escuro.png`, fullPage: true })
+
+  await page.evaluate(() => localStorage.setItem('prumo-tema', 'claro'))
+  await page.reload()
+  await page.getByRole('button', { name: 'Comercial' }).click()
+  const claro = page.getByRole('region', { name: 'Comercial' })
+  await claro.getByRole('tab', { name: 'Usuários' }).click()
+  await expect(claro.getByRole('search', { name: 'Filtrar usuários' })).toBeVisible()
+  await page.screenshot({ path: `${pasta}/usuarios-claro.png`, fullPage: true })
+  await claro.getByRole('tab', { name: 'Infraestrutura' }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(claro.getByRole('list', { name: 'Estado da infraestrutura' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'sem rolagem horizontal no celular').toBe(true)
+  await page.screenshot({ path: `${pasta}/infraestrutura-celular-claro.png`, fullPage: true })
+  await claro.getByRole('tab', { name: 'Usuários' }).click()
+  await page.screenshot({ path: `${pasta}/usuarios-celular-claro.png`, fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.evaluate(() => localStorage.setItem('prumo-tema', 'escuro'))
+})

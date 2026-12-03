@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
+import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
+import SolicitacoesDeServico from '../telas/assinatura/SolicitacoesDeServico'
+import AutorizacoesDeEdicao from '../telas/assinatura/AutorizacoesDeEdicao'
+import Comercial from '../telas/comercial/Comercial'
 
 // O editor só entra em cena quando a pessoa abre o próprio site. Carregado sob demanda,
 // ele não pesa no login, nos exemplos nem nos sites publicados.
@@ -8,6 +12,9 @@ const EditorDeSite = lazy(() => import('../telas/editor/EditorDeSite'))
 import {
   buscarMeuPortfolio,
   criarMeuSite,
+  esperaDaTentativa,
+  ServicoIndisponivelError,
+  TENTATIVAS_AUTOMATICAS,
   definirEmExemplos,
   excluirMeuSite,
   listarMeusSites,
@@ -148,13 +155,23 @@ function QuadroDoPortfolio({ endereco, visitante, abrirEditor }: QuadroProps) {
 }
 
 function PortfolioPublico({ endereco }: { endereco: string }) {
-  const [situacao, setSituacao] = useState<'consultando' | 'existe' | 'nao-existe' | 'sem-api'>('consultando')
+  const [situacao, setSituacao] = useState<'consultando' | 'existe' | 'nao-existe' | 'suspenso' | 'sem-api'>('consultando')
 
   useEffect(() => {
     portfolioPublicadoExiste(endereco).then(setSituacao)
   }, [endereco])
 
   if (situacao === 'consultando') return <main className="prototype-shell" />
+  // Site suspenso (trial vencido ou suspensão manual): página neutra, sem dados financeiros nem da conta.
+  if (situacao === 'suspenso') {
+    return (
+      <main className="inicio-vazio">
+        <h1>Site temporariamente indisponível</h1>
+        <p>Este site está temporariamente indisponível.</p>
+        <a href="/">Ir para o Prumo Portfolio</a>
+      </main>
+    )
+  }
   // Sem API (site estático) só a Ana tem conteúdo próprio dentro do protótipo.
   if (situacao === 'nao-existe' || (situacao === 'sem-api' && endereco !== 'ana')) {
     return (
@@ -189,6 +206,12 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [processandoSeguranca, setProcessandoSeguranca] = useState(false)
   const [sites, setSites] = useState<ResumoDeSite[]>([])
   const [painelSites, setPainelSites] = useState(false)
+  // O botão "Comercial" só aparece para a administradora; a API confere o papel de novo em cada chamada.
+  const [ehAdministradora, setEhAdministradora] = useState(false)
+  const [painelComercial, setPainelComercial] = useState(false)
+  // A API não respondeu ao abrir o site: mostra o aviso e reconecta sem desconectar a pessoa.
+  const [indisponivel, setIndisponivel] = useState(false)
+  const [tentativaDeConexao, setTentativaDeConexao] = useState(0)
   const temporizador = useRef<number | undefined>(undefined)
   const editorComAlteracoes = useRef(false)
 
@@ -201,13 +224,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         setMensagemSeguranca(falha instanceof Error ? falha.message : 'Não foi possível consultar as sessões.')
       })
     }
-    // Reabre o último site que a pessoa estava editando; se ele não existir mais, abre o principal.
-    const ultimoSite = sessionStorage.getItem('prumo_site_atual') ?? undefined
-    buscarMeuPortfolio(ultimoSite).then((portfolio) => portfolio ?? (ultimoSite ? buscarMeuPortfolio() : null)).then((portfolio) => {
-      if (portfolio) return setMeu(portfolio)
-      void sair()
-      aoSair()
-    })
+    buscarMinhaConta().then((dados) => setEhAdministradora(dados.papel === 'administradora')).catch(() => undefined)
     const atualizarAposPublicacao = (evento: MessageEvent) => {
       if (evento.origin !== window.location.origin || evento.data?.tipo !== 'portfolio-publicado') return
       const portfolio = evento.data.portfolio
@@ -230,6 +247,34 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     }
   }, [aoSair])
 
+  // Reabre o último site que a pessoa estava editando; se ele não existir mais, abre o principal.
+  // Só desconecta quando a API responde que a sessão não vale mais. Rede fora ou erro 5xx NÃO desconectam:
+  // a tela avisa que o serviço está indisponível e tenta de novo com espera crescente.
+  useEffect(() => {
+    let ativo = true
+    const ultimoSite = sessionStorage.getItem('prumo_site_atual') ?? undefined
+    buscarMeuPortfolio(ultimoSite).then((portfolio) => portfolio ?? (ultimoSite ? buscarMeuPortfolio() : null)).then((portfolio) => {
+      if (!ativo) return
+      if (portfolio) {
+        setIndisponivel(false)
+        return setMeu(portfolio)
+      }
+      void sair()
+      aoSair()
+    }).catch((falha) => {
+      if (!ativo) return
+      if (falha instanceof ServicoIndisponivelError) return setIndisponivel(true)
+      throw falha
+    })
+    return () => { ativo = false }
+  }, [aoSair, tentativaDeConexao])
+
+  useEffect(() => {
+    if (!indisponivel || tentativaDeConexao >= TENTATIVAS_AUTOMATICAS) return
+    const espera = window.setTimeout(() => setTentativaDeConexao((atual) => atual + 1), esperaDaTentativa(tentativaDeConexao + 1))
+    return () => window.clearTimeout(espera)
+  }, [indisponivel, tentativaDeConexao])
+
   // A lista se atualiza quando o site aberto muda (salvar, publicar) e depois de criar ou excluir.
   async function atualizarListaDeSites() {
     try {
@@ -246,7 +291,12 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   async function abrirSite(endereco: string) {
     if (meu?.endereco === endereco) return setPainelSites(false)
     if (editorComAlteracoes.current && !window.confirm('Há alterações não salvas neste site. Trocar de site mesmo assim?')) return
-    const outro = await buscarMeuPortfolio(endereco)
+    let outro: MeuPortfolio | null
+    try {
+      outro = await buscarMeuPortfolio(endereco)
+    } catch {
+      return mostrarAviso('O serviço está temporariamente indisponível. Tente abrir o site de novo em instantes.')
+    }
     if (!outro) return mostrarAviso('Não foi possível abrir esse site.')
     editorComAlteracoes.current = false
     sessionStorage.setItem('prumo_site_atual', endereco)
@@ -284,7 +334,12 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   }
 
   async function compartilhar() {
-    const atual = await buscarMeuPortfolio()
+    let atual: MeuPortfolio | null
+    try {
+      atual = await buscarMeuPortfolio()
+    } catch {
+      return mostrarAviso('O serviço está temporariamente indisponível. Tente copiar o link de novo em instantes.')
+    }
     if (!atual) return aoSair()
     setMeu(atual)
     if (!atual.publicado) return mostrarAviso('Ainda não publicado. Publique no editor para gerar o link.')
@@ -433,6 +488,16 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     }
   }
 
+  if (!meu && indisponivel) {
+    return (
+      <main className="prototype-shell servico-indisponivel" role="alert">
+        <h1>Serviço temporariamente indisponível</h1>
+        <p>Não conseguimos falar com o servidor agora. Você continua conectada e nada foi perdido: o que estiver guardado neste aparelho será recuperado ao voltar.</p>
+        <p>{tentativaDeConexao < TENTATIVAS_AUTOMATICAS ? 'Tentando reconectar automaticamente…' : 'Paramos de tentar sozinhos.'}</p>
+        <button type="button" onClick={() => setTentativaDeConexao((atual) => atual + 1)}>Tentar agora</button>
+      </main>
+    )
+  }
   if (!meu) return <main className="prototype-shell" />
 
   return (
@@ -459,10 +524,16 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           <input type="checkbox" checked={meu.emExemplos} onChange={alternarEmExemplos} />
           Em exemplos
         </label>
+        {ehAdministradora && (
+          <button type="button" onClick={() => { setPainelSites(false); setPainelSeguranca(false); setPainelComercial(!painelComercial) }} aria-expanded={painelComercial}>
+            Comercial
+          </button>
+        )}
         <button type="button" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca}>
           Minha conta
         </button>
       </nav>
+      {painelComercial && ehAdministradora && <Comercial aoFechar={() => setPainelComercial(false)} />}
       {painelSites && meu.endereco !== 'ana' && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
           <div className="barra-seguranca-cabecalho">
@@ -506,6 +577,9 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             {conta && nomeEditado.trim() !== conta.nome && <button type="submit" disabled={processandoSeguranca}>Salvar</button>}
           </form>
           <p className="barra-seguranca-email" title="O e-mail identifica a conta e não pode ser alterado">{conta?.email}</p>
+          {conta && conta.papel !== 'administradora' && <MinhaAssinatura />}
+          {conta && conta.papel !== 'administradora' && <SolicitacoesDeServico sites={sites} enderecoAtual={meu.endereco} />}
+          {conta && conta.papel !== 'administradora' && <AutorizacoesDeEdicao sites={sites} enderecoAtual={meu.endereco} />}
           <details>
             <summary>Sessões ativas ({sessoes.length})</summary>
             <ul>

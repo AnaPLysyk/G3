@@ -173,6 +173,63 @@
 .site-editor__cabecalho > div { min-width: 0; }
 .site-editor .site-editor__pendente { color: var(--aviso); font-weight: 650; }
 
+/* endereço público do site: recolhido por padrão, abre para editar /p/endereco */
+.site-editor__endereco { margin: 0 14px; border-bottom: 1px solid var(--linha-suave); }
+.site-editor__endereco summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.site-editor__endereco summary::-webkit-details-marker { display: none; }
+.site-editor__endereco-rotulo { color: var(--rotulo); font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.14em; }
+.site-editor__endereco-atual { overflow: hidden; color: var(--suave); font-family: var(--mono); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
+.site-editor__endereco[open] .site-editor__endereco-atual { color: var(--acento); }
+.site-editor__endereco-corpo { display: grid; gap: 8px; padding: 2px 4px 14px; }
+.site-editor__endereco-corpo label { color: var(--suave); font-size: 0.74rem; }
+.site-editor__endereco-linha { display: flex; align-items: center; gap: 6px; }
+.site-editor__endereco-linha > span { color: var(--suave); font-family: var(--mono); font-size: 0.78rem; }
+.site-editor__endereco-linha input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  color: var(--texto);
+  background: var(--campo);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+.site-editor__endereco-linha input:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.site-editor__endereco-linha button {
+  flex: none;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  color: var(--texto);
+  background: transparent;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.site-editor__endereco-linha button:hover:not(:disabled) { color: var(--acento); border-color: var(--acento); }
+.site-editor__endereco-linha button:disabled { opacity: 0.5; cursor: default; }
+.site-editor__endereco-previa { margin: 0; overflow-wrap: anywhere; color: var(--suave); font-family: var(--mono); font-size: 0.7rem; }
+.site-editor__endereco-estado,
+.site-editor__endereco-aviso { margin: 0; color: var(--suave); font-size: 0.74rem; }
+.site-editor__endereco-aviso { color: var(--aviso); font-weight: 650; }
+.site-editor__endereco-ok,
+.site-editor__endereco-erro { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--ok-fundo); color: var(--ok-texto); font-size: 0.74rem; }
+.site-editor__endereco-erro { background: var(--erro-fundo); color: var(--erro-texto); }
+.site-editor__endereco-antigos small { color: var(--rotulo); font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; }
+.site-editor__endereco-antigos ul { margin: 5px 0 0; padding: 0; list-style: none; }
+.site-editor__endereco-antigos li { color: var(--suave); font-family: var(--mono); font-size: 0.7rem; line-height: 1.7; }
+
 /* Marca do Prumo no cabeçalho: a mesma esfera e órbitas da tela inicial (MarcaPrumo), em tamanho compacto.
    As variáveis --qc-* vêm do tema do editor; o brilho forte e a deriva ficam só na tela inicial. */
 .site-editor .marca-prumo--compacta {
@@ -364,6 +421,14 @@
 .site-editor .elementos { padding: 4px 6px 8px 22px; }
 .site-editor .elementos > li { border-radius: 8px; }
 .site-editor .elementos > li:hover { background: var(--hover); }
+/* Elementos dentro de outro (cartão, colunas...) ficam recuados abaixo dele. */
+.site-editor .elementos > li[data-nivel="2"] { margin-left: 18px; }
+.site-editor .elementos > li[data-nivel="3"] { margin-left: 36px; }
+.site-editor .elementos > li.elemento-novo-dentro button { padding: 4px 8px; border: 1px dashed var(--linha); border-radius: 8px; color: var(--suave); background: transparent; font-size: 0.78rem; cursor: pointer; }
+.site-editor .dentro-do-elemento { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--linha); }
+.site-editor .dentro-do-elemento h3 { margin: 0; font-size: 0.85rem; }
+.site-editor .dentro-do-elemento > button { justify-self: start; padding: 6px 10px; border: 1px dashed var(--linha); border-radius: 8px; color: var(--texto); background: transparent; cursor: pointer; }
+.site-editor .elementos > li.elemento-novo-dentro button:hover { color: var(--texto); background: var(--hover); }
 .site-editor .alca { padding-inline: 4px; color: var(--suave); cursor: grab; user-select: none; }
 .site-editor .nome { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; padding: 8px 4px; border: 0; color: var(--texto); background: transparent; text-align: left; cursor: pointer; }
 .site-editor .nome span:first-child,
@@ -684,3 +749,9 @@
 .site-editor .biblioteca__secoes button:hover { border-color: var(--acento); }
 .site-editor .biblioteca__secoes small { color: var(--suave); font-size: 0.72rem; }
 .site-editor .ladrilho-herdar { display: grid; place-items: center; height: 52px; border: 1px dashed var(--suave); border-radius: 9px; font-size: 1.2rem; }
+
+/* Recuperação e conflito de edição: reaproveita as cores de aviso do editor. */
+.site-editor__aviso { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--aviso); border-radius: 10px; font-size: 0.82rem; }
+.site-editor__aviso p { margin: 0; }
+.site-editor__aviso button, .site-editor .site-editor__tentar-de-novo { min-height: 32px; padding: 0 12px; border: 1px solid var(--linha-suave); border-radius: 16px; background: transparent; color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.site-editor__aviso button:disabled { opacity: 0.5; cursor: not-allowed; }

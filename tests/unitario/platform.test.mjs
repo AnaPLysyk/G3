@@ -43,6 +43,8 @@ const criarContaConfirmada = async ({ nome, email, password }) => {
 
 before(async () => {
   app = await buildApp({
+    // Este teste não trata de planos: publicar fica livre.
+    publicacaoSemAssinatura: true,
     repositorioPlataforma: repositorio,
     autenticacao: {
       enviadorEmail: {

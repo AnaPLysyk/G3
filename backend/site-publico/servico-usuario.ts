@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { DestinoDoSalvamento, PortfolioUsuario } from '../compartilhado/contratos.js'
-import type { PortfolioDocument } from '../compartilhado/tipos.js'
+import type { ComponenteDoSite, PortfolioDocument } from '../compartilhado/tipos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicialEmBranco } from './banco/semente-portfolio.js'
 import { sanitizarEstadoVisual } from './sanitizar-estado-visual.js'
+import { normalizarEndereco, problemaDoEndereco } from './endereco-publico.js'
+import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 
 // Duas barreiras: ao salvar (nada sujo entra) e ao ler (limpa também o que foi salvo antes
 // do filtro existir). A cópia evita alterar o objeto guardado no repositório.
@@ -37,9 +39,54 @@ function paraADona(portfolio: PortfolioUsuario) {
 }
 
 export class ErroPortfolioUsuario extends Error {
-  constructor(public readonly codigo: string) {
-    super(codigo)
+  constructor(public readonly codigo: string, mensagem = codigo) {
+    super(mensagem)
   }
+}
+
+// Elementos dentro de elementos: só estes tipos aceitam filhos, e os limites evitam páginas gigantes.
+// Os mesmos números existem no editor (frontend/compartilhado/modelo-site.ts); mudar um exige mudar o outro.
+const TIPOS_QUE_ACEITAM_FILHOS = ['cartao', 'container', 'colunas', 'grade']
+export const LIMITE_DE_NIVEIS_DE_ELEMENTOS = 3
+export const LIMITE_DE_FILHOS_POR_ELEMENTO = 50
+export const LIMITE_DE_ELEMENTOS_POR_PAGINA = 300
+
+// Devolve a mensagem do primeiro problema encontrado nos elementos aninhados, ou null se está tudo certo.
+// Nível 1 = elemento da seção; nível 2 = filho; nível 3 = neto.
+export function problemaNosElementosAninhados(website: PortfolioDocument['website']): string | null {
+  for (const pagina of website?.paginas ?? []) {
+    let totalNaPagina = 0
+    const onde = (secaoTitulo: string) => `Página "${pagina.titulo}", seção "${secaoTitulo}"`
+
+    const conferir = (lista: ComponenteDoSite[], nivel: number, secaoTitulo: string): string | null => {
+      for (const elemento of lista) {
+        totalNaPagina += 1
+        const filhos = elemento.filhos ?? []
+        if (filhos.length === 0) continue
+        if (!TIPOS_QUE_ACEITAM_FILHOS.includes(elemento.tipo)) {
+          return `${onde(secaoTitulo)}: o elemento do tipo "${elemento.tipo}" não aceita elementos dentro. Só cartao, container, colunas e grade têm "filhos".`
+        }
+        if (nivel >= LIMITE_DE_NIVEIS_DE_ELEMENTOS) {
+          return `${onde(secaoTitulo)}: elementos aninhados demais. O máximo é ${LIMITE_DE_NIVEIS_DE_ELEMENTOS} níveis (elemento da seção, filho e neto).`
+        }
+        if (filhos.length > LIMITE_DE_FILHOS_POR_ELEMENTO) {
+          return `${onde(secaoTitulo)}: um elemento pode ter no máximo ${LIMITE_DE_FILHOS_POR_ELEMENTO} filhos.`
+        }
+        const problema = conferir(filhos, nivel + 1, secaoTitulo)
+        if (problema) return problema
+      }
+      return null
+    }
+
+    for (const secao of pagina.secoes) {
+      const problema = conferir(secao.componentes, 1, secao.titulo)
+      if (problema) return problema
+    }
+    if (totalNaPagina > LIMITE_DE_ELEMENTOS_POR_PAGINA) {
+      return `Página "${pagina.titulo}": no máximo ${LIMITE_DE_ELEMENTOS_POR_PAGINA} elementos por página (contando os que estão dentro de outros).`
+    }
+  }
+  return null
 }
 
 export const LIMITE_DE_SITES_POR_CONTA = 5
@@ -71,7 +118,12 @@ function dadosDoEditor(estadoDoEditor?: string): { nome?: string; tipo?: string 
 }
 
 export class PortfolioUsuarioService {
-  constructor(private readonly repositorio: RepositorioPlataforma) {}
+  // Com `assinaturas`, publicar exige autorização (assinatura ou cortesia). Sem ele, não há esse controle
+  // (usado pelo assistente, que só atualiza sites já publicados, e por ambientes de teste).
+  constructor(
+    private readonly repositorio: RepositorioPlataforma,
+    private readonly assinaturas?: ServicoAssinaturas,
+  ) {}
 
   async definirEmExemplos(usuarioId: string, mostrar: boolean, endereco?: string) {
     try {
@@ -87,7 +139,23 @@ export class PortfolioUsuarioService {
 
   async listarExemplos(): Promise<ExemploDeSite[]> {
     // Todo site publicado entra na galeria, a menos que o dono tenha desmarcado "Em exemplos".
-    const linhas = await this.repositorio.listarExemplos()
+    let linhas = await this.repositorio.listarExemplos()
+    if (this.assinaturas) {
+      // Site suspenso (trial vencido ou suspensão manual) também sai da galeria.
+      const suspensoPorUsuario = new Map<string, boolean>()
+      const sitesSuspensos = await this.assinaturas.enderecosDeSitesSuspensos()
+      const visiveis: typeof linhas = []
+      for (const linha of linhas) {
+        if (sitesSuspensos.has(linha.endereco)) continue
+        let suspenso = suspensoPorUsuario.get(linha.usuarioId)
+        if (suspenso === undefined) {
+          suspenso = await this.assinaturas.siteSuspenso(linha.usuarioId)
+          suspensoPorUsuario.set(linha.usuarioId, suspenso)
+        }
+        if (!suspenso) visiveis.push(linha)
+      }
+      linhas = visiveis
+    }
     return linhas.map((linha) => {
       const { nome, tipo } = dadosDoEditor(linha.estadoDoEditor)
       const nomeDoSite = linha.nomeDoSite?.trim() || nome?.trim()
@@ -108,6 +176,11 @@ export class PortfolioUsuarioService {
     // O repositório já devolve a versão publicada no lugar do rascunho.
     const portfolio = await this.repositorio.buscarPortfolioPublicado(endereco)
     if (!portfolio) throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
+    // Portaria conferida a cada visita pela data: trial vencido ou suspensão manual derrubam o acesso
+    // público (página, API, assistente e contato), sem apagar conteúdo nem endereço.
+    if (this.assinaturas && (await this.assinaturas.siteDoPortfolioSuspenso(portfolio))) {
+      throw new ErroPortfolioUsuario('SITE_SUSPENSO')
+    }
     return comEstadoVisualSeguro(portfolio)
   }
 
@@ -115,7 +188,38 @@ export class PortfolioUsuarioService {
   async buscarProprio(usuarioId: string, endereco?: string) {
     const portfolio = await this.repositorio.buscarPortfolioPorUsuario(usuarioId, endereco)
     if (!portfolio) throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
-    return paraADona(portfolio)
+    return { ...paraADona(portfolio), enderecosAnteriores: await this.repositorio.listarAliases(portfolio.id) }
+  }
+
+  // Consulta de disponibilidade do endereço público: normaliza, valida e confere sites e aliases.
+  async consultarEndereco(usuarioId: string, desejado: string, enderecoAtual?: string) {
+    const endereco = normalizarEndereco(desejado)
+    const problema = problemaDoEndereco(endereco)
+    if (problema) return { endereco, disponivel: false, problema }
+    const atual = await this.repositorio.buscarPortfolioPorUsuario(usuarioId, enderecoAtual)
+    if (atual?.endereco === endereco) return { endereco, disponivel: true, problema: null }
+    const disponivel = await this.repositorio.enderecoDisponivel(endereco, atual?.id)
+    return { endereco, disponivel, problema: disponivel ? null : 'Este endereço já está em uso. Escolha outro.' }
+  }
+
+  // Personaliza o endereço público. O id interno do site não muda; o endereço antigo vira alias do
+  // mesmo dono e continua funcionando. Site já publicado exige confirmação explícita da troca.
+  async alterarEndereco(usuarioId: string, novoEndereco: string, confirmacao: boolean, enderecoAtual?: string) {
+    const endereco = normalizarEndereco(novoEndereco)
+    const problema = problemaDoEndereco(endereco)
+    if (problema) throw new ErroPortfolioUsuario('ENDERECO_INVALIDO', problema)
+    const atual = await this.repositorio.buscarPortfolioPorUsuario(usuarioId, enderecoAtual)
+    if (!atual) throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
+    if (atual.publicado && !confirmacao) {
+      throw new ErroPortfolioUsuario('CONFIRMACAO_NECESSARIA', 'O site já está publicado. Confirme a troca de endereço para continuar.')
+    }
+    try {
+      const salvo = await this.repositorio.renomearEndereco(usuarioId, enderecoAtual, endereco)
+      return { ...paraADona(salvo), enderecosAnteriores: await this.repositorio.listarAliases(salvo.id) }
+    } catch (erro: any) {
+      if (erro.message === 'ENDERECO_EM_USO') throw new ErroPortfolioUsuario('ENDERECO_EM_USO', 'Este endereço já está em uso. Escolha outro.')
+      throw erro
+    }
   }
 
   // Resumo de cada site da conta para o seletor "Meus sites": sem o conteúdo completo.
@@ -139,11 +243,14 @@ export class PortfolioUsuarioService {
   async criarSite(usuarioId: string) {
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
     if (!usuario || usuario.papel === 'administradora') throw new ErroPortfolioUsuario('SITE_NAO_PERMITIDO')
-    const atuais = await this.repositorio.listarPortfoliosDoUsuario(usuarioId)
-    if (atuais.length >= LIMITE_DE_SITES_POR_CONTA) throw new ErroPortfolioUsuario('LIMITE_DE_SITES')
-
     const portfolio = criarPortfolioInicial(usuarioId, `site-${randomUUID().slice(0, 8)}`, criarPortfolioInicialEmBranco())
-    await this.repositorio.criarPortfolio(portfolio)
+    try {
+      // O repositório confere o limite e cria na mesma operação, para pedidos simultâneos não o ultrapassarem.
+      await this.repositorio.criarPortfolio(portfolio, LIMITE_DE_SITES_POR_CONTA)
+    } catch (erro: any) {
+      if (erro.message === 'LIMITE_DE_SITES') throw new ErroPortfolioUsuario('LIMITE_DE_SITES')
+      throw erro
+    }
     return paraADona(portfolio)
   }
 
@@ -163,7 +270,17 @@ export class PortfolioUsuarioService {
     publicar: boolean,
     endereco?: string,
   ) {
-    return this.gravar(usuarioId, revisaoEsperada, conteudo, publicar ? 'publicar' : 'rascunho', endereco)
+    if (!publicar) return this.gravar(usuarioId, revisaoEsperada, conteudo, 'rascunho', endereco)
+
+    // Rascunhos nunca são bloqueados; só a publicação precisa de autorização, conferida aqui no servidor.
+    // autorizacaoParaPublicar também inaugura o período gratuito na primeira publicação da conta.
+    let limiteDePublicados: number | undefined
+    if (this.assinaturas) {
+      const autorizacao = await this.assinaturas.autorizacaoParaPublicar(usuarioId)
+      if (autorizacao.limiteDeSitesPublicados === 0) throw new ErroPortfolioUsuario('ASSINATURA_NECESSARIA')
+      limiteDePublicados = autorizacao.limiteDeSitesPublicados ?? undefined
+    }
+    return this.gravar(usuarioId, revisaoEsperada, conteudo, 'publicar', endereco, limiteDePublicados)
   }
 
   // Tira o site do ar. O rascunho continua intacto e a mesma URL volta ao publicar de novo.
@@ -183,7 +300,10 @@ export class PortfolioUsuarioService {
     conteudo: PortfolioDocument,
     destino: DestinoDoSalvamento,
     endereco?: string,
+    limiteDePublicados?: number,
   ) {
+    const problema = problemaNosElementosAninhados(conteudo.website)
+    if (problema) throw new ErroPortfolioUsuario('ELEMENTOS_INVALIDOS', problema)
     try {
       const salvo = await this.repositorio.salvarPortfolio(
         usuarioId,
@@ -191,11 +311,15 @@ export class PortfolioUsuarioService {
         { ...conteudo, prototypeState: sanitizarEstadoVisual(conteudo.prototypeState) },
         destino,
         endereco,
+        limiteDePublicados,
       )
       return paraADona(salvo)
     } catch (error: any) {
       if (error.message === 'CONFLITO_REVISAO') {
         throw new ErroPortfolioUsuario('CONFLITO_REVISAO')
+      }
+      if (error.message === 'LIMITE_DE_PUBLICACAO') {
+        throw new ErroPortfolioUsuario('LIMITE_DE_PUBLICACAO')
       }
       throw error
     }

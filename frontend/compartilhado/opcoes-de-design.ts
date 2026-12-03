@@ -102,6 +102,11 @@ export type DisposicaoDaSecao = (typeof DISPOSICOES_DA_SECAO)[number]['valor']
 // Acabamento de uma seção já pronto no CSS (abertura com marca, vitrine de painéis...). Ausente = seção comum (ou o acabamento do modelo antigo, pelo identificador).
 export const APRESENTACOES_DA_SECAO = [
   { valor: 'comum', rotulo: 'Comum', dica: 'Sem acabamento especial.' },
+  { valor: 'abertura-de-portfolio', rotulo: 'Abertura de portfólio', dica: 'Tela cheia com apresentação profissional, título grande, resumo e links de contato.' },
+  { valor: 'grade-de-competencias', rotulo: 'Grade de competências', dica: 'Organiza cartões de competências em uma grade numerada e responsiva.' },
+  { valor: 'lista-de-projetos', rotulo: 'Lista de projetos', dica: 'Exibe projetos em linhas editoriais, com descrição, tecnologias e link.' },
+  { valor: 'trajetoria-profissional', rotulo: 'Trajetória profissional', dica: 'Apresenta experiências em uma linha do tempo vertical.' },
+  { valor: 'contato-de-portfolio', rotulo: 'Contato de portfólio', dica: 'Fechamento amplo com chamada, formas de contato e redes profissionais.' },
   { valor: 'abertura-com-marca', rotulo: 'Abertura com marca', dica: 'Tela cheia: marca grande ao centro, título e texto embaixo, faixa com o rótulo no pé. Use na primeira seção.' },
   { valor: 'vitrine-de-paineis', rotulo: 'Vitrine de painéis', dica: 'Título e texto lado a lado e, embaixo, painéis de produto alternando imagem e texto (use elementos do tipo Produto).' },
   { valor: 'titulo-e-lista-numerada', rotulo: 'Título e lista numerada', dica: 'Título e texto em duas colunas e uma faixa com os itens da lista numerados (01, 02...).' },
@@ -113,6 +118,7 @@ export type ApresentacaoDaSecao = (typeof APRESENTACOES_DA_SECAO)[number]['valor
 // Estrutura do cabeçalho e do rodapé do site inteiro. Ausente = decide pelo que o site já tem (sites antigos continuam iguais).
 export const ESTRUTURAS_DO_SITE = [
   { valor: 'padrao', rotulo: 'Padrão', dica: 'Cabeçalho e rodapé comuns, conforme as variantes escolhidas.' },
+  { valor: 'portfolio-profissional', rotulo: 'Portfólio profissional', dica: 'Cabeçalho compacto com foto, função e navegação; seções editoriais e rodapé discreto.' },
   { valor: 'institucional-em-colunas', rotulo: 'Institucional em colunas', dica: 'Cabeçalho em colunas com o menu centralizado, o último item como chamada sublinhada e um filete embaixo. O rodapé padrão fica oculto: os créditos vão na seção de fechamento em faixa.' },
   { valor: 'loja-de-cardapio', rotulo: 'Loja de cardápio', dica: 'Marca em duas linhas, "Meu pedido" no menu e rodapé em grade com a marca, os atalhos, o WhatsApp da loja e o botão de pausar o movimento.' },
 ] as const

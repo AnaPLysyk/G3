@@ -3,9 +3,10 @@ import type { MensagemContato } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { resumirIdentificador, type RegistradorDeEventos } from '../autenticacao/servico-autenticacao.js'
 import { ErroEnvioEmail, sanitizarMensagemProvedor, type EnviadorEmail } from '../autenticacao/servico-email.js'
+import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 
 export class ErroContato extends Error {
-  constructor(public readonly codigo: 'DADOS_INVALIDOS' | 'MUITAS_MENSAGENS' | 'SITE_NAO_ENCONTRADO' | 'CONTATO_NAO_ENCONTRADO') {
+  constructor(public readonly codigo: 'DADOS_INVALIDOS' | 'MUITAS_MENSAGENS' | 'SITE_NAO_ENCONTRADO' | 'SITE_SUSPENSO' | 'CONTATO_NAO_ENCONTRADO') {
     super(codigo)
   }
 }
@@ -51,6 +52,8 @@ export class ContatoService {
     private readonly repositorio: RepositorioPlataforma,
     private readonly enviadorEmail: EnviadorEmail,
     private readonly registrador: RegistradorDeEventos = console,
+    // Sem ele, não há controle de suspensão (ambientes de teste).
+    private readonly assinaturas?: ServicoAssinaturas,
   ) {}
 
   /**
@@ -60,6 +63,8 @@ export class ContatoService {
   async receber(envio: EnvioDeContato) {
     const portfolio = await this.repositorio.buscarPortfolioPublicado(envio.endereco)
     if (!portfolio) throw new ErroContato('SITE_NAO_ENCONTRADO')
+    // Site suspenso não recebe mensagens: o formulário público acompanha a portaria do site.
+    if (this.assinaturas && (await this.assinaturas.siteDoPortfolioSuspenso(portfolio))) throw new ErroContato('SITE_SUSPENSO')
     if (envio.empresa?.trim()) return
 
     const nome = textoSemHtml(envio.nome).replace(/\s+/g, ' ')

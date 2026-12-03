@@ -278,6 +278,8 @@ export interface ComponenteDoSite {
   cardapio?: ConfigDoCardapio
   whatsapp?: ConfigDoWhatsapp
   fluxo?: ConfigDoFluxo
+  // Só em cartao, container, colunas e grade: elementos desenhados dentro deste (até 3 níveis).
+  filhos?: ComponenteDoSite[]
 }
 
 export interface ConfigDoCardapio {
@@ -312,6 +314,7 @@ export interface ConfigDoWhatsapp {
   incluirSubtotais: boolean
   incluirTotal: boolean
   solicitarEndereco?: boolean
+  perguntarEntrega?: boolean
   ativo: boolean
 }
 

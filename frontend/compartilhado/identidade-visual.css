@@ -1848,3 +1848,9 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 @media (max-width: 520px) {
   .barra-conta { font-size: 0.72rem; }
 }
+
+/* Aviso de serviço indisponível ao abrir o site: a pessoa continua conectada e a tela reconecta sozinha. */
+.servico-indisponivel { display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; color: #edf3fb; text-align: center; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; }
+.servico-indisponivel h1 { margin: 0; font-size: 1.3rem; }
+.servico-indisponivel p { max-width: 46ch; margin: 0; color: #a9b8cf; }
+.servico-indisponivel button { min-height: 40px; padding: 0 20px; border: 1px solid #6ea8ff; border-radius: 20px; background: transparent; color: #edf3fb; font: inherit; font-weight: 600; cursor: pointer; }

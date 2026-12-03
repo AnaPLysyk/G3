@@ -1,0 +1,285 @@
+import { api, cabecalho, mensagemDeErro } from '../login/sessao'
+
+// Chamadas da API de assinatura (conta) e da área Comercial (administradora). Valores sempre em centavos.
+
+export type SituacaoDaAssinatura = 'sem_assinatura' | 'pendente' | 'ativa' | 'vencida' | 'cancelada'
+export type OrigemDoAcesso = 'administradora' | 'cortesia' | 'assinatura' | 'trial' | 'nenhuma'
+
+export interface Acesso { origem: OrigemDoAcesso; limiteDeSitesPublicados: number | null }
+
+// Período gratuito de 30 dias: começa na primeira publicação e nunca reinicia. Datas vêm do servidor.
+export interface PeriodoGratuitoResumo { iniciadoEm: string; venceEm: string; diasRestantes: number }
+
+export interface PagamentoDaConta {
+  id: string
+  valorCentavos: number
+  status: 'pendente' | 'informado' | 'pago' | 'falhou' | 'estornado'
+  txid?: string
+  referenciaBancaria?: string
+  criadoEm: string
+  informadoEm?: string
+  pagoEm?: string
+}
+
+export interface ConfiguracaoPix { chave: string; nomeRecebedor: string; cidade: string; qrCode: string; atualizadoEm: string }
+
+// QR estático real da cobrança: payload EMV com valor e txid, copia e cola e imagem PNG gerada no servidor.
+export interface PixBrCode { payload: string; copiaECola: string; qrDataUrl: string }
+
+export interface Plano {
+  id: string
+  nome: string
+  descricao: string
+  valorCentavos: number
+  periodicidade: 'mensal' | 'anual'
+  limiteSitesPublicados: number
+  // Opcionais para tolerar respostas antigas/mocks: criação inicial à parte, limite de manutenção e serviços inclusos.
+  valorCriacaoCentavos?: number
+  limiteManutencao?: number
+  servicosInclusos?: string[]
+  disponivel: boolean
+}
+
+export interface MinhaAssinaturaDados {
+  plano: { id: string; nome: string }
+  valorCentavos: number
+  periodicidade: 'mensal' | 'anual'
+  situacao: SituacaoDaAssinatura
+  proximoVencimento?: string
+  acesso: Acesso
+  sitesPublicados: number
+  pagamentos: PagamentoDaConta[]
+  oferta: Plano | null
+  // Vitrine completa ordenada por preço; oferta é a primeira (mais barata).
+  ofertas?: Plano[]
+  pix: ConfiguracaoPix | null
+  brCode?: PixBrCode | null
+  contratacaoDisponivel: boolean
+  periodoGratuito: PeriodoGratuitoResumo | null
+  suspenso: boolean
+}
+
+export interface VisaoGeral {
+  mes: string
+  receitaDoMesCentavos: number
+  receitaRecorrenteCentavos: number
+  assinaturasAtivas: number
+  pagamentosPendentes: number
+  assinaturasVencidas: number
+  sitesPublicados: number
+  trialsAtivos: number
+  trialsVencendoEm7Dias: number
+  contasSuspensas: number
+}
+
+export interface CortesiaDoCliente {
+  id: string
+  limiteSitesPublicados: number
+  justificativa: string
+  concedidaPor?: string
+  concedidaEm: string
+  revogadaEm?: string
+  justificativaRevogacao?: string
+}
+
+export interface ClienteComercial {
+  id: string
+  nome: string
+  email: string
+  plano: { id: string; nome: string }
+  situacao: SituacaoDaAssinatura
+  proximoVencimento?: string
+  valorCentavos: number
+  acesso: Acesso
+  sitesTotal: number
+  sitesPublicados: number
+  pagamentos: PagamentoDaConta[]
+  cortesias: CortesiaDoCliente[]
+  periodoGratuito: PeriodoGratuitoResumo | null
+  suspenso: boolean
+  statusDaConta: StatusDaConta
+  criadoEm: string
+  ultimoAcessoEm: string | null
+  cortesiasConcedidas: number
+  pagamentosPendentes: number
+}
+
+// Estado da conta (entrar ou não) é outra coisa que a assinatura (pagar) e a publicação (site no ar).
+export type StatusDaConta = 'ativo' | 'bloqueado' | 'removido'
+
+export interface EventoAdministrativo { id: string; acao: string; alvo: string; detalhes: Record<string, unknown>; criadaEm: string }
+
+export interface SiteAdministrativo {
+  id: string
+  usuarioId: string
+  endereco: string
+  nome: string
+  tipo: string
+  publicado: boolean
+  criadoEm: string
+  atualizadoEm: string
+  proprietario: { id: string; nome: string; email: string } | null
+  planoId: string
+  disponibilidade: 'no_ar' | 'fora_do_ar'
+  motivoDaSuspensao?: string
+  suspensoPelaAdministracao: boolean
+}
+
+export interface DetalheDoUsuario extends ClienteComercial {
+  sessoesAtivas: number
+  sites: SiteAdministrativo[]
+  acoes: EventoAdministrativo[]
+}
+
+export interface PaginaDe<T> { itens: T[]; total: number; pagina: number; porPagina: number; totalDePaginas: number }
+
+export interface FiltroDeUsuarios {
+  busca?: string
+  plano?: string
+  statusDaConta?: StatusDaConta
+  situacao?: SituacaoDaAssinatura
+  vencimento?: 'vencidos' | 'vencem_em_7_dias'
+  pagina?: number
+}
+
+export type Estado = 'ok' | 'falha' | 'nao_verificado'
+
+export interface Infraestrutura {
+  verificadoEm: string
+  aplicacao: { liveness: Estado; readiness: Estado; iniciadoEm: string; uptimeSegundos: number; ambiente: string; versao: string | null; commit: string | null; ultimoDeploy: { estado: Estado } }
+  banco: { estado: Estado; tipo: string; latenciaMs: number; erro?: string }
+  email: { estado: Estado; detalhe: string; entregaReal: { estado: Estado } }
+  leituraPublica: { estado: Estado; latenciaMs: number }
+  requisicoes: { janelaMinutos: number; total: number; errosDeServidor: number; taxaDeErros: number | null; latenciaMediaMs: number | null; latenciaP95Ms: number | null }
+  incidentes: Array<{ id: number; tipo: string; descricao: string; em: string }>
+  backups: { estado: Estado; detalhe: string }
+}
+
+// Solicitações de serviço (design/manutenção): a dona pede, a administração responde. Sem CRM.
+export type TipoServico = 'design' | 'manutencao'
+export type StatusSolicitacaoServico = 'solicitado' | 'em_andamento' | 'concluido' | 'cancelado'
+
+export interface SolicitacaoServico {
+  id: string
+  usuarioId: string
+  portfolioId: string
+  endereco: string
+  tipo: TipoServico
+  descricao: string
+  status: StatusSolicitacaoServico
+  resposta?: string
+  criadaEm: string
+  atualizadaEm: string
+  respondidaEm?: string
+  respondidaPor?: string
+  // Só na listagem da administradora.
+  cliente?: { nome: string; email: string }
+}
+
+export interface MeusServicos {
+  designDisponivel: boolean
+  manutencaoDisponivel: boolean
+  limiteManutencao: number
+  solicitacoes: SolicitacaoServico[]
+}
+
+export const formatarReais = (centavos: number) =>
+  (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+export const formatarData = (iso?: string) =>
+  iso ? new Date(iso).toLocaleDateString('pt-BR') : '—'
+
+async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
+  const resposta = await fetch(api(caminho), {
+    method: metodo,
+    headers: { ...cabecalho(), ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    cache: 'no-store',
+  }).catch(() => {
+    throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
+  })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  // Operações como bloquear conta respondem 204, sem corpo.
+  if (resposta.status === 204) return undefined as T
+  return resposta.json() as Promise<T>
+}
+
+export const buscarMinhaAssinatura = () => chamar<MinhaAssinaturaDados>('/me/assinatura')
+export const cancelarMinhaAssinatura = () => chamar<MinhaAssinaturaDados>('/me/assinatura/cancelar', 'POST')
+export const solicitarPagamento = (planoId?: string) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId })
+export const informarPagamento = (pagamentoId: string) => chamar<PagamentoDaConta>(`/me/assinatura/pagamentos/${pagamentoId}/informar`, 'POST')
+
+export const buscarVisaoGeral = () => chamar<VisaoGeral>('/admin/comercial/visao-geral')
+export const listarClientesComerciais = () => chamar<ClienteComercial[]>('/admin/comercial/clientes')
+export const listarPlanosComerciais = () => chamar<Plano[]>('/admin/comercial/planos')
+export const salvarPlano = (id: string, dados: Partial<Omit<Plano, 'id'>>) => chamar<Plano>(`/admin/comercial/planos/${encodeURIComponent(id)}`, 'PUT', dados)
+export const buscarConfiguracaoPix = () => chamar<ConfiguracaoPix>('/admin/comercial/pix')
+export const salvarConfiguracaoPix = (dados: { chave: string; nomeRecebedor: string; cidade: string; qrCode?: string }) => chamar<ConfiguracaoPix>('/admin/comercial/pix', 'PUT', dados)
+export const confirmarPagamento = (id: string, referenciaBancaria: string) => chamar<PagamentoDaConta>(`/admin/comercial/pagamentos/${id}/confirmar`, 'POST', { referenciaBancaria })
+export const recusarPagamento = (id: string, justificativa: string) => chamar<PagamentoDaConta>(`/admin/comercial/pagamentos/${id}/recusar`, 'POST', { justificativa })
+export const listarAuditoriaComercial = () => chamar<Array<{ id: string; acao: string; alvo: string; detalhes: Record<string, unknown>; criadaEm: string }>>('/admin/comercial/auditoria')
+export const concederCortesia = (usuarioId: string, justificativa: string, limiteSitesPublicados: number) =>
+  chamar<CortesiaDoCliente>(`/admin/comercial/clientes/${usuarioId}/cortesia`, 'POST', { justificativa, limiteSitesPublicados })
+export const revogarCortesia = (usuarioId: string, justificativa: string) =>
+  chamar<CortesiaDoCliente>(`/admin/comercial/clientes/${usuarioId}/cortesia/revogar`, 'POST', { justificativa })
+export const suspenderConta = (usuarioId: string, justificativa: string) =>
+  chamar<{ usuarioId: string; justificativa: string; suspensaEm: string }>(`/admin/comercial/clientes/${usuarioId}/suspender`, 'POST', { justificativa })
+export const reativarConta = (usuarioId: string, justificativa: string) =>
+  chamar<{ usuarioId: string; reativadaEm: string }>(`/admin/comercial/clientes/${usuarioId}/reativar`, 'POST', { justificativa })
+
+// ---- Administração de contas, sites e infraestrutura ----
+const consulta = (filtro: Record<string, string | number | undefined>) => {
+  const parametros = new URLSearchParams()
+  for (const [chave, valor] of Object.entries(filtro)) if (valor !== undefined && valor !== '') parametros.set(chave, String(valor))
+  const texto = parametros.toString()
+  return texto ? `?${texto}` : ''
+}
+export const listarUsuarios = (filtro: FiltroDeUsuarios) =>
+  chamar<PaginaDe<ClienteComercial> & { contagemPorPlano: Record<string, number> }>(`/admin/usuarios${consulta({ ...filtro, porPagina: 20 })}`)
+export const detalharUsuario = (id: string) => chamar<DetalheDoUsuario>(`/admin/usuarios/${id}`)
+export const alterarStatusDaConta = (id: string, status: 'ativo' | 'bloqueado', justificativa: string) =>
+  chamar<void>(`/admin/users/${id}/status`, 'PUT', { status, justificativa })
+export const revogarSessoesDaConta = (id: string, justificativa: string) => chamar<void>(`/admin/usuarios/${id}/revogar-sessoes`, 'POST', { justificativa })
+export const removerConta = (id: string, justificativa: string, confirmacaoDoEmail: string) =>
+  chamar<{ exclusaoDefinitivaApos: string }>(`/admin/usuarios/${id}/remover`, 'POST', { justificativa, confirmacaoDoEmail })
+export const alterarPlanoDaConta = (id: string, planoId: string, justificativa: string) =>
+  chamar<unknown>(`/admin/usuarios/${id}/plano`, 'POST', { planoId, justificativa })
+export const listarSitesAdministrativos = (filtro: { busca?: string; publicacao?: 'publicado' | 'rascunho'; pagina?: number }) =>
+  chamar<PaginaDe<SiteAdministrativo>>(`/admin/sites${consulta({ ...filtro, porPagina: 20 })}`)
+export const suspenderSite = (id: string, justificativa: string) => chamar<unknown>(`/admin/sites/${id}/suspender`, 'POST', { justificativa })
+export const reativarSite = (id: string, justificativa: string) => chamar<unknown>(`/admin/sites/${id}/reativar`, 'POST', { justificativa })
+export const buscarInfraestrutura = () => chamar<Infraestrutura>('/admin/infraestrutura')
+
+export const buscarMeusServicos = () => chamar<MeusServicos>('/me/servicos')
+export const solicitarServico = (dados: { tipo: TipoServico; descricao: string; endereco?: string }) =>
+  chamar<SolicitacaoServico>('/me/servicos', 'POST', dados)
+export const cancelarSolicitacaoServico = (id: string) => chamar<SolicitacaoServico>(`/me/servicos/${id}/cancelar`, 'POST')
+export const listarServicosComerciais = () => chamar<SolicitacaoServico[]>('/admin/comercial/servicos')
+export const responderServico = (id: string, dados: { status?: 'em_andamento' | 'concluido' | 'cancelado'; resposta?: string }) =>
+  chamar<SolicitacaoServico>(`/admin/comercial/servicos/${id}`, 'PUT', dados)
+
+// Autorização explícita de edição por site: a dona concede com prazo e revoga; a administração
+// só lê/edita o site autorizado por rotas próprias. Sem compartilhamento de senhas.
+export interface AutorizacaoEdicao {
+  id: string
+  usuarioId: string
+  portfolioId: string
+  endereco: string
+  concedidaPor: string
+  prazoEm: string
+  revogadaEm?: string
+  revogadaPor?: string
+  criadaEm: string
+  // Só na listagem da administradora.
+  situacao?: 'ativa' | 'vencida' | 'revogada'
+  cliente?: { nome: string; email: string }
+}
+
+export const buscarMinhasAutorizacoes = () => chamar<AutorizacaoEdicao[]>('/me/autorizacoes')
+export const concederAutorizacao = (dados: { prazoEm: string; endereco?: string }) => chamar<AutorizacaoEdicao>('/me/autorizacoes', 'POST', dados)
+export const revogarAutorizacao = (id: string) => chamar<AutorizacaoEdicao>(`/me/autorizacoes/${id}/revogar`, 'POST')
+export const listarAutorizacoesComerciais = () => chamar<AutorizacaoEdicao[]>('/admin/comercial/autorizacoes')
+// O documento do site vai e volta como JSON: a ferramenta administrativa edita o mesmo conteúdo do editor da dona.
+export const lerSiteAutorizado = (endereco: string) => chamar<{ endereco: string; revisao: number; conteudo: Record<string, unknown>; publicado: boolean }>(`/admin/comercial/sites/${encodeURIComponent(endereco)}`)
+export const editarSiteAutorizado = (endereco: string, dados: { revisaoEsperada: number; conteudo: Record<string, unknown>; publicado: boolean }) =>
+  chamar<{ endereco: string; revisao: number }>(`/admin/comercial/sites/${encodeURIComponent(endereco)}`, 'PUT', dados)

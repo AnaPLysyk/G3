@@ -59,7 +59,7 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     case 'botao': return [titulo('Texto do botão'), link('Para onde o botão leva')]
     case 'link': return [titulo('Texto do link'), link('Endereço')]
     case 'icone': case 'forma': return [titulo('Símbolo (ex.: ★ ● ✿)'), texto('Legenda')]
-    case 'cartao': case 'container': return [titulo('Título'), texto('Texto'), imagem('Imagem (opcional)')]
+    case 'cartao': case 'container': return [titulo('Título'), texto('Texto'), { chave: 'subtitulo', rotulo: 'Rótulo pequeno acima do título', forma: 'linha' }, imagem('Imagem (opcional)')]
     case 'colunas': case 'grade': return [titulo('Título'), itens('Itens', 'Um por linha')]
     case 'galeria': case 'carrossel': return [titulo('Título'), { chave: 'itens', rotulo: 'Imagens', forma: 'imagens' }]
     case 'tabela': return [titulo('Título'), itens('Linhas', 'Separe as colunas com |  Ex.: Pequeno | 300 ml | R$ 14')]
@@ -73,8 +73,8 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     case 'produto': return [titulo(comida ? 'Nome do prato ou produto' : 'Nome do produto'), texto(comida ? 'Descrição e ingredientes' : 'Descrição'), imagem('Foto'), { chave: 'subtitulo', rotulo: 'Legenda da imagem', forma: 'linha', dica: 'Ex.: Interface do produto · captura de demonstração' }, preco(), itens(comida ? 'Tamanhos, sabores ou adicionais' : 'Características', 'Um por linha'), link('Link de compra ou pedido')]
     case 'preco': return [titulo('Nome do plano ou item'), preco('Valor'), texto('Condições')]
     case 'catalogo': return [titulo(comida ? 'Categoria do cardápio' : 'Título do catálogo'), itens(comida ? 'Itens' : 'Produtos', comida ? 'Nome | preço | ingredientes' : 'Nome | preço | descrição')]
-    case 'projeto': return [titulo('Nome do projeto'), texto('Descrição e resultados'), imagem('Imagem de capa'), link('Link do projeto ou repositório'), itens('Tecnologias ou etapas', 'Um por linha')]
-    case 'experiencia': return [titulo('Cargo e organização'), texto('Responsabilidades'), itens('Períodos e resultados', 'Um por linha')]
+    case 'projeto': return [titulo('Nome do projeto'), { chave: 'subtitulo', rotulo: 'Resumo em uma linha', forma: 'linha' }, { chave: 'texto', rotulo: 'Descrição em dois parágrafos (sobre o projeto / o que você usa nele)', forma: 'texto', dica: 'Separe os dois parágrafos com uma linha em branco' }, imagem('Imagem de capa'), { chave: 'preco', rotulo: 'Selo (ex.: repositório público)', forma: 'linha' }, link('Link do projeto ou repositório'), itens('Tecnologias ou etapas', 'Um por linha')]
+    case 'experiencia': return [titulo('Cargo'), { chave: 'subtitulo', rotulo: 'Empresa ou organização', forma: 'linha' }, { chave: 'preco', rotulo: 'Período (ex.: Jan 2025 — atual)', forma: 'linha' }, { chave: 'texto', rotulo: 'Resumo em uma linha', forma: 'texto' }, itens('Detalhes (um parágrafo por linha)', 'O último parágrafo ganha destaque de crescimento')]
     case 'linha-do-tempo': return [titulo('Título'), itens('Marcos', 'Um por linha. Ex.: 2024 — Lançamento')]
     case 'contato': return [titulo('Texto do botão'), link('WhatsApp, e-mail ou link de pedido', 'https://wa.me/55...  ou  mailto:...'), texto('Observação')]
     case 'depoimento': return [imagem('Foto da pessoa'), titulo('Nome'), { chave: 'subtitulo', rotulo: 'Cargo ou empresa', forma: 'linha' }, texto('Depoimento'), { chave: 'nota', rotulo: 'Nota (1 a 5)', forma: 'nota' }]
@@ -102,7 +102,7 @@ export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<Ca
   contato: ['titulo'],
   icone: ['titulo', 'texto'],
   forma: ['titulo', 'texto'],
-  cartao: ['titulo', 'texto'],
+  cartao: ['titulo', 'texto', 'subtitulo'],
   container: ['titulo', 'texto'],
   colunas: ['titulo'],
   grade: ['titulo'],
@@ -113,8 +113,8 @@ export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<Ca
   formulario: ['titulo'],
   produto: ['titulo', 'texto', 'preco'],
   preco: ['titulo', 'preco'],
-  projeto: ['titulo', 'texto'],
-  experiencia: ['titulo', 'texto'],
+  projeto: ['titulo', 'texto', 'subtitulo', 'preco'],
+  experiencia: ['titulo', 'texto', 'subtitulo'],
   depoimento: ['titulo', 'subtitulo', 'texto'],
   equipe: ['titulo'],
   mapa: ['titulo', 'texto', 'subtitulo'],

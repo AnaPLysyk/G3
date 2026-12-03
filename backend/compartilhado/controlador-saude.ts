@@ -1,48 +1,141 @@
 import type { FastifyInstance } from 'fastify'
-import { publicDoc } from './documentos/documentos-openapi.js'
+import type { DadosSessao } from './contratos.js'
+import type { RepositorioPlataforma } from './banco/repositorio-plataforma.js'
+import type { EnviadorEmail } from '../autenticacao/servico-email.js'
+import type { Monitoramento } from './monitoramento.js'
+import { err401, privateDoc, publicDoc, secured } from './documentos/documentos-openapi.js'
 
-export const registerHealthRoutes = async (app: FastifyInstance) => {
+// Tudo que não puder ser consultado de verdade volta como 'nao_verificado': a tela mostra "Não verificado"
+// em vez de inventar um estado saudável.
+type Estado = 'ok' | 'falha' | 'nao_verificado'
+
+export const registerHealthRoutes = async (
+  app: FastifyInstance,
+  repositorio: RepositorioPlataforma,
+  monitoramento: Monitoramento,
+  enviadorEmail: EnviadorEmail,
+) => {
+  // Liveness: o processo está de pé. Não consulta nada externo, para o Render não reiniciar o serviço
+  // só porque o banco está lento.
   app.get(
     '/api/v1/health',
     {
       schema: {
         tags: ['Health'],
-        summary: 'Verifica se a API está no ar',
+        summary: 'Liveness: verifica se o processo da API está no ar',
         description: publicDoc(
-          'Teste rápido: se responder `status: "ok"`, a API está funcionando. Bom primeiro passo para quem está começando.',
+          'Teste rápido: se responder `status: "ok"`, o processo está funcionando. **Não** consulta o banco; para saber se a API está apta a atender use `GET /api/v1/health/ready`.',
         ),
         response: {
           200: {
-            description: 'API disponível.',
+            description: 'Processo disponível.',
             type: 'object',
             required: ['status', 'service', 'timestamp'],
             properties: {
-              status: {
-                type: 'string',
-                const: 'ok',
-                description: 'Sempre "ok" quando a API está no ar.',
-                examples: ['ok'],
-              },
-              service: {
-                type: 'string',
-                description: 'Nome do serviço.',
-                examples: ['ana-portfolio-api'],
-              },
-              timestamp: {
-                type: 'string',
-                format: 'date-time',
-                description: 'Hora atual do servidor.',
-                examples: ['2025-01-15T12:00:00.000Z'],
-              },
+              status: { type: 'string', const: 'ok', description: 'Sempre "ok" quando o processo está no ar.', examples: ['ok'] },
+              service: { type: 'string', description: 'Nome do serviço.', examples: ['ana-portfolio-api'] },
+              timestamp: { type: 'string', format: 'date-time', description: 'Hora atual do servidor.', examples: ['2025-01-15T12:00:00.000Z'] },
             },
           },
         },
       },
     },
-    async () => ({
-      status: 'ok',
-      service: 'ana-portfolio-api',
-      timestamp: new Date().toISOString(),
-    }),
+    async () => ({ status: 'ok', service: 'ana-portfolio-api', timestamp: new Date().toISOString() }),
+  )
+
+  // Readiness: o processo está de pé E consegue falar com a persistência. Sem banco, devolve 503 e nunca
+  // finge estar pronto.
+  app.get(
+    '/api/v1/health/ready',
+    {
+      schema: {
+        tags: ['Health'],
+        summary: 'Readiness: verifica se a API está apta a receber requisições',
+        description: publicDoc(
+          'Confere a dependência crítica (banco de dados) com limite de 3 segundos. `200` quando o banco responde; `503` quando não responde. Não expõe credenciais nem detalhes internos.',
+        ),
+        response: {
+          200: {
+            description: 'Apta a receber requisições.',
+            type: 'object',
+            required: ['status', 'banco'],
+            properties: { status: { type: 'string', const: 'pronta' }, banco: { type: 'string', examples: ['ok'] } },
+          },
+          503: {
+            description: 'Dependência crítica indisponível.',
+            type: 'object',
+            required: ['status', 'banco'],
+            properties: { status: { type: 'string', const: 'indisponivel' }, banco: { type: 'string', examples: ['falha'] } },
+          },
+        },
+      },
+    },
+    async (_request, reply) => {
+      const banco = await repositorio.verificarSaude()
+      if (!banco.ok) {
+        monitoramento.registrarIncidente('banco_indisponivel', 'O banco de dados não respondeu à verificação de prontidão.')
+        return reply.code(503).send({ status: 'indisponivel', banco: 'falha' })
+      }
+      return { status: 'pronta', banco: 'ok' }
+    },
+  )
+
+  // Diagnóstico administrativo: o que dá para medir de verdade, e "não verificado" no resto.
+  app.get(
+    '/api/v1/admin/infraestrutura',
+    {
+      schema: {
+        tags: ['Health'],
+        summary: 'Diagnóstico de infraestrutura (administradora)',
+        description: privateDoc(
+          'Somente administradora. Estado da aplicação, do banco (com latência medida agora), do serviço de e-mails (configurado ou não), da leitura pública, latência e taxa de erros das últimas requisições (guardadas na memória do processo: reiniciar zera), versão e commit implantados e incidentes desde a última inicialização. O que não pode ser consultado pela aplicação (último deploy, backups, entrega real de e-mails) vem como `nao_verificado`. Não expõe credenciais.',
+        ),
+        security: secured,
+        response: { 200: { type: 'object', additionalProperties: true }, 401: err401, 403: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      if (sessao.papel !== 'administradora') {
+        return reply.code(403).send({ code: 'FORBIDDEN', message: 'Acesso exclusivo da administradora.' })
+      }
+      const banco = await repositorio.verificarSaude()
+      // A leitura pública é a mesma consulta que atende o visitante em /p/:endereco, medida agora.
+      const inicioDaLeitura = Date.now()
+      let leituraPublica: { estado: Estado; latenciaMs: number }
+      try {
+        await repositorio.buscarPortfolioPublicado('verificacao-de-infraestrutura')
+        leituraPublica = { estado: 'ok', latenciaMs: Date.now() - inicioDaLeitura }
+      } catch {
+        leituraPublica = { estado: 'falha', latenciaMs: Date.now() - inicioDaLeitura }
+      }
+      if (!banco.ok) monitoramento.registrarIncidente('banco_indisponivel', 'O banco de dados não respondeu ao diagnóstico.')
+      const emailConfigurado = enviadorEmail.estaConfigurado()
+      const naoVerificado = { estado: 'nao_verificado' as Estado }
+      return {
+        verificadoEm: new Date().toISOString(),
+        aplicacao: {
+          liveness: 'ok' as Estado,
+          readiness: (banco.ok ? 'ok' : 'falha') as Estado,
+          iniciadoEm: monitoramento.iniciadoEm.toISOString(),
+          uptimeSegundos: Math.round(process.uptime()),
+          ambiente: process.env.RENDER === 'true' ? 'render' : process.env.NODE_ENV ?? 'desenvolvimento',
+          versao: process.env.npm_package_version ?? null,
+          // O Render informa o commit do deploy nesta variável; fora dele não há como saber.
+          commit: process.env.RENDER_GIT_COMMIT ?? null,
+          ultimoDeploy: naoVerificado,
+        },
+        banco: { estado: (banco.ok ? 'ok' : 'falha') as Estado, tipo: banco.tipo, latenciaMs: banco.latenciaMs, erro: banco.erro },
+        email: {
+          estado: (emailConfigurado ? 'ok' : 'falha') as Estado,
+          detalhe: emailConfigurado ? 'Chave do provedor configurada.' : 'Provedor de e-mails não configurado neste ambiente.',
+          entregaReal: naoVerificado,
+        },
+        leituraPublica,
+        requisicoes: monitoramento.resumoDasRequisicoes(),
+        incidentes: monitoramento.incidentes(),
+        backups: { ...naoVerificado, detalhe: 'Os backups do Neon são gerenciados pelo provedor e não são consultáveis pela aplicação.' },
+      }
+    },
   )
 }

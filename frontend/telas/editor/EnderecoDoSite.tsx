@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState } from 'react'
+import { alterarEnderecoPublico, consultarEnderecoPublico, type MeuPortfolio } from '../login/sessao'
+
+interface Props {
+  portfolio: MeuPortfolio
+  // O editor é remontado quando o endereço muda (key no App); por isso só liberamos a troca sem alterações pendentes.
+  temAlteracoesNaoSalvas: boolean
+  aoAlterado: (portfolio: MeuPortfolio) => void
+}
+
+interface Consulta {
+  endereco: string
+  disponivel: boolean
+  problema: string | null
+}
+
+// Endereço público do site (/p/endereco): editar, pré-visualizar, conferir disponibilidade e trocar.
+// Os links antigos continuam funcionando como atalhos do mesmo site.
+export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAlterado }: Props) {
+  const [texto, setTexto] = useState(portfolio.endereco)
+  const [consulta, setConsulta] = useState<Consulta | null>(null)
+  const [consultando, setConsultando] = useState(false)
+  const [aplicando, setAplicando] = useState(false)
+  const [mensagem, setMensagem] = useState('')
+  const [erro, setErro] = useState('')
+  const temporizador = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    setTexto(portfolio.endereco)
+    setConsulta(null)
+  }, [portfolio.endereco])
+
+  // Conferência com espera curta: só consulta quando o texto difere do endereço atual.
+  useEffect(() => {
+    window.clearTimeout(temporizador.current)
+    setMensagem('')
+    setErro('')
+    if (!texto.trim() || texto === portfolio.endereco) {
+      setConsulta(null)
+      setConsultando(false)
+      return
+    }
+    setConsultando(true)
+    temporizador.current = window.setTimeout(() => {
+      consultarEnderecoPublico(texto, portfolio.endereco)
+        .then((resultado) => setConsulta(resultado))
+        .catch((falha) => setErro(falha instanceof Error ? falha.message : 'Não foi possível conferir o endereço.'))
+        .finally(() => setConsultando(false))
+    }, 350)
+    return () => window.clearTimeout(temporizador.current)
+  }, [texto, portfolio.endereco])
+
+  const previa = `${window.location.origin}/p/${consulta?.endereco || texto || portfolio.endereco}`
+  const podeAplicar = Boolean(consulta?.disponivel) && consulta?.endereco !== portfolio.endereco && !aplicando && !temAlteracoesNaoSalvas
+
+  async function aplicar() {
+    if (!consulta?.disponivel) return
+    // Site publicado: a troca afeta o link compartilhado, então pedimos confirmação explícita.
+    if (portfolio.publicado && !window.confirm('O site já está publicado. Trocar o endereço público? Os links antigos continuam funcionando.')) return
+    setAplicando(true)
+    setErro('')
+    try {
+      const novo = await alterarEnderecoPublico(portfolio, texto, portfolio.publicado)
+      sessionStorage.setItem('prumo_site_atual', novo.endereco)
+      setMensagem('Endereço atualizado. Os links antigos continuam funcionando.')
+      setConsulta(null)
+      aoAlterado(novo)
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível trocar o endereço.')
+    } finally {
+      setAplicando(false)
+    }
+  }
+
+  return (
+    <details className="site-editor__endereco">
+      <summary>
+        <span className="site-editor__endereco-rotulo">ENDEREÇO DO SITE</span>
+        <span className="site-editor__endereco-atual">/p/{portfolio.endereco}</span>
+      </summary>
+      <div className="site-editor__endereco-corpo">
+        <label htmlFor="endereco-do-site">Endereço público</label>
+        <div className="site-editor__endereco-linha">
+          <span aria-hidden="true">/p/</span>
+          <input
+            id="endereco-do-site"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            maxLength={120}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="endereco-do-site-previa"
+          />
+          <button type="button" onClick={() => { void aplicar() }} disabled={!podeAplicar}>
+            {aplicando ? 'Trocando…' : 'Usar'}
+          </button>
+        </div>
+        <p id="endereco-do-site-previa" className="site-editor__endereco-previa">{previa}</p>
+        {temAlteracoesNaoSalvas && <p className="site-editor__endereco-aviso" role="status">Salve as alterações do site antes de trocar o endereço.</p>}
+        {consultando && <p className="site-editor__endereco-estado" role="status">Conferindo disponibilidade…</p>}
+        {!consultando && consulta && !consulta.disponivel && consulta.problema && (
+          <p className="site-editor__endereco-erro" role="alert">{consulta.problema}</p>
+        )}
+        {!consultando && consulta?.disponivel && consulta.endereco !== portfolio.endereco && (
+          <p className="site-editor__endereco-ok" role="status">Endereço disponível.</p>
+        )}
+        {mensagem && <p className="site-editor__endereco-ok" role="status">{mensagem}</p>}
+        {erro && <p className="site-editor__endereco-erro" role="alert">{erro}</p>}
+        {Boolean(portfolio.enderecosAnteriores?.length) && (
+          <div className="site-editor__endereco-antigos">
+            <small>Links anteriores que continuam funcionando</small>
+            <ul>
+              {portfolio.enderecosAnteriores?.map((antigo) => <li key={antigo}>/p/{antigo}</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    </details>
+  )
+}

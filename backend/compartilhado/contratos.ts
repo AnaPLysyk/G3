@@ -1,7 +1,8 @@
 import type { PortfolioDocument } from './tipos.js'
 
 export type PapelUsuario = 'administradora' | 'usuario'
-export type StatusUsuario = 'ativo' | 'bloqueado'
+// 'removido' é exclusão lógica: a conta some do sistema, mas o histórico financeiro e a auditoria ficam guardados.
+export type StatusUsuario = 'ativo' | 'bloqueado' | 'removido'
 
 export interface Usuario {
   id: string
@@ -158,4 +159,184 @@ export interface FiltroContatos {
   desde: string
   /** Quando verdadeiro, conta só as mensagens cujo aviso por e-mail foi enviado. */
   apenasComAviso?: boolean
+}
+
+// ---- Planos, assinaturas e pagamentos (primeira fundação comercial) ----
+// Valores sempre em centavos. A situação financeira (assinatura/pagamento) é separada da autorização
+// de acesso (cortesia): cortesia nunca aparece como pagamento recebido.
+
+export type PeriodicidadeDoPlano = 'mensal' | 'anual'
+
+export interface Plano {
+  id: string
+  nome: string
+  descricao: string
+  valorCentavos: number
+  periodicidade: PeriodicidadeDoPlano
+  limiteSitesPublicados: number
+  // Criação inicial pela equipe G3, combinada e cobrada à parte do valor mensal (0 = plano sem criação).
+  valorCriacaoCentavos: number
+  // Limite de solicitações de manutenção por período de assinatura (0 = plano sem manutenção).
+  limiteManutencao: number
+  // Serviços inclusos, editáveis pela administração.
+  servicosInclusos: string[]
+  disponivel: boolean
+  atualizadoEm: string
+}
+
+// "Vencida" não é um status gravado: é calculada quando o proximoVencimento já passou.
+export type StatusDaAssinatura = 'pendente' | 'ativa' | 'cancelada'
+
+// Valor, periodicidade e limite são uma cópia do plano na contratação: mudar o plano não muda o contrato.
+export interface Assinatura {
+  id: string
+  usuarioId: string
+  planoId: string
+  valorCentavos: number
+  periodicidade: PeriodicidadeDoPlano
+  limiteSitesPublicados: number
+  status: StatusDaAssinatura
+  proximoVencimento?: string
+  criadaEm: string
+  atualizadaEm: string
+}
+
+export type StatusDoPagamento = 'pendente' | 'informado' | 'pago' | 'falhou' | 'estornado'
+
+export interface Pagamento {
+  id: string
+  assinaturaId: string
+  usuarioId: string
+  valorCentavos: number
+  moeda: 'BRL'
+  status: StatusDoPagamento
+  metodo: 'pix_manual'
+  // Mantido para uma futura integração automática, sem mudar o contrato das telas e serviços.
+  referenciaExterna?: string
+  // Identificador exclusivo da cobrança no BR Code (campo 62/05). Gerado na solicitação, nunca reutilizado.
+  txid?: string
+  // Referência do Pix no banco da administradora, registrada na confirmação. Única entre pagamentos.
+  referenciaBancaria?: string
+  criadoEm: string
+  informadoEm?: string
+  pagoEm?: string
+  confirmadoPor?: string
+}
+
+export interface ConfiguracaoPix {
+  chave: string
+  nomeRecebedor: string
+  // Cidade do recebedor (campo 59 do BR Code). Obrigatória para gerar o QR com valor.
+  cidade: string
+  // QR personalizado legado (URL ou imagem). O padrão atual é gerado por cobrança a partir da chave.
+  qrCode: string
+  atualizadoEm: string
+}
+
+export interface Cortesia {
+  id: string
+  usuarioId: string
+  limiteSitesPublicados: number
+  justificativa: string
+  // Vazio na cortesia de transição criada pela migração.
+  concedidaPor?: string
+  concedidaEm: string
+  revogadaEm?: string
+  revogadaPor?: string
+  justificativaRevogacao?: string
+}
+
+export interface EventoDeAuditoriaComercial {
+  id: string
+  administradoraId: string
+  acao: 'cortesia_concedida' | 'cortesia_revogada' | 'plano_alterado' | 'pix_alterado' | 'pagamento_confirmado' | 'pagamento_recusado' | 'conta_suspensa' | 'conta_reativada' | 'servico_atualizado' | 'edicao_autorizada' | 'edicao_revogada' | 'edicao_administrativa'
+    | 'conta_bloqueada' | 'conta_desbloqueada' | 'conta_removida' | 'sessoes_revogadas' | 'plano_da_conta_alterado' | 'site_suspenso' | 'site_reativado'
+  alvo: string
+  detalhes: Record<string, unknown>
+  criadaEm: string
+}
+
+// ---- Solicitações de serviço (design e manutenção) ----
+// Estrutura simples, sem CRM: quem pede é a dona do site, quem responde é a administração.
+export type TipoServico = 'design' | 'manutencao'
+export type StatusSolicitacaoServico = 'solicitado' | 'em_andamento' | 'concluido' | 'cancelado'
+
+export interface SolicitacaoServico {
+  id: string
+  usuarioId: string
+  portfolioId: string
+  // Endereço público do site no momento da solicitação (o id interno não muda se o endereço for trocado).
+  endereco: string
+  tipo: TipoServico
+  descricao: string
+  status: StatusSolicitacaoServico
+  // Resposta da administração; vazia enquanto ninguém respondeu.
+  resposta?: string
+  criadaEm: string
+  atualizadaEm: string
+  respondidaEm?: string
+  respondidaPor?: string
+}
+
+// ---- Autorização de edição por site ----
+// A dona concede à administração o direito de editar UM site, com prazo. Sem compartilhamento de
+// senhas: a administração usa rota própria que confere esta autorização a cada acesso.
+export interface AutorizacaoEdicao {
+  id: string
+  // Dona do site (quem concede e quem revoga).
+  usuarioId: string
+  portfolioId: string
+  endereco: string
+  concedidaPor: string
+  // Fim do prazo (ISO). Depois dele a autorização não vale mais, mesmo sem revogação.
+  prazoEm: string
+  revogadaEm?: string
+  revogadaPor?: string
+  criadaEm: string
+}
+
+// Período experimental de 30 dias: nasce na primeira publicação e nunca reinicia.
+export interface PeriodoGratuito {
+  usuarioId: string
+  iniciadoEm: string
+  venceEm: string
+}
+
+// Suspensão manual da administração. Com reativadaEm preenchida, é histórico.
+export interface SuspensaoAdministrativa {
+  usuarioId: string
+  justificativa: string
+  suspensaPor?: string
+  suspensaEm: string
+  reativadaEm?: string
+  reativadaPor?: string
+  justificativaReativacao?: string
+}
+
+// Suspensão de um site específico pela administração (a suspensão da conta inteira é outra tabela).
+export interface SuspensaoDeSite {
+  portfolioId: string
+  motivo: string
+  suspensoPor?: string
+  suspensoEm: string
+  reativadoEm?: string
+  reativadoPor?: string
+  justificativaReativacao?: string
+}
+
+// Linha da aba Sites: só o necessário para a administração, sem o conteúdo do site.
+export interface LinhaDeSiteAdministrativo {
+  id: string
+  usuarioId: string
+  endereco: string
+  nome: string
+  tipo: string
+  publicado: boolean
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface ContagemDeSites {
+  total: number
+  publicados: number
 }

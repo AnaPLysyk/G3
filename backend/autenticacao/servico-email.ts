@@ -4,6 +4,14 @@ export type TipoEmailAutenticacao =
   | 'redefinir-senha'
   | 'senha-alterada'
   | 'novo-contato'
+  | 'trial-vencendo'
+  | 'pagamento-informado'
+  | 'pagamento-confirmado'
+  | 'servico-solicitado'
+  | 'servico-atualizado'
+  | 'edicao-autorizada'
+  | 'edicao-revogada'
+  | 'edicao-administrativa'
 
 export interface EmailAutenticacao {
   para: string
@@ -11,6 +19,16 @@ export interface EmailAutenticacao {
   codigo?: string
   /** Só em 'novo-contato': dados do visitante e da mensagem, já sem HTML. */
   contato?: { nome: string; email: string; mensagem: string; site: string }
+  /** Só em 'trial-vencendo': dias que faltam para o fim do período gratuito (7, 3 ou 1). */
+  diasRestantes?: number
+  /** Só em 'pagamento-informado': quem informou o Pix e o valor, para a administradora conferir no banco. */
+  pagamento?: { nome: string; email: string; valorCentavos: number }
+  /** Só em 'pagamento-confirmado': data (ISO) até quando o acesso vale após a confirmação. */
+  vencimento?: string
+  /** Só em 'servico-solicitado' (aviso à administração) e 'servico-atualizado' (aviso à dona do site). */
+  servico?: { nome?: string; email?: string; site: string; tipo: string; descricao?: string; status?: string; resposta?: string }
+  /** Só nos avisos de autorização de edição: 'edicao-autorizada'/'edicao-revogada' (à administração) e 'edicao-administrativa' (à dona). */
+  autorizacao?: { nome?: string; email?: string; site: string; prazoEm?: string }
 }
 
 /** O que o provedor devolveu ao aceitar o envio. Aceito não significa entregue na caixa de entrada. */
@@ -96,6 +114,15 @@ const categoriaDaFalhaDeTransporte = (erro: unknown): CategoriaFalhaEmail => {
 }
 
 const conteudoEmail = (email: EmailAutenticacao) => {
+  if (email.tipo === 'trial-vencendo') {
+    const dias = Math.max(1, Math.round(email.diasRestantes ?? 1))
+    const plural = dias === 1 ? 'dia' : 'dias'
+    return {
+      assunto: `Seu período gratuito no Prumo termina em ${dias} ${plural}`,
+      titulo: 'Seu período gratuito está terminando',
+      texto: `Faltam ${dias} ${plural} para o fim do seu período gratuito. Depois disso, seus sites ficam indisponíveis para visitantes até a contratação de um plano. Nada é apagado: conteúdo, endereço e rascunhos ficam guardados, e você pode voltar a publicar quando quiser. Para manter os sites no ar, contrate um plano em "Minha assinatura".`,
+    }
+  }
   if (email.tipo === 'novo-contato') {
     return {
       assunto: 'Nova mensagem pelo formulário do seu site',
@@ -108,6 +135,69 @@ const conteudoEmail = (email: EmailAutenticacao) => {
       assunto: 'Sua senha do Prumo foi alterada',
       titulo: 'Senha alterada',
       texto: 'A senha da sua conta Prumo foi alterada. Se você não fez essa alteração, redefina sua senha imediatamente.',
+    }
+  }
+  if (email.tipo === 'pagamento-informado') {
+    const valor = ((email.pagamento?.valorCentavos ?? 0) / 100).toFixed(2).replace('.', ',')
+    return {
+      assunto: 'Pix informado para conferência',
+      titulo: 'Pagamento Pix aguardando conferência',
+      texto: `${email.pagamento?.nome ?? 'Uma conta'} (${email.pagamento?.email ?? 'sem e-mail'}) informou um Pix de R$ ${valor}. Confira o recebimento no banco e, se estiver tudo certo, registre a referência bancária e confirme na área Comercial. Informar o pagamento não ativa a assinatura sozinho.`,
+    }
+  }
+  if (email.tipo === 'pagamento-confirmado') {
+    const ate = email.vencimento ? new Date(email.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : ''
+    return {
+      assunto: 'Seu pagamento no Prumo foi confirmado',
+      titulo: 'Pagamento confirmado',
+      texto: `A administradora conferiu seu Pix e confirmou o pagamento. Seu acesso está ativo${ate ? ` até ${ate}` : ''} e seus sites voltam ao ar no mesmo endereço, se estavam indisponíveis.`,
+    }
+  }
+  if (email.tipo === 'servico-solicitado' || email.tipo === 'servico-atualizado') {
+    // Texto livre da dona do site vai escapado: o e-mail não pode virar veículo de HTML injetado.
+    const servico = email.servico
+    const nomeDoTipo = servico?.tipo === 'design' ? 'criação/design' : 'manutenção'
+    const site = escaparHtml(servico?.site ?? '')
+    if (email.tipo === 'servico-solicitado') {
+      const quem = `${escaparHtml(servico?.nome ?? 'Uma conta')} (${escaparHtml(servico?.email ?? 'sem e-mail')})`
+      return {
+        assunto: 'Nova solicitação de serviço no Prumo',
+        titulo: 'Nova solicitação de serviço',
+        texto: `${quem} solicitou ${nomeDoTipo} para o site ${site}. Descrição: ${escaparHtml(servico?.descricao ?? '')}. Confira e responda na área Comercial, aba Serviços.`,
+      }
+    }
+    const rotulos: Record<string, string> = { solicitado: 'solicitado', em_andamento: 'em andamento', concluido: 'concluído', cancelado: 'cancelado' }
+    const situacao = rotulos[servico?.status ?? ''] ?? servico?.status ?? 'atualizado'
+    const resposta = servico?.resposta ? ` Resposta da administração: ${escaparHtml(servico.resposta)}` : ''
+    return {
+      assunto: 'Sua solicitação de serviço foi atualizada',
+      titulo: 'Solicitação de serviço atualizada',
+      texto: `A administração atualizou sua solicitação de ${nomeDoTipo} do site ${site}: status "${situacao}".${resposta} Acompanhe em Minha conta, em Solicitações de serviço.`,
+    }
+  }
+  if (email.tipo === 'edicao-autorizada' || email.tipo === 'edicao-revogada' || email.tipo === 'edicao-administrativa') {
+    const autorizacao = email.autorizacao
+    const site = escaparHtml(autorizacao?.site ?? '')
+    const quem = `${escaparHtml(autorizacao?.nome ?? 'Uma conta')} (${escaparHtml(autorizacao?.email ?? 'sem e-mail')})`
+    if (email.tipo === 'edicao-autorizada') {
+      const prazo = autorizacao?.prazoEm ? new Date(autorizacao.prazoEm).toLocaleDateString('pt-BR') : ''
+      return {
+        assunto: 'Autorização de edição concedida no Prumo',
+        titulo: 'Autorização de edição concedida',
+        texto: `${quem} autorizou a administração a editar o site ${site}${prazo ? ` até ${prazo}` : ''}. A edição vale só para este site e só dentro do prazo; acompanhe na área Comercial, aba Autorizações.`,
+      }
+    }
+    if (email.tipo === 'edicao-revogada') {
+      return {
+        assunto: 'Autorização de edição revogada no Prumo',
+        titulo: 'Autorização de edição revogada',
+        texto: `${quem} revogou a autorização de edição do site ${site}. A administração não pode mais editar este site.`,
+      }
+    }
+    return {
+      assunto: 'Seu site foi editado pela administração do Prumo',
+      titulo: 'Edição administrativa no seu site',
+      texto: `A administração editou o site ${site} usando a autorização que você concedeu. Confira o resultado no editor; você pode revogar a autorização a qualquer momento em Minha conta.`,
     }
   }
 
@@ -175,9 +265,23 @@ export const montarEmailAutenticacao = (email: EmailAutenticacao) => {
   if (email.tipo === 'novo-contato') return montarEmailDeContato(email)
   const conteudo = conteudoEmail(email)
   const codigo = email.codigo ? `<p style="margin:24px 0;padding:16px;border:1px solid #263957;border-radius:12px;background:#070d1d;color:#f3f6fc;font-size:30px;font-weight:700;letter-spacing:8px;text-align:center">${escaparHtml(email.codigo)}</p>` : ''
-  const orientacao = email.codigo
-    ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">O código expira em 10 minutos e só pode ser usado uma vez. Se você não pediu este código, ignore esta mensagem.</p>'
-    : '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Se você não fez esta alteração, redefina sua senha e entre em contato com a equipe do Prumo.</p>'
+  const orientacao = email.tipo === 'trial-vencendo'
+    ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Você continua podendo editar e salvar rascunhos gratuitamente; só a exibição pública dos sites depende de um plano ativo.</p>'
+    : email.tipo === 'pagamento-informado'
+      ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">A mesma referência bancária não pode confirmar dois pagamentos. Gere o QR com valor e txid para conciliar com segurança.</p>'
+      : email.tipo === 'pagamento-confirmado'
+        ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Nada foi apagado: conteúdo, endereço e rascunhos continuam os mesmos.</p>'
+        : email.tipo === 'servico-solicitado'
+          ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">A solicitação não altera o site sozinha: qualquer edição depende de autorização explícita da dona do site.</p>'
+          : email.tipo === 'servico-atualizado'
+            ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Nada é alterado no seu site sem uma solicitação sua e a autorização correspondente.</p>'
+            : email.tipo === 'edicao-autorizada' || email.tipo === 'edicao-revogada'
+              ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">A autorização vale só para o site indicado e só dentro do prazo; não há compartilhamento de senhas nem acesso irrestrito.</p>'
+              : email.tipo === 'edicao-administrativa'
+                ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Sem uma autorização sua, vigente e não revogada, a administração não consegue editar seu site.</p>'
+                : email.codigo
+                  ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">O código expira em 10 minutos e só pode ser usado uma vez. Se você não pediu este código, ignore esta mensagem.</p>'
+                  : '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Se você não fez esta alteração, redefina sua senha e entre em contato com a equipe do Prumo.</p>'
 
   return {
     assunto: conteudo.assunto,

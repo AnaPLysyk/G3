@@ -3,7 +3,7 @@ import type { WebsiteDocument } from '../../compartilhado/modelo-site'
 // Fala com a API e guarda a sessão na mesma chave que o editor (frontend/compartilhado/ponte-api.js) já usa.
 const emLocalhost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
 const origemApi = emLocalhost && window.location.port === '5173' ? 'http://127.0.0.1:3333' : ''
-const api = (caminho: string) => `${origemApi}/api/v1${caminho}`
+export const api = (caminho: string) => `${origemApi}/api/v1${caminho}`
 
 export interface MeuPortfolio {
   endereco: string
@@ -13,6 +13,8 @@ export interface MeuPortfolio {
   // O rascunho já difere da versão que o visitante vê?
   alteracoesNaoPublicadas: boolean
   conteudo: PortfolioConteudo
+  // Endereços antigos que continuam abrindo este site (aliases criados nas trocas de endereço).
+  enderecosAnteriores?: string[]
 }
 
 export interface PortfolioConteudo extends Record<string, unknown> {
@@ -40,7 +42,7 @@ export interface SessaoAtiva {
 
 export const temSessao = () => Boolean(sessionStorage.getItem('portfolio_access_token'))
 
-const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
+export const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
 
 const limparCacheDoPortfolio = () => {
   for (let indice = localStorage.length - 1; indice >= 0; indice -= 1) {
@@ -51,7 +53,7 @@ const limparCacheDoPortfolio = () => {
   }
 }
 
-const mensagemDeErro = async (resposta: Response) => {
+export const mensagemDeErro = async (resposta: Response) => {
   const corpo = await resposta.json().catch(() => ({}))
   return corpo.message || 'Não foi possível concluir. Tente novamente.'
 }
@@ -189,7 +191,7 @@ export async function alterarSenha(senhaAtual: string, senhaNova: string) {
   return resposta.json() as Promise<{ message: string; notificationSent: boolean }>
 }
 
-export interface MinhaConta { nome: string; email: string; papel: string }
+export interface MinhaConta { id?: string; nome: string; email: string; papel: string }
 
 export async function buscarMinhaConta(): Promise<MinhaConta> {
   const resposta = await fetch(api('/auth/me'), { headers: cabecalho(), cache: 'no-store' }).catch(() => {
@@ -248,21 +250,69 @@ export function sair() {
 // Sem endereço, a API devolve o site principal (o mais antigo) da conta.
 const consultaDoSite = (endereco?: string) => (endereco ? `?endereco=${encodeURIComponent(endereco)}` : '')
 
+// A API não respondeu (rede caiu, Render dormindo, banco fora). Não é erro de login: quem recebe isto
+// NÃO deve desconectar a pessoa nem apagar nada, só avisar e tentar de novo.
+export class ServicoIndisponivelError extends Error {
+  constructor(mensagem = 'O serviço está temporariamente indisponível. Suas alterações continuam guardadas neste aparelho.') {
+    super(mensagem)
+    this.name = 'ServicoIndisponivelError'
+  }
+}
+
+// Outra aba, aparelho ou pessoa (com autorização) salvou o site depois que esta edição começou.
+export class ConflitoDeRevisaoError extends Error {
+  constructor() {
+    super('Este site foi alterado em outro lugar depois que você começou a editar.')
+    this.name = 'ConflitoDeRevisaoError'
+  }
+}
+
+// Espera antes de tentar de novo depois de uma falha de conexão: 5 s, 10 s, 20 s, 40 s e no máximo 60 s.
+// Depois de TENTATIVAS_AUTOMATICAS a tela para de insistir e deixa o botão "Tentar de novo" com a pessoa.
+export const TENTATIVAS_AUTOMATICAS = 6
+export const esperaDaTentativa = (tentativa: number) => Math.min(5_000 * 2 ** (tentativa - 1), 60_000)
+
+const respostaIndisponivel = (resposta: Response) => resposta.status >= 500
+
+// Devolve null só quando a API respondeu que não há site para esta sessão (401, 403, 404).
+// Falha de rede e erro 5xx lançam ServicoIndisponivelError.
 export async function buscarMeuPortfolio(endereco?: string): Promise<MeuPortfolio | null> {
+  const resposta = await fetch(api(`/me/portfolio${consultaDoSite(endereco)}`), { headers: cabecalho(), cache: 'no-store' }).catch(() => {
+    throw new ServicoIndisponivelError()
+  })
+  if (respostaIndisponivel(resposta)) throw new ServicoIndisponivelError()
+  if (!resposta.ok) return null
+  const portfolio = await resposta.json()
+  return {
+    endereco: portfolio.endereco,
+    publicado: portfolio.publicado,
+    emExemplos: portfolio.emExemplos !== false,
+    revisao: portfolio.revisao,
+    alteracoesNaoPublicadas: portfolio.alteracoesNaoPublicadas !== false,
+    conteudo: portfolio.conteudo,
+    enderecosAnteriores: portfolio.enderecosAnteriores ?? [],
+  }
+}
+
+// Id da conta logada, lido do próprio token (sem rede): isola o rascunho local de cada conta.
+export function idDaContaLogada(): string | null {
   try {
-    const resposta = await fetch(api(`/me/portfolio${consultaDoSite(endereco)}`), { headers: cabecalho(), cache: 'no-store' })
-    if (!resposta.ok) return null
-    const portfolio = await resposta.json()
-    return {
-      endereco: portfolio.endereco,
-      publicado: portfolio.publicado,
-      emExemplos: portfolio.emExemplos !== false,
-      revisao: portfolio.revisao,
-      alteracoesNaoPublicadas: portfolio.alteracoesNaoPublicadas !== false,
-      conteudo: portfolio.conteudo,
-    }
+    const token = sessionStorage.getItem('portfolio_access_token')
+    const carga = token?.split('.')[1]
+    if (!carga) return null
+    const json = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof json.usuarioId === 'string' ? json.usuarioId : null
   } catch {
     return null
+  }
+}
+
+// O site existe, mas o acesso público está suspenso (período gratuito vencido ou suspensão manual).
+// A página do visitante mostra apenas uma mensagem neutra, sem dados da conta.
+export class SiteSuspensoError extends Error {
+  constructor() {
+    super('Este site está temporariamente indisponível.')
+    this.name = 'SiteSuspensoError'
   }
 }
 
@@ -271,6 +321,10 @@ export async function buscarPortfolioPublicado(endereco: string): Promise<MeuPor
     // Sem 'no-store': o servidor manda ETag + must-revalidate, então conteúdo repetido
     // volta como 304 (sem corpo) e publicação nova muda o ETag — nunca fica velho.
     const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`))
+    if (resposta.status === 403) {
+      const corpo = await resposta.json().catch(() => null)
+      if (corpo?.code === 'SITE_SUSPENSO') throw new SiteSuspensoError()
+    }
     if (!resposta.ok) return null
     const portfolio = await resposta.json()
     return {
@@ -281,8 +335,17 @@ export async function buscarPortfolioPublicado(endereco: string): Promise<MeuPor
       alteracoesNaoPublicadas: false,
       conteudo: portfolio.conteudo,
     }
-  } catch {
+  } catch (erro) {
+    if (erro instanceof SiteSuspensoError) throw erro
     return null
+  }
+}
+
+// A API recusou publicar (402) porque a conta não tem assinatura nem cortesia. Nada foi gravado.
+export class AssinaturaNecessariaError extends Error {
+  constructor(mensagem: string) {
+    super(mensagem)
+    this.name = 'AssinaturaNecessariaError'
   }
 }
 
@@ -296,6 +359,38 @@ export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: Websi
       conteudo: { ...portfolio.conteudo, website },
       publicado: publicar,
     }),
+  }).catch(() => {
+    throw new ServicoIndisponivelError()
+  })
+  if (resposta.status === 402) throw new AssinaturaNecessariaError(await mensagemDeErro(resposta))
+  if (resposta.status === 409) throw new ConflitoDeRevisaoError()
+  if (respostaIndisponivel(resposta)) throw new ServicoIndisponivelError()
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  const salvo = await resposta.json()
+  return {
+    endereco: salvo.endereco,
+    publicado: salvo.publicado,
+    emExemplos: salvo.emExemplos !== false,
+    revisao: salvo.revisao,
+    alteracoesNaoPublicadas: salvo.alteracoesNaoPublicadas !== false,
+    conteudo: salvo.conteudo,
+  }
+}
+
+// Consulta se o endereço público desejado está livre; o servidor normaliza e valida (slug, reservadas, uso).
+export async function consultarEnderecoPublico(desejado: string, enderecoAtual?: string): Promise<{ endereco: string; disponivel: boolean; problema: string | null }> {
+  const resposta = await fetch(api(`/me/endereco/disponibilidade?desejado=${encodeURIComponent(desejado)}${enderecoAtual ? `&endereco=${encodeURIComponent(enderecoAtual)}` : ''}`), { headers: cabecalho(), cache: 'no-store' })
+  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  return resposta.json()
+}
+
+// Troca o endereço público do site. Com o site publicado, o servidor exige confirmacao=true.
+// O endereço antigo vira alias: continua abrindo o site e não pode ser usado por outra conta.
+export async function alterarEnderecoPublico(portfolio: MeuPortfolio, novoEndereco: string, confirmacao: boolean): Promise<MeuPortfolio> {
+  const resposta = await fetch(api(`/me/endereco${consultaDoSite(portfolio.endereco)}`), {
+    method: 'PUT',
+    headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ novoEndereco, confirmacao }),
   })
   if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
   const salvo = await resposta.json()
@@ -306,6 +401,7 @@ export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: Websi
     revisao: salvo.revisao,
     alteracoesNaoPublicadas: salvo.alteracoesNaoPublicadas !== false,
     conteudo: salvo.conteudo,
+    enderecosAnteriores: salvo.enderecosAnteriores ?? [],
   }
 }
 
@@ -364,7 +460,7 @@ export async function buscarExemplos(): Promise<ExemploDeSite[]> {
   }
 }
 
-// 'existe' | 'nao-existe' | 'sem-api' (ambiente estático, sem API para consultar)
+// 'existe' | 'nao-existe' | 'suspenso' | 'sem-api' (ambiente estático, sem API para consultar)
 export async function portfolioPublicadoExiste(endereco: string) {
   try {
     // HEAD responde só os cabeçalhos: a existência do site não precisa baixar o conteúdo
@@ -372,6 +468,9 @@ export async function portfolioPublicadoExiste(endereco: string) {
     const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`), { method: 'HEAD' })
     // Num site estático, /api/... devolve HTML: isso não é resposta da API.
     if (!resposta.headers.get('content-type')?.includes('json')) return 'sem-api'
+    // 403 nesta rota é só SITE_SUSPENSO: o site existe, mas o acesso público está suspenso.
+    // A página do visitante mostra a mensagem neutra, nunca "não encontrado" nem dados da conta.
+    if (resposta.status === 403) return 'suspenso'
     return resposta.ok ? 'existe' : 'nao-existe'
   } catch {
     return 'sem-api'

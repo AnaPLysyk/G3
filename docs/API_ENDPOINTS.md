@@ -16,7 +16,11 @@ http://localhost:3333/docs
 
 | Método | Endpoint | Auth | Objetivo |
 |---|---|---:|---|
-| GET | `/health` | Não | Verificar disponibilidade da API |
+| GET | `/health` | Não | Liveness: o processo está de pé (não consulta o banco) |
+| GET | `/health/ready` | Não | Readiness: `200` se o banco responde em 3 s, `503` se não |
+| GET | `/admin/infraestrutura` | Administradora | Diagnóstico real: banco, e-mails, leitura pública, latência, erros, versão/commit, incidentes; o que não é consultável vem `nao_verificado` |
+
+Toda resposta traz `X-Request-Id` (aceita o enviado pelo cliente se for simples). O mesmo id aparece nos logs da requisição.
 
 ## Autenticação
 
@@ -52,7 +56,35 @@ Em desenvolvimento local, a administradora padrão usa `ana@ana.com` e `dev123`.
 | GET | `/exemplos` | Não | Galeria curada: só o portfólio da administradora e os sites-modelo oficiais (contas `@exemplos.g3.invalid`) |
 | PUT | `/me/exemplo` | Sim | Mostrar ou ocultar o próprio site em `/exemplos` |
 | GET | `/admin/users` | Administradora | Listar contas |
-| PUT | `/admin/users/:id/status` | Administradora | Bloquear/desbloquear conta comum |
+| PUT | `/admin/users/:id/status` | Administradora | Bloquear/desbloquear conta comum (justificativa opcional, auditada) |
+| GET | `/admin/usuarios` | Administradora | Contas com busca, filtros (plano, conta, assinatura, vencimento), paginação e `contagemPorPlano` |
+| GET | `/admin/usuarios/:id` | Administradora | Detalhe: plano, pagamentos, cortesias, sites, sessões ativas e histórico de ações |
+| POST | `/admin/usuarios/:id/revogar-sessoes` | Administradora | Encerrar todas as sessões sem bloquear |
+| POST | `/admin/usuarios/:id/remover` | Administradora | Remoção lógica: justificativa + e-mail digitado; retenção de 90 dias |
+| POST | `/admin/usuarios/:id/plano` | Administradora | Trocar o plano de quem já contratou (sem criar pagamento) |
+| GET | `/admin/sites` | Administradora | Todos os sites, com proprietário, plano, disponibilidade e motivo da suspensão |
+| POST | `/admin/sites/:id/suspender` · `/reativar` | Administradora | Suspender ou reativar um site, com justificativa |
+
+Contas: `ativo`, `bloqueado` e `removido`. Bloquear e remover encerram as sessões na hora e tiram os sites do ar (`SITE_SUSPENSO` em `/portfolios/:endereco`); o conteúdo e os registros financeiros ficam guardados. Desbloquear só devolve o login: a assinatura vencida continua sem publicar. A administradora principal devolve `CONTA_PROTEGIDA`.
+
+## Assinatura e Pix manual
+
+| Método | Endpoint | Auth | Objetivo |
+|---|---|---:|---|
+| GET | `/me/assinatura` | Sim | Ver plano, situação, vencimento, Pix e o próprio histórico |
+| POST | `/me/assinatura/pagamentos` | Sim | Criar ou reutilizar solicitação Pix sem ativar acesso |
+| POST | `/me/assinatura/pagamentos/:id/informar` | Sim | Informar o próprio pagamento, ainda sem ativar acesso |
+| POST | `/me/assinatura/cancelar` | Sim | Cancelar renovação sem apagar rascunhos nem retirar site do ar |
+| GET/PUT | `/admin/comercial/pix` | Administradora | Ler/configurar chave, recebedor e QR Code |
+| GET | `/admin/comercial/clientes` | Administradora | Ver solicitações, pagamentos, vencimentos e cortesias |
+| POST | `/admin/comercial/pagamentos/:id/confirmar` | Administradora | Confirmar recebimento e acrescentar 30 dias atomicamente |
+| POST | `/admin/comercial/pagamentos/:id/recusar` | Administradora | Recusar sem apagar o histórico |
+| GET/PUT | `/admin/comercial/planos[/:id]` | Administradora | Listar/alterar valores e limites dos planos |
+| POST | `/admin/comercial/clientes/:id/cortesia` | Administradora | Conceder cortesia justificada |
+| POST | `/admin/comercial/clientes/:id/cortesia/revogar` | Administradora | Revogar cortesia sem despublicar o site |
+| GET | `/admin/comercial/auditoria` | Administradora | Listar ações administrativas comerciais |
+
+O ID do usuário nunca vem do body das rotas `/me`. A confirmação é exclusiva da administradora e só aceita solicitação previamente marcada como `informado`. Pagamento e novo vencimento são gravados na mesma transação com bloqueio de linha, portanto duas confirmações simultâneas não concedem dois períodos.
 
 ## Portfólio completo
 
@@ -138,7 +170,7 @@ Correspondência com o front temporário:
 | `ana_portfolio_block_styles_v182` | `PUT /editor/text-styles` |
 | `ana_portfolio_assistant_layout_v185` | `PUT /editor/assistant-layout` |
 | `ana_portfolio_ai_contexts_v1` | `PUT /assistant/config` |
-| `website` | `PUT /me/portfolio` (`conteudo.website`): páginas, seções, componentes, conteúdo, aparência e configuração responsiva |
+| `website` | `PUT /me/portfolio` (`conteudo.website`): páginas, seções, componentes (cartão, container, colunas e grade aceitam `filhos`: até 3 níveis, 50 por elemento e 300 por página, senão 400), conteúdo, aparência e configuração responsiva |
 | `ana_portfolio_editor_v106` | `PUT /me/portfolio` (`prototypeState`): estado legado do editor; seções antigas são preservadas na migração do website |
 
 ## Formulário de contato

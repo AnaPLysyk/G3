@@ -154,10 +154,23 @@ Sem `DATABASE_URL`, a API usa memória somente para desenvolvimento e testes.
 - `PUT /api/v1/auth/password` altera a senha autenticada;
 - `GET/PUT /api/v1/me/portfolio` acessa somente o portfólio da sessão;
 - `GET /api/v1/portfolios/:endereco` expõe somente conteúdo publicado;
-- `/api/v1/admin/users` permite à administradora listar e bloquear contas;
+- `/api/v1/admin/users` e `/api/v1/admin/usuarios` permitem à administradora listar, bloquear, revogar sessões e remover (logicamente) contas; `/api/v1/admin/sites` gerencia os sites;
 - usuários comuns não acessam escrita legada do portfólio da Ana.
 
 O endereço público individual pode ser aberto como `/p/endereco` ou `/?portfolio=endereco` quando frontend e API estiverem no mesmo Web Service.
+
+### Assinatura com Pix manual
+
+A primeira versão comercial não integra intermediador financeiro e não realiza cobrança automática. A administradora configura chave Pix, nome do recebedor, QR Code e valor dos planos na área **Comercial**. A pessoa cria uma solicitação, faz o Pix fora do sistema e informa o pagamento; somente a administradora, depois da conferência bancária, pode confirmar e liberar 30 dias.
+
+- rascunhos continuam disponíveis sem assinatura e nunca são apagados por vencimento;
+- sites que já estavam publicados são preservados pela cortesia de transição da migration `009`;
+- informar o pagamento não libera publicação;
+- confirmação repetida é impedida por transação atômica no PostgreSQL;
+- pagamentos, renovações, vencimentos, cortesias e ações administrativas ficam no histórico;
+- solicitações usam um contrato neutro e guardam o método `pix_manual`, permitindo adicionar um adaptador Asaas futuramente sem refazer as telas ou a regra de acesso.
+
+Em desenvolvimento sem PostgreSQL, o mesmo fluxo usa o repositório em memória. A migration `010-pix-manual.sql` atualiza bancos que já receberam a fundação comercial anterior.
 
 ### Assistente configurável
 

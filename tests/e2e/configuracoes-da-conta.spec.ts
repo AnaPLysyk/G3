@@ -74,3 +74,35 @@ test('a conta da administradora não mostra a opção de excluir', async ({ page
   await expect(painel.getByLabel('Nome')).toBeVisible()
   await expect(painel.getByRole('button', { name: /Excluir definitivamente/ })).toHaveCount(0)
 })
+
+test('a pessoa vê o Pix, copia a chave e informa o pagamento sem ativar a própria assinatura', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  let pagamento: 'nenhum' | 'pendente' | 'informado' = 'nenhum'
+  const pix = { chave: 'pix@teste.local', nomeRecebedor: 'Prumo G3', qrCode: 'https://exemplo.local/qr.png', atualizadoEm: new Date().toISOString() }
+  const dados = () => ({
+    plano: { id: 'gratuito', nome: 'Gratuito' }, valorCentavos: 0, periodicidade: 'mensal', situacao: pagamento === 'nenhum' ? 'sem_assinatura' : 'pendente',
+    acesso: { origem: 'nenhuma', limiteDeSitesPublicados: 0 }, sitesPublicados: 0, pix, contratacaoDisponivel: true,
+    oferta: { id: 'profissional', nome: 'Profissional', descricao: '', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, disponivel: true },
+    pagamentos: pagamento === 'nenhum' ? [] : [{ id: '11111111-1111-4111-8111-111111111111', valorCentavos: 2990, status: pagamento, criadoEm: new Date().toISOString() }],
+  })
+  await page.route('**/api/v1/me/assinatura', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados()) }))
+  await page.route('**/api/v1/me/assinatura/pagamentos', (rota) => {
+    pagamento = 'pendente'
+    return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ pagamento: dados().pagamentos[0], pix }) })
+  })
+  await page.route('**/api/v1/me/assinatura/pagamentos/*/informar', (rota) => {
+    pagamento = 'informado'
+    return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados().pagamentos[0]) })
+  })
+  await abrirEditorComConta(page)
+  await page.getByRole('button', { name: 'Minha conta' }).click()
+  const painel = page.getByRole('region', { name: 'Minha conta' })
+  await painel.getByText('Minha assinatura', { exact: true }).click()
+  await painel.getByRole('button', { name: /Pagar Profissional/ }).click()
+  await expect(painel.getByAltText('QR Code Pix')).toBeVisible()
+  await expect(painel.locator('input[readonly]')).toHaveValue('pix@teste.local')
+  await painel.getByText('Gerenciar assinatura', { exact: true }).click()
+  await painel.getByRole('button', { name: 'Já fiz o Pix' }).click()
+  await expect(painel.getByText('Aguardando conferência')).toBeVisible()
+  await expect(painel.getByText('Pagamento informado. Aguarde a conferência da administradora.')).toBeVisible()
+})

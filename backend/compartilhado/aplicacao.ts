@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,7 @@ import jwt from '@fastify/jwt'
 import fastifyStatic from '@fastify/static'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import { adminEmail, config, editorPassword, isLocalDevelopment, plataformaAuthConfigurada } from './configuracao.js'
+import { adminEmail, config, editorPassword, isLocalDevelopment, origemPublica, plataformaAuthConfigurada } from './configuracao.js'
 import type { DadosSessao } from './contratos.js'
 import { criarRepositorioPlataforma, type RepositorioPlataforma } from './banco/repositorio-plataforma.js'
 import { registerOpenApiSchemas } from './documentos/schemas.js'
@@ -21,16 +21,24 @@ import { registerContentRoutes } from '../editor/controlador-conteudo.js'
 import { registerEditorRoutes } from '../editor/controlador-editor.js'
 import { registerExperienceRoutes } from '../editor/controlador-experiencia.js'
 import { registerHealthRoutes } from './controlador-saude.js'
+import { Monitoramento } from './monitoramento.js'
 import { registerPortfolioRoutes } from '../site-publico/controlador-publico.js'
 import { registerPortfolioUsuarioRoutes } from '../site-publico/controlador-usuario.js'
 import { registerContatoRoutes } from '../site-publico/controlador-contato.js'
 import { registerProfileRoutes } from '../editor/controlador-perfil.js'
 import { registerProjectRoutes } from '../editor/controlador-projetos.js'
 import { registerUsuarioRoutes } from '../administracao/controlador-usuarios.js'
+import { ServicoAdministracao } from '../administracao/servico-administracao.js'
+import { registerAssinaturasRoutes } from '../assinaturas/controlador-assinaturas.js'
+import { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
+import { registerServicosRoutes } from '../servicos/controlador-servicos.js'
+import { ServicoServicos } from '../servicos/servico-servicos.js'
+import { registerAutorizacaoRoutes } from '../servicos/controlador-autorizacao.js'
+import { ServicoAutorizacao } from '../servicos/servico-autorizacao.js'
 import { AutenticacaoService } from '../autenticacao/servico-autenticacao.js'
 import { BrevoEmailSender } from '../autenticacao/servico-email.js'
 import type { DependenciasRotasAutenticacao } from '../autenticacao/controlador.js'
-import { ErroPortfolioUsuario } from '../site-publico/servico-usuario.js'
+import { ErroPortfolioUsuario, PortfolioUsuarioService } from '../site-publico/servico-usuario.js'
 import { aplicarMetadadosNoHtml, metadadosDoSite } from '../site-publico/metadados-da-pagina.js'
 import {
   InvalidOrderError,
@@ -51,9 +59,24 @@ function caminhoDecodificado(url: string) {
 export const buildApp = async (options: {
   repositorioPlataforma?: RepositorioPlataforma
   autenticacao?: DependenciasRotasAutenticacao
+  // Só para testes que não tratam de planos: publicar passa a não exigir assinatura. Nunca ligue em produção.
+  publicacaoSemAssinatura?: boolean
+  // Relógio controlável para testes de vencimento; em produção é a hora real.
+  relogio?: () => Date
 } = {}) => {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
+  const monitoramento = new Monitoramento()
   const app = Fastify({
+    // Identificador de correlação: vem do cabeçalho x-request-id (se for simples) ou nasce aqui. Aparece em
+    // todo log da requisição e volta na resposta, para ligar o que a pessoa viu ao que o servidor registrou.
+    genReqId: (requisicao) => {
+      const enviado = requisicao.headers['x-request-id']
+      return typeof enviado === 'string' && /^[\w.-]{1,64}$/.test(enviado) ? enviado : `req-${randomUUID()}`
+    },
+    // Limites de tempo: conexão parada e requisição que nunca termina não podem prender o servidor.
+    // keepAliveTimeout maior que o do balanceador do Render evita 502 esporádico em conexão reaproveitada.
+    keepAliveTimeout: 65_000,
+    requestTimeout: 60_000,
     // O token nunca deve aparecer em log, mesmo que um dia os cabeçalhos passem a ser registrados.
     // O IP do visitante também fica fora: os limites de envio guardam apenas o hash dele.
     logger: { redact: ['req.headers.authorization', 'req.headers.cookie', 'req.remoteAddress'] },
@@ -62,7 +85,8 @@ export const buildApp = async (options: {
 
   // Cabeçalhos de segurança básicos. Não há CSP ainda: o protótipo usa scripts e estilos
   // inline e uma CSP rígida precisa ser medida antes (primeiro em modo de relatório).
-  app.addHook('onSend', async (_request, reply) => {
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('X-Request-Id', request.id)
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
@@ -174,6 +198,10 @@ export const buildApp = async (options: {
         { name: 'Editor', description: 'Layouts, ícones, estilos e elementos livres' },
         { name: 'Assistant', description: 'Configuração, contextos e chat' },
         { name: 'Contact', description: 'Formulário de contato dos sites e mensagens recebidas' },
+        { name: 'Assinatura', description: 'Plano, Pix manual, assinatura e pagamentos da própria conta' },
+        { name: 'Servicos', description: 'Solicitações de design e manutenção previstas no plano' },
+        { name: 'Autorizacao', description: 'Autorização explícita de edição por site, com prazo e revogação' },
+        { name: 'Comercial', description: 'Área da administradora: indicadores, clientes, cortesias e planos' },
       ],
     },
   })
@@ -190,7 +218,11 @@ export const buildApp = async (options: {
 
   registerOpenApiSchemas(app)
 
-  await registerHealthRoutes(app)
+  app.addHook('onResponse', async (request, reply) => {
+    // As verificações de saúde não entram na conta, senão um monitor frequente esconderia o tráfego real.
+    if (!request.url.startsWith('/api/v1/health')) monitoramento.registrarRequisicao(reply.elapsedTime, reply.statusCode)
+  })
+
   const emailAdministradora = adminEmail()
   const senhaAdministradora = editorPassword()
   if (emailAdministradora && senhaAdministradora) {
@@ -232,9 +264,24 @@ export const buildApp = async (options: {
   })
 
   await registerAuthRoutes(app, repositorioPlataforma, options.autenticacao)
-  await registerUsuarioRoutes(app, repositorioPlataforma)
-  await registerPortfolioUsuarioRoutes(app, repositorioPlataforma)
-  await registerContatoRoutes(app, repositorioPlataforma, options.autenticacao?.enviadorEmail ?? new BrevoEmailSender())
+  const enviadorEmail = options.autenticacao?.enviadorEmail ?? new BrevoEmailSender()
+  await registerHealthRoutes(app, repositorioPlataforma, monitoramento, enviadorEmail)
+  const assinaturas = new ServicoAssinaturas(repositorioPlataforma, { enviadorEmail, relogio: options.relogio })
+  const controleDePublicacao = options.publicacaoSemAssinatura ? undefined : assinaturas
+  const administracao = new ServicoAdministracao(repositorioPlataforma, assinaturas, { relogio: options.relogio })
+  await registerUsuarioRoutes(app, repositorioPlataforma, administracao, assinaturas)
+  await registerPortfolioUsuarioRoutes(app, repositorioPlataforma, controleDePublicacao)
+  await registerAssinaturasRoutes(app, assinaturas)
+  const servicos = new ServicoServicos(repositorioPlataforma, { enviadorEmail, relogio: options.relogio })
+  await registerServicosRoutes(app, servicos)
+  // A edição administrativa usa o mesmo serviço de salvamento da dona: mesmas regras, grant por site.
+  const autorizacao = new ServicoAutorizacao(
+    repositorioPlataforma,
+    new PortfolioUsuarioService(repositorioPlataforma, controleDePublicacao),
+    { enviadorEmail, relogio: options.relogio },
+  )
+  await registerAutorizacaoRoutes(app, autorizacao)
+  await registerContatoRoutes(app, repositorioPlataforma, enviadorEmail, controleDePublicacao)
   await registerPortfolioRoutes(app)
   await registerProfileRoutes(app)
   await registerContentRoutes(app)
@@ -242,7 +289,21 @@ export const buildApp = async (options: {
   await registerExperienceRoutes(app)
   await registerAppearanceRoutes(app)
   await registerEditorRoutes(app)
-  await registerAssistantRoutes(app, repositorioPlataforma)
+  await registerAssistantRoutes(app, repositorioPlataforma, controleDePublicacao)
+
+  // Avisos de vencimento do trial (7/3/1 dias): varredura periódica; o envio é deduplicado no banco,
+  // então reiniciar o serviço ou rodar duas varreduras não manda o mesmo aviso duas vezes.
+  let agendadorVencimentos: ReturnType<typeof setInterval> | undefined
+  if (controleDePublicacao && enviadorEmail.estaConfigurado()) {
+    const varrer = () => {
+      void assinaturas.processarNotificacoesDeVencimento().catch((erro) => {
+        app.log.error({ erro }, 'Falha na varredura de avisos de vencimento do período gratuito.')
+      })
+    }
+    agendadorVencimentos = setInterval(varrer, 6 * 60 * 60 * 1000)
+    agendadorVencimentos.unref()
+    varrer()
+  }
 
   app.setErrorHandler((error: any, request, reply) => {
     if (error.validation) {
@@ -358,20 +419,27 @@ export const buildApp = async (options: {
         tags: ['Portfolio'],
         summary: 'Página HTML de um site publicado',
         description:
-          '🔓 Não exige login. Devolve a página do site com título, descrição, Open Graph e URL canônica do próprio site, para buscadores e prévias de compartilhamento. Endereço inexistente ou não publicado recebe metadados neutros com `noindex`. O conteúdo do site é carregado depois por `GET /api/v1/portfolios/{endereco}`.',
+          '🔓 Não exige login. Devolve a página do site com título, descrição, Open Graph e URL canônica do próprio site, para buscadores e prévias de compartilhamento. Endereço antigo (alias de uma troca de endereço) redireciona com 301 para o endereço atual. Endereço inexistente ou não publicado recebe metadados neutros com `noindex`. O conteúdo do site é carregado depois por `GET /api/v1/portfolios/{endereco}`.',
         params: {
           type: 'object',
           required: ['endereco'],
           properties: { endereco: { type: 'string', minLength: 1, maxLength: 80, description: 'Endereço público do site, por exemplo `ana`.' } },
         },
-        response: { 200: { description: 'Página HTML.', type: 'string' } },
+        response: { 200: { description: 'Página HTML.', type: 'string' }, 301: { description: 'Alias: redireciona para o endereço atual do site.', type: 'null' } },
       },
     }, async (request, reply) => {
       const endereco = request.params.endereco
       if (endereco === 'ana') return reply.type('text/html; charset=utf-8').send(htmlBase)
       const portfolio = await repositorioPlataforma.buscarPortfolioPublicado(endereco)
-      const origem = `${request.protocol}://${request.hostname}`
-      const metadados = metadadosDoSite(portfolio?.conteudo, endereco, origem)
+      // Endereço antigo continua valendo: o visitante segue para o endereço atual do mesmo site.
+      if (portfolio && portfolio.endereco !== endereco) {
+        return reply.redirect(`/p/${encodeURIComponent(portfolio.endereco)}`, 301)
+      }
+      const origem = origemPublica(`${request.protocol}://${request.hostname}`)
+      // Site suspenso recebe a mesma página neutra (noindex) de um endereço inexistente:
+      // sem título, descrição ou qualquer informação financeira da conta.
+      const suspenso = Boolean(portfolio && controleDePublicacao && (await controleDePublicacao.siteDoPortfolioSuspenso(portfolio)))
+      const metadados = metadadosDoSite(suspenso ? undefined : portfolio?.conteudo, endereco, origem)
       return reply.type('text/html; charset=utf-8').send(aplicarMetadadosNoHtml(htmlBase, metadados))
     })
     app.setNotFoundHandler((request, reply) => {
@@ -383,6 +451,7 @@ export const buildApp = async (options: {
   }
 
   app.addHook('onClose', async () => {
+    if (agendadorVencimentos) clearInterval(agendadorVencimentos)
     await repositorioPlataforma.fechar()
   })
 

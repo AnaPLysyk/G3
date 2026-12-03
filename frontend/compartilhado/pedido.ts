@@ -52,6 +52,8 @@ export interface ConfigDoWhatsapp {
   incluirSubtotais: boolean
   incluirTotal: boolean
   solicitarEndereco?: boolean
+  // Pergunta ao visitante como quer receber: entrega (exige endereço) ou retirada na loja.
+  perguntarEntrega?: boolean
   ativo: boolean
 }
 
@@ -67,6 +69,9 @@ export interface Pedido {
   itens: ItemDoPedido[]
   observacoes: string
   endereco?: string
+  // Como o visitante quer receber quando o botão pergunta: entrega (padrão) ou retirada.
+  entrega?: 'entrega' | 'retirada'
+  enderecoDeEntrega?: string
 }
 
 export const PEDIDO_VAZIO: Pedido = { itens: [], observacoes: '' }
@@ -190,6 +195,7 @@ export function configDoWhatsappPadrao(numero = ''): ConfigDoWhatsapp {
     incluirSubtotais: true,
     incluirTotal: true,
     solicitarEndereco: false,
+    perguntarEntrega: false,
     ativo: true,
   }
 }
@@ -212,8 +218,16 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
     partes.push(blocos.join('\n\n'))
     const observacoes = pedido.observacoes.trim()
     if (config.incluirObservacoes && observacoes) partes.push(`Observações: ${observacoes}`)
-    const endereco = pedido.endereco?.trim()
-    if (config.solicitarEndereco && endereco) partes.push(`Endereço de entrega: ${endereco}`)
+    if (config.perguntarEntrega) {
+      if (pedido.entrega === 'retirada') partes.push('Recebimento: retirada na loja')
+      else {
+        const enderecoDeEntrega = pedido.enderecoDeEntrega?.trim()
+        if (enderecoDeEntrega) partes.push(`Recebimento: entrega no endereço\n${enderecoDeEntrega}`)
+      }
+    } else {
+      const endereco = pedido.endereco?.trim()
+      if (config.solicitarEndereco && endereco) partes.push(`Endereço de entrega: ${endereco}`)
+    }
     if (config.incluirTotal) partes.push(`Total estimado: ${formatarReais(totalDoPedido(cardapio, pedido))}`)
   }
   return partes.join('\n\n')
@@ -223,6 +237,8 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
 export function montarLinkWhatsapp(config: ConfigDoWhatsapp, cardapio: ConfigDoCardapio | null, pedido: Pedido) {
   const numero = validarNumeroWhatsapp(config.numero)
   if (!numero.valido) return ''
+  // Entrega é o padrão: sem endereço o WhatsApp não abre, para o pedido não chegar sem onde entregar.
+  if (config.perguntarEntrega && pedido.entrega !== 'retirada' && !pedido.enderecoDeEntrega?.trim()) return ''
   return `https://wa.me/${numero.numero}?text=${encodeURIComponent(montarMensagem(config, cardapio, pedido))}`
 }
 

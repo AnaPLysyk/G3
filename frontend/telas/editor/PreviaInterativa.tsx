@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import type { ComponenteDoSite, EstiloDoSite, WebsiteDocument } from '../../compartilhado/modelo-site'
+import { buscarComponente, caminhoDoComponente, type ComponenteDoSite, type EstiloDoSite, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { TIPOS_QUE_ACEITAM_IMAGEM } from '../site-publico/RenderizadorDeSite'
 import './previa-interativa.css'
 
@@ -54,7 +54,7 @@ export default function PreviaInterativa(props: Props) {
 
   const pagina = site.paginas.find((item) => item.id === paginaId) ?? site.paginas[0]
   const secao = pagina?.secoes.find((item) => item.id === secaoId)
-  const componente: ComponenteDoSite | undefined = secao?.componentes.find((item) => item.id === componenteId)
+  const componente: ComponenteDoSite | undefined = secao ? buscarComponente(secao.componentes, componenteId) : undefined
   const livre = Boolean(componente?.estilo?.posicaoLivre)
 
   const [alvo, definirAlvo] = useState<Caixa | null>(null)
@@ -235,7 +235,7 @@ export default function PreviaInterativa(props: Props) {
         return
       }
       const secaoAtual = propriedades.current.site.paginas.flatMap((item) => item.secoes).find((item) => item.id === sid)
-      const atual = secaoAtual?.componentes.find((item) => item.id === cid)
+      const atual = secaoAtual ? buscarComponente(secaoAtual.componentes, cid) : undefined
       if (atual?.estilo?.posicaoLivre) {
         const passo = evento.shiftKey ? 10 : 1
         const dx = evento.key === 'ArrowLeft' ? -passo : evento.key === 'ArrowRight' ? passo : 0
@@ -463,7 +463,7 @@ export default function PreviaInterativa(props: Props) {
         <div ref={barra} className="pi-barra" role="toolbar" aria-label={componente ? 'Ações do elemento selecionado' : 'Ações da seção selecionada'} style={estiloDaBarra}>
           {componente ? (
             <>
-              {botao('Selecionar a seção deste elemento', '↰', () => props.aoAcao('selecionar-pai', secao.id, componente.id))}
+              {botao(caminhoDoComponente(secao.componentes, componente.id).length > 1 ? 'Selecionar o elemento que contém este' : 'Selecionar a seção deste elemento', '↰', () => props.aoAcao('selecionar-pai', secao.id, componente.id))}
               {botao('Mover para antes', '↑', () => props.aoAcao('subir', secao.id, componente.id))}
               {botao('Mover para depois', '↓', () => props.aoAcao('descer', secao.id, componente.id))}
               {botao(livre ? 'Voltar ao fluxo da página' : 'Mover livremente', '✥', () => props.aoAcao('alternar-livre', secao.id, componente.id), livre)}

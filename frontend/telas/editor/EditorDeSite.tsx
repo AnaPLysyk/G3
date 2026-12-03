@@ -5,15 +5,21 @@ import type {
   SecaoDoSite,
   WebsiteDocument,
 } from '../../compartilhado/modelo-site'
-import { MODELOS_DE_SITE, atualizarConteudoDoComponente, acompanharFundo, obterSite } from '../../compartilhado/modelo-site'
+import {
+  MODELOS_DE_SITE, acompanharFundo, alterarComponenteNaArvore, atualizarConteudoDoComponente, buscarComponente, copiaDoComponenteComIdsNovos,
+  inserirComponenteNaArvore, localizarComponente, moverComponenteNaArvore, obterSite, removerComponenteDaArvore, todosOsComponentes,
+} from '../../compartilhado/modelo-site'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/RenderizadorDeSite'
-import { salvarMeuPortfolio, type MeuPortfolio } from '../login/sessao'
+import { AssinaturaNecessariaError, buscarMeuPortfolio, ConflitoDeRevisaoError, esperaDaTentativa, salvarMeuPortfolio, ServicoIndisponivelError, TENTATIVAS_AUTOMATICAS, type MeuPortfolio } from '../login/sessao'
+import { apagarRascunho, guardarRascunho, lerRascunho, type RascunhoLocal } from './rascunho-local'
+import ContratarParaPublicar from '../assinatura/ContratarParaPublicar'
 import PainelDeConteudo from './PainelDeConteudo'
 import PreviaInterativa, { type AcaoDoElemento, type AlvoDeImagem } from './PreviaInterativa'
 import { importarImagem } from './importar-imagem'
 import { idNovo, type EstiloDoSite } from '../../compartilhado/modelo-site'
 import PainelDeAparencia from './PainelDeAparencia'
+import EnderecoDoSite from './EnderecoDoSite'
 import './editor-de-site.css'
 
 type AbaEditor = 'conteudo' | 'aparencia' | 'ia'
@@ -70,7 +76,18 @@ function siteDoPortfolio(portfolio: MeuPortfolio) {
 }
 
 export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }: Props) {
-  const [historico, setHistorico] = useState<Historico>(() => ({ anterior: [], atual: siteDoPortfolio(portfolio), futuro: [] }))
+  // Rascunho guardado neste aparelho: se foi feito sobre a revisão que está no servidor, volta sozinho;
+  // se o site mudou desde então, só volta quando a pessoa pedir (banner abaixo), para nunca atropelar o servidor.
+  const [rascunhoGuardado] = useState<RascunhoLocal | null>(() => {
+    const rascunho = lerRascunho(portfolio.endereco)
+    return rascunho && rascunho.texto !== JSON.stringify(siteDoPortfolio(portfolio)) ? rascunho : null
+  })
+  const rascunhoAtual = rascunhoGuardado?.revisaoBase === portfolio.revisao
+  const [historico, setHistorico] = useState<Historico>(() => ({
+    anterior: [],
+    atual: rascunhoGuardado && rascunhoAtual ? (JSON.parse(rascunhoGuardado.texto) as WebsiteDocument) : siteDoPortfolio(portfolio),
+    futuro: [],
+  }))
   const site = historico.atual
   const [aba, setAba] = useState<AbaEditor>('conteudo')
   const [tema] = useState<'claro' | 'escuro'>(temaInicial)
@@ -82,8 +99,17 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
+  const [contratando, setContratando] = useState(false)
   // Instantâneo do que está salvo: serve para avisar sobre alterações não salvas.
-  const [textoSalvo, setTextoSalvo] = useState(() => JSON.stringify(site))
+  const [textoSalvo, setTextoSalvo] = useState(() => JSON.stringify(siteDoPortfolio(portfolio)))
+  // Rascunho de uma revisão antiga esperando a decisão da pessoa; rascunho recuperado já aplicado avisa uma vez.
+  const [rascunhoDeOutraRevisao, setRascunhoDeOutraRevisao] = useState<RascunhoLocal | null>(rascunhoGuardado && !rascunhoAtual ? rascunhoGuardado : null)
+  const [recuperado, setRecuperado] = useState<string | null>(rascunhoGuardado && rascunhoAtual ? rascunhoGuardado.guardadoEm : null)
+  // Falha de conexão ao salvar: guarda o que tentou e conta as tentativas automáticas.
+  const [semConexao, setSemConexao] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
+  // O servidor tem uma versão mais nova do site; a pessoa escolhe entre a dele e a dela.
+  const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -93,8 +119,26 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
   const pagina = site.paginas.find((item) => item.id === paginaId) ?? site.paginas[0]
   const secao = pagina?.secoes.find((item) => item.id === secaoId)
-  const componente = secao?.componentes.find((item) => item.id === componenteId)
+  const componente = secao ? buscarComponente(secao.componentes, componenteId) : undefined
   const alterado = JSON.stringify(site) !== textoSalvo
+  // Cópia local temporária enquanto houver alteração não salva; some quando tudo está salvo.
+  useEffect(() => {
+    if (alterado) {
+      const espera = window.setTimeout(() => guardarRascunho(portfolio.endereco, portfolio.revisao, JSON.stringify(site)), 500)
+      return () => window.clearTimeout(espera)
+    }
+    if (!rascunhoDeOutraRevisao) apagarRascunho(portfolio.endereco)
+  }, [alterado, site, portfolio.endereco, portfolio.revisao, rascunhoDeOutraRevisao])
+
+  // Reconexão automática com espera crescente. Só regrava o RASCUNHO (nunca publica sozinho): a gravação
+  // usa a revisão esperada, então repetir é seguro — se a primeira tentativa já tinha chegado, vem conflito
+  // e a conferência abaixo reconhece que o servidor já tem exatamente esta versão.
+  useEffect(() => {
+    if (!semConexao || salvando || tentativa === 0 || tentativa > TENTATIVAS_AUTOMATICAS) return
+    const espera = window.setTimeout(() => { void gravar(false, true) }, esperaDaTentativa(tentativa))
+    return () => window.clearTimeout(espera)
+  }, [semConexao, salvando, tentativa])
+
   const modelo = MODELOS_DE_SITE[site.tipo]
   const rotuloDoSegmento = modelo.segmentos.find((item) => item.valor === site.segmento)?.rotulo ?? site.segmento
 
@@ -197,7 +241,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           ...item,
           secoes: item.secoes.map((itemSecao) => itemSecao.id !== secao.id ? itemSecao : {
             ...itemSecao,
-            componentes: itemSecao.componentes.map((itemComponente) => itemComponente.id === id ? alterar(itemComponente) : itemComponente),
+            componentes: alterarComponenteNaArvore(itemSecao.componentes, id, alterar),
           }),
         }),
       }))
@@ -239,9 +283,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           if (alvo.campo === 'tituloDaSecao') return { ...itemSecao, titulo: valor.slice(0, 120) }
           return {
             ...itemSecao,
-            componentes: itemSecao.componentes.map((itemComponente) => {
-              if (itemComponente.id !== alvo.componenteId) return itemComponente
+            componentes: alterarComponenteNaArvore(itemSecao.componentes, alvo.componenteId ?? '', (itemComponente) => {
               // Escrever na prévia tira o elemento da condição de "exemplo".
+              // (A busca vale para elementos dentro de cartões, colunas etc.)
               if (alvo.campo === 'titulo') return atualizarConteudoDoComponente(itemComponente, { titulo: valor.slice(0, 160) })
               if (alvo.campo === 'texto') return atualizarConteudoDoComponente(itemComponente, { texto: valor.slice(0, 10000) })
               if (alvo.campo === 'subtitulo') return atualizarConteudoDoComponente(itemComponente, { subtitulo: valor.slice(0, 300) })
@@ -264,16 +308,17 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       ...atual,
       paginas: atual.paginas.map((itemPagina) => {
         if (itemPagina.id !== pagina?.id) return itemPagina
-        const elemento = itemPagina.secoes.find((item) => item.id === origem.secaoId)?.componentes.find((item) => item.id === origem.componenteId)
-        if (!elemento) return itemPagina
+        // O elemento pode estar dentro de outro (cartão, colunas...); arrastado na prévia, ele sai de lá e vai para a seção.
+        const lugar = localizarComponente(itemPagina.secoes.find((item) => item.id === origem.secaoId)?.componentes ?? [], origem.componenteId)
+        const elemento = buscarComponente(itemPagina.secoes.find((item) => item.id === origem.secaoId)?.componentes ?? [], origem.componenteId)
+        if (!elemento || !lugar) return itemPagina
         const semElemento = itemPagina.secoes.map((item) => item.id === origem.secaoId
-          ? { ...item, componentes: item.componentes.filter((filho) => filho.id !== elemento.id) }
+          ? { ...item, componentes: removerComponenteDaArvore(item.componentes, elemento.id) }
           : item)
         const secoesNovas = semElemento.map((item) => item.id === destino.secaoId
-          ? { ...item, componentes: [...item.componentes.slice(0, destino.indice), elemento, ...item.componentes.slice(destino.indice)] }
+          ? { ...item, componentes: inserirComponenteNaArvore(item.componentes, null, destino.indice, elemento) }
           : item)
-        const antes = itemPagina.secoes.find((item) => item.id === origem.secaoId)?.componentes.findIndex((filho) => filho.id === elemento.id)
-        if (origem.secaoId === destino.secaoId && antes === destino.indice) return itemPagina
+        if (origem.secaoId === destino.secaoId && lugar.paiId === null && lugar.indice === destino.indice) return itemPagina
         return { ...itemPagina, secoes: secoesNovas }
       }),
     }))
@@ -288,14 +333,20 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         ...itemPagina,
         secoes: itemPagina.secoes.map((item) => item.id !== idDaSecao ? item : {
           ...item,
-          componentes: item.componentes.map((filho) => filho.id !== idDoComponente ? filho : { ...filho, estilo: { ...filho.estilo, ...parcial } }),
+          componentes: alterarComponenteNaArvore(item.componentes, idDoComponente, (filho) => ({ ...filho, estilo: { ...filho.estilo, ...parcial } })),
         }),
       }),
     }))
   }
 
   function acaoDoElemento(acao: AcaoDoElemento, idDaSecao: string, idDoComponente: string | null) {
-    if (acao === 'selecionar-pai') { setSecaoId(idDaSecao); setComponenteId(''); return }
+    if (acao === 'selecionar-pai') {
+      // Dentro de um cartão, colunas etc., o "pai" é esse elemento; direto na seção, é a própria seção.
+      const paiId = idDoComponente && secao ? localizarComponente(secao.componentes, idDoComponente)?.paiId : null
+      setSecaoId(idDaSecao)
+      setComponenteId(paiId ?? '')
+      return
+    }
     if (!idDoComponente) {
       edicao.atualizarPagina((atualPagina) => {
         const indice = atualPagina.secoes.findIndex((item) => item.id === idDaSecao)
@@ -310,7 +361,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           secoes.splice(indice + 1, 0, {
             ...structuredClone(original),
             id: idNovo('secao'),
-            componentes: original.componentes.map((filho) => ({ ...structuredClone(filho), id: idNovo('componente') })),
+            componentes: original.componentes.map(copiaDoComponenteComIdsNovos),
           })
         } else if (acao === 'excluir') secoes.splice(indice, 1)
         else if (acao === 'ocultar') secoes[indice] = { ...secoes[indice], visivel: false }
@@ -320,32 +371,38 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       return
     }
     if (acao === 'alternar-livre') {
-      const atual = secao?.componentes.find((filho) => filho.id === idDoComponente)?.estilo?.posicaoLivre
+      const atual = secao ? buscarComponente(secao.componentes, idDoComponente)?.estilo?.posicaoLivre : undefined
       ajustarEstilo(idDaSecao, idDoComponente, atual ? { posicaoLivre: false, deslocamentoX: 0, deslocamentoY: 0 } : { posicaoLivre: true, deslocamentoX: 0, deslocamentoY: 0 })
       return
     }
     const secoes = pagina?.secoes ?? []
     const posicaoDaSecao = secoes.findIndex((item) => item.id === idDaSecao)
     const lista = secoes[posicaoDaSecao]?.componentes ?? []
-    const posicao = lista.findIndex((filho) => filho.id === idDoComponente)
-    if (posicao < 0) return
+    // O elemento pode estar dentro de outro: os irmãos dele são os filhos do pai, não a seção toda.
+    const lugar = localizarComponente(lista, idDoComponente)
+    if (!lugar) return
+    const { paiId, irmaos, indice: posicao } = lugar
     if (acao === 'subir' || acao === 'descer') {
       const destino = posicao + (acao === 'subir' ? -1 : 1)
-      if (destino >= 0 && destino < lista.length) return moverComponente({ secaoId: idDaSecao, componenteId: idDoComponente }, { secaoId: idDaSecao, indice: destino })
-      // Na ponta da seção, o elemento passa para a seção vizinha.
+      if (destino >= 0 && destino < irmaos.length) {
+        if (paiId) edicao.atualizarSecao(idDaSecao, (atual) => ({ ...atual, componentes: moverComponenteNaArvore(atual.componentes, idDoComponente, paiId, destino) }))
+        else moverComponente({ secaoId: idDaSecao, componenteId: idDoComponente }, { secaoId: idDaSecao, indice: destino })
+        return
+      }
+      // Na ponta da seção, o elemento passa para a seção vizinha (dentro de um cartão ele fica onde está).
       const vizinha = secoes[posicaoDaSecao + (acao === 'subir' ? -1 : 1)]
-      if (vizinha) moverComponente({ secaoId: idDaSecao, componenteId: idDoComponente }, { secaoId: vizinha.id, indice: acao === 'subir' ? vizinha.componentes.length : 0 })
+      if (vizinha && !paiId) moverComponente({ secaoId: idDaSecao, componenteId: idDoComponente }, { secaoId: vizinha.id, indice: acao === 'subir' ? vizinha.componentes.length : 0 })
       return
     }
     if (acao === 'duplicar') {
-      const original = lista[posicao]
-      const copia = { ...structuredClone(original), id: idNovo('componente'), titulo: original.titulo ? `${original.titulo} (cópia)` : '' }
-      edicao.atualizarSecao(idDaSecao, (atual) => ({ ...atual, componentes: [...atual.componentes.slice(0, posicao + 1), copia, ...atual.componentes.slice(posicao + 1)] }))
+      const original = irmaos[posicao]
+      const copia = { ...copiaDoComponenteComIdsNovos(original), titulo: original.titulo ? `${original.titulo} (cópia)` : '' }
+      edicao.atualizarSecao(idDaSecao, (atual) => ({ ...atual, componentes: inserirComponenteNaArvore(atual.componentes, paiId, posicao + 1, copia) }))
       setComponenteId(copia.id)
       return
     }
     if (acao === 'excluir') {
-      edicao.atualizarSecao(idDaSecao, (atual) => ({ ...atual, componentes: atual.componentes.filter((filho) => filho.id !== idDoComponente) }))
+      edicao.atualizarSecao(idDaSecao, (atual) => ({ ...atual, componentes: removerComponenteDaArvore(atual.componentes, idDoComponente) }))
       setComponenteId('')
     }
   }
@@ -395,8 +452,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         ...itemPagina,
         secoes: itemPagina.secoes.map((item) => item.id !== alvo.secaoId ? item : {
           ...item,
-          componentes: item.componentes.map((filho) => {
-            if (filho.id !== alvo.componenteId) return filho
+          componentes: alterarComponenteNaArvore(item.componentes, alvo.componenteId ?? '', (filho) => {
             if (alvo.acao === 'adicionar') {
               if (!endereco) return filho
               return atualizarConteudoDoComponente(filho, { itens: [...filho.itens, endereco] })
@@ -418,27 +474,127 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   }
 
   // Salvar grava só o rascunho; Publicar grava e também atualiza o site que os visitantes veem.
-  async function gravar(publicar: boolean) {
+  async function gravar(publicar: boolean, automatico = false) {
     setSalvando(true)
     setErro('')
-    setMensagem('')
+    if (!automatico) setMensagem('')
     try {
       const atualizado = await salvarMeuPortfolio(portfolio, site, publicar)
       aoSalvar(atualizado)
       // Elementos que ainda são exemplo não vão ao ar: sem conteúdo próprio, a página pública fica em branco.
       const temConteudoProprio = site.paginas.some((itemPagina) => itemPagina.secoes.some((itemSecao) =>
-        itemSecao.visivel !== false && itemSecao.componentes.some((itemComponente) => !itemComponente.exemplo)))
-      const salvo = atualizado.conteudo.website ?? site
-      setHistorico({ anterior: [], atual: salvo, futuro: [] })
-      setTextoSalvo(JSON.stringify(salvo))
-      setMensagem(publicar
-        ? `Alterações salvas e publicadas.${temConteudoProprio ? '' : ' Atenção: o site ainda não tem conteúdo próprio, então a página pública aparece vazia. Escreva ou importe algo nos elementos de exemplo.'}`
-        : 'Rascunho salvo. O site publicado não mudou.')
+        itemSecao.visivel !== false && todosOsComponentes(itemSecao.componentes, false).length > 0))
+      adotarComoSalvo(atualizado, site)
+      setMensagem(automatico
+        ? 'Conexão restabelecida: seu rascunho foi salvo. Para publicar, clique em Publicar.'
+        : publicar
+          ? `Alterações salvas e publicadas.${temConteudoProprio ? '' : ' Atenção: o site ainda não tem conteúdo próprio, então a página pública aparece vazia. Escreva ou importe algo nos elementos de exemplo.'}`
+          : 'Rascunho salvo. O site publicado não mudou.')
     } catch (falha) {
+      if (falha instanceof AssinaturaNecessariaError) return await salvarRascunhoEOferecerPlano()
+      if (falha instanceof ServicoIndisponivelError) {
+        // Grava a cópia local agora, sem esperar o temporizador: a mensagem abaixo só é verdade se ela existir.
+        guardarRascunho(portfolio.endereco, portfolio.revisao, JSON.stringify(site))
+        setSemConexao(true)
+        setTentativa((atual) => atual + 1)
+        setErro(publicar
+          ? 'O serviço está temporariamente indisponível, então nada foi publicado. Suas alterações estão guardadas neste aparelho e o rascunho será salvo assim que a conexão voltar; depois clique em Publicar.'
+          : 'O serviço está temporariamente indisponível. Suas alterações estão guardadas neste aparelho e a tela tentará salvar de novo sozinha.')
+        return
+      }
+      if (falha instanceof ConflitoDeRevisaoError) return await tratarConflito()
       setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar as alterações.')
     } finally {
       setSalvando(false)
     }
+  }
+
+  // Tudo que o servidor confirmou vira a nova base: some a cópia local, o aviso de falha e o conflito.
+  function adotarComoSalvo(servidor: MeuPortfolio, doc: WebsiteDocument) {
+    const salvo = servidor.conteudo.website ?? doc
+    setHistorico({ anterior: [], atual: salvo, futuro: [] })
+    setTextoSalvo(JSON.stringify(salvo))
+    apagarRascunho(servidor.endereco)
+    setRascunhoDeOutraRevisao(null)
+    setRecuperado(null)
+    setSemConexao(false)
+    setTentativa(0)
+    setConflito(null)
+  }
+
+  // A revisão mudou: confere o que o servidor tem. Se já for exatamente a edição (resposta perdida numa
+  // tentativa anterior), está tudo salvo. Se for outra coisa, a pessoa decide; nada é sobrescrito sozinho.
+  async function tratarConflito() {
+    try {
+      const servidor = await buscarMeuPortfolio(portfolio.endereco)
+      if (!servidor) return setErro('Não foi possível conferir a versão salva no servidor. Entre novamente e tente de novo.')
+      if (JSON.stringify(servidor.conteudo.website) === JSON.stringify(site)) {
+        aoSalvar(servidor)
+        adotarComoSalvo(servidor, site)
+        setMensagem('Suas alterações já estavam salvas no servidor.')
+        return
+      }
+      setSemConexao(false)
+      setTentativa(0)
+      setConflito(servidor)
+    } catch (falha) {
+      if (falha instanceof ServicoIndisponivelError) {
+        setSemConexao(true)
+        setTentativa((atual) => atual + 1)
+        setErro('O serviço está temporariamente indisponível. Suas alterações estão guardadas neste aparelho.')
+        return
+      }
+      throw falha
+    }
+  }
+
+  // Conflito resolvido a favor do servidor: a edição local é descartada de propósito, por escolha da pessoa.
+  function usarVersaoDoServidor() {
+    if (!conflito) return
+    aoSalvar(conflito)
+    adotarComoSalvo(conflito, site)
+    setMensagem('Você está vendo a versão mais recente do servidor. Suas alterações locais foram descartadas.')
+  }
+
+  // Conflito resolvido a favor da edição local: regrava como rascunho em cima da revisão atual do servidor.
+  async function sobrescreverComMinhaVersao() {
+    if (!conflito) return
+    setSalvando(true)
+    try {
+      const atualizado = await salvarMeuPortfolio(conflito, site, false)
+      aoSalvar(atualizado)
+      adotarComoSalvo(atualizado, site)
+      setMensagem('Sua versão foi salva no lugar da que estava no servidor (como rascunho).')
+    } catch (falha) {
+      if (falha instanceof ConflitoDeRevisaoError) return await tratarConflito()
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar as alterações.')
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  function restaurarRascunhoAntigo() {
+    if (!rascunhoDeOutraRevisao) return
+    setHistorico({ anterior: [], atual: JSON.parse(rascunhoDeOutraRevisao.texto) as WebsiteDocument, futuro: [] })
+    setRascunhoDeOutraRevisao(null)
+  }
+
+  function descartarRascunhoAntigo() {
+    apagarRascunho(portfolio.endereco)
+    setRascunhoDeOutraRevisao(null)
+  }
+
+  // Sem assinatura a API recusa publicar e não grava nada: aqui o rascunho é preservado e a pessoa vê como contratar.
+  async function salvarRascunhoEOferecerPlano() {
+    try {
+      const rascunho = await salvarMeuPortfolio(portfolio, site, false)
+      aoSalvar(rascunho)
+      adotarComoSalvo(rascunho, site)
+      setMensagem('Rascunho salvo. Seu período gratuito terminou; para publicar, contrate um plano.')
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar o rascunho.')
+    }
+    setContratando(true)
   }
 
   const nadaParaPublicar = portfolio.publicado && !portfolio.alteracoesNaoPublicadas && !alterado
@@ -513,11 +669,17 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           <div>
             <small>MEU SITE</small>
             <h1>{site.nome || 'Seu site'}</h1>
-            {alterado
-              ? <p className="site-editor__pendente" role="status">● Alterações não salvas</p>
-              : <p className="site-editor__situacao">{situacaoDoSite}</p>}
+            {salvando
+              ? <p className="site-editor__situacao" role="status" data-estado-salvamento="salvando">Salvando…</p>
+              : semConexao
+                ? <p className="site-editor__pendente" role="status" data-estado-salvamento="falha">● Falha ao salvar · guardado neste aparelho</p>
+                : alterado
+                  ? <p className="site-editor__pendente" role="status" data-estado-salvamento="pendente">● Alterações não salvas</p>
+                  : <p className="site-editor__situacao" data-estado-salvamento="salvo">{situacaoDoSite}</p>}
           </div>
         </header>
+
+        <EnderecoDoSite portfolio={portfolio} temAlteracoesNaoSalvas={alterado} aoAlterado={aoSalvar} />
 
         <nav className="site-editor__abas" aria-label="Áreas do editor">
           {(['conteudo', 'aparencia', 'ia'] as const).map((item) => (
@@ -529,7 +691,25 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
         <div className="site-editor__corpo-lateral">
           {mensagem && <p className="site-editor__mensagem" role="status">{mensagem}</p>}
-          {erro && <p className="site-editor__erro" role="alert">{erro}</p>}
+          {recuperado && <p className="site-editor__mensagem" role="status">Recuperamos alterações que não tinham sido salvas ({new Date(recuperado).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}). Clique em Salvar para guardá-las no servidor.</p>}
+          {erro && (
+            <p className="site-editor__erro" role="alert">
+              {erro}
+              {semConexao && <> <button type="button" className="site-editor__tentar-de-novo" onClick={() => void gravar(false, true)} disabled={salvando}>Tentar de novo</button></>}
+            </p>
+          )}
+          {rascunhoDeOutraRevisao && (
+            <div className="site-editor__aviso" role="alert">
+              <p>Há alterações guardadas neste aparelho ({new Date(rascunhoDeOutraRevisao.guardadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}), mas o site mudou no servidor depois delas. Restaurar coloca essas alterações na tela; o servidor só muda se você salvar.</p>
+              <button type="button" onClick={restaurarRascunhoAntigo}>Restaurar alterações</button> <button type="button" onClick={descartarRascunhoAntigo}>Descartar</button>
+            </div>
+          )}
+          {conflito && (
+            <div className="site-editor__aviso" role="alert">
+              <p>Este site foi salvo em outro lugar (revisão {conflito.revisao}) depois que você começou a editar. Suas alterações continuam guardadas neste aparelho. Escolha qual versão manter.</p>
+              <button type="button" onClick={usarVersaoDoServidor} disabled={salvando}>Usar a versão do servidor</button> <button type="button" onClick={() => void sobrescreverComMinhaVersao()} disabled={salvando}>Manter a minha versão</button>
+            </div>
+          )}
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
@@ -557,6 +737,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           </button>
         </footer>
       </aside>
+      {contratando && (
+        <ContratarParaPublicar
+          publicando={salvando}
+          aoFechar={() => setContratando(false)}
+          aoTentarPublicarNovamente={() => { setContratando(false); void gravar(true) }}
+        />
+      )}
     </main>
   )
 }

@@ -1,0 +1,433 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import {
+  buscarConfiguracaoPix, buscarVisaoGeral, editarSiteAutorizado, formatarData, formatarReais,
+  lerSiteAutorizado, listarAuditoriaComercial, listarAutorizacoesComerciais, listarPlanosComerciais, listarServicosComerciais, listarUsuarios,
+  responderServico, salvarConfiguracaoPix, salvarPlano,
+  type AutorizacaoEdicao, type Plano, type SolicitacaoServico, type StatusSolicitacaoServico, type VisaoGeral,
+} from '../assinatura/assinatura'
+import AbaInfraestrutura from './AbaInfraestrutura'
+import AbaPagamentos from './AbaPagamentos'
+import AbaSites from './AbaSites'
+import AbaUsuarios from './AbaUsuarios'
+import { mensagemDe } from './rotulos'
+import './comercial.css'
+
+type Aba = 'visao-geral' | 'usuarios' | 'sites' | 'planos' | 'pagamentos' | 'servicos' | 'infraestrutura' | 'historico'
+
+const ABAS: Array<{ id: Aba; rotulo: string }> = [
+  { id: 'visao-geral', rotulo: 'Visão geral' },
+  { id: 'usuarios', rotulo: 'Usuários' },
+  { id: 'sites', rotulo: 'Sites' },
+  { id: 'planos', rotulo: 'Planos' },
+  { id: 'pagamentos', rotulo: 'Pagamentos' },
+  { id: 'servicos', rotulo: 'Serviços de design e manutenção' },
+  { id: 'infraestrutura', rotulo: 'Infraestrutura' },
+  { id: 'historico', rotulo: 'Histórico' },
+]
+
+export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
+  const [aba, setAba] = useState<Aba>('visao-geral')
+  // Vindo da aba Planos, abre Usuários já filtrado pelo plano escolhido.
+  const [planoDosUsuarios, setPlanoDosUsuarios] = useState<string | undefined>()
+  const tema = (() => { try { return localStorage.getItem('prumo-tema') === 'claro' ? 'claro' : 'escuro' } catch { return 'escuro' } })()
+
+  return (
+    <section className="comercial" data-tema={tema} aria-label="Comercial">
+      <header className="comercial__cabecalho">
+        <h2>Comercial</h2>
+        <div className="comercial__abas" role="tablist" aria-label="Seções do comercial">
+          {ABAS.map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setAba(item.id) }}>{item.rotulo}</button>
+          ))}
+        </div>
+        <button type="button" className="comercial__fechar" onClick={aoFechar} aria-label="Fechar comercial">×</button>
+      </header>
+      <div className="comercial__corpo" role="tabpanel">
+        {aba === 'visao-geral' && <AbaVisaoGeral />}
+        {aba === 'usuarios' && <AbaUsuarios key={planoDosUsuarios ?? 'todos'} planoInicial={planoDosUsuarios} />}
+        {aba === 'sites' && (
+          <>
+            <AbaSites />
+            <section aria-label="Autorizações de edição">
+              <h3 className="comercial__secao">Autorizações de edição</h3>
+              <AbaAutorizacoes />
+            </section>
+          </>
+        )}
+        {aba === 'planos' && <AbaPlanos aoVerUsuarios={(plano) => { setPlanoDosUsuarios(plano); setAba('usuarios') }} />}
+        {aba === 'pagamentos' && (
+          <>
+            <AbaPagamentos />
+            <h3 className="comercial__secao">Configuração do Pix</h3>
+            <AbaPix />
+          </>
+        )}
+        {aba === 'servicos' && <AbaServicos />}
+        {aba === 'infraestrutura' && <AbaInfraestrutura />}
+        {aba === 'historico' && <AbaHistorico />}
+      </div>
+    </section>
+  )
+}
+
+function AbaVisaoGeral() {
+  const [visao, setVisao] = useState<VisaoGeral | null>(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => { buscarVisaoGeral().then(setVisao).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar os indicadores.'))) }, [])
+  if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
+  if (!visao) return <p>Carregando…</p>
+  const cartoes: Array<[string, string, string?]> = [
+    ['Receita do mês', formatarReais(visao.receitaDoMesCentavos), 'Só pagamentos efetivamente recebidos. Cortesia não entra.'],
+    ['Receita recorrente contratada', formatarReais(visao.receitaRecorrenteCentavos), 'Soma mensal das assinaturas ativas.'],
+    ['Assinaturas ativas', String(visao.assinaturasAtivas)],
+    ['Pagamentos pendentes', String(visao.pagamentosPendentes)],
+    ['Assinaturas vencidas', String(visao.assinaturasVencidas)],
+    ['Sites publicados', String(visao.sitesPublicados)],
+    ['Períodos gratuitos ativos', String(visao.trialsAtivos)],
+    ['Gratuitos vencendo em 7 dias', String(visao.trialsVencendoEm7Dias)],
+    ['Contas suspensas', String(visao.contasSuspensas)],
+  ]
+  return (
+    <ul className="comercial__cartoes" aria-label="Indicadores">
+      {cartoes.map(([titulo, valor, nota]) => (
+        <li key={titulo}><span>{titulo}</span><strong>{valor}</strong>{nota && <small>{nota}</small>}</li>
+      ))}
+    </ul>
+  )
+}
+
+function AbaPlanos({ aoVerUsuarios }: { aoVerUsuarios: (plano: string) => void }) {
+  const [planos, setPlanos] = useState<Plano[] | null>(null)
+  const [contagem, setContagem] = useState<Record<string, number>>({})
+  const [erro, setErro] = useState('')
+  useEffect(() => { listarPlanosComerciais().then(setPlanos).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar os planos.'))) }, [])
+  // Quantos usuários estão em cada plano hoje (contas removidas não contam).
+  useEffect(() => { listarUsuarios({}).then((resposta) => setContagem(resposta.contagemPorPlano)).catch(() => undefined) }, [])
+  if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
+  if (!planos) return <p>Carregando…</p>
+  return (
+    <div className="comercial__planos">
+      <p className="comercial__nota">Mudar um plano vale só para novas contratações: assinaturas existentes mantêm o valor, a periodicidade e o limite contratados. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p>
+      {planos.map((plano) => <FormularioDoPlano key={plano.id} plano={plano} usuarios={contagem[plano.id] ?? 0} aoVerUsuarios={() => aoVerUsuarios(plano.id)} />)}
+    </div>
+  )
+}
+
+function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; usuarios: number; aoVerUsuarios: () => void }) {
+  const [nome, setNome] = useState(plano.nome)
+  const [descricao, setDescricao] = useState(plano.descricao)
+  const [valor, setValor] = useState((plano.valorCentavos / 100).toFixed(2))
+  const [criacao, setCriacao] = useState(((plano.valorCriacaoCentavos ?? 0) / 100).toFixed(2))
+  const [periodicidade, setPeriodicidade] = useState(plano.periodicidade)
+  const [limite, setLimite] = useState(plano.limiteSitesPublicados)
+  const [manutencao, setManutencao] = useState(plano.limiteManutencao ?? 0)
+  const [servicos, setServicos] = useState((plano.servicosInclusos ?? []).join(', '))
+  const [disponivel, setDisponivel] = useState(plano.disponivel)
+  const [mensagem, setMensagem] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  // O servidor só aceita centavos inteiros; a administradora digita em reais.
+  const valorCentavos = Math.round(Number(valor.replace(',', '.')) * 100)
+  const criacaoCentavos = Math.round(Number(criacao.replace(',', '.')) * 100)
+  const gratuito = plano.id === 'gratuito'
+
+  async function salvar(evento: FormEvent) {
+    evento.preventDefault()
+    setSalvando(true)
+    setMensagem('')
+    try {
+      await salvarPlano(plano.id, {
+        nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, disponivel,
+        valorCriacaoCentavos: criacaoCentavos, limiteManutencao: manutencao,
+        servicosInclusos: servicos.split(',').map((item) => item.trim()).filter(Boolean),
+      })
+      setMensagem('Plano salvo.')
+    } catch (falha) {
+      setMensagem(mensagemDe(falha, 'Não foi possível salvar o plano.'))
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <form className="comercial__plano" onSubmit={salvar} aria-label={`Plano ${plano.nome}`}>
+      <h3>{plano.nome}</h3>
+      <p className="comercial__nota">{usuarios} {usuarios === 1 ? 'usuário' : 'usuários'} neste plano. <button type="button" onClick={aoVerUsuarios} disabled={usuarios === 0}>Ver usuários</button></p>
+      <label>Nome<input type="text" value={nome} minLength={2} maxLength={60} onChange={(evento) => setNome(evento.target.value)} required /></label>
+      <label>Descrição<input type="text" value={descricao} maxLength={300} onChange={(evento) => setDescricao(evento.target.value)} /></label>
+      <label>Valor mensal (R$)
+        <input type="number" min={0} step="0.01" value={valor} disabled={gratuito} onChange={(evento) => setValor(evento.target.value)} required />
+        <small>{Number.isFinite(valorCentavos) ? `${valorCentavos} centavos` : 'Valor inválido'}</small>
+      </label>
+      <label>Valor de criação inicial (R$)
+        <input type="number" min={0} step="0.01" value={criacao} disabled={gratuito} onChange={(evento) => setCriacao(evento.target.value)} required />
+        <small>Cobrada à parte do valor mensal; 0 = plano sem criação personalizada.</small>
+      </label>
+      <label>Periodicidade
+        <select value={periodicidade} onChange={(evento) => setPeriodicidade(evento.target.value as 'mensal' | 'anual')}>
+          <option value="mensal">Mensal</option>
+          <option value="anual">Anual</option>
+        </select>
+      </label>
+      <label>Limite de sites publicados<input type="number" min={0} max={5} value={limite} onChange={(evento) => setLimite(Number(evento.target.value))} required /></label>
+      <label>Limite de solicitações de manutenção<input type="number" min={0} max={50} value={manutencao} disabled={gratuito} onChange={(evento) => setManutencao(Number(evento.target.value))} required /></label>
+      <label>Serviços inclusos (separados por vírgula)<input type="text" value={servicos} maxLength={500} onChange={(evento) => setServicos(evento.target.value)} /></label>
+      <label className="comercial__marcar"><input type="checkbox" checked={disponivel} onChange={(evento) => setDisponivel(evento.target.checked)} />Disponível para contratação</label>
+      <button type="submit" disabled={salvando || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
+      {mensagem && <p role="status">{mensagem}</p>}
+    </form>
+  )
+}
+
+const STATUS_DA_SOLICITACAO: Record<StatusSolicitacaoServico, string> = {
+  solicitado: 'Solicitado', em_andamento: 'Em andamento', concluido: 'Concluído', cancelado: 'Cancelado',
+}
+const TIPO_DO_SERVICO = { design: 'Criação/design', manutencao: 'Manutenção' } as const
+// Mesmas transições que o servidor aceita; concluído e cancelado são estados finais.
+type StatusDeResposta = 'em_andamento' | 'concluido' | 'cancelado'
+const PROXIMOS_STATUS: Record<StatusSolicitacaoServico, StatusDeResposta[]> = {
+  solicitado: ['em_andamento', 'concluido', 'cancelado'], em_andamento: ['concluido', 'cancelado'], concluido: [], cancelado: [],
+}
+
+function AbaServicos() {
+  const [solicitacoes, setSolicitacoes] = useState<SolicitacaoServico[] | null>(null)
+  const [erro, setErro] = useState('')
+  const carregar = useCallback(() => {
+    listarServicosComerciais().then(setSolicitacoes).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar as solicitações.')))
+  }, [])
+  useEffect(carregar, [carregar])
+  if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
+  if (!solicitacoes) return <p>Carregando…</p>
+  return (
+    <>
+      <p className="comercial__nota">Responder não edita o site: a edição depende de autorização explícita da dona. Concluído e cancelado são estados finais.</p>
+      {solicitacoes.length === 0 ? <p>Nenhuma solicitação de serviço ainda.</p> : (
+        <ul className="comercial__clientes" aria-label="Solicitações de serviço">
+          {solicitacoes.map((solicitacao) => <LinhaDaSolicitacao key={solicitacao.id} solicitacao={solicitacao} aoMudar={carregar} />)}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function LinhaDaSolicitacao({ solicitacao, aoMudar }: { solicitacao: SolicitacaoServico; aoMudar: () => void }) {
+  const [status, setStatus] = useState('')
+  const [resposta, setResposta] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const proximos = PROXIMOS_STATUS[solicitacao.status]
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    setOcupado(true)
+    setMensagem('')
+    try {
+      await responderServico(solicitacao.id, {
+        ...(status ? { status: status as StatusDeResposta } : {}),
+        ...(resposta.trim() ? { resposta: resposta.trim() } : {}),
+      })
+      setStatus('')
+      setResposta('')
+      aoMudar()
+    } catch (falha) {
+      setMensagem(mensagemDe(falha, 'Não foi possível responder.'))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <li>
+      <details className="comercial__cliente">
+        <summary>
+          <span className="comercial__cliente-nome"><strong>{solicitacao.cliente?.nome ?? 'Conta removida'}</strong><small>{solicitacao.cliente?.email ?? '—'}</small></span>
+          <span>{solicitacao.endereco}</span>
+          <span>{TIPO_DO_SERVICO[solicitacao.tipo]}</span>
+          <span className="comercial__selo">{STATUS_DA_SOLICITACAO[solicitacao.status]}</span>
+          <span>{formatarData(solicitacao.criadaEm)}</span>
+          <span>{solicitacao.respondidaEm ? `Respondida ${formatarData(solicitacao.respondidaEm)}` : '—'}</span>
+        </summary>
+        <div className="comercial__detalhe">
+          <h3>Pedido</h3>
+          <p>{solicitacao.descricao}</p>
+          {solicitacao.resposta && <p><strong>Resposta:</strong> {solicitacao.resposta}</p>}
+          {proximos.length > 0 && (
+            <form onSubmit={enviar} aria-label={`Responder solicitação de ${TIPO_DO_SERVICO[solicitacao.tipo]}`}>
+              <label>Status
+                <select value={status} onChange={(evento) => setStatus(evento.target.value)}>
+                  <option value="">Manter "{STATUS_DA_SOLICITACAO[solicitacao.status]}"</option>
+                  {proximos.map((opcao) => <option key={opcao} value={opcao}>{STATUS_DA_SOLICITACAO[opcao]}</option>)}
+                </select>
+              </label>
+              <label>Resposta para a cliente
+                <textarea minLength={2} maxLength={1000} value={resposta} onChange={(evento) => setResposta(evento.target.value)} />
+              </label>
+              <button type="submit" disabled={ocupado || (!status && resposta.trim().length < 2)}>{ocupado ? 'Enviando…' : 'Responder'}</button>
+              {mensagem && <p className="comercial__erro" role="alert">{mensagem}</p>}
+            </form>
+          )}
+        </div>
+      </details>
+    </li>
+  )
+}
+
+const SITUACAO_DA_AUTORIZACAO = { ativa: 'Ativa', vencida: 'Vencida', revogada: 'Revogada' } as const
+
+function AbaAutorizacoes() {
+  const [autorizacoes, setAutorizacoes] = useState<AutorizacaoEdicao[] | null>(null)
+  const [erro, setErro] = useState('')
+  const carregar = useCallback(() => {
+    listarAutorizacoesComerciais().then(setAutorizacoes).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar as autorizações.')))
+  }, [])
+  useEffect(carregar, [carregar])
+  if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
+  if (!autorizacoes) return <p>Carregando…</p>
+  return (
+    <>
+      <p className="comercial__nota">Só é possível ler ou editar um site com autorização ativa da dona, dentro do prazo. Cada edição fica registrada no histórico e a dona é avisada por e-mail.</p>
+      {autorizacoes.length === 0 ? <p>Nenhuma autorização de edição ainda.</p> : (
+        <ul className="comercial__clientes" aria-label="Autorizações de edição">
+          {autorizacoes.map((autorizacao) => <LinhaDaAutorizacao key={autorizacao.id} autorizacao={autorizacao} />)}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function LinhaDaAutorizacao({ autorizacao }: { autorizacao: AutorizacaoEdicao }) {
+  const situacao = autorizacao.situacao ?? (autorizacao.revogadaEm ? 'revogada' : new Date(autorizacao.prazoEm).getTime() <= Date.now() ? 'vencida' : 'ativa')
+  const [revisao, setRevisao] = useState<number | null>(null)
+  const [publicado, setPublicado] = useState(false)
+  const [conteudoJson, setConteudoJson] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const [tomDaMensagem, setTomDaMensagem] = useState<'erro' | 'ok'>('erro')
+  const [ocupado, setOcupado] = useState(false)
+
+  async function carregarConteudo() {
+    setOcupado(true)
+    setMensagem('')
+    try {
+      const site = await lerSiteAutorizado(autorizacao.endereco)
+      setRevisao(site.revisao)
+      setPublicado(site.publicado)
+      setConteudoJson(JSON.stringify(site.conteudo, null, 2))
+    } catch (falha) {
+      setTomDaMensagem('erro')
+      setMensagem(mensagemDe(falha, 'Não foi possível carregar o site.'))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function salvar(publicar: boolean) {
+    let conteudo: Record<string, unknown>
+    try {
+      conteudo = JSON.parse(conteudoJson) as Record<string, unknown>
+    } catch {
+      setTomDaMensagem('erro')
+      setMensagem('O conteúdo não é um JSON válido. Corrija antes de salvar.')
+      return
+    }
+    if (revisao === null) return
+    setOcupado(true)
+    setMensagem('')
+    try {
+      const salvo = await editarSiteAutorizado(autorizacao.endereco, { revisaoEsperada: revisao, conteudo, publicado: publicar })
+      setRevisao(salvo.revisao)
+      setPublicado(publicar)
+      setTomDaMensagem('ok')
+      setMensagem(publicar ? 'Site salvo e publicado. A dona foi avisada e o histórico registrou a edição.' : 'Rascunho salvo. A dona foi avisada e o histórico registrou a edição.')
+    } catch (falha) {
+      setTomDaMensagem('erro')
+      setMensagem(mensagemDe(falha, 'Não foi possível salvar o site.'))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <li>
+      <details className="comercial__cliente">
+        <summary>
+          <span className="comercial__cliente-nome"><strong>{autorizacao.cliente?.nome ?? 'Conta removida'}</strong><small>{autorizacao.cliente?.email ?? '—'}</small></span>
+          <span>{autorizacao.endereco}</span>
+          <span>Até {formatarData(autorizacao.prazoEm)}</span>
+          <span className="comercial__selo">{SITUACAO_DA_AUTORIZACAO[situacao]}</span>
+          <span>{formatarData(autorizacao.criadaEm)}</span>
+          <span>{autorizacao.revogadaEm ? `Revogada ${formatarData(autorizacao.revogadaEm)}` : '—'}</span>
+        </summary>
+        <div className="comercial__detalhe">
+          {situacao === 'ativa' ? (
+            <>
+              <button type="button" disabled={ocupado} onClick={carregarConteudo}>{ocupado && revisao === null ? 'Carregando…' : 'Carregar conteúdo do site'}</button>
+              {revisao !== null && (
+                <>
+                  <p className="comercial__nota">Revisão {revisao} · {publicado ? 'publicado' : 'rascunho'}. O servidor confere a autorização de novo a cada salvamento.</p>
+                  <label>Conteúdo (JSON)
+                    <textarea rows={12} value={conteudoJson} disabled={ocupado} onChange={(evento) => setConteudoJson(evento.target.value)} />
+                  </label>
+                  <div className="comercial__acoes">
+                    <button type="button" disabled={ocupado} onClick={() => salvar(false)}>Salvar rascunho</button>
+                    <button type="button" disabled={ocupado} onClick={() => salvar(true)}>Salvar e publicar</button>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <p className="comercial__nota">Sem autorização ativa: a leitura e a edição deste site estão bloqueadas pelo servidor.</p>
+          )}
+          {mensagem && <p className={tomDaMensagem === 'ok' ? 'comercial__nota' : 'comercial__erro'} role={tomDaMensagem === 'ok' ? 'status' : 'alert'}>{mensagem}</p>}
+        </div>
+      </details>
+    </li>
+  )
+}
+
+function AbaPix() {
+  const [chave, setChave] = useState('')
+  const [nomeRecebedor, setNomeRecebedor] = useState('')
+  const [cidade, setCidade] = useState('')
+  const [qrCode, setQrCode] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => {
+    buscarConfiguracaoPix().then((pix) => {
+      setChave(pix.chave); setNomeRecebedor(pix.nomeRecebedor); setCidade(pix.cidade ?? ''); setQrCode(pix.qrCode)
+    }).catch((falha) => setMensagem(mensagemDe(falha, 'Não foi possível carregar o Pix.')))
+  }, [])
+  async function salvar(evento: FormEvent) {
+    evento.preventDefault(); setSalvando(true); setMensagem('')
+    try {
+      await salvarConfiguracaoPix({ chave, nomeRecebedor, cidade, qrCode })
+      setMensagem('Configuração Pix salva e registrada no histórico.')
+    } catch (falha) { setMensagem(mensagemDe(falha, 'Não foi possível salvar o Pix.')) }
+    finally { setSalvando(false) }
+  }
+  return (
+    <form className="comercial__plano" onSubmit={salvar} aria-label="Configuração Pix">
+      <h3>Pix semiautomático</h3>
+      <p className="comercial__nota">Esta etapa não realiza cobranças. O QR com valor e txid é gerado por cobrança a partir destes dados; a confirmação continua manual, com referência bancária.</p>
+      <label>Nome do recebedor<input value={nomeRecebedor} minLength={2} maxLength={120} onChange={(evento) => setNomeRecebedor(evento.target.value)} required /></label>
+      <label>Chave Pix (prefira aleatória)<input value={chave} minLength={3} maxLength={200} onChange={(evento) => setChave(evento.target.value)} required /></label>
+      <label>Cidade do recebedor<input value={cidade} minLength={2} maxLength={60} onChange={(evento) => setCidade(evento.target.value)} required /></label>
+      <label>QR Code personalizado (opcional — URL HTTPS ou data URL)<textarea value={qrCode} onChange={(evento) => setQrCode(evento.target.value)} /></label>
+      {qrCode && <img className="comercial__qr" src={qrCode} alt="Prévia do QR Code Pix" />}
+      <button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar Pix'}</button>
+      {mensagem && <p role="status">{mensagem}</p>}
+    </form>
+  )
+}
+
+function AbaHistorico() {
+  const [eventos, setEventos] = useState<Awaited<ReturnType<typeof listarAuditoriaComercial>> | null>(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => { listarAuditoriaComercial().then(setEventos).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar o histórico.'))) }, [])
+  if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
+  if (!eventos) return <p>Carregando…</p>
+  if (eventos.length === 0) return <p>Nenhuma ação administrativa registrada.</p>
+  return (
+    <ul className="comercial__clientes" aria-label="Histórico administrativo">
+      {eventos.map((evento) => <li className="comercial__plano" key={evento.id}><strong>{evento.acao.replaceAll('_', ' ')}</strong><span>{formatarData(evento.criadaEm)} · {evento.alvo}</span><small>{JSON.stringify(evento.detalhes)}</small></li>)}
+    </ul>
+  )
+}

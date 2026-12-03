@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { criarPortfolioInicialEmBranco, portfolioSeed } from '../site-publico/banco/semente-portfolio.js'
-import type { PapelUsuario, PerfilGoogle, StatusUsuario, Usuario, UsuarioPublico } from '../compartilhado/contratos.js'
+import type { PapelUsuario, PerfilGoogle, Usuario, UsuarioPublico } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
 import { BrevoEmailSender, ErroEnvioEmail, sanitizarMensagemProvedor, type EmailAutenticacao, type EnviadorEmail, type TipoEmailAutenticacao } from './servico-email.js'
@@ -496,14 +496,6 @@ export class AutenticacaoService {
     if (usuario.papel === 'administradora') throw new ErroAutenticacao('ADMIN_NAO_PODE_SER_EXCLUIDA')
     if (emailDeConfirmacao.trim().toLowerCase() !== usuario.email.toLowerCase()) throw new ErroAutenticacao('CONFIRMACAO_INVALIDA')
     await this.repositorio.excluirUsuario(usuarioId)
-  }
-
-  async alterarStatus(usuarioId: string, status: StatusUsuario) {
-    const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
-    if (!usuario) throw new ErroAutenticacao('USUARIO_NAO_ENCONTRADO')
-    if (usuario.papel === 'administradora') throw new ErroAutenticacao('ADMIN_NAO_PODE_SER_BLOQUEADA')
-    await this.repositorio.atualizarStatusUsuario(usuarioId, status)
-    if (status === 'bloqueado') await this.repositorio.encerrarSessoesDoUsuario(usuarioId)
   }
 
   private criarEnderecoPortfolio(nome: string, usuarioId: string) {
