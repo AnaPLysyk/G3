@@ -26,7 +26,7 @@ export function criarSiteG3Institucional(): WebsiteDocument {
     ...aparenciaInicial('institucional', 'empresa'),
     tipoDeFundo: 'solido' as const,
     corDeFundo: '#050a0b',
-    inicioDoDegrade: '#153437',
+    barraInferior: 'G3 / Desenvolvimento de software', inicioDoDegrade: '#153437',
     fimDoDegrade: '#050a0b',
     corDoTexto: '#b6c9c7',
     corDosTitulos: '#e8f2f1',

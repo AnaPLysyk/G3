@@ -606,6 +606,26 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
           <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
           <CampoDeImagem rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
           <CampoDeImagem rotulo="Ícone da aba do navegador (opcional)" valor={site.icone ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, icone: valor }))} aoErrar={aoErrar} />
+          <label className="campo">Legenda ao lado do nome (opcional)
+            <input maxLength={80} placeholder="Ex.: Engenharia de software" value={site.legenda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, legenda: evento.target.value || undefined }))} />
+          </label>
+          <div className="duas-colunas">
+            <label className="campo">Botão do cabeçalho (texto)
+              <input maxLength={60} placeholder="Ex.: Fale conosco" value={site.chamada?.texto ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, chamada: evento.target.value ? { texto: evento.target.value, link: atual.chamada?.link ?? '' } : undefined }))} />
+            </label>
+            <label className="campo">Link do botão
+              <input type="url" disabled={!site.chamada} maxLength={2048} placeholder={site.chamada ? 'https://...' : 'Escreva o texto primeiro'} value={site.chamada?.link ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => atual.chamada ? { ...atual, chamada: { ...atual.chamada, link: evento.target.value } } : atual)} />
+            </label>
+          </div>
+          <p className="dica">O botão só aparece no site com texto e um link válido (https, mailto, tel ou #seção).</p>
+          <div className="duas-colunas">
+            <label className="campo">Rodapé, à esquerda
+              <input maxLength={80} value={site.rodape?.esquerda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { esquerda: evento.target.value, direita: atual.rodape?.direita ?? '' } }))} />
+            </label>
+            <label className="campo">Rodapé, à direita
+              <input maxLength={80} value={site.rodape?.direita ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { esquerda: atual.rodape?.esquerda ?? '', direita: evento.target.value } }))} />
+            </label>
+          </div>
           <label className="campo campo--icone">WhatsApp (com DDD)
             <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
               <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
@@ -833,6 +853,12 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                       </label>
                     </div>
                     <p className="dica">O link só aparece no site depois que você escolhe o destino.</p>
+                    <label className="campo">Nome curto no menu (opcional)
+                      <input value={item.rotuloDoMenu ?? ''} maxLength={40} placeholder={item.titulo || 'Usa o nome da seção'} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, rotuloDoMenu: evento.target.value || undefined }))} />
+                    </label>
+                    <label className="campo">Faixa no pé da seção (opcional)
+                      <input value={item.estilo?.barraInferior ?? ''} maxLength={80} placeholder="Ex.: G3 / Desenvolvimento de software" onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, barraInferior: evento.target.value || undefined } }))} />
+                    </label>
                     <label className="marcar"><input type="checkbox" checked={item.noRodape !== false} onChange={(evento) => edicao.atualizarSecao(item.id, (atual) => ({ ...atual, noRodape: evento.target.checked ? undefined : false }))} /> Mostrar no menu do rodapé (quando o rodapé tem atalhos)</label>
                   </details>
                   <ol className="elementos" aria-label="Elementos da seção">

@@ -888,6 +888,30 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-renderer__rodape a { color: var(--site-link, currentColor); font-weight: 600; }
 .site-renderer__rodape small { opacity: .7; flex-basis: 100%; }
 
+/* Textos do cabeçalho, da faixa inferior e do rodapé que a usuária escreve nos painéis */
+.site-renderer__legenda { margin-left: 10px; font-size: .7rem; font-weight: 400; letter-spacing: .04em; opacity: .7; }
+.site-renderer__chamada {
+  flex: 0 0 auto;
+  padding: 9px 18px;
+  border: 1px solid var(--site-accent, currentColor);
+  border-radius: 999px;
+  color: var(--site-accent, currentColor);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.site-renderer__secao:has(> .site-renderer__barra-inferior) { position: relative; }
+.site-renderer__barra-inferior {
+  position: absolute;
+  left: var(--site-pad-x, 24px);
+  bottom: 24px;
+  z-index: 2;
+  font-size: 11px;
+  letter-spacing: .03em;
+  opacity: .75;
+}
+.site-renderer__rodape-texto { display: flex; flex-basis: 100%; justify-content: space-between; gap: 8px 24px; margin: 0; font-size: .85rem; opacity: .8; }
+
 /* WhatsApp flutuante refinado */
 .site-renderer__whatsapp {
   display: inline-flex;
@@ -2150,15 +2174,10 @@ h1.site-componente--titulo { margin-block: 0; }
   z-index: 1;
   pointer-events: none;
 }
-.site-renderer:has(#g3-abertura) #g3-abertura::after {
-  content: 'G3  /  DESENVOLVIMENTO DE SOFTWARE';
-  position: absolute;
-  left: var(--site-pad-x);
-  bottom: 24px;
-  z-index: 2;
-  font-size: 11px;
-  letter-spacing: .03em;
+.site-renderer:has(#g3-abertura) #g3-abertura .site-renderer__barra-inferior {
+  text-transform: uppercase;
   color: #a5b9b6;
+  opacity: 1;
 }
 .site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles {
   position: absolute;
@@ -2422,7 +2441,7 @@ h1.site-componente--titulo { margin-block: 0; }
   }
   .site-renderer:has(#g3-abertura) #g3-abertura .site-componente--link { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 18px; }
   .site-renderer:has(#g3-abertura) #g3-abertura::before { height: 67px; }
-  .site-renderer:has(#g3-abertura) #g3-abertura::after { bottom: 16px; max-width: 130px; font-size: 10px; }
+  .site-renderer:has(#g3-abertura) #g3-abertura .site-renderer__barra-inferior { bottom: 16px; max-width: 130px; font-size: 10px; }
   .site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles { right: 20px; bottom: 18px; gap: 12px; }
   .site-renderer:has(#g3-abertura) #g3-abertura .site-marca__controles button { font-size: 10px; }
 

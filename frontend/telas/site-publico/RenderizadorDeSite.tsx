@@ -1181,6 +1181,7 @@ export default function RenderizadorDeSite({
                 {modeloAcaiDaThais && !modoEdicao
                   ? <span className="acai-thais__marca">{linhasDaMarca(site.nome)[0]}<small>{linhasDaMarca(site.nome)[1]}</small></span>
                   : <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />}
+                {site.legenda && <small className="site-renderer__legenda">{site.legenda}</small>}
               </a>
             )}
             <nav aria-label="Navegação do site">
@@ -1196,9 +1197,12 @@ export default function RenderizadorDeSite({
                     }}
                   >{item.titulo}</a>
                 ))
-                : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}>{secao.titulo}</a>)}
+                : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}>{secao.rotuloDoMenu || secao.titulo}</a>)}
               {modeloAcaiDaThais && cardapioDaPagina && <a href="#meu-pedido" onClick={(evento) => irParaSecaoDoMenu(evento, 'meu-pedido')}>Meu pedido</a>}
             </nav>
+            {site.chamada?.texto && urlSegura(site.chamada.link) && (
+              <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>{site.chamada.texto}</a>
+            )}
           </header>
         )}
         {pagina && <main id="site-inicio" className="site-renderer__pagina" ref={trilho}>
@@ -1247,6 +1251,10 @@ export default function RenderizadorDeSite({
                 {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
               {(() => {
+                const barra = secao.estilo?.barraInferior ?? (secao.id === 'g3-abertura' ? 'G3 / Desenvolvimento de software' : '')
+                return barra && <span className="site-renderer__barra-inferior">{barra}</span>
+              })()}
+              {(() => {
                 const chamada = secao.chamadaDeRolagem ?? (secao.id === 'acai-da-thais-inicio' ? { texto: 'Deslize para escolher', link: '#cardapio' } : null)
                 return chamada && chamada.link && <a className="site-renderer__rolar" href={chamada.link}>{chamada.texto} <b aria-hidden="true">↓</b></a>
               })()}
@@ -1272,11 +1280,14 @@ export default function RenderizadorDeSite({
             )}
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
-                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}
+                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!modeloAcaiDaThais || secao.id !== 'acai-da-thais-inicio')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.rotuloDoMenu || secao.titulo}</a>)}
                 {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
                 {modeloAcaiDaThais && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{modeloAcaiDaThais ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
+            )}
+            {(site.rodape?.esquerda || site.rodape?.direita) && (
+              <p className="site-renderer__rodape-texto"><span>{site.rodape.esquerda}</span><span>{site.rodape.direita}</span></p>
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
             {modeloAcaiDaThais && lemaDaLoja && <p className="acai-thais__lema">{lemaDaLoja}</p>}

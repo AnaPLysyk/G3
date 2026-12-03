@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ComponenteDoSite } from '../../compartilhado/modelo-site'
-import { configDoFluxoPadrao, fluxoNormalizado, type ConfigDoFluxo } from '../../compartilhado/fluxo'
+import { configDoFluxoPadrao, fluxoNormalizado, medirContornoDoLiquido, type ConfigDoFluxo } from '../../compartilhado/fluxo'
 import {
   cardapioVazio,
   centavosParaCampo,
@@ -271,6 +271,29 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
       <input type="range" min={minimo} max={maximo} value={Number(config[chave])} onChange={(e) => mudar({ [chave]: Number(e.target.value) })} />
     </label>
   )
+  // Lê a foto do elemento e mede onde o líquido começa e termina em cada linha, abaixo da linha de corte.
+  async function medirContorno() {
+    try {
+      const imagem = new Image()
+      imagem.src = componente.midia
+      await imagem.decode()
+      const tela = document.createElement('canvas')
+      tela.width = imagem.naturalWidth
+      tela.height = imagem.naturalHeight
+      const g = tela.getContext('2d', { willReadFrequently: true })
+      if (!g) throw new Error('sem canvas')
+      g.drawImage(imagem, 0, 0)
+      const contorno = medirContornoDoLiquido(g.getImageData(0, 0, tela.width, tela.height).data, tela.width, tela.height, config.corte)
+      if (!contorno) {
+        aoErrar('Não encontrei líquido abaixo da linha de corte. Baixe a linha de corte ou use uma foto em que o líquido continue para baixo.')
+        return
+      }
+      mudar({ limitesInicio: contorno.limitesInicio, limites: contorno.limites })
+    } catch {
+      aoErrar('Não consegui ler a foto. Importe a imagem do seu computador (fotos de outros sites não podem ser lidas).')
+    }
+  }
+  const linhasDoContorno = Math.floor(config.limites.length / 2)
   return (
     <>
       <label className="campo">Tipo de movimento
@@ -285,6 +308,11 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
         <>
           <CampoDeImagem rotulo="Textura do líquido" valor={config.texturaLiquido} aoMudar={(texturaLiquido) => mudar({ texturaLiquido })} aoErrar={aoErrar} />
           {numero('corte', 'Linha em que a foto vira cascata', 100, 1000)}
+          <div className="campo">Contorno do líquido que cai
+            <button type="button" className="secundario" disabled={!componente.midia} onClick={() => void medirContorno()}>Medir o contorno pela foto</button>
+            <p className="dica">{linhasDoContorno >= 2 ? `Contorno medido em ${linhasDoContorno} linhas.` : 'Sem contorno: a cascata usa uma largura padrão.'} Meça de novo se mudar a foto ou a linha de corte.</p>
+            {linhasDoContorno >= 2 && <button type="button" className="secundario" onClick={() => mudar({ limites: [] })}>Limpar contorno</button>}
+          </div>
           <label className="marcar"><input type="checkbox" checked={config.movimentoInterno} onChange={(e) => mudar({ movimentoInterno: e.target.checked })} /> Líquido da foto escorrendo desde o copo</label>
           {config.movimentoInterno && <>{numero('movimentoDesdeColuna', 'Começa na coluna', 0, 600)}{numero('movimentoDesdeLinha', 'Começa na linha', 0, 600)}</>}
           <label className="marcar"><input type="checkbox" checked={config.gotas} onChange={(e) => mudar({ gotas: e.target.checked })} /> Gotas discretas</label>
