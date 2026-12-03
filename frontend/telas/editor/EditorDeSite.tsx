@@ -101,6 +101,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [componenteId, setComponenteId] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
+  const [iaCarregada, setIaCarregada] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [contratando, setContratando] = useState(false)
   // Instantâneo do que está salvo: serve para avisar sobre alterações não salvas.
@@ -732,7 +733,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
                 <iframe
                   title="Configurações de IA do site"
                   src={`/prototipo.html?portfolio=${encodeURIComponent(portfolio.endereco)}&modo=ia`}
-                  loading="lazy"
+                  className={iaCarregada ? 'pronto' : undefined}
+                  onLoad={() => setIaCarregada(true)}
                 />
               </div>
             )}

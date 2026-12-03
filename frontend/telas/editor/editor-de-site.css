@@ -578,7 +578,9 @@
 
 /* ---------- aba IA ---------- */
 .site-editor__ia { height: 100%; min-height: 500px; display: flex; flex-direction: column; padding-top: 12px; }
-.site-editor__ia iframe { flex: 1; min-height: min(640px, calc(100dvh - 300px)); width: 100%; border: 1px solid var(--linha); border-radius: 12px; background: #ffffff; }
+.site-editor__ia iframe { flex: 1; min-height: min(640px, calc(100dvh - 300px)); width: 100%; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); opacity: 0; transition: opacity 0.15s ease; }
+/* O quadro só aparece depois de carregar: antes ele piscava em branco, depois na cor do tema, e só então mostrava o texto. */
+.site-editor__ia iframe.pronto { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .site-editor *,
