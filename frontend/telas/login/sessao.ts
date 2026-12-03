@@ -268,7 +268,9 @@ export async function buscarMeuPortfolio(endereco?: string): Promise<MeuPortfoli
 
 export async function buscarPortfolioPublicado(endereco: string): Promise<MeuPortfolio | null> {
   try {
-    const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`), { cache: 'no-store' })
+    // Sem 'no-store': o servidor manda ETag + must-revalidate, então conteúdo repetido
+    // volta como 304 (sem corpo) e publicação nova muda o ETag — nunca fica velho.
+    const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`))
     if (!resposta.ok) return null
     const portfolio = await resposta.json()
     return {
@@ -365,7 +367,9 @@ export async function buscarExemplos(): Promise<ExemploDeSite[]> {
 // 'existe' | 'nao-existe' | 'sem-api' (ambiente estático, sem API para consultar)
 export async function portfolioPublicadoExiste(endereco: string) {
   try {
-    const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`), { cache: 'no-store' })
+    // HEAD responde só os cabeçalhos: a existência do site não precisa baixar o conteúdo
+    // inteiro (sites com imagens embutidas passam de 300 kB) antes de abrir o quadro.
+    const resposta = await fetch(api(`/portfolios/${encodeURIComponent(endereco)}`), { method: 'HEAD' })
     // Num site estático, /api/... devolve HTML: isso não é resposta da API.
     if (!resposta.headers.get('content-type')?.includes('json')) return 'sem-api'
     return resposta.ok ? 'existe' : 'nao-existe'

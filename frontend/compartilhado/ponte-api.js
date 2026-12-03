@@ -66,11 +66,21 @@ window.__portfolioLoadFromServer = async (authenticated=false) => {
   }
   address=address || 'ana';
   const path=authenticated && token ? '/me/portfolio' : `/portfolios/${address}`;
-  const response=await fetch(window.__portfolioApiEndpoint(path),{
-    cache:'no-store',headers:token&&authenticated?{Authorization:`Bearer ${token}`}:{},
+  // O protótipo carrega o conteúdo sozinho e o quadro React pede de novo ao abrir.
+  // As duas leituras públicas compartilham a busca em voo: uma requisição, não duas.
+  const emVoo=!authenticated && window.__portfolioBuscaPublica?.path===path ? window.__portfolioBuscaPublica.promessa : null;
+  const busca=emVoo || fetch(window.__portfolioApiEndpoint(path),{
+    ...(authenticated?{cache:'no-store'}:{}),
+    headers:token&&authenticated?{Authorization:`Bearer ${token}`}:{},
+  }).then(async response=>{
+    if(!response.ok) return null;
+    return response.json();
   });
-  if(!response.ok) return false;
-  const portfolio=await response.json();
+  if(!authenticated) window.__portfolioBuscaPublica={path,promessa:busca};
+  const portfolio=await busca;
+  // Busca encerrada sai do cache: a próxima leitura revalida com o ETag do servidor.
+  if(!authenticated && window.__portfolioBuscaPublica?.promessa===busca) window.__portfolioBuscaPublica=null;
+  if(!portfolio) return false;
   // Uma resposta antiga nunca pode substituir o perfil solicitado depois dela.
   if(sequencia!==window.__portfolioLoadSequence) return false;
   window.__portfolioCurrent=portfolio;
