@@ -89,6 +89,7 @@ async function visitante(browser: Browser, caminho: string) {
 }
 
 test('trial nasce na publicação, link público funciona e a área da conta tem evidências claro/escuro/mobile', async ({ page, browser }) => {
+  test.skip(process.env.E2E_COM_ASSINATURA !== '1', 'Precisa do servidor com a regra real de publicação: rode com E2E_COM_ASSINATURA=1.')
   const email = `dona-g3-${Date.now()}@teste.local`
   await registrarPelaUi(page, 'Dona G3', email)
   await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: /^Cardápio/ }).first().click()
@@ -242,6 +243,7 @@ test('Comercial: aba Autorizações permite editar só o site autorizado, com ev
 })
 
 test('suspensão manual: visitante vê página neutra sem dados financeiros e o conteúdo é preservado', async ({ page, browser }) => {
+  test.skip(process.env.E2E_COM_ASSINATURA !== '1', 'Precisa do servidor com a regra real de publicação: rode com E2E_COM_ASSINATURA=1.')
   // Cada teste é autossuficiente: o Playwright reinicia o worker após falha e o estado de módulo não sobrevive.
   const email = `dona-suspensa-${Date.now()}@teste.local`
   await registrarPelaUi(page, 'Dona Suspensa', email)
