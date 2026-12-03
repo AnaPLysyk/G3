@@ -223,13 +223,13 @@ html.ia-isolada .ai-manager-head-v163 h3{font-size:1.2rem;font-weight:700}
 html.ia-isolada .ai-manager-head-v163 p{margin:2px 0 0;font-size:.88rem;font-weight:400;color:var(--ds-texto)}
 html.ia-isolada .ai-primary-v163,html.ia-isolada .ai-secondary-v163{font-size:.76rem;font-weight:500;padding:4px 10px;border-radius:999px;line-height:1.3}
 /* Os dois interruptores lado a lado. */
-html.ia-isolada .ai-manager-settings-v163{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;border:0}
+html.ia-isolada .ai-manager-settings-v163{display:grid;grid-template-columns:1fr;gap:0;border:0}
 html.ia-isolada .ai-setting-row-v163{padding:6px 0;border:0!important}
 html.ia-isolada .ai-setting-row-v163 strong{font-size:.95rem;font-weight:600}
 html.ia-isolada .ai-setting-row-v163 small{font-size:.82rem;font-weight:400;line-height:1.35;color:var(--ds-texto)}
 /* Aparência do assistente em 3 colunas: ícone | nome e boas-vindas | personalidade e posição. */
-.ai-identity-v163{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px 16px;padding:8px 0}
-.ai-icon-picker-v163{grid-column:auto;grid-row:1/3;align-self:center;gap:12px}
+.ai-identity-v163{grid-template-columns:1fr;gap:8px;padding:8px 0;border:0}
+.ai-icon-picker-v163{grid-column:auto;grid-row:auto;gap:12px}
 .ai-icon-preview-v163{flex-basis:52px;width:52px;height:52px}
 .ai-icon-actions-v163>span{margin-top:4px;flex-wrap:wrap}
 .ai-field-v163 span{font-size:.82rem;font-weight:600;color:var(--ds-texto)}
@@ -242,7 +242,15 @@ html.ia-isolada .ai-flow-main-v163 strong{font-size:.95rem;font-weight:600}
 html.ia-isolada .ai-flow-main-v163 small{font-size:.82rem;color:var(--ds-texto)}
 html.ia-isolada .ai-flow-row-v163{padding:7px 2px}
 html.ia-isolada .ai-manager-footer-v163{padding-top:6px;font-size:.82rem;color:var(--ds-texto)}
-@media(max-width:760px){.ai-identity-v163{grid-template-columns:1fr 1fr}.ai-icon-picker-v163{grid-column:1/-1;grid-row:auto}html.ia-isolada .ai-manager-settings-v163{grid-template-columns:1fr}}
+/* Duas colunas: fluxos à esquerda, configurações do assistente à direita. */
+html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:24px;row-gap:8px}
+html.ia-isolada .ai-manager-head-v163,html.ia-isolada .ai-manager-status-v163{grid-column:1/-1}
+html.ia-isolada .ai-flow-search-v163{grid-column:1;grid-row:2}
+html.ia-isolada .ai-flow-list-v163{grid-column:1;grid-row:3}
+html.ia-isolada .ai-manager-footer-v163{grid-column:1;grid-row:4}
+html.ia-isolada .ai-manager-settings-v163{grid-column:2;grid-row:2}
+html.ia-isolada .ai-identity-v163{grid-column:2;grid-row:3/5;align-content:start}
+@media(max-width:760px){html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{display:flex}html.ia-isolada .editor-studio-body{overflow:auto!important}}
 html.ia-isolada .ai-file-v163{position:relative!important;overflow:hidden}
 html.ia-isolada .ai-file-v163 input{inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 html.ia-isolada .ai-setting-row-v163{flex-direction:row-reverse;justify-content:flex-end;gap:12px}
