@@ -7,6 +7,11 @@ const rotuloDoTipo: Record<string, string> = {
   cardapio: 'Cardápio',
   apresentacao: 'Apresentação',
   projeto: 'Projeto',
+  loja: 'Loja',
+  software: 'Software',
+  servicos: 'Serviços',
+  institucional: 'Institucional',
+  branco: 'Site em branco',
 }
 
 // Cada tipo de site tem uma cor, usada no brilho do cartão e na prévia enquanto o site carrega.
@@ -143,7 +148,7 @@ function CartaoDeExemplo({ exemplo, carregarAutomaticamente }: { exemplo: Exempl
       <div className="exemplo-info">
         <strong>{exemplo.titulo}</strong>
         <span className="exemplo-tipo">
-          {exemplo.destaque ? 'Site da equipe' : (exemplo.tipo && rotuloDoTipo[exemplo.tipo]) || 'Site'}
+          {(exemplo.tipo && rotuloDoTipo[exemplo.tipo]) || 'Site'}
         </span>
       </div>
     </a>
@@ -167,7 +172,6 @@ export default function ExemplosDeSites() {
   }, [])
 
   const tiposPresentes = Array.from(new Set((exemplos ?? []).map((exemplo) => exemplo.tipo).filter(Boolean))) as string[]
-  const temDestaques = (exemplos ?? []).some((exemplo) => exemplo.destaque)
   const termoBusca = busca.trim().toLocaleLowerCase('pt-BR')
   const visiveis = (exemplos ?? []).filter((exemplo) => {
     const textoDoExemplo = [exemplo.titulo, exemplo.endereco, exemplo.tipo]
@@ -175,7 +179,7 @@ export default function ExemplosDeSites() {
       .join(' ')
       .toLocaleLowerCase('pt-BR')
     const correspondeAoFiltro =
-      filtro === 'todos' || (filtro === 'destaques' ? exemplo.destaque : exemplo.tipo === filtro)
+      filtro === 'todos' || exemplo.tipo === filtro
     return correspondeAoFiltro && textoDoExemplo.includes(termoBusca)
   })
 
@@ -205,7 +209,6 @@ export default function ExemplosDeSites() {
               onChange={(evento) => setFiltro(evento.target.value)}
             >
               <option value="todos">Todos os tipos</option>
-              {temDestaques && <option value="destaques">Sites da equipe</option>}
               {tiposPresentes.map((tipo) => (
                 <option key={tipo} value={tipo}>
                   {rotuloDoTipo[tipo] ?? tipo}

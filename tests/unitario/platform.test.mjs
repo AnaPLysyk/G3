@@ -681,6 +681,7 @@ test('exemplos de sites: publicados aparecem por padrão e cada dona pode oculta
   assert.equal(apareceAna(lista), true)
   assert.equal(lista[0].destaque, true, 'a administradora aparece primeiro quando opta por aparecer')
   assert.equal(lista[0].endereco, 'ana')
+  assert.equal((await listarPublica()).find((item) => item.endereco === 'ana')?.tipo, 'portfolio', 'o portfólio da Ana é identificado como Portfólio, não como site sem tipo')
 
   // A conta comum e a administradora podem ocultar os próprios sites.
   assert.equal((await mostrar(false)).statusCode, 200)

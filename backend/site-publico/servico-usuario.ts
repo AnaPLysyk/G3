@@ -158,7 +158,8 @@ export class PortfolioUsuarioService {
       return {
         endereco: linha.endereco,
         titulo,
-        tipo: tipoDoSite && TIPOS_DE_SITE.includes(tipoDoSite) ? tipoDoSite : null,
+        // Sem documento de site, quem tem perfil é o portfólio no formato original (o da Ana): vira "Portfólio".
+        tipo: tipoDoSite && TIPOS_DE_SITE.includes(tipoDoSite) ? tipoDoSite : linha.nomeDoPerfil?.trim() ? 'portfolio' : null,
         destaque: linha.ehAdministradora,
         dono: createHash('sha256').update(linha.usuarioId).digest('hex').slice(0, 12),
         atualizadoEm: linha.atualizadoEm,
