@@ -502,7 +502,7 @@ test('modelo pronto, logotipo e WhatsApp: o site já nasce preenchido e o botão
 
   await page.getByLabel('WhatsApp (com DDD)').fill('(51) 99999-0000')
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
-  await page.getByRole('region', { name: 'Identificação do site' }).locator('input[type=file]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: pngMinimo })
+  await page.getByRole('region', { name: 'Identificação do site' }).locator('input[type=file]').first().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: pngMinimo })
   await expect(page.locator('.site-renderer__marca img')).toBeVisible()
   await expect(page.locator('.site-renderer__whatsapp')).toBeVisible()
 })
@@ -885,7 +885,7 @@ test('opções de design: variações de bloco, tipografia, fundo e paletas pers
   await expect(raiz).toHaveAttribute('data-cabecalho', 'lateral')
   await grupoDeOpcoes(page, 'Divisor entre seções').getByRole('button', { name: 'Diagonal' }).click()
   await expect(raiz.locator('.site-renderer__secao').first()).toHaveAttribute('data-divisor', 'diagonal')
-  await grupoDeOpcoes(page, 'Rodapé').getByRole('button', { name: 'Colunas' }).click()
+  await grupoDeOpcoes(page, 'Rodapé').getByRole('button', { name: 'Colunas', exact: true }).click()
   await expect(raiz).toHaveAttribute('data-rodape', 'colunas')
 
   await abrirGrupo(page, 'Estilo dos componentes')

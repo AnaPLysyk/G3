@@ -277,7 +277,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
       <PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={aoErrar} />
       {camposDeItens.length > 0 && (
         <details className="detalhes">
-          <summary>{componente.tipo === 'tabela' ? 'Linhas da tabela' : 'Adicionar ou remover itens'}</summary>
+          <summary>{componente.tipo === 'tabela' ? 'Linhas da tabela' : componente.tipo === 'projeto' ? 'Tecnologias usadas' : 'Adicionar ou remover itens'}</summary>
           {camposDeItens.map(campo)}
         </details>
       )}

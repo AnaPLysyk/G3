@@ -428,6 +428,18 @@ function textoDigitado(no: HTMLElement): string {
 }
 
 // Na prévia o texto se edita no próprio lugar: clique, escreva, Enter ou clique fora confirma, Esc cancela.
+// Projeto (repositório): a situação do código é uma escolha, não um texto livre. O site público lê o texto
+// ("público", "privado") para decidir a cor do selo, então os valores abaixo precisam continuar com essas palavras.
+const SITUACOES_DO_PROJETO = ['repositório público', 'código privado', 'sem repositório vinculado'] as const
+
+// A descrição tem duas partes separadas por uma linha em branco: "Sobre o projeto" e "O que eu uso aqui".
+// A posição decide o papel; um texto antigo só com quebras simples de linha continua sendo lido por parágrafos.
+export function partesDaDescricaoDoProjeto(texto: string): [string, string] {
+  let partes = texto.split(/\n{2,}/).map((parte) => parte.trim())
+  if (partes.length === 1 && partes[0].includes('\n')) partes = partes[0].split('\n').map((parte) => parte.trim())
+  return [partes[0] ?? '', partes.slice(1).filter(Boolean).join(' ')]
+}
+
 function Editavel({ valor, aoConfirmar, placeholder, multilinha = false, bloco = false, semBarra = false }: {
   valor: string
   aoConfirmar?: (valor: string) => void
@@ -983,7 +995,7 @@ function renderizarComponente({
   // Portfólio aprovado: repositórios e trajetória abrem e fecham no site publicado (na edição
   // continuam cartões abertos para escrever). O desenho vem do acabamento da seção, não do id.
   if (!modoEdicao && componente.tipo === 'projeto' && estiloDaSecao?.apresentacao === 'lista-de-projetos') {
-    const paragrafos = componente.texto.split(/\n+/).map((parte) => parte.trim()).filter(Boolean)
+    const partes = partesDaDescricaoDoProjeto(componente.texto)
     const selo = componente.preco.trim() || (link ? 'repositório público' : 'sem repositório vinculado')
     const estado = /públic/i.test(selo) ? 'publico' : link ? 'vinculado' : /privad/i.test(selo) ? 'privado' : 'sem-link'
     // Repositório ainda sem conteúdo não entra na numeração: aparece com "--", como no site aprovado.
@@ -1007,10 +1019,10 @@ function renderizarComponente({
           <span className="portfolio-repo__mais" aria-hidden="true">+</span>
         </summary>
         <div className="portfolio-repo__corpo">
-          {paragrafos.length > 0 && (
+          {partes.some(Boolean) && (
             <div className="portfolio-repo__explica">
-              {paragrafos.slice(0, 2).map((paragrafo, posicao) => (
-                <div key={posicao}><small>{posicao === 0 ? 'Sobre o projeto' : 'O que eu uso aqui'}</small><p>{paragrafo}</p></div>
+              {partes.map((parte, posicao) => parte && (
+                <div key={posicao}><small>{posicao === 0 ? 'Sobre o projeto' : 'O que eu uso aqui'}</small><p>{parte}</p></div>
               ))}
             </div>
           )}
@@ -1052,12 +1064,16 @@ function renderizarComponente({
   const emVitrine = estiloDaSecao?.disposicao === 'vitrine' && (componente.tipo === 'produto' || componente.tipo === 'projeto')
   const conteudoDoCartao = (
     <>
-      {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
+      {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder={componente.tipo === 'projeto' ? 'Nome do projeto' : 'Título'} /></h3>}
       {(componente.subtitulo || (modoEdicao && ['experiencia', 'equipe', 'depoimento', 'mapa', 'cartao', 'projeto'].includes(componente.tipo))) && !media && (
-        <small className="site-componente__subtitulo"><Editavel valor={componente.subtitulo ?? ''} aoConfirmar={editar('subtitulo')} placeholder={['cartao', 'projeto'].includes(componente.tipo) ? 'Rótulo pequeno (opcional)' : 'Empresa, função ou local'} /></small>
+        <small className="site-componente__subtitulo"><Editavel valor={componente.subtitulo ?? ''} aoConfirmar={editar('subtitulo')} placeholder={componente.tipo === 'projeto' ? 'Resumo em uma linha' : componente.tipo === 'cartao' ? 'Rótulo pequeno (opcional)' : 'Empresa, função ou local'} /></small>
       )}
-      {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>}
-      {(componente.preco || (modoEdicao && (componente.tipo === 'produto' || componente.tipo === 'projeto'))) && <strong><Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /></strong>}
+      {modoEdicao && componente.tipo === 'projeto'
+        ? <DescricaoDoProjeto texto={componente.texto} aoConfirmar={editar('texto')} />
+        : (texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Clique para escrever" multilinha bloco /></p>}
+      {modoEdicao && componente.tipo === 'projeto'
+        ? <SituacaoDoProjeto valor={componente.preco} aoConfirmar={editar('preco')} />
+        : (componente.preco || (modoEdicao && componente.tipo === 'produto')) && <strong><Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /></strong>}
       {linhas.length > 0 && <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>}
       {link && <a href={modoEdicao ? undefined : link} onClick={selecionar}>Ver mais</a>}
     </>
@@ -1072,6 +1088,32 @@ function renderizarComponente({
       {emVitrine ? <div className="site-produto__texto">{conteudoDoCartao}</div> : conteudoDoCartao}
       {blocoDeFilhos}
     </article>
+  )
+}
+
+// Edição do projeto: a situação do código é uma escolha entre três opções (nada de "R$" nem texto livre).
+function SituacaoDoProjeto({ valor, aoConfirmar }: { valor: string; aoConfirmar?: (valor: string) => void }) {
+  // Um texto antigo fora das opções não se perde: aparece como mais uma opção.
+  const opcoes = (SITUACOES_DO_PROJETO as readonly string[]).includes(valor) || !valor ? [...SITUACOES_DO_PROJETO] : [valor, ...SITUACOES_DO_PROJETO]
+  return (
+    <label className="site-projeto__situacao">
+      <span>Código</span>
+      <select value={valor || SITUACOES_DO_PROJETO[0]} onChange={(evento) => aoConfirmar?.(evento.target.value)} aria-label="Situação do código">
+        {opcoes.map((opcao) => <option key={opcao} value={opcao}>{opcao.charAt(0).toUpperCase() + opcao.slice(1)}</option>)}
+      </select>
+    </label>
+  )
+}
+
+// Edição do projeto: dois campos com nome em vez de um texto com "linha em branco no meio".
+function DescricaoDoProjeto({ texto, aoConfirmar }: { texto: string; aoConfirmar?: (valor: string) => void }) {
+  const [sobre, uso] = partesDaDescricaoDoProjeto(texto)
+  const juntar = (novoSobre: string, novoUso: string) => (novoSobre || novoUso ? `${novoSobre}\n\n${novoUso}`.trim() : '')
+  return (
+    <div className="site-projeto__descricao">
+      <div><small>Sobre o projeto</small><p><Editavel valor={sobre} aoConfirmar={aoConfirmar && ((valor) => aoConfirmar(juntar(valor.trim(), uso)))} placeholder="O que é o projeto e por que ele existe" multilinha bloco /></p></div>
+      <div><small>O que eu uso aqui</small><p><Editavel valor={uso} aoConfirmar={aoConfirmar && ((valor) => aoConfirmar(juntar(sobre, valor.trim())))} placeholder="Tecnologias, ferramentas e decisões técnicas" multilinha bloco /></p></div>
+    </div>
   )
 }
 

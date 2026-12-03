@@ -32,16 +32,15 @@ async function abrirEditor(page: Page) {
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 }
 
-test('a barra mostra a situação em bolinha, ícones no lugar de texto e o rótulo novo da caixa', async ({ page }) => {
+test('a barra não escreve a situação (bolinha só em Meus sites), usa ícones e o rótulo novo da caixa', async ({ page }) => {
   await abrirEditor(page)
   const barra = page.getByRole('navigation', { name: 'Seu portfólio' })
 
-  // Rascunho: bolinha amarela. O texto existe só para leitor de tela, não aparece escrito.
-  const ponto = barra.locator('.barra-ponto')
-  await expect(ponto).toHaveClass(/barra-ponto--amarelo/)
-  await expect(ponto).toHaveAttribute('title', 'Rascunho')
-  // O texto da situação existe só para leitor de tela (1px, recortado); o que se vê na barra não o escreve.
-  expect(await ponto.locator('.so-leitor').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
+  // A barra não tem bolinha nem escreve a situação: o texto existe só para leitor de tela (1px, recortado).
+  await expect(barra.locator('.barra-ponto')).toHaveCount(0)
+  const situacao = barra.locator('.so-leitor')
+  await expect(situacao).toHaveText('Rascunho')
+  expect(await situacao.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
   const textoVisivel = await barra.evaluate((el) => { const copia = el.cloneNode(true) as HTMLElement; copia.querySelectorAll('.so-leitor').forEach((no) => no.remove()); return copia.innerText })
   expect(textoVisivel, 'a barra não escreve a situação do site').not.toMatch(/Rascunho|Publicado/)
 
@@ -61,7 +60,7 @@ test('a barra mostra a situação em bolinha, ícones no lugar de texto e o rót
   await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: /^Cardápio/ }).first().click()
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'salvas e publicadas' })).toBeVisible({ timeout: 20_000 })
-  await expect(ponto).toHaveClass(/barra-ponto--verde/)
+  await expect(situacao).toContainText('Publicado')
   await barra.getByRole('button', { name: /Meus sites/ }).click()
   const lista = page.getByRole('region', { name: 'Meus sites' })
   await expect(lista.locator('.barra-ponto--verde')).toHaveCount(1)

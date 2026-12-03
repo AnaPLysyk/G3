@@ -511,7 +511,8 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
           </button>
         )}
-        <PontoDeSituacao situacao={situacaoDoSite({ ...meu, ...sites.find((site) => site.endereco === meu.endereco) })} />
+        {/* A situação do site aparece em bolinha só na lista Meus sites; na barra fica o texto para leitor de tela. */}
+        <span className="so-leitor">{situacaoDoSite({ ...meu, ...sites.find((site) => site.endereco === meu.endereco) }).texto}</span>
         <button type="button" className="barra-icone" onClick={compartilhar} aria-label="Compartilhar" title="Compartilhar o link do site">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="18" cy="19" r="2.6" /><path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3" /></svg>
         </button>

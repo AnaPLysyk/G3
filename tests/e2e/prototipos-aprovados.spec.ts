@@ -132,8 +132,8 @@ test('conta nova monta G3 e Açaí da Thaís do zero e os dois aparecem na galer
   await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 
-  // O link "Visitar" da barra aponta sempre para o site ativo da conta.
-  const enderecoAtual = async () => new URL(await page.locator('nav.barra-conta a[href^="/p/"]').getAttribute('href') ?? '', 'http://x').pathname.replace('/p/', '')
+  // O endereço do site aberto vem do cabeçalho do editor ("ENDEREÇO DO SITE /p/..."), que vale publicado ou não.
+  const enderecoAtual = async () => (await page.locator('.site-editor__endereco-atual').innerText()).trim().replace('/p/', '')
 
   await page.getByRole('region', { name: 'Modelos completos' }).getByRole('button', { name: 'G3 Institucional' }).click()
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()

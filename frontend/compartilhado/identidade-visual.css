@@ -1808,7 +1808,6 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .barra-ponto--verde { background: var(--ds-verde); }
 .barra-ponto--amarelo { background: var(--ds-amarelo); }
 .barra-ponto--vermelho { background: var(--ds-vermelho); }
-.barra-conta > .barra-ponto { margin: 0 2px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .barra-conta button.barra-icone { display: inline-flex; align-items: center; justify-content: center; padding: 7px 9px; }
 .barra-site-nome strong { display: flex; align-items: center; }

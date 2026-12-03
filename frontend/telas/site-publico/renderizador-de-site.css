@@ -3674,3 +3674,9 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-renderer[data-estrutura='portfolio-profissional'] .site-renderer__secao:not([data-apresentacao]) > .site-renderer__componentes > article.site-componente--container:nth-of-type(1) .site-componente--cartao:nth-child(even) { padding-left: 0; border-left: 0; }
   .site-renderer[data-estrutura='portfolio-profissional'] .site-renderer__secao:not([data-apresentacao]) > .site-renderer__componentes > article.site-componente--container:nth-of-type(1) .site-componente--cartao { padding: 0 0 18px; }
 }
+/* Edição do projeto (repositório): situação do código como escolha e descrição em duas partes com nome. */
+.site-projeto__situacao { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; opacity: 0.85; }
+.site-projeto__situacao select { padding: 2px 6px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.site-projeto__descricao { display: grid; gap: 8px; }
+.site-projeto__descricao small { display: block; margin-bottom: 2px; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.65; }
+.site-projeto__descricao p { margin: 0; }

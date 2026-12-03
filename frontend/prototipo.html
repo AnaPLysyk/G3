@@ -40,6 +40,16 @@
   /* Compatibilidade visual da aba IA dentro do editor novo: o interruptor não pode esticar (esmagava o texto
      'Ativada' letra por letra) e o cabeçalho e as abas internas repetem os do editor, então ficam ocultos. */
   html.ia-isolada .ai-setting-row-v163 input{width:34px!important;min-width:34px!important;max-width:34px!important;height:20px!important;flex:0 0 34px!important}
+  /* O fundo da aba IA é branco, então os textos do gerenciador precisam ser escuros (antes herdavam o tema escuro). */
+  html.ia-isolada .ai-manager-head-v163 h3,html.ia-isolada .ai-setting-row-v163 strong,html.ia-isolada .ai-flow-main-v163 strong{color:#27302d!important}
+  html.ia-isolada .ai-manager-head-v163 p,html.ia-isolada .ai-setting-row-v163 small,html.ia-isolada .ai-manager-footer-v163,html.ia-isolada .ai-flow-main-v163 small{color:#5f6b66!important}
+  html.ia-isolada .ai-flow-search-v163{background:#fff!important;border-color:#cfd6d3!important;color:#5f6b66!important}
+  html.ia-isolada .ai-flow-search-v163 input{background:#fff!important;color:#27302d!important;border:0!important;box-shadow:none!important}
+  html.ia-isolada .ai-setting-row-v163 input:not(:checked)::after,html.ia-isolada .ai-flow-toggle-v163:not(:checked)::after{background:#7d8a85!important}
+  html.ia-isolada .ai-setting-row-v163 input:checked,html.ia-isolada .ai-flow-toggle-v163:checked{background:#2f6fd5!important;border-color:#2f6fd5!important}
+  html.ia-isolada .ai-flow-toggle-v163:not(:checked){background:#cfd6d3!important}
+  html.ia-isolada .ai-flow-row-v163{background:#fff!important;border-color:#d9dfdc!important}
+  html.ia-isolada .ai-setting-row-v163 input:not(:checked){background:#cfd6d3!important}
   html.ia-isolada .editor-studio-head,html.ia-isolada .editor-studio-tabs{display:none!important}
   html.ia-isolada .editor-studio-body{padding-top:12px!important}
   html.ia-isolada .editor-studio-tab::before,html.ia-isolada .editor-studio-tab::after,html.ia-isolada .editor-studio-body::before,html.ia-isolada .editor-studio-body::after{display:none!important}
