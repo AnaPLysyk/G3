@@ -287,3 +287,17 @@ html.ia-isolada .ai-node-port-v163{border-color:var(--ds-painel)}
 html.ia-isolada .ai-file-v163 input{position:absolute!important;border:0!important}
 html.ia-isolada .ai-flow-search-v163 input{border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;background:transparent!important}
 
+/* ---- Blocos como pílulas (sem formato de cartão) e listas sem barra de rolagem visível ---- */
+/* O quadro do bloco continua com 168x76 porque o traçado das linhas (gerenciador-ia.js) usa essas medidas. */
+html.ia-isolada .ai-flow-node-v163,html.ia-isolada .ai-flow-node-v163[data-block-type="ligacao"]{background:transparent;border:0;box-shadow:none}
+html.ia-isolada .ai-flow-node-v163::before{display:none}
+html.ia-isolada .ai-node-body-v163{display:flex;align-items:center;gap:8px;height:44px;margin-top:15px;padding:0 16px;border-radius:999px;background:color-mix(in srgb,var(--cor-bloco,#6ea8ff) 14%,var(--ds-painel))}
+html.ia-isolada .ai-flow-node-v163[data-block-type="ligacao"] .ai-node-body-v163{border:1px dashed var(--cor-bloco)}
+html.ia-isolada .ai-node-body-v163::before{content:"";flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--cor-bloco,#6ea8ff)}
+html.ia-isolada .ai-node-body-v163 small,html.ia-isolada .ai-node-body-v163 em{display:none}
+html.ia-isolada .ai-node-body-v163 strong{margin:0;font-size:.88rem}
+html.ia-isolada .ai-flow-node-v163.is-selected{box-shadow:none}
+html.ia-isolada .ai-flow-node-v163.is-selected .ai-node-body-v163{box-shadow:0 0 0 2px var(--cor-bloco,#6ea8ff)}
+html.ia-isolada .ai-flow-palette-v163,html.ia-isolada .ai-flow-inspector-v163,html.ia-isolada .ai-flow-list-v163,html.ia-isolada .ai-inspector-fields-v163{scrollbar-width:none}
+html.ia-isolada .ai-flow-palette-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-inspector-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-list-v163::-webkit-scrollbar,html.ia-isolada .ai-inspector-fields-v163::-webkit-scrollbar{display:none}
+
