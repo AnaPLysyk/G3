@@ -3,11 +3,14 @@ export type TipoEmailAutenticacao =
   | 'codigo-login'
   | 'redefinir-senha'
   | 'senha-alterada'
+  | 'novo-contato'
 
 export interface EmailAutenticacao {
   para: string
   tipo: TipoEmailAutenticacao
   codigo?: string
+  /** Só em 'novo-contato': dados do visitante e da mensagem, já sem HTML. */
+  contato?: { nome: string; email: string; mensagem: string; site: string }
 }
 
 /** O que o provedor devolveu ao aceitar o envio. Aceito não significa entregue na caixa de entrada. */
@@ -93,6 +96,13 @@ const categoriaDaFalhaDeTransporte = (erro: unknown): CategoriaFalhaEmail => {
 }
 
 const conteudoEmail = (email: EmailAutenticacao) => {
+  if (email.tipo === 'novo-contato') {
+    return {
+      assunto: 'Nova mensagem pelo formulário do seu site',
+      titulo: 'Você recebeu uma mensagem',
+      texto: 'Alguém escreveu pelo formulário de contato do seu site. Para responder, use o e-mail de resposta desta mensagem.',
+    }
+  }
   if (email.tipo === 'senha-alterada') {
     return {
       assunto: 'Sua senha do Prumo foi alterada',
@@ -130,7 +140,39 @@ const escaparHtml = (valor: string) =>
     "'": '&#39;',
   })[caractere]!)
 
+const montarEmailDeContato = (email: EmailAutenticacao) => {
+  const conteudo = conteudoEmail(email)
+  const contato = email.contato!
+  const campo = (rotulo: string, valor: string) =>
+    `<p style="margin:12px 0 0;color:#9aa8c2;font-size:13px">${rotulo}</p><p style="margin:4px 0 0;color:#f3f6fc;font-size:16px;line-height:1.6;white-space:pre-wrap">${escaparHtml(valor)}</p>`
+  return {
+    assunto: conteudo.assunto,
+    texto: `${conteudo.titulo}
+
+Site: ${contato.site}
+Nome: ${contato.nome}
+E-mail para resposta: ${contato.email}
+
+Mensagem:
+${contato.mensagem}`,
+    html: [
+      '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head>',
+      '<body style="margin:0;padding:32px 16px;background:#040712;color:#f3f6fc;font-family:Arial,sans-serif">',
+      '<main style="max-width:520px;margin:0 auto;padding:32px;border:1px solid #1c2742;border-radius:20px;background:#0a1122">',
+      '<p style="margin:0 0 24px;color:#6ea8ff;font-size:14px;font-weight:700;letter-spacing:3px">PRUMO · G3</p>',
+      `<h1 style="margin:0 0 16px;font-size:24px">${conteudo.titulo}</h1>`,
+      `<p style="color:#c3cee0;font-size:16px;line-height:1.6">${conteudo.texto}</p>`,
+      campo('Site', contato.site),
+      campo('Nome', contato.nome),
+      campo('E-mail para resposta', contato.email),
+      campo('Mensagem', contato.mensagem),
+      '</main></body></html>',
+    ].join(''),
+  }
+}
+
 export const montarEmailAutenticacao = (email: EmailAutenticacao) => {
+  if (email.tipo === 'novo-contato') return montarEmailDeContato(email)
   const conteudo = conteudoEmail(email)
   const codigo = email.codigo ? `<p style="margin:24px 0;padding:16px;border:1px solid #263957;border-radius:12px;background:#070d1d;color:#f3f6fc;font-size:30px;font-weight:700;letter-spacing:8px;text-align:center">${escaparHtml(email.codigo)}</p>` : ''
   const orientacao = email.codigo
@@ -194,6 +236,8 @@ export class BrevoEmailSender implements EnviadorEmail {
         body: JSON.stringify({
           sender: { email: this.senderEmail!.trim(), name: this.senderName },
           to: [{ email: destinatario }],
+          // Responder o aviso responde ao visitante, não ao remetente do Prumo.
+          ...(email.contato ? { replyTo: { email: email.contato.email, name: email.contato.nome } } : {}),
           subject: conteudo.assunto,
           textContent: conteudo.texto,
           htmlContent: conteudo.html,

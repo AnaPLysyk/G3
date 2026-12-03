@@ -141,6 +141,16 @@ Correspondência com o front temporário:
 | `website` | `PUT /me/portfolio` (`conteudo.website`): páginas, seções, componentes, conteúdo, aparência e configuração responsiva |
 | `ana_portfolio_editor_v106` | `PUT /me/portfolio` (`prototypeState`): estado legado do editor; seções antigas são preservadas na migração do website |
 
+## Formulário de contato
+
+| Método | Endpoint | Auth | Objetivo |
+|---|---|---:|---|
+| POST | `/portfolios/:endereco/contato` | Não | Visitante envia nome, e-mail e mensagem; 202 aceito, 400 inválido, 404 site não publicado, 429 limite |
+| GET | `/me/contatos?endereco=` | Sim | Mensagens recebidas pelo site da conta (mais recentes primeiro, `limite` e `deslocamento`) |
+| PATCH | `/me/contatos/:id` | Sim | Marcar a mensagem como lida ou não lida (`{ "lida": true }`) |
+
+Proteções do POST público: limite por IP (3 em 10 minutos, 10 por dia) e por site (10 por hora, 30 por dia), campo-armadilha `empresa` (preenchido = 202 sem gravar nem enviar), texto puro sem HTML e só o resumo (HMAC) do IP no banco. O aviso por e-mail à dona sai em segundo plano e não passa de 50 por dia no total, para não esgotar a cota do Brevo usada pelo cadastro; passado o teto a mensagem continua salva. Não há captcha.
+
 O documento `website` é renderizado pelo mesmo componente React na prévia do editor e na publicação. O endereço da administradora (`/p/ana`) continua usando o protótipo original; os demais sites públicos usam a entrada genérica `site-generico.html`.
 
 ## Assistente

@@ -1525,6 +1525,21 @@ components:
                 direita:
                   type: string
                   maxLength: 80
+                lema:
+                  type: string
+                  maxLength: 120
+                  description: Frase abaixo da marca no rodapé da estrutura "loja-de-cardapio".
+                    Ausente = repete o texto da abertura; vazio = sem frase.
+                complemento:
+                  type: string
+                  maxLength: 40
+                  description: Texto depois de "© ano nome" no rodapé da estrutura
+                    "loja-de-cardapio", como " · Demonstração".
+                aviso:
+                  type: string
+                  maxLength: 80
+                  description: Linha final do rodapé da estrutura "loja-de-cardapio", como
+                    "Valores ilustrativos.".
             tipo:
               type: string
               enum:
@@ -2153,6 +2168,10 @@ components:
                                       - 4/3
                                       - 16/9
                                       - 3/4
+                                  destacarUltimaLinha:
+                                    type: boolean
+                                    description: "Só em título: a última linha usa a cor de destaque e cada linha
+                                      fica separada."
                                   textoEmDegrade:
                                     type: boolean
                                   tipoDeFundo:
@@ -2303,6 +2322,48 @@ components:
                                 - onda
                                 - diagonal
                                 - curva
+                            apresentacao:
+                              type: string
+                              enum:
+                                - comum
+                                - abertura-com-marca
+                                - vitrine-de-paineis
+                                - titulo-e-lista-numerada
+                                - fechamento-em-faixa
+                                - abertura-de-loja
+                              description: Acabamento pronto da seção. Ausente = seção comum (ou o acabamento
+                                do modelo antigo, pelo identificador).
+                            rotuloNumerado:
+                              type: string
+                              maxLength: 40
+                              description: Rótulo numerado exibido no lugar do título da seção, como "01 / A
+                                EMPRESA".
+                            rotuloSuperior:
+                              type: string
+                              maxLength: 60
+                              description: Rótulo pequeno acima do título na abertura com marca.
+                            faixaEsquerda:
+                              type: string
+                              maxLength: 60
+                              description: Texto no canto esquerdo do pé do fechamento em faixa.
+                            faixaDireita:
+                              type: string
+                              maxLength: 60
+                              description: Texto no canto direito do pé do fechamento em faixa.
+                            alturaMinima:
+                              type: number
+                              minimum: 0
+                              maximum: 4000
+                              description: Altura mínima da seção no computador, em pixels. 0 ou ausente =
+                                automática.
+                            alturaMinimaNoCelular:
+                              type: number
+                              minimum: 0
+                              maximum: 4000
+                              description: Altura mínima da seção no celular (até 600 px de largura), em
+                                pixels.
+                            destacarUltimaLinha:
+                              type: boolean
                             barraInferior:
                               type: string
                               maxLength: 80
@@ -2772,6 +2833,16 @@ components:
                 fundoUniforme:
                   type: boolean
                   description: Sem a faixa alternada entre as seções.
+                estruturaDoSite:
+                  type: string
+                  enum:
+                    - padrao
+                    - institucional-em-colunas
+                    - loja-de-cardapio
+                  description: "Estrutura do cabeçalho e do rodapé. institucional-em-colunas: menu
+                    em colunas e rodapé oculto; loja-de-cardapio: marca em duas
+                    linhas e rodapé em grade. Ausente = decidido pelo que o site
+                    já tem."
                 estiloEditorial:
                   type: boolean
                   description: "Tipografia editorial: títulos grandes e justos, rótulos em
@@ -5238,6 +5309,515 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+  /api/v1/portfolios/{endereco}/contato:
+    post:
+      summary: Envia uma mensagem pelo formulário de contato de um site publicado
+      tags:
+        - Contact
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        O visitante escreve para a dona do site. A mensagem é guardada e a dona
+        recebe um aviso por e-mail (com o e-mail do visitante em "responder
+        para").
+
+
+        Proteções: o texto vira texto puro (sem HTML); há limite por IP e por
+        site (**429** ao passar, com `Retry-After`); e o campo `empresa` é uma
+        armadilha para robôs — **deixe sempre vazio**. Se vier preenchido, a API
+        responde **202** igual, mas não grava nem envia nada. Não há captcha.
+
+
+        O aviso por e-mail é feito em segundo plano: se falhar (ou se o e-mail
+        não estiver configurado), a mensagem continua salva e a resposta
+        continua **202**.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nome
+                - email
+                - mensagem
+              additionalProperties: false
+              properties:
+                nome:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                  example: João Pereira
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                  description: E-mail para a dona responder.
+                  example: joao@exemplo.com
+                mensagem:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  example: Olá! Gostaria de um orçamento para um site.
+                empresa:
+                  type: string
+                  description: Campo-armadilha contra robôs. Deve ficar vazio.
+                  example: ""
+            example:
+              nome: João Pereira
+              email: joao@exemplo.com
+              mensagem: Olá! Gostaria de um orçamento para um site.
+              empresa: ""
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+          in: path
+          name: endereco
+          required: true
+          description: Endereço público do site, por exemplo `ana`.
+      responses:
+        "202":
+          description: Mensagem recebida.
+          content:
+            application/json:
+              schema:
+                description: Mensagem recebida.
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Mensagem enviada. Obrigado pelo contato!
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "404":
+          description: Site inexistente ou não publicado.
+          content:
+            application/json:
+              schema:
+                description: Site inexistente ou não publicado.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    example: SITE_NAO_ENCONTRADO
+                  message:
+                    type: string
+                    example: Site não encontrado.
+              example:
+                code: SITE_NAO_ENCONTRADO
+                message: Site não encontrado.
+        "429":
+          description: Muitas mensagens deste IP ou para este site. Tente de novo em
+            alguns minutos.
+          content:
+            application/json:
+              schema:
+                description: Muitas mensagens deste IP ou para este site. Tente de novo em
+                  alguns minutos.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    example: MUITAS_MENSAGENS
+                  message:
+                    type: string
+                    example: Muitas mensagens enviadas. Aguarde alguns minutos e tente de novo.
+              example:
+                code: MUITAS_MENSAGENS
+                message: Muitas mensagens enviadas. Aguarde alguns minutos e tente de novo.
+  /api/v1/me/contatos:
+    get:
+      summary: Lista as mensagens de contato recebidas pelo site
+      tags:
+        - Contact
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Só a dona do site vê as mensagens dele. Sem `endereco`, vale o site
+        principal da conta. Mais recentes primeiro; use `limite` (até 50) e
+        `deslocamento` para paginar e compare com `total`.
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+          in: query
+          name: endereco
+          required: false
+          description: "Endereço do site da conta. Opcional: sem ele, o site principal."
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+          in: query
+          name: limite
+          required: false
+          description: Quantas mensagens devolver.
+        - schema:
+            type: integer
+            minimum: 0
+            default: 0
+          in: query
+          name: deslocamento
+          required: false
+          description: Quantas mensagens pular (a partir das mais recentes).
+      security: *a1
+      responses:
+        "200":
+          description: Página de mensagens.
+          content:
+            application/json:
+              schema:
+                description: Página de mensagens.
+                type: object
+                required:
+                  - itens
+                  - total
+                  - limite
+                  - deslocamento
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - nome
+                        - email
+                        - mensagem
+                        - criadaEm
+                        - lida
+                        - lidaEm
+                        - avisoEnviado
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        nome:
+                          type: string
+                          example: João Pereira
+                        email:
+                          type: string
+                          description: E-mail que o visitante informou, para a dona responder.
+                          example: joao@exemplo.com
+                        mensagem:
+                          type: string
+                          description: Texto puro, sem HTML.
+                          example: Olá! Gostaria de um orçamento para um site.
+                        criadaEm:
+                          type: string
+                          format: date-time
+                        lida:
+                          type: boolean
+                        lidaEm:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        avisoEnviado:
+                          type: boolean
+                          description: Verdadeiro quando o aviso por e-mail para a dona foi aceito pelo
+                            provedor.
+                      example:
+                        id: 5b1f4a62-9c1e-4c3a-8d4e-2f6f0a7b9c11
+                        nome: João Pereira
+                        email: joao@exemplo.com
+                        mensagem: Olá! Gostaria de um orçamento para um site.
+                        criadaEm: 2026-12-03T14:30:00.000Z
+                        lida: false
+                        lidaEm: null
+                        avisoEnviado: true
+                  total:
+                    type: integer
+                    description: Total de mensagens do site, ignorando a paginação.
+                    example: 1
+                  limite:
+                    type: integer
+                    example: 20
+                  deslocamento:
+                    type: integer
+                    example: 0
+              example:
+                itens:
+                  - id: 5b1f4a62-9c1e-4c3a-8d4e-2f6f0a7b9c11
+                    nome: João Pereira
+                    email: joao@exemplo.com
+                    mensagem: Olá! Gostaria de um orçamento para um site.
+                    criadaEm: 2026-12-03T14:30:00.000Z
+                    lida: false
+                    lidaEm: null
+                    avisoEnviado: true
+                total: 1
+                limite: 20
+                deslocamento: 0
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "404":
+          description: O site não existe nesta conta.
+          content:
+            application/json:
+              schema:
+                description: O site não existe nesta conta.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    example: SITE_NAO_ENCONTRADO
+                  message:
+                    type: string
+                    example: Site não encontrado.
+              example:
+                code: SITE_NAO_ENCONTRADO
+                message: Site não encontrado.
+  /api/v1/me/contatos/{id}:
+    patch:
+      summary: Marca uma mensagem de contato como lida ou não lida
+      tags:
+        - Contact
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Só a dona do site pode alterar. Mensagem de outra conta responde 404,
+        como se não existisse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - lida
+              additionalProperties: false
+              properties:
+                lida:
+                  type: boolean
+                  description: true marca como lida; false volta para não lida.
+                  example: true
+            example:
+              lida: true
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: id
+          required: true
+          description: Identificador da mensagem, vindo de `GET /me/contatos`.
+      security: *a1
+      responses:
+        "200":
+          description: Mensagem atualizada.
+          content:
+            application/json:
+              schema:
+                description: Mensagem atualizada.
+                type: object
+                required:
+                  - id
+                  - nome
+                  - email
+                  - mensagem
+                  - criadaEm
+                  - lida
+                  - lidaEm
+                  - avisoEnviado
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  nome:
+                    type: string
+                    example: João Pereira
+                  email:
+                    type: string
+                    description: E-mail que o visitante informou, para a dona responder.
+                    example: joao@exemplo.com
+                  mensagem:
+                    type: string
+                    description: Texto puro, sem HTML.
+                    example: Olá! Gostaria de um orçamento para um site.
+                  criadaEm:
+                    type: string
+                    format: date-time
+                  lida:
+                    type: boolean
+                  lidaEm:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  avisoEnviado:
+                    type: boolean
+                    description: Verdadeiro quando o aviso por e-mail para a dona foi aceito pelo
+                      provedor.
+              example:
+                id: 5b1f4a62-9c1e-4c3a-8d4e-2f6f0a7b9c11
+                nome: João Pereira
+                email: joao@exemplo.com
+                mensagem: Olá! Gostaria de um orçamento para um site.
+                criadaEm: 2026-12-03T14:30:00.000Z
+                lida: false
+                lidaEm: null
+                avisoEnviado: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "404":
+          description: A mensagem não existe nesta conta.
+          content:
+            application/json:
+              schema:
+                description: A mensagem não existe nesta conta.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    example: CONTATO_NAO_ENCONTRADO
+                  message:
+                    type: string
+                    example: Mensagem não encontrada nesta conta.
+              example:
+                code: CONTATO_NAO_ENCONTRADO
+                message: Mensagem não encontrada nesta conta.
   /api/v1/portfolio:
     get:
       summary: Retorna o portfólio completo
@@ -10152,3 +10732,5 @@ tags:
     description: Layouts, ícones, estilos e elementos livres
   - name: Assistant
     description: Configuração, contextos e chat
+  - name: Contact
+    description: Formulário de contato dos sites e mensagens recebidas

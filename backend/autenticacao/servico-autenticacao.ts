@@ -22,6 +22,10 @@ const JANELA_HORA_MS = 60 * 60 * 1000
 
 const segredoPrivado = () => process.env.JWT_SECRET ?? 'local-development-jwt-secret-only'
 
+/** Resumo do endereço ou do IP: banco e log nunca guardam o valor em texto. */
+export const resumirIdentificador = (valor: string) =>
+  createHmac('sha256', segredoPrivado()).update(valor).digest('hex')
+
 export class ErroAutenticacao extends Error {
   constructor(public readonly codigo: string) {
     super(codigo)
@@ -90,9 +94,8 @@ export class AutenticacaoService {
     return createHmac('sha256', segredoPrivado()).update(`${email}:${tipo}:${codigo}`).digest('hex')
   }
 
-  /** Resumo do endereço ou do IP: banco e log nunca guardam o valor em texto. */
   private hashIdentificador(valor: string) {
-    return createHmac('sha256', segredoPrivado()).update(valor).digest('hex')
+    return resumirIdentificador(valor)
   }
 
   private async verificarLimiteDeEnvio(email: string, ip?: string) {

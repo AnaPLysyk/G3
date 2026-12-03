@@ -135,3 +135,27 @@ export interface TicketLoginGoogle {
   usuarioId: string
   expiraEm: string
 }
+
+/** Mensagem enviada por um visitante pelo formulário de contato de um site publicado. */
+export interface MensagemContato {
+  id: string
+  portfolioId: string
+  nome: string
+  email: string
+  mensagem: string
+  /** Resumo (HMAC) do IP de quem enviou: o IP em texto nunca é guardado. */
+  ipHash: string
+  criadaEm: string
+  /** Vazio enquanto a dona não marcou como lida. */
+  lidaEm?: string
+  /** Verdadeiro quando o provedor aceitou o e-mail de aviso para a dona. */
+  avisoEnviado: boolean
+}
+
+export interface FiltroContatos {
+  portfolioId?: string
+  ipHash?: string
+  desde: string
+  /** Quando verdadeiro, conta só as mensagens cujo aviso por e-mail foi enviado. */
+  apenasComAviso?: boolean
+}

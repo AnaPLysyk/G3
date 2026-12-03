@@ -23,10 +23,12 @@ import { registerExperienceRoutes } from '../editor/controlador-experiencia.js'
 import { registerHealthRoutes } from './controlador-saude.js'
 import { registerPortfolioRoutes } from '../site-publico/controlador-publico.js'
 import { registerPortfolioUsuarioRoutes } from '../site-publico/controlador-usuario.js'
+import { registerContatoRoutes } from '../site-publico/controlador-contato.js'
 import { registerProfileRoutes } from '../editor/controlador-perfil.js'
 import { registerProjectRoutes } from '../editor/controlador-projetos.js'
 import { registerUsuarioRoutes } from '../administracao/controlador-usuarios.js'
 import { AutenticacaoService } from '../autenticacao/servico-autenticacao.js'
+import { BrevoEmailSender } from '../autenticacao/servico-email.js'
 import type { DependenciasRotasAutenticacao } from '../autenticacao/controlador.js'
 import { ErroPortfolioUsuario } from '../site-publico/servico-usuario.js'
 import { aplicarMetadadosNoHtml, metadadosDoSite } from '../site-publico/metadados-da-pagina.js'
@@ -171,6 +173,7 @@ export const buildApp = async (options: {
         { name: 'Appearance', description: 'Tema, cor, espaçamento e formato' },
         { name: 'Editor', description: 'Layouts, ícones, estilos e elementos livres' },
         { name: 'Assistant', description: 'Configuração, contextos e chat' },
+        { name: 'Contact', description: 'Formulário de contato dos sites e mensagens recebidas' },
       ],
     },
   })
@@ -216,7 +219,7 @@ export const buildApp = async (options: {
       caminho.startsWith('/api/v1/me/') ||
       caminho.startsWith('/api/v1/admin/') ||
       caminho === '/api/v1/assistant/messages' ||
-      /^\/api\/v1\/portfolios\/[^/]+\/assistant\/messages$/.test(caminho)
+      /^\/api\/v1\/portfolios\/[^/]+\/(assistant\/messages|contato)$/.test(caminho)
     if (!escrita || rotaNova || !caminho.startsWith('/api/v1/')) return
 
     const sessao = await request.jwtVerify<DadosSessao>()
@@ -231,6 +234,7 @@ export const buildApp = async (options: {
   await registerAuthRoutes(app, repositorioPlataforma, options.autenticacao)
   await registerUsuarioRoutes(app, repositorioPlataforma)
   await registerPortfolioUsuarioRoutes(app, repositorioPlataforma)
+  await registerContatoRoutes(app, repositorioPlataforma, options.autenticacao?.enviadorEmail ?? new BrevoEmailSender())
   await registerPortfolioRoutes(app)
   await registerProfileRoutes(app)
   await registerContentRoutes(app)

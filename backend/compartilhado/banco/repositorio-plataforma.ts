@@ -7,7 +7,9 @@ import type {
   DesafioCodigoAutenticacao,
   EstadoOAuthGoogle,
   EventoEnvioEmail,
+  FiltroContatos,
   FiltroEventosEnvioEmail,
+  MensagemContato,
   PerfilGoogle,
   ResultadoCodigoAutenticacao,
   SessaoUsuario,
@@ -66,6 +68,14 @@ export interface RepositorioPlataforma {
   limparTentativasAutenticacao(chave: string): Promise<void>
   registrarEventoEnvioEmail(evento: EventoEnvioEmail): Promise<void>
   contarEventosEnvioEmail(filtro: FiltroEventosEnvioEmail): Promise<number>
+  /** Formulário de contato dos sites publicados. Apagar o site apaga as mensagens dele. */
+  criarContato(contato: MensagemContato): Promise<void>
+  buscarContato(id: string): Promise<MensagemContato | undefined>
+  /** Mais recentes primeiro. `total` ignora a paginação. */
+  listarContatos(portfolioId: string, limite: number, deslocamento: number): Promise<{ itens: MensagemContato[]; total: number }>
+  contarContatos(filtro: FiltroContatos): Promise<number>
+  definirContatoLido(id: string, lida: boolean): Promise<MensagemContato | undefined>
+  marcarAvisoDeContatoEnviado(id: string): Promise<void>
   buscarUsuarioPorGoogle(subject: string): Promise<Usuario | undefined>
   vincularGoogle(usuarioId: string, subject: string, email: string): Promise<void>
   criarUsuarioGoogleComPortfolio(usuario: Usuario, portfolio: PortfolioUsuario, subject: string): Promise<void>
@@ -98,6 +108,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private ticketsGoogle = new Map<string, TicketLoginGoogle & { consumido: boolean }>()
   private tentativasAutenticacao = new Map<string, number[]>()
   private eventosEnvioEmail: (EventoEnvioEmail & { criadoEm: number })[] = []
+  private contatos = new Map<string, MensagemContato>()
 
   async buscarUsuarioPorEmail(email: string) {
     const usuario = [...this.usuarios.values()].find((item) => item.email === email)
@@ -135,7 +146,11 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   async excluirUsuario(usuarioId: string) {
     this.usuarios.delete(usuarioId)
-    for (const [chave, portfolio] of this.portfolios) if (portfolio.usuarioId === usuarioId) this.portfolios.delete(chave)
+    for (const [chave, portfolio] of this.portfolios) {
+      if (portfolio.usuarioId !== usuarioId) continue
+      this.portfolios.delete(chave)
+      this.apagarContatosDoPortfolio(portfolio.id)
+    }
     for (const [chave, sessao] of this.sessoes) if (sessao.usuarioId === usuarioId) this.sessoes.delete(chave)
     for (const [chave, identidade] of this.identidadesGoogle) if (identidade.usuarioId === usuarioId) this.identidadesGoogle.delete(chave)
   }
@@ -177,7 +192,13 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   async excluirPortfolio(usuarioId: string, endereco: string) {
     const portfolio = this.acharPortfolio(usuarioId, endereco)
-    if (portfolio) this.portfolios.delete(portfolio.id)
+    if (!portfolio) return
+    this.portfolios.delete(portfolio.id)
+    this.apagarContatosDoPortfolio(portfolio.id)
+  }
+
+  private apagarContatosDoPortfolio(portfolioId: string) {
+    for (const [id, contato] of this.contatos) if (contato.portfolioId === portfolioId) this.contatos.delete(id)
   }
 
   async buscarPortfolioPublicado(endereco: string) {
@@ -367,6 +388,44 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     ).length
   }
 
+  async criarContato(contato: MensagemContato) {
+    this.contatos.set(contato.id, copiar(contato))
+  }
+
+  async buscarContato(id: string) {
+    const contato = this.contatos.get(id)
+    return contato ? copiar(contato) : undefined
+  }
+
+  async listarContatos(portfolioId: string, limite: number, deslocamento: number) {
+    const todos = [...this.contatos.values()]
+      .filter((contato) => contato.portfolioId === portfolioId)
+      .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
+    return { itens: todos.slice(deslocamento, deslocamento + limite).map(copiar), total: todos.length }
+  }
+
+  async contarContatos(filtro: FiltroContatos) {
+    const desde = new Date(filtro.desde).getTime()
+    return [...this.contatos.values()].filter((contato) =>
+      new Date(contato.criadaEm).getTime() > desde &&
+      (!filtro.portfolioId || contato.portfolioId === filtro.portfolioId) &&
+      (!filtro.ipHash || contato.ipHash === filtro.ipHash) &&
+      (!filtro.apenasComAviso || contato.avisoEnviado),
+    ).length
+  }
+
+  async definirContatoLido(id: string, lida: boolean) {
+    const contato = this.contatos.get(id)
+    if (!contato) return undefined
+    contato.lidaEm = lida ? new Date().toISOString() : undefined
+    return copiar(contato)
+  }
+
+  async marcarAvisoDeContatoEnviado(id: string) {
+    const contato = this.contatos.get(id)
+    if (contato) contato.avisoEnviado = true
+  }
+
   async buscarUsuarioPorGoogle(subject: string) {
     const identidade = this.identidadesGoogle.get(subject)
     return identidade ? this.buscarUsuarioPorId(identidade.usuarioId) : undefined
@@ -440,6 +499,18 @@ const mapearPortfolio = (linha: any): PortfolioUsuario => ({
   emExemplos: Boolean(linha.em_exemplos),
   revisao: linha.revisao,
   atualizadoEm: linha.atualizado_em.toISOString(),
+})
+
+const mapearContato = (linha: any): MensagemContato => ({
+  id: linha.id,
+  portfolioId: linha.portfolio_id,
+  nome: linha.nome,
+  email: linha.email,
+  mensagem: linha.mensagem,
+  ipHash: linha.ip_hash,
+  criadaEm: linha.criada_em.toISOString(),
+  lidaEm: linha.lida_em ? linha.lida_em.toISOString() : undefined,
+  avisoEnviado: linha.aviso_enviado,
 })
 
 export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
@@ -829,6 +900,52 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       [filtro.desde, filtro.emailHash ?? null, filtro.ipHash ?? null],
     )
     return result.rows[0].total as number
+  }
+
+  async criarContato(contato: MensagemContato) {
+    await this.pool.query(
+      `INSERT INTO mensagens_contato (id, portfolio_id, nome, email, mensagem, ip_hash, criada_em, aviso_enviado)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [contato.id, contato.portfolioId, contato.nome, contato.email, contato.mensagem, contato.ipHash, contato.criadaEm, contato.avisoEnviado],
+    )
+  }
+
+  async buscarContato(id: string) {
+    const result = await this.pool.query('SELECT * FROM mensagens_contato WHERE id = $1', [id])
+    return result.rows[0] ? mapearContato(result.rows[0]) : undefined
+  }
+
+  async listarContatos(portfolioId: string, limite: number, deslocamento: number) {
+    const itens = await this.pool.query(
+      'SELECT * FROM mensagens_contato WHERE portfolio_id = $1 ORDER BY criada_em DESC, id LIMIT $2 OFFSET $3',
+      [portfolioId, limite, deslocamento],
+    )
+    const total = await this.pool.query('SELECT COUNT(*)::int AS total FROM mensagens_contato WHERE portfolio_id = $1', [portfolioId])
+    return { itens: itens.rows.map(mapearContato), total: total.rows[0].total as number }
+  }
+
+  async contarContatos(filtro: FiltroContatos) {
+    const result = await this.pool.query(
+      `SELECT COUNT(*)::int AS total FROM mensagens_contato
+        WHERE criada_em > $1
+          AND ($2::uuid IS NULL OR portfolio_id = $2)
+          AND ($3::text IS NULL OR ip_hash = $3)
+          AND ($4::boolean IS NOT TRUE OR aviso_enviado)`,
+      [filtro.desde, filtro.portfolioId ?? null, filtro.ipHash ?? null, filtro.apenasComAviso ?? null],
+    )
+    return result.rows[0].total as number
+  }
+
+  async definirContatoLido(id: string, lida: boolean) {
+    const result = await this.pool.query(
+      'UPDATE mensagens_contato SET lida_em = CASE WHEN $2::boolean THEN NOW() ELSE NULL END WHERE id = $1 RETURNING *',
+      [id, lida],
+    )
+    return result.rows[0] ? mapearContato(result.rows[0]) : undefined
+  }
+
+  async marcarAvisoDeContatoEnviado(id: string) {
+    await this.pool.query('UPDATE mensagens_contato SET aviso_enviado = TRUE WHERE id = $1', [id])
   }
 
   async buscarUsuarioPorGoogle(subject: string) {
