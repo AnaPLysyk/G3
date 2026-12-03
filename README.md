@@ -175,8 +175,8 @@ O motor não usa IA externa. Ele normaliza a pergunta, calcula uma pontuação d
 
 Três elementos do editor (Conteúdo > Adicionar elemento) servem a qualquer segmento comercial; o site demonstrativo **Açaí da Thaís** (`frontend/telas/editor/modelo-acai-da-thais.ts`) usa os três.
 
-- **Cardápio com pedido** (`cardapio`, categoria Comercial): categorias, produtos (nome, tamanho, preço, foto, descrição, disponível, visível, quantidade máxima) e complementos, tudo editável no painel (adicionar, duplicar, reordenar, excluir). Preços em **centavos**. O visitante monta o pedido (vários copos, complementos por copo, quantidades, observações); o pedido vive só no navegador dele e nunca altera o site publicado. Regras em `frontend/compartilhado/pedido.ts` (testadas em `tests/unitario/pedido-whatsapp.test.mjs`).
-- **WhatsApp** (`whatsapp`, categoria Contato): ao escolher o elemento o editor pede o número comercial (`55` + DDD + telefone) e só habilita "Adicionar componente" quando ele é válido. O servidor também recusa componente ativo sem número válido (schema do `PortfolioDocument`). O botão abre `https://wa.me/NUMERO?text=...` com a mensagem montada do pedido atual (itens, quantidades, complementos, observações, subtotais e total, conforme as opções do componente). O visitante confirma o envio no próprio WhatsApp; nada é enviado automaticamente.
+- **Cardápio com pedido** (`cardapio`, categoria Comercial): categorias, produtos (nome, tamanho, preço, foto, descrição, disponível, visível, quantidade máxima) e complementos, tudo editável no painel (adicionar, duplicar, reordenar, excluir). Preços em **centavos**. O visitante monta o pedido (vários copos, complementos por copo, quantidades, observações e, quando habilitado, endereço de entrega); o pedido vive só no navegador dele e nunca altera o site publicado. Regras em `frontend/compartilhado/pedido.ts` (testadas em `tests/unitario/pedido-whatsapp.test.mjs`).
+- **WhatsApp** (`whatsapp`, categoria Contato): ao escolher o elemento o editor pede o número comercial (`55` + DDD + telefone) e só habilita "Adicionar componente" quando ele é válido. O servidor também recusa componente ativo sem número válido (schema do `PortfolioDocument`). O proprietário pode habilitar o campo de endereço; o visitante o preenche no pedido e o valor segue na mensagem do WhatsApp. O botão abre `https://wa.me/NUMERO?text=...` com a mensagem montada do pedido atual (itens, quantidades, complementos, observações, endereço, subtotais e total, conforme as opções do componente). O visitante confirma o envio no próprio WhatsApp; nada é enviado automaticamente.
 - **Movimento contínuo** (`fluxo`, categoria Mídia): camada única que atravessa as seções sem reiniciar. Modo *mídia* (GIF, imagem ou vídeo, com posição, largura, opacidade, camada, rolagem, cursor e alternativa estática) ou modo *cascata* (foto + textura de líquido desenhadas em canvas 2D, descendo até passar do fim da página). É imagem + canvas: **não há simulação 3D**. Respeita "reduzir movimento", pausa com a aba oculta e tem o botão público "Pausar movimento".
 
 Novas opções de aparência usadas pelo modelo: rodapé "Só navegação", disposição de seção "Conteúdo à direita", "Fundo único" e "Títulos em itálico".
@@ -189,7 +189,7 @@ Para criar a MVP Açaí (modelo visual do Açaí da Thaís) como site novo numa 
 DATABASE_URL_UNPOOLED='<url do Neon>' npm run seed:exemplos -- --acai-na-conta=<email da conta>
 ```
 
-O modelo não traz número de WhatsApp: o proprietário o informa no editor. Os preços são demonstrativos.
+O modelo já traz o número comercial atual da loja, que pode ser alterado no editor. Os preços são demonstrativos.
 
 ## Sites de exemplo da galeria
 

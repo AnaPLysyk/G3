@@ -303,6 +303,7 @@ export interface ConfigDoWhatsapp {
   incluirObservacoes: boolean
   incluirSubtotais: boolean
   incluirTotal: boolean
+  solicitarEndereco?: boolean
   ativo: boolean
 }
 

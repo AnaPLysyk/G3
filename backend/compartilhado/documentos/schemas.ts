@@ -1063,6 +1063,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                                 incluirObservacoes: { type: 'boolean' },
                                 incluirSubtotais: { type: 'boolean' },
                                 incluirTotal: { type: 'boolean' },
+                                solicitarEndereco: { type: 'boolean', description: 'Mostra ao visitante um campo opcional para informar endereço de entrega, incluído na mensagem do pedido.' },
                                 ativo: { type: 'boolean' },
                               },
                               if: { properties: { ativo: { const: true } }, required: ['ativo'] },

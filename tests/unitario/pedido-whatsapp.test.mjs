@@ -108,6 +108,15 @@ test('opções do componente WhatsApp controlam o que entra na mensagem; número
   assert.equal(montarMensagem(configDoWhatsappPadrao('5511999998888'), null, PEDIDO_VAZIO), 'Oi, tudo bem? Eu gostaria de fazer um pedido com essas opções:')
 })
 
+test('endereço opcional do pedido aparece codificado na mensagem do WhatsApp quando habilitado', () => {
+  const config = { ...configDoWhatsappPadrao('5511999998888'), solicitarEndereco: true }
+  const pedido = { ...adicionarAoPedido(PEDIDO_VAZIO, produto('acai-300'), 1), endereco: 'Rua das Flores, 123 - Centro' }
+  const link = montarLinkWhatsapp(config, cardapio, pedido)
+  assert.ok(link.includes(encodeURIComponent('Endereço de entrega: Rua das Flores, 123 - Centro')))
+  assert.equal(decodeURIComponent(link.split('?text=')[1]), montarMensagem(config, cardapio, pedido))
+  assert.ok(!montarMensagem(configDoWhatsappPadrao('5511999998888'), cardapio, pedido).includes('Endereço de entrega'))
+})
+
 test('o site demonstrativo traz os valores combinados e nenhum número de WhatsApp', () => {
   assert.deepEqual(cardapio.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos]), [
     ['Açaí', '300 ml', 1200], ['Açaí', '500 ml', 1600], ['Açaí', '600 ml', 1900],
@@ -133,6 +142,9 @@ const itemMvp = (id) => cardapioMvp.produtos.find((p) => p.id === id)
 
 test('MVP Açaí: valores, combos e complementos do cardápio real', () => {
   assert.equal(mvp.nome, 'MVP Açaí')
+  const whatsappMvp = mvp.paginas[0].secoes[1].componentes.find((componente) => componente.tipo === 'whatsapp').whatsapp
+  assert.equal(whatsappMvp.numero, '555194053059')
+  assert.equal(whatsappMvp.solicitarEndereco, true)
   assert.deepEqual(cardapioMvp.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos, p.precoOriginalCentavos ?? null]), [
     ['Pequeno', '330 ml', 1700, null], ['Médio', '550 ml', 2200, null], ['Grande', '700 ml', 2800, null],
     ['Sorvete', 'Pequeno · 330 ml', 1500, null], ['Sorvete', 'Médio · 550 ml', 2000, null],

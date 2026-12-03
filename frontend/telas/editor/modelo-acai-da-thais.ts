@@ -20,6 +20,7 @@ export interface DadosDoAcai {
   categorias: CategoriaDoCardapio[]
   produtos: ProdutoDoCardapio[]
   complementos: ComplementoDoCardapio[]
+  solicitarEndereco?: boolean
   // Só dígitos, com 55 e DDD. Sem ele o site não tem botão de WhatsApp.
   whatsapp?: string
 }
@@ -124,7 +125,7 @@ export function criarSiteAcaiDaThais(dados: DadosDoAcai = DADOS_DEMONSTRATIVOS_D
               texto: dados.avisoDoCardapio,
               cardapio: { categorias: dados.categorias, produtos: dados.produtos, complementos: dados.complementos },
             }),
-            ...(dados.whatsapp ? [componente('whatsapp', { titulo: '', whatsapp: configDoWhatsappPadrao(dados.whatsapp) })] : []),
+            ...(dados.whatsapp ? [componente('whatsapp', { titulo: '', whatsapp: { ...configDoWhatsappPadrao(dados.whatsapp), solicitarEndereco: dados.solicitarEndereco ?? false } })] : []),
           ],
         },
       ],

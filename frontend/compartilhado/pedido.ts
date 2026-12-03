@@ -51,6 +51,7 @@ export interface ConfigDoWhatsapp {
   incluirObservacoes: boolean
   incluirSubtotais: boolean
   incluirTotal: boolean
+  solicitarEndereco?: boolean
   ativo: boolean
 }
 
@@ -65,6 +66,7 @@ export interface ItemDoPedido {
 export interface Pedido {
   itens: ItemDoPedido[]
   observacoes: string
+  endereco?: string
 }
 
 export const PEDIDO_VAZIO: Pedido = { itens: [], observacoes: '' }
@@ -187,6 +189,7 @@ export function configDoWhatsappPadrao(numero = ''): ConfigDoWhatsapp {
     incluirObservacoes: true,
     incluirSubtotais: true,
     incluirTotal: true,
+    solicitarEndereco: false,
     ativo: true,
   }
 }
@@ -209,6 +212,8 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
     partes.push(blocos.join('\n\n'))
     const observacoes = pedido.observacoes.trim()
     if (config.incluirObservacoes && observacoes) partes.push(`Observações: ${observacoes}`)
+    const endereco = pedido.endereco?.trim()
+    if (config.solicitarEndereco && endereco) partes.push(`Endereço de entrega: ${endereco}`)
     if (config.incluirTotal) partes.push(`Total estimado: ${formatarReais(totalDoPedido(cardapio, pedido))}`)
   }
   return partes.join('\n\n')

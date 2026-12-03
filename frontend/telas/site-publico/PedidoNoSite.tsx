@@ -196,6 +196,18 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   </div>
                 )
               })}
+              {contexto.whatsappDoResumo?.solicitarEndereco && (
+                <label htmlFor={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega (opcional)
+                  <textarea
+                    id={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}
+                    rows={2}
+                    maxLength={300}
+                    placeholder="Rua, número, bairro e complemento"
+                    value={pedido.endereco ?? ''}
+                    onChange={(e) => aoMudarPedido({ ...pedido, endereco: e.target.value })}
+                  />
+                </label>
+              )}
               <label htmlFor={`obs-${cardapio.categorias[0]?.id ?? 'x'}`}>Observações (opcional)</label>
               <textarea id={`obs-${cardapio.categorias[0]?.id ?? 'x'}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" value={pedido.observacoes} onChange={(e) => aoMudarPedido({ ...pedido, observacoes: e.target.value })} />
             </div>

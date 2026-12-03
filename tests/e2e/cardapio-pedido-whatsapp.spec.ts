@@ -318,7 +318,7 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   const { token } = await contaDoArquivo(request)
   const { primeiro } = await enderecosDaConta(request, token)
   const site = criarSiteMvpAcai()
-  site.paginas[0].secoes[1].componentes.push({ id: 'whatsapp-da-loja', tipo: 'whatsapp', titulo: 'WhatsApp', texto: '', link: '', midia: '', itens: [], preco: '', whatsapp: configDoWhatsappPadrao(NUMERO_A) })
+  site.paginas[0].secoes[1].componentes.push({ id: 'whatsapp-da-loja', tipo: 'whatsapp', titulo: 'WhatsApp', texto: '', link: '', midia: '', itens: [], preco: '', whatsapp: { ...configDoWhatsappPadrao(NUMERO_A), solicitarEndereco: true } })
   expect((await publicar(request, token, primeiro, site)).status()).toBe(200)
 
   const { pagina, site: publicado } = await abrirSite(browser, primeiro)
@@ -334,6 +334,9 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
 
   // Açaí de 330 ml leva 2 complementos inclusos; o terceiro fica bloqueado, mas os premium (pagos) continuam livres.
   await publicado.locator('[data-adicionar="acai-330"]').click()
+  await publicado.getByLabel('Endereço de entrega (opcional)').fill('Rua das Flores, 123 - Centro')
+  const campoEndereco = publicado.getByLabel('Endereço de entrega (opcional)')
+  await expect(campoEndereco).toHaveValue('Rua das Flores, 123 - Centro')
   const copo = publicado.locator('[data-item]').first()
   await expect(copo.getByText('Complementos inclusos: 0 de 2')).toBeVisible()
   await copo.getByLabel('Banana').check()
@@ -352,7 +355,7 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
 
   const href = (await publicado.locator('a.site-whatsapp').getAttribute('href')) ?? ''
   const mensagem = decodeURIComponent(href.split('?text=')[1])
-  for (const linha of ['1) Pequeno 330 ml', 'Adicionais por copo: Banana, Granola, Nutella Original®', 'Subtotal: R$ 25,90', '2) Combo Super 01', 'Subtotal: R$ 35,00', 'Total estimado: R$ 60,90']) {
+  for (const linha of ['1) Pequeno 330 ml', 'Adicionais por copo: Banana, Granola, Nutella Original®', 'Subtotal: R$ 25,90', '2) Combo Super 01', 'Subtotal: R$ 35,00', 'Endereço de entrega: Rua das Flores, 123 - Centro', 'Total estimado: R$ 60,90']) {
     expect(mensagem, linha).toContain(linha)
   }
   await pagina.screenshot({ path: 'test-results/evidencias/mvp-acai-pedido.png' })
