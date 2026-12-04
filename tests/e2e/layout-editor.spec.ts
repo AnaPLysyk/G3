@@ -98,6 +98,7 @@ test('abrir o editor não marca alterações; só uma alteração real marca', a
   await expect(page.getByText('Alterações não salvas')).toHaveCount(0)
   await expect(page.locator('.site-editor__cancelar')).toBeDisabled()
   await page.locator('.site-editor__abas button', { hasText: '02 Aparência' }).click()
+  await page.locator(".aparencia .grupo > summary").filter({hasText:"Identidade visual"}).click()
   await page.getByRole('list', { name: 'Paletas sugeridas' }).getByRole('button').first().click()
   await expect(page.getByText('Alterações não salvas')).toBeVisible()
 })

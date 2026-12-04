@@ -1,4 +1,4 @@
-import type { TipoDeComponente, TipoDeSite } from '../../compartilhado/modelo-site'
+import type { EstiloDoSite, TipoDeComponente, TipoDeSite } from '../../compartilhado/modelo-site'
 
 // Catálogo declarativo: para acrescentar um elemento novo basta descrevê-lo aqui
 // (categoria, nome e campos). O painel de propriedades monta o formulário sozinho.
@@ -66,7 +66,8 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     case 'grafico': return [titulo('Título'), itens('Valores', 'Nome | valor de 0 a 100')]
     case 'lista': return [titulo('Título'), itens('Itens', 'Um por linha')]
     case 'marca-animada': return [imagem('Logotipo (PNG ou WebP com fundo transparente)'), titulo('Nome da marca (texto alternativo)')]
-    case 'divisor': case 'cardapio': case 'whatsapp': return []
+    case 'cardapio': return [titulo('Título do cardápio')]
+    case 'divisor': case 'whatsapp': return []
     // Imagem principal da cascata ou mídia animada que acompanha o site; os ajustes ficam no painel próprio.
     case 'fluxo': return [imagem('Imagem, GIF ou foto de abertura')]
     case 'formulario': return [titulo('Título'), itens('Campos', 'Um por linha. Ex.: Nome, E-mail, Mensagem'), link('E-mail que recebe as mensagens', 'mailto:contato@exemplo.com'), texto('Texto do botão de envio')]
@@ -131,10 +132,22 @@ export interface SecaoPronta {
   rotulo: string
   descricao: string
   titulo: string
+  estilo?: EstiloDoSite
   componentes: Array<{ tipo: TipoDeComponente; titulo: string; texto?: string; subtitulo?: string; itens?: string[]; nota?: number }>
 }
 
 export const SECOES_PRONTAS: ReadonlyArray<SecaoPronta> = [
+  { chave: 'abertura-de-portfolio', rotulo: 'Perfil profissional', descricao: 'Apresentação, resumo e redes', titulo: 'Apresentação', estilo: { apresentacao: 'abertura-de-portfolio', alturaDaSecao: 'tela' }, componentes: [{tipo:'titulo', titulo:'Seu nome e profissão'}, {tipo:'texto',titulo:'',texto:'Conte sua trajetória'}, {tipo:'link',titulo:'LinkedIn'}, {tipo:'link',titulo:'GitHub'}] },
+  { chave: 'grade-de-competencias', rotulo: 'Competências', descricao: 'Cards em grade', titulo: 'Competências', estilo: { apresentacao: 'grade-de-competencias' }, componentes: [{tipo:'cartao',titulo:'Competência 1'}, {tipo:'cartao',titulo:'Competência 2'}, {tipo:'cartao',titulo:'Competência 3'}] },
+  { chave: 'lista-de-projetos', rotulo: 'Projetos', descricao: 'Capa, detalhes e tecnologias', titulo: 'Projetos', estilo: { apresentacao: 'lista-de-projetos' }, componentes: [{tipo:'projeto',titulo:'Projeto principal'}, {tipo:'projeto',titulo:'Outro projeto'}] },
+  { chave: 'trajetoria-profissional', rotulo: 'Experiência', descricao: 'Trajetória em linha do tempo', titulo: 'Experiência', estilo: { apresentacao: 'trajetoria-profissional' }, componentes: [{tipo:'experiencia',titulo:'Cargo'}, {tipo:'experiencia',titulo:'Experiência anterior'}] },
+  { chave: 'contato-de-portfolio', rotulo: 'Redes e contato', descricao: 'Fechamento profissional', titulo: 'Contato', estilo: { apresentacao: 'contato-de-portfolio' }, componentes: [{tipo:'titulo',titulo:'Vamos conversar?'}, {tipo:'link',titulo:'LinkedIn'}, {tipo:'link',titulo:'E-mail'}] },
+  { chave: 'abertura-com-marca', rotulo: 'Marca em movimento', descricao: 'Logotipo animado e título', titulo: 'Abertura', estilo: { apresentacao: 'abertura-com-marca', alturaDaSecao: 'tela', disposicao: 'duas-colunas' }, componentes: [{tipo:'marca-animada',titulo:'Sua marca'}, {tipo:'titulo',titulo:'Sua empresa'}, {tipo:'texto',titulo:'',texto:'O que você faz'}, {tipo:'link',titulo:'Conheça nossos produtos'}] },
+  { chave: 'vitrine-de-paineis', rotulo: 'Vitrine de produtos', descricao: 'Imagem e texto alternados', titulo: 'Produtos', estilo: { apresentacao: 'vitrine-de-paineis', disposicao:'vitrine' }, componentes: [{tipo:'titulo',titulo:'Conheça nossos produtos'}, {tipo:'texto',titulo:'',texto:'O que oferecemos'}, {tipo:'produto',titulo:'Produto 1'}, {tipo:'produto',titulo:'Produto 2'}] },
+  { chave: 'titulo-e-lista-numerada', rotulo: 'Serviços numerados', descricao: 'Título e lista lateral', titulo: 'Serviços', estilo: { apresentacao: 'titulo-e-lista-numerada', disposicao:'duas-colunas' }, componentes: [{tipo:'titulo',titulo:'Nossos serviços'}, {tipo:'texto',titulo:'',texto:'Como podemos ajudar'}, {tipo:'lista',titulo:'',itens:['Serviço 1','Serviço 2','Serviço 3']}] },
+  { chave: 'fechamento-em-faixa', rotulo: 'Fechamento', descricao: 'Chamada e créditos', titulo: 'Fechamento', estilo: { apresentacao: 'fechamento-em-faixa' }, componentes: [{tipo:'titulo',titulo:'Conheça nossa empresa'}, {tipo:'texto',titulo:'',texto:'Entre em contato'}, {tipo:'link',titulo:'Saiba mais'}] },
+  { chave: 'abertura-de-loja', rotulo: 'Abertura de loja', descricao: 'Imagem em movimento e chamada', titulo: 'Abertura da loja', estilo: { apresentacao:'abertura-de-loja', alturaDaSecao:'tela', disposicao:'a-direita' }, componentes: [{tipo:'titulo',titulo:'Conheça nossos sabores'}, {tipo:'texto',titulo:'',texto:'Escolha seu pedido'}, {tipo:'botao',titulo:'Ver cardápio'}, {tipo:'fluxo',titulo:''}] },
+  { chave: 'cardapio-com-pedido', rotulo: 'Cardápio interativo', descricao: 'Categorias, produtos e adicionais', titulo: 'Cardápio', componentes: [{tipo:'cardapio',titulo:'Cardápio'}] },
   { chave: 'hero', rotulo: 'Hero', descricao: 'Abertura com título, frase e botão', titulo: 'Início', componentes: [{ tipo: 'titulo', titulo: 'Título principal do seu site' }, { tipo: 'texto', titulo: '', texto: 'Uma frase curta que explica o que você faz e para quem.' }, { tipo: 'botao', titulo: 'Fale com a gente' }] },
   { chave: 'destaques', rotulo: 'Destaques', descricao: 'Três diferenciais em cartões', titulo: 'Destaques', componentes: [{ tipo: 'grade', titulo: 'Por que escolher a gente', itens: ['Qualidade — conte aqui seu primeiro diferencial', 'Atendimento — conte aqui o segundo', 'Preço justo — conte aqui o terceiro'] }] },
   { chave: 'depoimentos', rotulo: 'Depoimentos', descricao: 'Três pessoas falando bem de você', titulo: 'Depoimentos', componentes: [{ tipo: 'depoimento', titulo: 'Nome da pessoa', subtitulo: 'Cargo ou empresa', texto: 'Escreva aqui o que a pessoa disse sobre o seu trabalho.', nota: 5 }, { tipo: 'depoimento', titulo: 'Outra pessoa', subtitulo: 'Cargo ou empresa', texto: 'Um segundo depoimento curto e sincero.', nota: 5 }] },

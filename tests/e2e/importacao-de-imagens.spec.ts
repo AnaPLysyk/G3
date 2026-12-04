@@ -37,6 +37,8 @@ const tamanhoDaImagem = (page: Page, seletor: string) => page.locator(seletor).e
 
 test('ícone e logotipo são reduzidos ao tamanho de cada uso', async ({ page }) => {
   await abrirEditor(page)
+  await page.locator(".detalhes--site > summary").click()
+  await page.locator(".grupo-do-site > summary").filter({hasText:"Marca"}).click()
   const identificacao = page.getByRole('region', { name: 'Identificação do site' })
   const grande = { name: 'grande.png', mimeType: 'image/png', buffer: pngSolido(1500, 1500) }
   await identificacao.locator('input[type=file]').nth(0).setInputFiles(grande) // logotipo

@@ -157,6 +157,35 @@ async function abrirEditor(page: Page, initialSite = criarSiteEmBranco()) {
   }
 }
 
+test('biblioteca visual monta seções dos três estilos e permite editar o conteúdo pelo painel', async ({ page }) => {
+  await abrirEditor(page)
+  const painel = page.locator('.conteudo')
+  const biblioteca = page.getByRole('group', { name: 'Biblioteca de elementos' })
+  for (const [grupo, nome, estilo] of [
+    ['Abertura', 'Perfil profissional', 'abertura-de-portfolio'],
+    ['Comercial', 'Vitrine de produtos', 'vitrine-de-paineis'],
+    ['Abertura', 'Abertura de loja', 'abertura-de-loja'],
+  ]) {
+    await painel.getByRole('button', { name: 'Modelos', exact: true }).click()
+    await biblioteca.getByRole('button', { name: grupo, exact: true }).click()
+    await biblioteca.getByRole('button', { name: new RegExp(nome) }).click()
+    await expect(page.locator('.site-renderer [data-apresentacao="' + estilo + '"]')).toHaveCount(1)
+    await painel.getByRole('list', { name: 'Elementos da seção' }).getByRole('button', { name: /^Título ·/ }).first().click()
+    await page.getByRole('textbox', { name: 'Texto do título', exact: true }).fill('Minha seção ' + nome)
+    await expect(page.locator('.site-renderer')).toContainText('Minha seção ' + nome)
+    await page.locator('.propriedades__topo button').first().click()
+  }
+  await page.getByRole('button', { name: 'Aparência', exact: true }).click()
+  await page.getByLabel('Seção para estilizar').selectOption({ label: 'Produtos' })
+  const acabamento = page.getByRole('group', { name: 'Acabamento da seção' })
+  if (!(await acabamento.isVisible())) await page.getByText('Layout da seção', { exact: true }).click()
+  await expect(acabamento).toBeVisible()
+  await page.getByRole('group', { name: 'Acabamento da seção' }).getByRole('button', { name: 'Vitrine de painéis' }).click()
+  await page.screenshot({ path: 'test-results/evidencias/novo-painel-aparencia.png' })
+  await page.getByRole('button', { name: 'Conteúdo', exact: true }).click()
+  await page.screenshot({ path: 'test-results/evidencias/novo-painel-conteudo.png' })
+})
+
 test('CT01/CT04: Produto não herda campos profissionais e site em branco não inicia com seções', async ({ page }) => {
   await abrirEditor(page)
   await expect(page.locator('.site-renderer__secao')).toHaveCount(0)
@@ -165,6 +194,14 @@ test('CT01/CT04: Produto não herda campos profissionais e site em branco não i
   await expect(page.getByLabel('Cargo')).toHaveCount(0)
   await expect(page.getByLabel('Profissão')).toHaveCount(0)
   await expect(page.getByLabel('Senioridade')).toHaveCount(0)
+
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+
+  }
 
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'produto')
@@ -183,6 +220,10 @@ test('CT01/CT04: Produto não herda campos profissionais e site em branco não i
 
 test('CT02: site institucional não renderiza repositórios ou conteúdo profissional herdado', async ({ page }) => {
   await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('institucional')
 
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'institucional')
@@ -196,6 +237,10 @@ test('CT02: site institucional não renderiza repositórios ou conteúdo profiss
 
 test('CT03: cardápio de açaí usa a paleta do segmento e permite produtos, preços, tamanhos e pedidos sem dados herdados', async ({ page }) => {
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
 
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
@@ -243,6 +288,10 @@ test('CT03: cardápio de açaí usa a paleta do segmento e permite produtos, pre
 
 test('CT07: trocar segmento confirma e preserva a estrutura, aplicando a nova sugestão visual', async ({ page }) => {
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   const seletorDeSegmento = page.getByRole('combobox', { name: 'Segmento' })
   await expect(seletorDeSegmento).toHaveValue('acai')
@@ -266,6 +315,10 @@ test('CT07: trocar segmento confirma e preserva a estrutura, aplicando a nova su
 
 test('segmento personalizado é aceito e salvo', async ({ page }) => {
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('loja')
   await page.getByRole('combobox', { name: 'Segmento' }).selectOption('__personalizado')
   await page.getByLabel('Nome do seu segmento').fill('Floricultura')
@@ -315,6 +368,10 @@ test('biblioteca de componentes renderiza tabelas e formulário de contato confi
 
 test('formatos de catálogo: o mesmo dado vira grade, lista, destaque e carrossel', async ({ page }) => {
   await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('loja')
   await itemDaEstrutura(page, 'Catálogo').click()
   await page.locator('.elementos .nome').filter({ hasText: 'Catálogo' }).click()
@@ -329,6 +386,7 @@ test('formatos de catálogo: o mesmo dado vira grade, lista, destaque e carrosse
 test('importar imagem de fundo reduz o arquivo e aplica sobreposição em degradê', async ({ page }) => {
   const estado = await abrirEditor(page)
   await page.getByRole('button', { name: 'Aparência' }).click()
+  await page.locator(".grupo-do-site > summary").filter({hasText:"Marca"}).click()
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
   await abrirGrupo(page, 'Fundo')
   await page.locator('.ladrilho-arquivo input').setInputFiles({ name: 'fundo.png', mimeType: 'image/png', buffer: pngMinimo })
@@ -359,8 +417,12 @@ test('importar imagem de fundo reduz o arquivo e aplica sobreposição em degrad
 test('arrastar e soltar reordena seções e páginas aparecem no menu do site', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1400 })
   await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('servicos')
-  const nomes = page.locator('.estrutura > li > .linha .nome span:first-child')
+  const nomes = page.locator('.estrutura > li > .linha .editor-secao-linha > span:last-child')
   const antes = await nomes.allTextContents()
   await page.locator('.estrutura > li > .linha .alca').nth(0).scrollIntoViewIfNeeded()
   await page.locator('.estrutura > li > .linha .alca').nth(0).dragTo(page.locator('.estrutura > li > .linha .alca').nth(2))
@@ -377,6 +439,10 @@ test('arrastar e soltar reordena seções e páginas aparecem no menu do site', 
 
 test('CT05/CT06/CT10/CT12: edita estrutura e aparência, salva e publica o mesmo documento', async ({ page }) => {
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   await page.getByRole('button', { name: '+ Seção' }).click()
@@ -466,6 +532,10 @@ test('CT08: tipos e segmentos diferentes produzem composições realmente difere
     // Cada site nasce de um site em branco: recarregar descarta o que não foi salvo.
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Site de teste' })).toBeVisible()
+    if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+      if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+      await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+    }
     await page.getByRole('combobox', { name: 'Tipo' }).selectOption(tipo)
     const segmentoAtual = page.getByRole('combobox', { name: 'Segmento' })
     if (await segmentoAtual.inputValue() !== segmento) await segmentoAtual.selectOption(segmento)
@@ -500,6 +570,8 @@ test('modelo pronto, logotipo e WhatsApp: o site já nasce preenchido e o botão
   await expect(page.locator('.site-catalogo article').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Modelos prontos' })).toHaveCount(0)
 
+  await page.locator(".detalhes--site > summary").click()
+  await page.locator(".grupo-do-site > summary").filter({hasText:"Contato"}).click()
   await page.getByLabel('WhatsApp (com DDD)').fill('(51) 99999-0000')
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
   await page.getByRole('region', { name: 'Identificação do site' }).locator('input[type=file]').first().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: pngMinimo })
@@ -653,6 +725,10 @@ async function selecionarNaPrevia(page: Page, seletor: string) {
 test('imagem: clique abre o seletor de arquivo, solta arquivo substitui e a barra remove', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   const vazia = page.locator('.site-renderer [data-vazio-imagem]').first()
@@ -699,6 +775,10 @@ test('prévia da publicação usa o renderizador público e não mostra exemplos
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   const lista = page.locator('.site-componente--lista').first()
@@ -759,6 +839,10 @@ test('prévia da publicação usa o renderizador público e não mostra exemplos
 test('arrastar pela alça muda a ordem entre seções e entra no desfazer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   const botao = await selecionarNaPrevia(page, '.site-componente--botao')
@@ -802,6 +886,10 @@ test('arrastar pela alça muda a ordem entre seções e entra no desfazer', asyn
 test('posição livre e tamanho: arrastar, redimensionar, teclado e resultado igual no site publicado', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
+  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
+    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   const botao = await selecionarNaPrevia(page, '.site-componente--botao')

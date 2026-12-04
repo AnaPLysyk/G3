@@ -6,6 +6,7 @@ import type {
   TipoDeFundo,
 } from '../../compartilhado/modelo-site'
 import {
+  todosOsComponentes,
   FONTES_DO_SITE,
   PALETAS_SUGERIDAS,
   acompanharFundo,
@@ -40,7 +41,7 @@ import {
   paletaDeCor,
   type HarmoniaDeCores,
 } from '../../compartilhado/opcoes-de-design'
-import { TIPOS_COM_FORMATO } from './catalogo-de-componentes'
+import { TIPOS_COM_FORMATO, ROTULO_COMPONENTE } from './catalogo-de-componentes'
 import { FRAGMENTOS_PADRAO, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
@@ -97,12 +98,14 @@ const COMPOSICOES: ReadonlyArray<{ valor: Composicao; rotulo: string }> = [
   { valor: 'grade', rotulo: 'Grade' },
 ]
 
+const ICONE_GRUPO: Record<string,string> = {"Identidade visual":"◉","Cores":"◐","Fundo":"▧","Fundo da seção":"▧","Tipografia":"Aa","Layout":"▥","Layout da seção":"▥","Este elemento":"↔","Estilo dos componentes":"▤","Bordas e sombras":"□","Espaçamento":"↔","Camadas e sobreposições":"▱","Fragmentos metálicos":"◇","Movimento":"∿","Responsividade":"▯"}
+
 // Um grupo aberto por vez: <details name> faz o navegador fechar os outros sozinho.
-function Grupo({ titulo, apoio, aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
+function Grupo({ titulo, apoio: _apoio, aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
   const atributos = { name: 'grupos-da-aparencia' } as Record<string, string>
   return (
     <details className="grupo" open={aberto} {...atributos}>
-      <summary><span>{titulo}</span>{apoio && <small>{apoio}</small>}</summary>
+      <summary><span className="editor-estilo-icone" aria-hidden="true">{ICONE_GRUPO[titulo] || "◇"}</span><span>{titulo}</span></summary>
       <div className="grupo__corpo">{children}</div>
     </details>
   )
@@ -289,15 +292,16 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
 
   return (
     <div className="aparencia">
-      <div className="intro">
-        <small>APARÊNCIA</small>
-        <h2>Aparência do seu site</h2>
-        <p>Cores, fundo, fontes e layout. Vale para o site todo, para uma seção ou para um elemento.</p>
-      </div>
+      <div className="editor-painel-titulo"><span>Aparência</span><small>Design</small></div>
       <div className="escopo" role="group" aria-label="Aplicar em">
         <button type="button" aria-pressed={escopo === 'site'} onClick={() => edicao.selecionar('', '')}>Site inteiro</button>
         <button type="button" aria-pressed={escopo === 'secao'} disabled={!edicao.pagina?.secoes.length} onClick={() => edicao.selecionar(secao?.id ?? edicao.pagina?.secoes[0]?.id ?? '', '')}>Seção</button>
         <button type="button" aria-pressed={escopo === 'elemento'} disabled={!secao?.componentes.length} onClick={() => edicao.selecionar(secao?.id ?? '', componente?.id ?? secao?.componentes[0]?.id ?? '')}>Elemento</button>
+      </div>
+      <div className="editor-amostra-atual" aria-label="Estilo atual"><span className="editor-amostra-cores">{[a.corDeFundo,a.corDoTexto,a.corDeDestaque,a.corDoBotao,a.corDoCard].map((cor,i)=><i key={i} style={{background:cor}}/>)}</span><span className="editor-amostra-fonte">Aa</span><small>{secao?.titulo || "Site inteiro"}</small></div>
+      <div className="editor-alvo">
+        <label className="campo">Seção<select aria-label="Seção para estilizar" value={secao?.id ?? ""} onChange={e => edicao.selecionar(e.target.value, "")}><option value="">Site inteiro</option>{edicao.pagina?.secoes.map(s => <option key={s.id} value={s.id}>{s.titulo || "Sem nome"}</option>)}</select></label>
+        {secao && <label className="campo">Elemento<select aria-label="Elemento para estilizar" value={componente?.id ?? ""} onChange={e => edicao.selecionar(secao.id, e.target.value)}><option value="">Seção inteira</option>{todosOsComponentes(secao.componentes).map(c => <option key={c.id} value={c.id}>{c.titulo || ROTULO_COMPONENTE[c.tipo]}</option>)}</select></label>}
       </div>
       {avisosDeContraste(site).length > 0 && (
         <div className="aviso-contraste" role="alert">
@@ -311,10 +315,9 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           <small className="dica">Ajusta a cor do texto e, se houver foto de fundo, escurece ou clareia a sobreposição.</small>
         </div>
       )}
-      {escopo !== 'site' && <p className="dica">Os ajustes abaixo valem só para {escopo === 'secao' ? `a seção “${secao?.titulo}”` : 'o elemento selecionado'}; o resto herda do site.</p>}
 
       {escopo === 'site' && (
-        <Grupo titulo="Identidade visual" apoio="Paletas prontas, cor base e sugestão automática" aberto>
+        <Grupo titulo="Identidade visual" apoio="Paletas prontas, cor base e sugestão automática">
           <div className="duas-colunas">
             <button type="button" className="botao-destaque" onClick={() => aplicarCores(surpreender())}>✦ Surpreenda-me</button>
             <small className="dica">Combina paleta, fontes, hero, cards e botões de forma coerente.</small>
@@ -649,7 +652,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
           <Escolha titulo="Altura da seção" lista={ALTURAS_DA_SECAO} valor={secao?.estilo?.alturaDaSecao ?? 'auto'} aoMudar={(v) => mudarEstilo('alturaDaSecao', v)} />
           <Escolha titulo="Alinhamento vertical" lista={ALINHAMENTOS_VERTICAIS} valor={secao?.estilo?.alinhamentoVertical ?? 'centro'} aoMudar={(v) => mudarEstilo('alinhamentoVertical', v)} />
           <Escolha titulo="Disposição dos elementos" lista={DISPOSICOES_DA_SECAO} valor={secao?.estilo?.disposicao ?? 'empilhado'} aoMudar={(v) => mudarEstilo('disposicao', v)} dica="Título ao lado põe o nome da seção como rótulo; vitrine alterna imagem e texto nos produtos." />
-          <Escolha titulo="Acabamento da seção" lista={APRESENTACOES_DA_SECAO} valor={acabamentoDaSecao?.apresentacao ?? 'comum'} aoMudar={(v) => mudarEstilo('apresentacao', v)} dica={APRESENTACOES_DA_SECAO.find((item) => item.valor === (acabamentoDaSecao?.apresentacao ?? 'comum'))?.dica} />
+          <Opcoes titulo="Acabamento da seção" lista={APRESENTACOES_DA_SECAO} valor={acabamentoDaSecao?.apresentacao ?? 'comum'} classe="secao" aoMudar={(v) => mudarEstilo('apresentacao', v)} />
           <div className="duas-colunas">
             <label className="campo">Altura mínima (computador, px)
               <input type="number" min={0} max={4000} step={10} placeholder="Automática" value={acabamentoDaSecao?.alturaMinima || ''} onChange={(evento) => mudarEstilo('alturaMinima', Number(evento.target.value) || 0)} />

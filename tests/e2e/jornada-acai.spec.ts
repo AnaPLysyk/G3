@@ -36,10 +36,13 @@ test('usuário novo publica um site de açaí a partir de um modelo pronto e o v
 
   await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: 'Cardápio' }).click()
   await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Açaí do Porto')
+  await page.locator(".detalhes--site > summary").click()
+  await page.locator(".grupo-do-site > summary").filter({hasText:"Contato"}).click()
   await page.getByLabel('WhatsApp (com DDD)').fill('51 98888-7777')
   await expect(page.locator('.site-renderer__whatsapp')).toBeVisible()
   await page.getByRole('button', { name: 'Aparência' }).click()
   await page.getByRole('button', { name: 'Site inteiro' }).click()
+  await page.locator(".aparencia .grupo > summary").filter({hasText:"Identidade visual"}).click()
   await page.getByRole('list', { name: 'Paletas sugeridas' }).getByRole('button', { name: /Restaurante/ }).click()
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeVisible()

@@ -130,6 +130,10 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await expect(page.getByText('Prumo QA')).toHaveCount(0)
 
   await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Açaí da Maria')
+  if (!(await editor.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await editor.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await editor.locator('.detalhes--site > summary').click()
+    await editor.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
   await expect(page.getByRole('heading', { name: 'Tamanhos e adicionais' })).toBeVisible()
@@ -249,6 +253,10 @@ test('escolher um tipo monta a estrutura e permite editar o segmento', async ({ 
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.site-renderer__vazio')).toBeVisible()
+  if (!(await editor.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await editor.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await editor.locator('.detalhes--site > summary').click()
+    await editor.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   await editor.getByRole('combobox', { name: 'Segmento' }).selectOption('acai')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
@@ -264,6 +272,10 @@ test('site de segmento publicado mantém conteúdo e responsividade', async ({ p
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
   await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Café Grão de Ouro')
+  if (!(await editor.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    if (!(await editor.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await editor.locator('.detalhes--site > summary').click()
+    await editor.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
+  }
   await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   await editor.getByRole('combobox', { name: 'Segmento' }).selectOption('acai')
   await page.locator('.estrutura .nome').filter({ hasText: 'Combinações populares' }).click()
