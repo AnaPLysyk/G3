@@ -47,3 +47,7 @@
   .pi-barra { animation: pi-entrar .12s ease-out; }
   @keyframes pi-entrar { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
+
+/* A barra usa a largura real da prévia, inclusive no modo de simulação móvel. */
+.pi-barra{box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:600px){.pi-barra{padding:3px;gap:1px;border-radius:8px}.pi-barra button{min-width:29px;min-height:30px;padding:0 5px}.pi-barra button.pi-texto{font-size:.68rem;padding:0 5px}}

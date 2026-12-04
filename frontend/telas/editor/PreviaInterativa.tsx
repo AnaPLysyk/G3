@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { buscarComponente, caminhoDoComponente, type ComponenteDoSite, type EstiloDoSite, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { TIPOS_QUE_ACEITAM_IMAGEM } from '../site-publico/RenderizadorDeSite'
 import './previa-interativa.css'
+import {posicionarBarra} from './posicao-da-barra'
 import {encaixarCaixa} from './guias-inteligentes'
 import {selecionadosDaPagina,limitarDeslocamentoSelecao} from './selecao-em-lote'
 
@@ -470,20 +471,8 @@ export default function PreviaInterativa(props: Props) {
   if (typeof document === 'undefined') return null
 
   // ---------- posição da barra: acima do elemento; se faltar espaço, abaixo; sempre dentro da prévia ----------
-  let estiloDaBarra: { left: number; top: number } | null = null
-  if (alvo && limites && (secao || componente)) {
-    const { largura, altura } = tamanhoDaBarra
-    const topoLivre = limites.top + MARGEM
-    const baseLivre = limites.top + limites.height - RESERVA_INFERIOR
-    let top = alvo.top - altura - MARGEM
-    if (top < topoLivre) top = alvo.top + alvo.height + MARGEM
-    if (top + altura > baseLivre) top = Math.max(topoLivre, alvo.top - altura - MARGEM)
-    if (top + altura > baseLivre || top < topoLivre) top = topoLivre
-    const left = Math.max(limites.left + MARGEM, Math.min(alvo.left, limites.left + limites.width - largura - MARGEM))
-    // Fora da área visível da prévia (rolou para longe): a barra some em vez de flutuar sobre o painel.
-    const visivel = alvo.top + alvo.height > limites.top && alvo.top < limites.top + limites.height
-    estiloDaBarra = visivel ? { left, top } : null
-  }
+  const obstaculos = Array.from(document.querySelectorAll('.barra-conta,.site-editor__selecao-lote')).filter(el=>el.getClientRects().length>0).map(caixaDe)
+  const estiloDaBarra = alvo && limites && (secao || componente) ? posicionarBarra(alvo,limites,tamanhoDaBarra,obstaculos) : null
 
   const aceitaImagem = Boolean(componente && TIPOS_QUE_ACEITAM_IMAGEM.has(componente.tipo))
   const temMidia = Boolean(componente?.midia || componente?.itens.some((item) => item.trim()))

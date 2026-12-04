@@ -1363,3 +1363,25 @@
 .editor-bairros { min-width:0; display:grid; gap:8px; }
 .editor-bairros__linha { display:grid; gap:6px; padding:8px; border:1px solid #8294a444; border-radius:6px; }
 .editor-bairros__linha input { min-width:0; width:100%; }
+
+/* Camadas: hierarquia compacta, ramos recolhíveis e prévias opcionais. */
+.camadas-ferramentas{display:flex;gap:5px;align-items:center;margin:6px 0}
+.camadas-ferramentas input{flex:1;min-width:0;margin:0}
+.camadas-ferramentas button{flex:none;min-width:32px;min-height:30px}
+.camadas-ferramentas button[aria-pressed=true]{background:var(--selecionado);border-color:var(--acento)}
+.camadas-arvore{max-height:min(350px,38dvh);overflow-y:auto;overflow-x:hidden}
+.camadas-arvore ul{padding-left:9px;margin-left:6px;border-left:1px solid var(--linha-suave)}
+.camadas-arvore .camadas-alvo{display:flex;flex-direction:row;align-items:center;gap:7px;text-align:left;border-color:transparent;padding:5px 6px;min-height:34px}
+.camadas-arvore .camadas-alvo:hover{background:var(--campo)}
+.camadas-arvore .camadas-alvo[aria-pressed=true]{background:var(--selecionado);border-color:var(--acento)}
+.camadas-icone{display:grid;place-items:center;width:28px;min-width:28px;height:28px;color:var(--acento);background:var(--campo);border-radius:4px;font-size:14px;overflow:hidden}
+.camadas-icone .mini-preview--compacta{height:28px;width:28px;padding:1px;border-radius:4px}
+.camadas-texto{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;flex:1}
+.camadas-texto small{font-size:.62rem}
+.camadas-secao>.camadas-linha{background:var(--campo);border-radius:6px}
+.camadas-secao>.camadas-linha .camadas-alvo{font-weight:600}
+.camadas-arvore .camadas-expandir{border-color:transparent;flex:0 0 24px;display:grid;place-content:center;gap:0;padding:2px;font-size:15px}
+.camadas-expandir small{font-size:8px;color:var(--suave)}
+.camadas-espaco{width:24px;flex:none}
+.camadas-arvore .camadas-bloqueio{flex:0 0 28px;display:grid;place-items:center;border-color:transparent;color:var(--suave);padding:3px}
+.camadas-arvore .camadas-bloqueio[aria-pressed=true]{color:var(--acento);background:var(--selecionado)}

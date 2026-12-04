@@ -1,29 +1,40 @@
-import {useState} from 'react'
+import {useState,type ReactNode} from 'react'
 import type {Edicao} from './EditorDeSite'
 import type {ComponenteDoSite} from '../../compartilhado/modelo-site'
-import {ROTULO_COMPONENTE} from './catalogo-de-componentes'
+import {ROTULO_COMPONENTE,SIMBOLO_COMPONENTE} from './catalogo-de-componentes'
 import {correspondeBusca} from './busca-do-editor'
+import MiniaturaDeComponente from './MiniaturaDeComponente'
+
 export default function PainelDeCamadas({edicao,aoBloquear}:{edicao:Edicao;aoBloquear:(id:string)=>void}){
  const [aberto,setAberto]=useState(false)
  const [busca,setBusca]=useState('')
- function elemento(c:ComponenteDoSite,sid:string,herdado=false){
+ const [ramos,setRamos]=useState<Record<string,boolean>>({})
+ const [miniaturas,setMiniaturas]=useState(false)
+ const consulta=busca.trim()
+ const temSelecao=(c:ComponenteDoSite):boolean=>c.id===edicao.componente?.id||Boolean(c.filhos?.some(temSelecao))
+ const expandido=(id:string,padrao:boolean)=>Boolean(consulta)|| (ramos[id]??padrao)
+ const expandir=(id:string,nome:string,estado:boolean,quantidade:number)=><button type="button" className="camadas-expandir" aria-label={(estado?'Recolher ':'Expandir ')+nome} aria-expanded={estado} disabled={Boolean(consulta)} onClick={()=>setRamos(a=>({...a,[id]:!estado}))}><span aria-hidden="true">{estado?'⌄':'›'}</span><small aria-hidden="true">{quantidade}</small></button>
+ const rotulo=(nome:string,tipo?:string,simbolo?:ReactNode)=><><span className="camadas-icone" aria-hidden="true">{simbolo??'◇'}</span><span className="camadas-texto"><span>{nome}</span>{tipo&&<small>{tipo}</small>}</span></>
+ function elemento(c:ComponenteDoSite,sid:string,herdado=false):ReactNode{
   const bloqueado=herdado||c.bloqueadoEdicao===true
   const nome=c.titulo||c.texto?.slice(0,50)||ROTULO_COMPONENTE[c.tipo]
-  const produtos=(c.cardapio?.produtos??[]).filter(p=>correspondeBusca(busca,p.nome,p.tamanho,p.descricao,'produto copo cardápio')).map(p=><li key={p.id}><button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&edicao.produtoId===p.id} disabled={bloqueado} onClick={()=>edicao.selecionarProduto?.(sid,c.id,p.id)}>{p.nome} {p.tamanho}<small>Produto do cardápio</small></button></li>)
+  const produtos=(c.cardapio?.produtos??[]).filter(p=>correspondeBusca(busca,p.nome,p.tamanho,p.descricao,'produto copo cardápio')).map(p=><li key={p.id}><button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&edicao.produtoId===p.id} disabled={bloqueado} onClick={()=>edicao.selecionarProduto?.(sid,c.id,p.id)}>{rotulo(p.nome+' '+p.tamanho,'Produto do cardápio',miniaturas?<MiniaturaDeComponente c={{...c,tipo:'imagem',midia:p.imagem}} compacta/>:'▣')}</button></li>)
   const fotos=['galeria','carrossel'].includes(c.tipo)
-  const itens=[...(fotos&&c.midia?[{valor:c.midia,indice:-1}]:[]),...c.itens.map((valor,indice)=>({valor,indice}))].filter(x=>correspondeBusca(busca,fotos?'Imagem '+(x.indice+(c.midia?2:1)):x.valor)).map(x=><li key={'item:'+x.indice}><button type="button" className="camadas-alvo" disabled={bloqueado} aria-pressed={edicao.componente?.id===c.id&&edicao.itemIndice===x.indice} onClick={()=>edicao.selecionarItem?.(sid,c.id,x.indice)}>{fotos?'Imagem '+(x.indice+(c.midia?2:1)):x.valor.slice(0,60)||'Item vazio'}<small>Item</small></button></li>)
+  const itens=[...(fotos&&c.midia?[{valor:c.midia,indice:-1}]:[]),...c.itens.map((valor,indice)=>({valor,indice}))].filter(x=>correspondeBusca(busca,fotos?'Imagem '+(x.indice+(c.midia?2:1)):x.valor)).map(x=><li key={'item:'+x.indice}><button type="button" className="camadas-alvo" disabled={bloqueado} aria-pressed={edicao.componente?.id===c.id&&edicao.itemIndice===x.indice} onClick={()=>edicao.selecionarItem?.(sid,c.id,x.indice)}>{rotulo(fotos?'Imagem '+(x.indice+(c.midia?2:1)):x.valor.slice(0,60)||'Item vazio','Item',fotos&&miniaturas?<MiniaturaDeComponente c={{...c,tipo:'imagem',midia:x.valor}} compacta/>:'·')}</button></li>)
   const filhos=[...(c.filhos??[]).map(f=>elemento(f,sid,bloqueado)).filter(Boolean),...produtos,...itens]
   if(!correspondeBusca(busca,nome,ROTULO_COMPONENTE[c.tipo])&&!filhos.length)return null
+  const id='elemento:'+c.id,estado=expandido(id,temSelecao(c))
   return <li key={c.id}><div className="camadas-linha">
-   <button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&!edicao.produtoId&&edicao.itemIndice===undefined} onClick={()=>edicao.localizarNaPrevia?.(sid,c.id)}>{nome}<small>{ROTULO_COMPONENTE[c.tipo]}</small></button>
-   <button type="button" disabled={herdado} aria-label={(c.bloqueadoEdicao?'Desbloquear ':'Bloquear ')+nome} aria-pressed={bloqueado} title={herdado?'Bloqueado pelo elemento pai':bloqueado?'Desbloquear elemento':'Bloquear elemento'} onClick={()=>aoBloquear(c.id)}>{bloqueado?'🔒':'🔓'}</button>
-  </div>{filhos.length>0&&<ul>{filhos}</ul>}</li>
+   {filhos.length?expandir(id,nome,estado,filhos.length):<span className="camadas-espaco" aria-hidden="true"/>}
+   <button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&!edicao.produtoId&&edicao.itemIndice===undefined} onClick={()=>{edicao.localizarNaPrevia?.(sid,c.id);if(filhos.length)setRamos(a=>({...a,[id]:true}))}}>{rotulo(nome,ROTULO_COMPONENTE[c.tipo],miniaturas?<MiniaturaDeComponente c={c} compacta/>:SIMBOLO_COMPONENTE[c.tipo])}</button>
+   <button className="camadas-bloqueio" type="button" disabled={herdado} aria-label={(c.bloqueadoEdicao?'Desbloquear ':'Bloquear ')+nome} aria-pressed={bloqueado} title={herdado?'Bloqueado pelo elemento pai':bloqueado?'Desbloquear elemento':'Bloquear elemento'} onClick={()=>aoBloquear(c.id)}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d={bloqueado?'M8 10V6a4 4 0 0 1 8 0v4':'M8 10V6a4 4 0 0 1 8 0'}/></svg></button>
+  </div>{filhos.length>0&&estado&&<ul>{filhos}</ul>}</li>
  }
  return <section className="editor-arvore-camadas" aria-label="Painel de camadas">
-  <button type="button" className="camadas-abrir" aria-expanded={aberto} onClick={()=>setAberto(v=>!v)}>Camadas da página <span>{aberto?'−':'+'}</span></button>
-  {aberto&&<><input type="search" placeholder="Buscar camada…" aria-label="Buscar camada" value={busca} onChange={e=>setBusca(e.target.value)}/>
-  <ul className="camadas-arvore"><li><button type="button" className="camadas-alvo" onClick={()=>edicao.irPara({paginaId:edicao.pagina?.id??'',camada:'fundo'})}>Fundo do site</button></li>
-  <li><button type="button" className="camadas-alvo" onClick={()=>edicao.irPara({paginaId:edicao.pagina?.id??'',camada:'particulas'})}>Partículas do site</button></li>
-  {edicao.pagina?.secoes.map(s=>{const filhos=s.componentes.map(c=>elemento(c,s.id)).filter(Boolean);if(busca&&!filhos.length&&!correspondeBusca(busca,s.titulo))return null;return <li key={s.id}><button type="button" className="camadas-alvo" aria-pressed={edicao.secao?.id===s.id&&!edicao.componente} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')}>{s.titulo||'Seção'}{!s.visivel?' (oculta)':''}</button><ul>{filhos}</ul></li>})}</ul></>}
+  <button type="button" className="camadas-abrir" aria-expanded={aberto} onClick={()=>setAberto(v=>!v)}>Camadas da página <span aria-hidden="true">{aberto?'−':'+'}</span></button>
+  {aberto&&<><div className="camadas-ferramentas"><input type="search" placeholder="Buscar camada…" aria-label="Buscar camada" value={busca} onChange={e=>setBusca(e.target.value)}/><button type="button" aria-label="Mostrar miniaturas das camadas" aria-pressed={miniaturas} title="Alternar miniaturas" onClick={()=>setMiniaturas(v=>!v)}>▧</button></div>
+  <ul className="camadas-arvore"><li><button type="button" className="camadas-alvo" onClick={()=>edicao.irPara({paginaId:edicao.pagina?.id??'',camada:'fundo'})}>{rotulo('Fundo do site',undefined,'▧')}</button></li>
+  <li><button type="button" className="camadas-alvo" onClick={()=>edicao.irPara({paginaId:edicao.pagina?.id??'',camada:'particulas'})}>{rotulo('Partículas do site',undefined,'✦')}</button></li>
+  {edicao.pagina?.secoes.map(s=>{const filhos=s.componentes.map(c=>elemento(c,s.id)).filter(Boolean);if(consulta&&!filhos.length&&!correspondeBusca(busca,s.titulo))return null;const nome=s.titulo||'Seção',id='secao:'+s.id,estado=expandido(id,true);return <li className="camadas-secao" key={s.id}><div className="camadas-linha">{expandir(id,nome,estado,filhos.length)}<button type="button" className="camadas-alvo" aria-pressed={edicao.secao?.id===s.id&&!edicao.componente} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')}>{rotulo(nome+(!s.visivel?' (oculta)':''),undefined,'▤')}</button></div>{estado&&<ul>{filhos}</ul>}</li>})}</ul></>}
  </section>
 }
