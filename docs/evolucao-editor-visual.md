@@ -141,3 +141,9 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Missões livres e quizzes configuráveis, XP por acerto único, níveis e progresso local por endereço, componente e configuração. Não constitui sistema de recompensas financeiras, ranking autenticado ou comprovação de resultados.
 - Cena 3D nativa com sete geometrias, materiais, iluminação, câmera, rotação e até cinco objetos; Three.js local, alternativa visual sem WebGL e respeito à preferência de movimento reduzido. Importação de malhas e modelagem livre não incluídas.
 - Inventário regenerado: 40 tipos nativos, nenhum ausente. Build e OpenAPI aprovados. 12 testes unitários e 5 E2E selecionados passaram, incluindo fallback 3D (sem comprovação específica de aceleração WebGL).
+
+### Geração de componentes e páginas por IA (piloto)
+- Criação em Conteúdo → Criar com IA: descrição, proposta estruturada revisável, inserção explícita no rascunho ou descarte. A geração preserva páginas existentes, salvo uma página inicial completamente vazia, e só aplica paleta global se solicitada.
+- Integração servidor com OpenAI Responses API, schema fechado e validação nos dois lados; componentes nativos editáveis, sem código executável nem importação de URLs. Até quatro páginas e 64 elementos por proposta.
+- Desativada por padrão. Para habilitar deliberadamente no ambiente de homologação, configurar PRUMO_IA_GERACAO_ATIVA=true, OPENAI_API_KEY e PRUMO_IA_MODELO com um modelo compatível com Structured Outputs. Não guardar segredos no Git. Somente administradoras; cinco tentativas por hora e uma chamada simultânea por instância, sem persistência da cota após reinício. Configurar também orçamento no provedor antes de liberar a outros usuários.
+- Nenhuma chamada faturável foi feita; integração do provedor testada com respostas controladas. A validação com credenciais reais e o orçamento são pré-requisitos da ativação. A publicação continua sendo uma operação separada.

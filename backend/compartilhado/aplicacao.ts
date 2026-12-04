@@ -19,6 +19,7 @@ import { registerAssistantRoutes } from '../assistente/controlador.js'
 import { registerAuthRoutes } from '../autenticacao/controlador.js'
 import { registerContentRoutes } from '../editor/controlador-conteudo.js'
 import { registerEditorRoutes } from '../editor/controlador-editor.js'
+import { registerGeracaoIARoutes } from '../editor/controlador-geracao-ia.js'
 import { registerExperienceRoutes } from '../editor/controlador-experiencia.js'
 import { registerHealthRoutes } from './controlador-saude.js'
 import { Monitoramento } from './monitoramento.js'
@@ -290,6 +291,7 @@ export const buildApp = async (options: {
   await registerExperienceRoutes(app)
   await registerAppearanceRoutes(app)
   await registerEditorRoutes(app)
+  await registerGeracaoIARoutes(app)
   await registerAssistantRoutes(app, repositorioPlataforma, controleDePublicacao)
 
   // Avisos de vencimento do trial (7/3/1 dias): varredura periódica; o envio é deduplicado no banco,

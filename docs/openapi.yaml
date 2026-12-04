@@ -15094,6 +15094,145 @@ paths:
                 details:
                   expectedRevision: 3
                   currentRevision: 4
+  /api/v1/editor/geracao-ia:
+    post:
+      summary: Gera proposta editável por IA (piloto administrativo)
+      tags:
+        - Editor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - modo
+                - pedido
+              properties:
+                modo:
+                  type: string
+                  enum:
+                    - componente
+                    - site
+                pedido:
+                  type: string
+                  minLength: 10
+                  maxLength: 2000
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  titulo:
+                    type: string
+                  corFundo:
+                    type: string
+                  corTexto:
+                    type: string
+                  corDestaque:
+                    type: string
+                  paginas:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        titulo:
+                          type: string
+                        secoes:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            properties:
+                              titulo:
+                                type: string
+                              elementos:
+                                type: array
+                                items:
+                                  type: object
+                                  additionalProperties: false
+                                  properties:
+                                    tipo:
+                                      type: string
+                                      enum:
+                                        - titulo
+                                        - texto
+                                        - cartao
+                                        - grade
+                                        - lista
+                                        - tabela
+                                        - faq
+                                        - indicadores
+                                        - grafico
+                                        - linha-do-tempo
+                                    titulo:
+                                      type: string
+                                    texto:
+                                      type: string
+                                    itens:
+                                      type: array
+                                      items:
+                                        type: string
+                                  required:
+                                    - tipo
+                                    - titulo
+                                    - texto
+                                    - itens
+                            required:
+                              - titulo
+                              - elementos
+                      required:
+                        - titulo
+                        - secoes
+                required:
+                  - titulo
+                  - corFundo
+                  - corTexto
+                  - corDestaque
+                  - paginas
+        "400":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "401":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "502":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/assistant/config:
     get:
       summary: Mostra a configuração do assistente

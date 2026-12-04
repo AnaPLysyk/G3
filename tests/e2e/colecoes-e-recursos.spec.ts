@@ -88,3 +88,18 @@ test('estúdio 3D permite escolher forma e persistir configuração na prévia',
  await expect(cena).toHaveAttribute('data-forma-3d','anel')
  await expect(cena).toHaveAttribute('data-motor-3d',/^(3d|alternativo)$/,{timeout:15000})
 })
+
+test('IA apresenta proposta revisável e insere apenas após confirmação',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await abrir(page)
+ await page.route('**/api/v1/editor/geracao-ia',r=>r.fulfill({json:{titulo:'Proposta QA',corFundo:'#ffffff',corTexto:'#222222',corDestaque:'#005862',paginas:[{titulo:'Serviços QA',secoes:[{titulo:'Abertura QA',elementos:[{tipo:'titulo',titulo:'Título gerado QA',texto:'',itens:[]}]}]}]}}))
+ const painel=page.getByRole('region',{name:'Criação por IA'})
+ await painel.getByRole('button',{name:/Criar com IA/}).click()
+ await painel.getByLabel('Descreva sua criação').fill('Crie um título para serviços de QA')
+ await painel.getByRole('button',{name:'Gerar proposta'}).click()
+ await expect(painel.getByText('Título gerado QA',{exact:true})).toBeVisible()
+ const canvas=page.locator('.site-editor__moldura')
+ await expect(canvas.getByText('Título gerado QA',{exact:true})).toHaveCount(0)
+ await painel.getByRole('button',{name:'Inserir proposta'}).click()
+ await expect(canvas.getByText('Título gerado QA',{exact:true})).toBeVisible()
+})

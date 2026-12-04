@@ -8,6 +8,7 @@ import TrilhoVisual from './TrilhoVisual'
 import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
 import BibliotecaExterna from './BibliotecaExterna'
 import PainelDeColecoes from './PainelDeColecoes'
+import PainelDeGeracaoIA from './PainelDeGeracaoIA'
 import {importarImagem} from './importar-imagem'
 import { correspondeBusca, APELIDOS } from './busca-do-editor'
 import { buscarNoSite, type GrupoDeBusca, type ResultadoDeBusca } from './busca-global'
@@ -76,6 +77,7 @@ export default function BibliotecaRapida({edicao,aoConteudo,aoMovimento}:{edicao
     {edicao.componente?.tipo==='missoes'&&<PainelDeRecursos edicao={edicao} componente={edicao.componente} aoErrar={setAviso}/>}
     <BibliotecaDeVariacoes edicao={edicao} buscaExterna={consulta}/>
     <PainelDeColecoes edicao={edicao}/>
+    <PainelDeGeracaoIA edicao={edicao}/>
     <BibliotecaExterna aoImportar={async(f,r)=>{const midia=await importarImagem(f);inserir('imagem',{midia,titulo:r.nome,alt:r.nome,exemplo:false})}}/>
     {categorias.map(c=><section className="biblioteca-categoria" key={c.rotulo}><h3>{c.rotulo}</h3><TrilhoVisual rotulo={c.rotulo} classe="biblioteca-rapida-trilho">{c.tipos.map(tipo=><button type="button" key={tipo} aria-label={'Inserir '+ROTULO_COMPONENTE[tipo]} onClick={()=>tipo==='whatsapp'?setWhatsapp(v=>!v):inserir(tipo)} disabled={!edicao.pagina}><span aria-hidden="true" data-tipo={tipo}><MiniElemento tipo={tipo}/></span><small>{ROTULO_COMPONENTE[tipo]}</small></button>)}</TrilhoVisual></section>)}
     {(!consulta||modelos.length>0)&&<section className="biblioteca-categoria"><h3>Seções</h3><TrilhoVisual rotulo="Seções disponíveis" classe="biblioteca-rapida-trilho biblioteca-rapida-secoes">
