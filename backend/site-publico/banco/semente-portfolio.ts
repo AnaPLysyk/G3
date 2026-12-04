@@ -161,7 +161,7 @@ export const portfolioSeed: PortfolioDocument = {
   assistant: {
     greeting:
       'Oi, tudo bem? Eu sou a Ana. O que você gostaria de saber sobre meu trabalho?',
-    suggestions: ['Quem é a Ana?', 'Trajetória', 'Automação', 'Projetos'],
+    suggestions: ['Quem é a Ana?', 'Trajetória', 'Projetos', 'Contato'],
     contexts: [
       {
         id: 'perfil',

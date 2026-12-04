@@ -17,6 +17,9 @@ const umFluxo = (id: string, nome: string, perguntas: string[], resposta: string
 
 const lista = (itens: string[]) => itens.join('\n')
 
+// Resposta de lista com uma frase de abertura e um convite no fim, para soar como conversa e não como despejo de dados.
+const listaComConversa = (abertura: string, itens: string[], convite: string) => `${abertura}\n\n${lista(itens)}\n\n${convite}`
+
 export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantFlow[] => {
   const { profile, about, competencies, projects, experience, education, highlights } = portfolio
   const fluxos: AssistantFlow[] = []
@@ -47,8 +50,9 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
     fluxos.push(umFluxo(
       'trajetoria',
       'Trajetória profissional',
-      ['Qual é a sua trajetória?', 'Onde você já trabalhou?', 'Qual é a sua experiência?', 'Experiência profissional'],
-      lista(experience.map((item) => `• ${item.role} — ${item.company} (${item.period}). ${item.summary}`)),
+      ['Trajetória', 'Qual é a sua trajetória?', 'Onde você já trabalhou?', 'Qual é a sua experiência?', 'Experiência profissional'],
+      listaComConversa('Esta é a minha trajetória, da experiência mais recente para a mais antiga:', experience.map((item) => `• ${item.role} — ${item.company} (${item.period})
+   ${item.summary}`), 'Quer saber mais sobre alguma delas? Pergunte sobre automação, API ou projetos.'),
     ))
   }
 
@@ -87,7 +91,7 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
       'competencias',
       'Competências',
       ['Quais são suas competências?', 'Quais são suas habilidades?', 'No que você é boa?', 'Habilidades técnicas'],
-      lista(competencies.map((item) => `• ${item.title}: ${item.description}`)),
+      listaComConversa('Estas são as minhas principais competências:', competencies.map((item) => `• ${item.title}: ${item.description}`), 'Posso detalhar qualquer uma delas, é só perguntar.'),
     ))
   }
 
@@ -96,8 +100,9 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
     fluxos.push(umFluxo(
       'projetos',
       'Projetos',
-      ['Quais são seus projetos?', 'Você tem algum projeto?', 'Projetos pessoais', 'O que você já construiu?'],
-      lista(projetosPublicos.map((item) => `• ${item.name}: ${item.description}${item.href ? ` ${item.href}` : ''}`)),
+      ['Projetos', 'Quais são seus projetos?', 'Você tem algum projeto?', 'Projetos pessoais', 'O que você já construiu?'],
+      listaComConversa('Alguns projetos que eu construí:', projetosPublicos.map((item) => `• ${item.name}: ${item.description}${item.href ? `
+   ${item.href}` : ''}`), 'Quer conversar sobre algum deles? Fale comigo pelo contato.'),
     ))
   }
 
@@ -119,7 +124,7 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
       'formacao',
       'Formação e cursos',
       ['Qual é a sua formação?', 'Onde você estuda?', 'Você tem faculdade?', 'Cursos e extensões'],
-      lista(education.map((item) => `• ${item.title} — ${item.institution} (${item.status})`)),
+      listaComConversa('Sobre minha formação:', education.map((item) => `• ${item.title} — ${item.institution} (${item.status})`), 'Estou sempre estudando para evoluir na área.'),
     ))
   }
 
@@ -128,7 +133,8 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
       'destaques',
       'Destaques e reconhecimentos',
       ['Quais são seus destaques?', 'Você ganhou algum prêmio?', 'Reconhecimentos', 'Palestras e eventos'],
-      lista(highlights.map((item) => `• ${item.title}. ${item.description}`)),
+      listaComConversa('Alguns momentos de que tenho orgulho:', highlights.map((item) => `• ${item.title}
+   ${item.description}`), 'Se quiser, posso contar mais sobre algum deles.'),
     ))
   }
 
@@ -151,8 +157,8 @@ export const criarFluxosDoPortfolio = (portfolio: PortfolioDocument): AssistantF
     fluxos.push(umFluxo(
       'contato',
       'Como falar comigo',
-      ['Como entrar em contato?', 'Qual é o seu e-mail?', 'Qual é o seu WhatsApp?', 'Como falar com você?', 'Como falo com você?', 'Quero falar com você', 'Como te contatar?', 'Qual é o seu LinkedIn?', 'Qual é o seu GitHub?'],
-      lista(contatos),
+      ['Contato', 'Como entrar em contato?', 'Qual é o seu e-mail?', 'Qual é o seu WhatsApp?', 'Como falar com você?', 'Como falo com você?', 'Quero falar com você', 'Como te contatar?', 'Qual é o seu LinkedIn?', 'Qual é o seu GitHub?'],
+      listaComConversa('Vai ser um prazer conversar! Você pode falar comigo por aqui:', contatos.map((item) => `• ${item}`), 'Respondo assim que possível.'),
     ))
   }
 

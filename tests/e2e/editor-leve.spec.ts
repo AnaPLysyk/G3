@@ -35,9 +35,9 @@ for (const tema of ['escuro', 'claro'] as const) {
     await expect(resumo).toBeVisible()
     expect(await resumo.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
     expect(await resumo.evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(/▸|▾/)
-    // Abas: texto com sublinhado, sem fundo de trilho.
+    // Abas: seletor segmentado, com a aba ativa em destaque.
     const abas = lateral.getByRole('navigation', { name: 'Áreas do editor' })
-    expect(await abas.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+    await expect(abas.getByRole('button', { pressed: true })).toHaveCount(1)
     await page.screenshot({ path: `${pasta}/conteudo-${tema}.png` })
 
     await abas.getByRole('button', { name: /Aparência/ }).click()

@@ -347,11 +347,11 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   await copo.getByLabel('Nutella Original®').check()
   await expect(publicado.locator('[data-total]')).toHaveText('R$ 25,90')
 
-  // Combos: preço antigo riscado e sem escolha de complementos.
+  // Combos: preço antigo riscado e complementos escolhidos por copo (os mesmos do açaí normal).
   await publicado.getByRole('button', { name: 'Combos' }).click()
   await expect(publicado.locator('.cardapio__preco-antigo').first()).toHaveText('De R$ 39,00')
   await publicado.locator('[data-adicionar="combo-super-01"]').click()
-  await expect(publicado.locator('[data-item]').nth(1).locator('input[type="checkbox"]')).toHaveCount(0)
+  await expect(publicado.locator('[data-item]').nth(1).locator('input[type="checkbox"]').first()).toBeVisible()
   await expect(publicado.locator('[data-total]')).toHaveText('R$ 60,90')
 
   const href = (await publicado.locator('a.site-whatsapp').getAttribute('href')) ?? ''
