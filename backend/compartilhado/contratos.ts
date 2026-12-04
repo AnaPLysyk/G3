@@ -187,6 +187,7 @@ export interface Plano {
   gamificacaoDisponivel?: boolean
   cena3dDisponivel?: boolean
   efeitosDisponiveis?: boolean
+  limiteGeracoesIA?: number
   disponivel: boolean
   atualizadoEm: string
 }

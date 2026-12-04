@@ -1,0 +1,5 @@
+ALTER TABLE planos ADD COLUMN IF NOT EXISTS limite_geracoes_ia INTEGER NOT NULL DEFAULT 0 CHECK (limite_geracoes_ia BETWEEN 0 AND 100);
+CREATE TABLE IF NOT EXISTS cotas_geracao_ia (
+ chave TEXT PRIMARY KEY,
+ usos INTEGER NOT NULL CHECK (usos >= 0)
+);

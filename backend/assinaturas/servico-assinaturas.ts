@@ -101,6 +101,7 @@ export interface DadosDoPlano {
   gamificacaoDisponivel?: unknown
   cena3dDisponivel?: unknown
   efeitosDisponiveis?: unknown
+  limiteGeracoesIA?: unknown
   disponivel?: unknown
 }
 
@@ -758,6 +759,8 @@ export class ServicoAssinaturas {
     const gamificacaoDisponivel = dados.gamificacaoDisponivel === undefined ? atual.gamificacaoDisponivel : dados.gamificacaoDisponivel
     const cena3dDisponivel = dados.cena3dDisponivel === undefined ? atual.cena3dDisponivel : dados.cena3dDisponivel
     const efeitosDisponiveis = dados.efeitosDisponiveis === undefined ? atual.efeitosDisponiveis : dados.efeitosDisponiveis
+    const limiteGeracoesIA = dados.limiteGeracoesIA === undefined ? atual.limiteGeracoesIA ?? 0 : dados.limiteGeracoesIA
+    if (typeof limiteGeracoesIA !== "number" || !Number.isInteger(limiteGeracoesIA) || limiteGeracoesIA < 0 || limiteGeracoesIA > 100 || (id === "gratuito" && limiteGeracoesIA > 0)) throw new ErroAssinatura("PLANO_INVALIDO", "Cota de IA inválida (0 a 100; gratuito = 0).")
     if ((gamificacaoDisponivel !== undefined && typeof gamificacaoDisponivel !== 'boolean') || (cena3dDisponivel !== undefined && typeof cena3dDisponivel !== 'boolean') || (efeitosDisponiveis !== undefined && typeof efeitosDisponiveis !== 'boolean')) throw new ErroAssinatura('PLANO_INVALIDO', 'Permissão de recurso inválida.')
     if (cardapioDisponivel !== undefined && typeof cardapioDisponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Permissão de cardápio inválida.')
     if (whatsappDisponivel !== undefined && typeof whatsappDisponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Permissão de WhatsApp inválida.')
@@ -786,11 +789,11 @@ export class ServicoAssinaturas {
     if (id === 'gratuito' && (valorCriacao !== 0 || limiteManutencao !== 0)) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não tem criação inicial nem manutenção.')
 
     const servicosInclusos = servicos.map((item) => (item as string).trim())
-    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, disponivel, atualizadoEm: this.agora().toISOString() }
+    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, limiteGeracoesIA, disponivel, atualizadoEm: this.agora().toISOString() }
     await this.repositorio.salvarPlano(novo)
     await this.auditar(administradora.id, 'plano_alterado', id, {
-      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel, cardapioDisponivel: atual.cardapioDisponivel, whatsappDisponivel: atual.whatsappDisponivel, gamificacaoDisponivel: atual.gamificacaoDisponivel, cena3dDisponivel: atual.cena3dDisponivel, efeitosDisponiveis: atual.efeitosDisponiveis },
-      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis },
+      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel, cardapioDisponivel: atual.cardapioDisponivel, whatsappDisponivel: atual.whatsappDisponivel, gamificacaoDisponivel: atual.gamificacaoDisponivel, cena3dDisponivel: atual.cena3dDisponivel, efeitosDisponiveis: atual.efeitosDisponiveis, limiteGeracoesIA: atual.limiteGeracoesIA ?? 0 },
+      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, limiteGeracoesIA },
     })
     return novo
   }

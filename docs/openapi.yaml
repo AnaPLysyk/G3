@@ -7613,6 +7613,11 @@ paths:
                     efeitosDisponiveis:
                       type: boolean
                       description: Permite publicar cascatas, marcas animadas e partículas.
+                    limiteGeracoesIA:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      description: Cota mensal UTC de tentativas de geração por IA; zero desativa.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9105,6 +9110,11 @@ paths:
                     efeitosDisponiveis:
                       type: boolean
                       description: Permite publicar cascatas, marcas animadas e partículas.
+                    limiteGeracoesIA:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      description: Cota mensal UTC de tentativas de geração por IA; zero desativa.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9213,6 +9223,10 @@ paths:
                   type: boolean
                 efeitosDisponiveis:
                   type: boolean
+                limiteGeracoesIA:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
                 disponivel:
                   type: boolean
       parameters:
@@ -9297,6 +9311,11 @@ paths:
                   efeitosDisponiveis:
                     type: boolean
                     description: Permite publicar cascatas, marcas animadas e partículas.
+                  limiteGeracoesIA:
+                    type: integer
+                    minimum: 0
+                    maximum: 100
+                    description: Cota mensal UTC de tentativas de geração por IA; zero desativa.
                   disponivel:
                     type: boolean
                     description: Se novas pessoas podem contratar este plano.
@@ -15253,8 +15272,46 @@ paths:
                   expectedRevision: 3
                   currentRevision: 4
   /api/v1/editor/geracao-ia:
+    get:
+      summary: Consulta disponibilidade e cota mensal UTC de geração por IA
+      tags:
+        - Editor
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - disponivel
+                  - limite
+                  - usadas
+                  - restantes
+                properties:
+                  disponivel:
+                    type: boolean
+                  limite:
+                    type: integer
+                  usadas:
+                    type: integer
+                  restantes:
+                    type: integer
+        "401":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
     post:
-      summary: Gera proposta editável por IA (piloto administrativo)
+      summary: Gera proposta editável por IA respeitando as cotas do plano e do ambiente
       tags:
         - Editor
       requestBody:

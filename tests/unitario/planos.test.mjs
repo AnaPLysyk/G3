@@ -296,3 +296,47 @@ test('permissões de cardápio e WhatsApp bloqueiam publicação no servidor, se
     assert.ok(eventos.some(e=>e.acao==='plano_alterado'&&e.detalhes.depois.cardapioDisponivel===false&&e.detalhes.depois.whatsappDisponivel===false))
   }finally{await repositorio.salvarPlano(planoOriginal)}
 })
+
+test('cota de IA é administrável, auditada e desativada por padrão',async()=>{
+ const anterior=await repositorio.buscarPlano('essencial')
+ try{
+  assert.equal(anterior.limiteGeracoesIA??0,0)
+  assert.equal((await editarPlano('essencial',{limiteGeracoesIA:101})).statusCode,400)
+  assert.equal((await editarPlano('gratuito',{limiteGeracoesIA:1})).statusCode,400)
+  assert.equal((await editarPlano('essencial',{limiteGeracoesIA:10},contas.cliente.token)).statusCode,403)
+  const salvo=await editarPlano('essencial',{limiteGeracoesIA:10})
+  assert.equal(salvo.statusCode,200,salvo.body)
+  assert.equal(salvo.json().limiteGeracoesIA,10)
+  assert.equal((await repositorio.buscarPlano('essencial')).limiteGeracoesIA,10)
+  assert.ok((await historico()).some(e=>e.acao==='plano_alterado'&&e.detalhes.depois.limiteGeracoesIA===10))
+ }finally{await repositorio.salvarPlano(anterior)}
+})
+
+
+test('API integrada exige assinatura e autorização de IA sem ativar o provedor',async()=>{
+ const anterior=await repositorio.buscarPlano('essencial')
+ const cliente=contas.cliente
+ const assinatura=await repositorio.buscarAssinatura(cliente.id)
+ const clientes=process.env.PRUMO_IA_CLIENTES_ATIVA
+ const geracao=process.env.PRUMO_IA_GERACAO_ATIVA
+ const enviar=token=>app.inject({method:'POST',url:'/api/v1/editor/geracao-ia',headers:auth(token),payload:{modo:'site',pedido:'Crie uma página para QA'}})
+ try {
+  process.env.PRUMO_IA_GERACAO_ATIVA='false'
+  process.env.PRUMO_IA_CLIENTES_ATIVA='true'
+  await repositorio.salvarAssinatura({id:randomUUID(),usuarioId:cliente.id,planoId:'essencial',valorCentavos:1990,periodicidade:'mensal',limiteSitesPublicados:1,status:'ativa',proximoVencimento:new Date(Date.now()+DIA_MS).toISOString(),criadaEm:new Date().toISOString(),atualizadaEm:new Date().toISOString()})
+  assert.equal((await editarPlano('essencial',{limiteGeracoesIA:2})).statusCode,200)
+  const r=await enviar(cliente.token)
+  assert.equal(r.statusCode,503,r.body)
+  assert.equal(r.json().code,'IA_DESATIVADA')
+  const acesso=await app.inject({method:'GET',url:'/api/v1/editor/geracao-ia',headers:auth(cliente.token)})
+  assert.equal(acesso.statusCode,200)
+  assert.deepEqual(acesso.json(),{disponivel:false,limite:2,usadas:0,restantes:2})
+  assert.equal((await editarPlano('essencial',{limiteGeracoesIA:0})).statusCode,200)
+  assert.equal((await enviar(cliente.token)).statusCode,403)
+ }finally{
+  await repositorio.salvarPlano(anterior)
+  if(assinatura)await repositorio.salvarAssinatura(assinatura)
+  if(clientes===undefined)delete process.env.PRUMO_IA_CLIENTES_ATIVA;else process.env.PRUMO_IA_CLIENTES_ATIVA=clientes
+  if(geracao===undefined)delete process.env.PRUMO_IA_GERACAO_ATIVA;else process.env.PRUMO_IA_GERACAO_ATIVA=geracao
+ }
+})

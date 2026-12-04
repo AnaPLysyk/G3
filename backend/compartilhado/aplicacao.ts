@@ -253,6 +253,7 @@ export const buildApp = async (options: {
       caminho.startsWith('/api/v1/me/') ||
       caminho.startsWith('/api/v1/admin/') ||
       caminho === '/api/v1/assistant/messages' ||
+      caminho === '/api/v1/editor/geracao-ia' ||
       /^\/api\/v1\/portfolios\/[^/]+\/(assistant\/messages|contato)$/.test(caminho)
     if (!escrita || rotaNova || !caminho.startsWith('/api/v1/')) return
 
@@ -291,7 +292,7 @@ export const buildApp = async (options: {
   await registerExperienceRoutes(app)
   await registerAppearanceRoutes(app)
   await registerEditorRoutes(app)
-  await registerGeracaoIARoutes(app)
+  await registerGeracaoIARoutes(app, repositorioPlataforma)
   await registerAssistantRoutes(app, repositorioPlataforma, controleDePublicacao)
 
   // Avisos de vencimento do trial (7/3/1 dias): varredura periódica; o envio é deduplicado no banco,

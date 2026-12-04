@@ -119,6 +119,8 @@ export interface RepositorioPlataforma {
   listarPlanos(): Promise<Plano[]>
   buscarPlano(id: string): Promise<Plano | undefined>
   salvarPlano(plano: Plano): Promise<void>
+  contarGeracoesIA(chave: string): Promise<number>
+  reservarGeracaoIA(cotas: {chave:string; limite:number}[]): Promise<boolean>
   buscarAssinatura(usuarioId: string): Promise<Assinatura | undefined>
   listarAssinaturas(): Promise<Assinatura[]>
   /** Cria ou atualiza a assinatura da conta (uma por conta). */
@@ -257,6 +259,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private tentativasAutenticacao = new Map<string, number[]>()
   private eventosEnvioEmail: (EventoEnvioEmail & { criadoEm: number })[] = []
   private contatos = new Map<string, MensagemContato>()
+  private cotasIA = new Map<string,number>()
   private planos = new Map<string, Plano>(planosIniciais().map((plano) => [plano.id, plano]))
   private assinaturas = new Map<string, Assinatura>()
   private pagamentos = new Map<string, Pagamento>()
@@ -732,6 +735,14 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     this.planos.set(plano.id, copiar(plano))
   }
 
+  async contarGeracoesIA(chave: string) { return this.cotasIA.get(chave) ?? 0 }
+
+  async reservarGeracaoIA(cotas: {chave:string; limite:number}[]) {
+    if (cotas.some(c => (this.cotasIA.get(c.chave) ?? 0) >= c.limite)) return false
+    for (const c of cotas) this.cotasIA.set(c.chave,(this.cotasIA.get(c.chave) ?? 0)+1)
+    return true
+  }
+
   async buscarAssinatura(usuarioId: string) {
     const assinatura = this.assinaturas.get(usuarioId)
     return assinatura ? copiar(assinatura) : undefined
@@ -1022,6 +1033,7 @@ const mapearPlano = (linha: any): Plano => ({
   gamificacaoDisponivel: linha.gamificacao_disponivel ?? undefined,
   cena3dDisponivel: linha.cena3d_disponivel ?? undefined,
   efeitosDisponiveis: linha.efeitos_disponiveis ?? undefined,
+  limiteGeracoesIA: linha.limite_geracoes_ia ?? 0,
   disponivel: linha.disponivel,
   atualizadoEm: linha.atualizado_em.toISOString(),
 })
@@ -1859,12 +1871,38 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     await this.pool.query(
       `UPDATE planos SET nome = $2, descricao = $3, valor_centavos = $4, periodicidade = $5,
               limite_sites_publicados = $6, disponivel = $7, atualizado_em = $8,
-              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12, cardapio_disponivel = $13, whatsapp_disponivel = $14, gamificacao_disponivel = $15, cena3d_disponivel = $16, efeitos_disponiveis = $17
+              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12, cardapio_disponivel = $13, whatsapp_disponivel = $14, gamificacao_disponivel = $15, cena3d_disponivel = $16, efeitos_disponiveis = $17, limite_geracoes_ia = $18
         WHERE id = $1`,
       [plano.id, plano.nome, plano.descricao, plano.valorCentavos, plano.periodicidade,
         plano.limiteSitesPublicados, plano.disponivel, plano.atualizadoEm,
-        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null, plano.cardapioDisponivel ?? null, plano.whatsappDisponivel ?? null, plano.gamificacaoDisponivel ?? null, plano.cena3dDisponivel ?? null, plano.efeitosDisponiveis ?? null],
+        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null, plano.cardapioDisponivel ?? null, plano.whatsappDisponivel ?? null, plano.gamificacaoDisponivel ?? null, plano.cena3dDisponivel ?? null, plano.efeitosDisponiveis ?? null, plano.limiteGeracoesIA ?? 0],
     )
+  }
+
+  async contarGeracoesIA(chave: string) {
+    const result = await this.pool.query('SELECT usos FROM cotas_geracao_ia WHERE chave = $1',[chave])
+    return Number(result.rows[0]?.usos ?? 0)
+  }
+
+  // Uma reserva é indivisível entre todas as cotas e todas as instâncias do servidor.
+  async reservarGeracaoIA(cotas: {chave:string; limite:number}[]) {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query('SELECT pg_advisory_xact_lock(73100412)')
+      const result = await client.query('SELECT chave, usos FROM cotas_geracao_ia WHERE chave = ANY($1::text[])',[cotas.map(c=>c.chave)])
+      const usos = new Map(result.rows.map(r=>[r.chave,Number(r.usos)]))
+      if (cotas.some(c=>(usos.get(c.chave)??0)>=c.limite)) {
+        await client.query('ROLLBACK')
+        return false
+      }
+      for(const c of cotas) await client.query('INSERT INTO cotas_geracao_ia (chave, usos) VALUES ($1,1) ON CONFLICT(chave) DO UPDATE SET usos=cotas_geracao_ia.usos+1',[c.chave])
+      await client.query('COMMIT')
+      return true
+    } catch(erro) {
+      await client.query('ROLLBACK')
+      throw erro
+    } finally {client.release()}
   }
 
   async buscarAssinatura(usuarioId: string) {

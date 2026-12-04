@@ -144,6 +144,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   const [gamificacao,setGamificacao] = useState(plano.gamificacaoDisponivel !== false)
   const [cena3d,setCena3d] = useState(plano.cena3dDisponivel !== false)
   const [efeitos,setEfeitos] = useState(plano.efeitosDisponiveis !== false)
+  const [limiteIA,setLimiteIA] = useState(plano.limiteGeracoesIA ?? 0)
   const [disponivel, setDisponivel] = useState(plano.disponivel)
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -160,7 +161,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
       await salvarPlano(plano.id, {
         nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, disponivel,
         valorCriacaoCentavos: criacaoCentavos, limiteManutencao: manutencao,
-        designDisponivel: design, cardapioDisponivel: cardapio, whatsappDisponivel: whatsapp, gamificacaoDisponivel: gamificacao, cena3dDisponivel: cena3d, efeitosDisponiveis: efeitos,
+        designDisponivel: design, cardapioDisponivel: cardapio, whatsappDisponivel: whatsapp, gamificacaoDisponivel: gamificacao, cena3dDisponivel: cena3d, efeitosDisponiveis: efeitos, limiteGeracoesIA: limiteIA,
       })
       setMensagem('Plano salvo.')
     } catch (falha) {
@@ -224,6 +225,9 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         <label className="comercial__marcar"><input type="checkbox" checked={gamificacao} onChange={e=>setGamificacao(e.target.checked)}/>Publicar missões e gamificação</label>
         <label className="comercial__marcar"><input type="checkbox" checked={cena3d} onChange={e=>setCena3d(e.target.checked)}/>Publicar cenas 3D</label>
         <label className="comercial__marcar"><input type="checkbox" checked={efeitos} onChange={e=>setEfeitos(e.target.checked)}/>Publicar cascatas, marcas animadas e partículas</label>
+        <label className="comercial__marcar"><input type="checkbox" checked={limiteIA>0} disabled={gratuito} onChange={e=>setLimiteIA(e.target.checked?Math.max(1,limiteIA):0)}/>Geração de conteúdo por IA</label>
+        {limiteIA>0&&<label>Tentativas de IA por mês<input type="number" min={1} max={100} required value={limiteIA} onChange={e=>setLimiteIA(Number(e.target.value))}/></label>}
+        <small>IA depende de ativação no servidor e orçamento do provedor. Cada tentativa encaminhada conta na cota mensal UTC.</small>
         <small>Essas permissões são conferidas ao publicar ou republicar. Não apagam rascunhos nem retiram sites existentes do ar.</small>
         <label className="comercial__marcar"><input type="checkbox" checked={limite > 0} onChange={e => setLimite(e.target.checked ? Math.max(1, limite) : 0)} />Publicar sites</label>
         {limite > 0 && <label>Limite de sites publicados<input type="number" min={1} max={5} value={limite} onChange={e => setLimite(Number(e.target.value))} required /></label>}

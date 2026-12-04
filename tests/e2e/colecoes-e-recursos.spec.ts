@@ -92,7 +92,7 @@ test('estúdio 3D permite escolher forma e persistir configuração na prévia',
 test('IA apresenta proposta revisável e insere apenas após confirmação',async({page})=>{
  await page.setViewportSize({width:1440,height:900})
  await abrir(page)
- await page.route('**/api/v1/editor/geracao-ia',r=>r.fulfill({json:{titulo:'Proposta QA',corFundo:'#ffffff',corTexto:'#222222',corDestaque:'#005862',paginas:[{titulo:'Serviços QA',secoes:[{titulo:'Abertura QA',elementos:[{tipo:'titulo',titulo:'Título gerado QA',texto:'',itens:[]}]}]}]}}))
+ await page.route('**/api/v1/editor/geracao-ia',r=>r.request().method()==='GET'?r.fulfill({json:{disponivel:true,limite:10,usadas:0,restantes:10}}):r.fulfill({json:{titulo:'Proposta QA',corFundo:'#ffffff',corTexto:'#222222',corDestaque:'#005862',paginas:[{titulo:'Serviços QA',secoes:[{titulo:'Abertura QA',elementos:[{tipo:'titulo',titulo:'Título gerado QA',texto:'',itens:[]}]}]}]}}))
  const painel=page.getByRole('region',{name:'Criação por IA'})
  await painel.getByRole('button',{name:/Criar com IA/}).click()
  await painel.getByLabel('Descreva sua criação').fill('Crie um título para serviços de QA')
@@ -102,4 +102,21 @@ test('IA apresenta proposta revisável e insere apenas após confirmação',asyn
  await expect(canvas.getByText('Título gerado QA',{exact:true})).toHaveCount(0)
  await painel.getByRole('button',{name:'Inserir proposta'}).click()
  await expect(canvas.getByText('Título gerado QA',{exact:true})).toBeVisible()
+})
+
+
+test('IA sem cota não permite disparar geração pelo painel',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await abrir(page)
+ let posts=0
+ await page.route('**/api/v1/editor/geracao-ia',r=>{
+  if(r.request().method()==='POST'){posts++;return r.fulfill({status:429,json:{code:'LIMITE_IA',message:'Cota atingida'}})}
+  return r.fulfill({json:{disponivel:true,limite:2,usadas:2,restantes:0}})
+ })
+ const painel=page.getByRole('region',{name:'Criação por IA'})
+ await painel.getByRole('button',{name:/Criar com IA/}).click()
+ await expect(painel.getByText('0 de 2 tentativas restantes no mês (UTC).')).toBeVisible()
+ await painel.getByLabel('Descreva sua criação').fill('Crie um título para serviços de QA')
+ await expect(painel.getByRole('button',{name:'Gerar proposta'})).toBeDisabled()
+ expect(posts).toBe(0)
 })
