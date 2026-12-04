@@ -123,6 +123,23 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
 
+  // Avisos informativos somem sozinhos. Erro com "Tentar de novo" e avisos que pedem decisão ficam até serem resolvidos.
+  useEffect(() => {
+    if (!mensagem) return
+    const espera = window.setTimeout(() => setMensagem(''), 6000)
+    return () => window.clearTimeout(espera)
+  }, [mensagem])
+  useEffect(() => {
+    if (!recuperado) return
+    const espera = window.setTimeout(() => setRecuperado(null), 9000)
+    return () => window.clearTimeout(espera)
+  }, [recuperado])
+  useEffect(() => {
+    if (!erro || semConexao) return
+    const espera = window.setTimeout(() => setErro(''), 9000)
+    return () => window.clearTimeout(espera)
+  }, [erro, semConexao])
+
   // A aba IA salva por conta própria (no iframe). Recebe a nova revisão e o conteúdo para não gerar conflito ao salvar o site.
   useEffect(() => {
     function receber(evento: MessageEvent) {
@@ -730,26 +747,6 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </nav>
 
         <div className="site-editor__corpo-lateral">
-          {mensagem && <p className="site-editor__mensagem" role="status">{mensagem}</p>}
-          {recuperado && <p className="site-editor__mensagem" role="status">Recuperamos alterações que não tinham sido salvas ({new Date(recuperado).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}). Clique em Salvar para guardá-las no servidor.</p>}
-          {erro && (
-            <p className="site-editor__erro" role="alert">
-              {erro}
-              {semConexao && <> <button type="button" className="site-editor__tentar-de-novo" onClick={() => void gravar(false, true)} disabled={salvando}>Tentar de novo</button></>}
-            </p>
-          )}
-          {rascunhoDeOutraRevisao && (
-            <div className="site-editor__aviso" role="alert">
-              <p>Há alterações guardadas neste aparelho ({new Date(rascunhoDeOutraRevisao.guardadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}), mas o site mudou no servidor depois delas. Restaurar coloca essas alterações na tela; o servidor só muda se você salvar.</p>
-              <button type="button" onClick={restaurarRascunhoAntigo}>Restaurar alterações</button> <button type="button" onClick={descartarRascunhoAntigo}>Descartar</button>
-            </div>
-          )}
-          {conflito && (
-            <div className="site-editor__aviso" role="alert">
-              <p>Este site foi salvo em outro lugar (revisão {conflito.revisao}) depois que você começou a editar. Suas alterações continuam guardadas neste aparelho. Escolha qual versão manter.</p>
-              <button type="button" onClick={usarVersaoDoServidor} disabled={salvando}>Usar a versão do servidor</button> <button type="button" onClick={() => void sobrescreverComMinhaVersao()} disabled={salvando}>Manter a minha versão</button>
-            </div>
-          )}
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
@@ -793,6 +790,29 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           aoTentarPublicarNovamente={() => { setContratando(false); void gravar(true) }}
         />
       )}
+            {/* Avisos em balão: flutuam sobre o editor (não ocupam espaço no painel); os informativos somem sozinhos. */}
+        <div className="site-editor__avisos">
+            {mensagem && <p className="site-editor__mensagem" role="status">{mensagem}</p>}
+            {recuperado && <p className="site-editor__mensagem" role="status">Recuperamos alterações que não tinham sido salvas ({new Date(recuperado).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}). Clique em Salvar para guardá-las no servidor.</p>}
+            {erro && (
+              <p className="site-editor__erro" role="alert">
+                {erro}
+                {semConexao && <> <button type="button" className="site-editor__tentar-de-novo" onClick={() => void gravar(false, true)} disabled={salvando}>Tentar de novo</button></>}
+              </p>
+            )}
+            {rascunhoDeOutraRevisao && (
+              <div className="site-editor__aviso" role="alert">
+                <p>Há alterações guardadas neste aparelho ({new Date(rascunhoDeOutraRevisao.guardadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}), mas o site mudou no servidor depois delas. Restaurar coloca essas alterações na tela; o servidor só muda se você salvar.</p>
+                <button type="button" onClick={restaurarRascunhoAntigo}>Restaurar alterações</button> <button type="button" onClick={descartarRascunhoAntigo}>Descartar</button>
+              </div>
+            )}
+            {conflito && (
+              <div className="site-editor__aviso" role="alert">
+                <p>Este site foi salvo em outro lugar (revisão {conflito.revisao}) depois que você começou a editar. Suas alterações continuam guardadas neste aparelho. Escolha qual versão manter.</p>
+                <button type="button" onClick={usarVersaoDoServidor} disabled={salvando}>Usar a versão do servidor</button> <button type="button" onClick={() => void sobrescreverComMinhaVersao()} disabled={salvando}>Manter a minha versão</button>
+              </div>
+            )}
+        </div>
     </main>
   )
 }
