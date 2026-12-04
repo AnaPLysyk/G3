@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {todosOsComponentes} from '../../compartilhado/modelo-site'
 import {adicionarAoPedido,alternarComplemento,formatarReais,montarMensagem,montarLinkWhatsapp,mudarQuantidade,pedidoValido,podeMarcarComplemento,totalDoPedido,validarNumeroWhatsapp,PEDIDO_VAZIO,type Pedido} from '../../compartilhado/pedido'
 import type {Edicao} from './EditorDeSite'
+import MapaDoPedido from './MapaDoPedido'
 
 export default function FluxoComercialDoSite({edicao}:{edicao:Edicao}){
   const [bruto,setPedido]=useState<Pedido>(PEDIDO_VAZIO)
@@ -20,6 +21,7 @@ export default function FluxoComercialDoSite({edicao}:{edicao:Edicao}){
   return <section className="editor-fluxo-comercial" aria-label="Fluxo do pedido">
     <strong>Fluxo do pedido</strong>
     <p>Configure as etapas e teste a mensagem antes de publicar.</p>
+    <MapaDoPedido edicao={edicao} menu={menu} zap={zap}/>
     <ol className="editor-fluxo-etapas">
       <li><button type="button" disabled={!menu} onClick={()=>navegar(menu)}><span>1</span><div>Cardápio<small>{produtos.length} produtos disponíveis</small></div></button></li>
       <li><button type="button" disabled={!menu} onClick={()=>navegar(menu)}><span>2</span><div>Personalização<small>{cardapio?.complementos.filter(c=>c.disponivel).length??0} complementos</small></div></button></li>
