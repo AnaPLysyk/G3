@@ -1829,7 +1829,8 @@
             "protegerConteudo": true,
             "orbita": 40,
             "tamanhoMinimo": 2.4,
-            "transparencia": 14
+            "transparencia": 14,
+            "recorteImagem": false
           }
         },
         "componentes": [
@@ -1954,7 +1955,8 @@
             "comportamento": "repulsao",
             "forca": 75,
             "raio": 140,
-            "protegerConteudo": true
+            "protegerConteudo": true,
+            "recorteImagem": false
           }
         },
         "componentes": [
@@ -2113,7 +2115,8 @@
             "comportamento": "repulsao",
             "forca": 75,
             "raio": 140,
-            "protegerConteudo": true
+            "protegerConteudo": true,
+            "recorteImagem": false
           }
         },
         "componentes": [
@@ -2187,7 +2190,8 @@
             "comportamento": "repulsao",
             "forca": 65,
             "raio": 140,
-            "protegerConteudo": true
+            "protegerConteudo": true,
+            "recorteImagem": false
           }
         },
         "componentes": [
@@ -2463,7 +2467,8 @@
             "comportamento": "repulsao",
             "forca": 65,
             "raio": 140,
-            "protegerConteudo": true
+            "protegerConteudo": true,
+            "recorteImagem": false
           }
         },
         "componentes": [
@@ -2653,7 +2658,8 @@
             "comportamento": "repulsao",
             "forca": 65,
             "raio": 140,
-            "protegerConteudo": true
+            "protegerConteudo": true,
+            "recorteImagem": false
           }
         },
         "componentes": [

@@ -29,3 +29,17 @@ test('editar título da jornada funcional preserva as missões configuradas',asy
  assert.deepEqual(editado.itens,inicial.itens)
  assert.equal(progressoMissoes(lerMissoes(editado.itens),[0,1,2]).pontos,500)
 })
+
+test('desafios com pergunta exigem resposta válida e níveis respeitam progresso',async()=>{
+ const {lerDesafios,respostaCorreta,nivelDaJornada,chaveDeProgresso,validarProgresso}=await import('../../frontend/compartilhado/missoes.ts')
+ const linhas=['A | 100','Quiz | 200 | Capital do RS? | Porto Alegre | Canoas | Ivoti','Inválido | 50 | Sem resposta']
+ const d=lerDesafios(linhas)
+ assert.equal(d.length,2);assert.equal(d[1].opcoes.length,3)
+ assert.equal(respostaCorreta(d[1],'  porto alegre '),true)
+ assert.equal(respostaCorreta(d[1],'Ivoti'),false)
+ assert.equal(nivelDaJornada(300,300),'Mestre')
+ assert.equal(nivelDaJornada(120,300),'Explorador')
+ assert.notEqual(chaveDeProgresso('a','c',linhas),chaveDeProgresso('b','c',linhas))
+ assert.notEqual(chaveDeProgresso('a','c',linhas),chaveDeProgresso('a','c',['X | 1']))
+ assert.deepEqual(validarProgresso([0,0,1,99,'1'],d),[0,1])
+})

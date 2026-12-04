@@ -901,9 +901,10 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     grupoEdicao: { type: 'string', minLength: 1, maxLength: 100 },
     bloqueadoEdicao: { type: 'boolean' },
     colecaoId: { type: 'string', minLength: 1, maxLength: 100 },
+    cena3d: {type:'object',additionalProperties:false,properties:{forma:{type:'string',enum:['cubo','esfera','anel','octaedro','cone','cilindro','dodecaedro']},cor:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},quantidade:{type:'integer',minimum:1,maximum:5},metal:{type:'number',minimum:0,maximum:100},rugosidade:{type:'number',minimum:0,maximum:100},velocidade:{type:'number',minimum:0,maximum:100},inclinacao:{type:'number',minimum:-180,maximum:180},giro:{type:'number',minimum:-180,maximum:180},luz:{type:'number',minimum:10,maximum:100},distancia:{type:'number',minimum:4,maximum:12},interativo:{type:'boolean'}}},
     tipo: {
       type: 'string',
-      enum: ['titulo', 'texto', 'imagem', 'gif', 'video', 'botao', 'link', 'icone', 'forma', 'cartao', 'container', 'colunas', 'grade', 'galeria', 'carrossel', 'tabela', 'grafico', 'lista', 'divisor', 'formulario', 'produto', 'preco', 'catalogo', 'projeto', 'experiencia', 'linha-do-tempo', 'contato', 'depoimento', 'equipe', 'mapa', 'cta-fixo', 'planos', 'faq', 'indicadores', 'marca-animada', 'cardapio', 'whatsapp', 'fluxo', 'missoes'],
+      enum: ['titulo', 'texto', 'imagem', 'gif', 'video', 'botao', 'link', 'icone', 'forma', 'cartao', 'container', 'colunas', 'grade', 'galeria', 'carrossel', 'tabela', 'grafico', 'lista', 'divisor', 'formulario', 'produto', 'preco', 'catalogo', 'projeto', 'experiencia', 'linha-do-tempo', 'contato', 'depoimento', 'equipe', 'mapa', 'cta-fixo', 'planos', 'faq', 'indicadores', 'marca-animada', 'cardapio', 'whatsapp', 'fluxo', 'missoes', 'cena-3d'],
     },
     titulo: { type: 'string', maxLength: 160 },
     texto: { type: 'string', maxLength: 10000 },

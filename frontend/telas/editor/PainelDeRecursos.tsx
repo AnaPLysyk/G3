@@ -361,5 +361,10 @@ export function PainelDeRecursos(props: PropsDoPainel) {
   if (props.componente.tipo === 'cardapio') return <EditorDoCardapio {...props} />
   if (props.componente.tipo === 'whatsapp') return <EditorDoWhatsapp {...props} />
   if (props.componente.tipo === 'fluxo') return <EditorDoFluxo {...props} />
+  if(props.componente.tipo==='missoes')return <div className="bv">
+    <strong>Estúdio de gamificação</strong><small>Adicione missões livres ou desafios com pergunta e resposta. O XP é simbólico e o progresso fica no navegador do visitante.</small>
+    <button type="button" disabled={props.componente.itens.length>=100} onClick={()=>props.edicao.atualizarComponente(props.componente.id,c=>({...c,itens:[...c.itens,'Novo desafio | 100 | Escreva a pergunta | Resposta correta | Alternativa 1 | Alternativa 2']}))}>Adicionar desafio com pergunta</button>
+    <button type="button" disabled={props.componente.itens.length>=100} onClick={()=>props.edicao.atualizarComponente(props.componente.id,c=>({...c,itens:[...c.itens,'Nova missão | 100']}))}>Adicionar missão livre</button>
+  </div>
   return null
 }

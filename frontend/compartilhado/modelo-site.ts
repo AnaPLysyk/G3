@@ -1,3 +1,4 @@
+import {normalizarCena3D,type ConfigCena3D} from './cena-3d'
 import {
   ESTILOS_INICIAIS,
   FONTES_EXTRAS,
@@ -86,6 +87,7 @@ export const TIPOS_DE_COMPONENTE = [
   'whatsapp',
   'fluxo',
   'missoes',
+  'cena-3d',
 ] as const
 
 export type TipoDeComponente = (typeof TIPOS_DE_COMPONENTE)[number]
@@ -306,6 +308,7 @@ export interface ComponenteDoSite {
   grupoEdicao?: string
   bloqueadoEdicao?: boolean
   colecaoId?: string
+  cena3d?: Partial<ConfigCena3D>
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -1070,9 +1073,11 @@ export function criarComponente(tipo: TipoDeComponente): ComponenteDoSite {
     whatsapp: 'WhatsApp',
     fluxo: 'Movimento contínuo',
     missoes: 'Missões e conquistas',
+    'cena-3d': 'Cena 3D',
   }
   // Todo elemento novo nasce como exemplo: o editor avisa e o site publicado não o mostra até ser editado.
   const novo: ComponenteDoSite = { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
+  if (tipo === 'cena-3d') {novo.cena3d=normalizarCena3D(undefined);novo.exemplo=false;novo.titulo='Cena 3D'}
   if (tipo === 'cardapio') { novo.titulo = 'Cardápio.'; novo.cardapio = cardapioVazio() }
   // WhatsApp não nasce aqui: o editor só o cria depois de um número válido (ver PainelDeRecursos).
   if (tipo === 'missoes') { novo.exemplo = false; novo.texto = 'Complete as missões para desbloquear uma conquista simbólica.'; novo.itens = ['Explore o site | 100', 'Conheça os recursos | 150', 'Conclua a jornada | 250'] }

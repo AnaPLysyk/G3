@@ -105,7 +105,7 @@ function SiteGenerico() {
     const assistente = portfolio.conteudo.assistant as AssistentePublicado | undefined
     return (
       <>
-        <RenderizadorDeSite site={site} />
+        <RenderizadorDeSite site={site} enderecoPublico={endereco} />
         {assistenteDeveAparecer(assistente) && <AssistenteDoSite endereco={endereco} assistente={assistente!} />}
       </>
     )

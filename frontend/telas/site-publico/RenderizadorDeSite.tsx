@@ -1,7 +1,8 @@
 import {resolverColecao} from '../../compartilhado/colecoes-do-site'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
-import { lerMissoes, concluirMissao, progressoMissoes } from '../../compartilhado/missoes'
+import JornadaDeMissoes from './JornadaDeMissoes'
+import Cena3D from './Cena3D'
 import { iniciarFragmentos, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte, TIPOS_QUE_ACEITAM_FILHOS, todosOsComponentes } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
@@ -20,6 +21,7 @@ import './renderizador-de-site.css'
 
 interface Props {
   site: WebsiteDocument
+  enderecoPublico?:string
   modoEdicao?: boolean
   // Na edição, a página mostrada é escolhida pelo editor; no site publicado, pela navegação.
   paginaId?: string
@@ -583,24 +585,9 @@ function alcanceDoLink(link: string): string {
   }
 }
 
-function JornadaDeMissoes({itens}:{itens:string[]}) {
-  const missoes=lerMissoes(itens)
-  const [concluidas,setConcluidas]=useState<number[]>([])
-  const resumo=progressoMissoes(missoes,concluidas)
-  if(!missoes.length)return null
-  return <div className="site-missoes">
-    <div className="site-missoes__resumo" role="status" aria-live="polite"><strong>{resumo.pontos} XP</strong><span>{resumo.feitas} de {resumo.total} missões</span></div>
-    <progress aria-label="Progresso das missões" value={resumo.pontos} max={resumo.maximo}/>
-    <ul className="site-missoes__lista">{missoes.map(m=><li key={m.id}>
-      <button type="button" disabled={concluidas.includes(m.id)} aria-label={'Concluir '+m.titulo} onClick={()=>setConcluidas(atuais=>concluirMissao(missoes,atuais,m.id))}><span>{m.titulo}</span><strong>{concluidas.includes(m.id)?'Concluída':'+'+m.pontos+' XP'}</strong></button>
-    </li>)}</ul>
-    {resumo.conquista&&<div role="status" className="site-missoes__conquista">Conquista desbloqueada!</div>}
-    {resumo.feitas>0&&<button type="button" className="site-missoes__reiniciar" onClick={()=>setConcluidas([])}>Reiniciar jornada</button>}
-  </div>
-}
-
 function renderizarComponente({
   componente,
+  enderecoPublico,
   aparencia,
   modoEdicao,
   selecionado,
@@ -622,6 +609,7 @@ function renderizarComponente({
   // Primeiro elemento da seção: a trajetória do portfólio abre o primeiro marco, como no site aprovado.
   primeiro?: boolean
   componente: ComponenteDoSite
+  enderecoPublico?:string
   aparencia: AparenciaDoSite
   modoEdicao: boolean
   selecionado: boolean
@@ -983,15 +971,20 @@ function renderizarComponente({
       </div>
     )
   }
+  if(componente.tipo==='cena-3d')return <figure className={classe} style={estilo} onClick={selecionar}>
+    <Cena3D config={componente.cena3d} modoEdicao={modoEdicao} semMovimento={aparencia.movimento==='nenhum'}/>
+    {(titulo||modoEdicao)&&<figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título da cena"/></figcaption>}
+    {(texto||modoEdicao)&&<p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Legenda da cena"/></p>}
+  </figure>
   if (componente.tipo === 'missoes') {
     return (
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título da jornada" /></h3>}
         {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Instruções" multilinha /></p>}
         {modoEdicao ? <ul className="site-missoes__lista">{linhas.map(l=>{
-          const [nome='',pontos='']=l.texto.split('|').map(p=>p.trim())
-          return <li key={l.indice} className="site-missoes__edicao"><span><Editavel valor={nome} aoConfirmar={editarCelula(l.indice,0)} placeholder="Missão" /></span><span><Editavel valor={pontos} aoConfirmar={editarCelula(l.indice,1)} placeholder="100" /> XP</span></li>
-        })}</ul> : <JornadaDeMissoes key={JSON.stringify(componente.itens)} itens={componente.itens}/>}
+          const [nome='',pontos='',pergunta='',resposta='',...opcoes]=l.texto.split('|').map(p=>p.trim())
+          return <li key={l.indice} className="site-missoes__edicao"><span><Editavel valor={nome} aoConfirmar={editarCelula(l.indice,0)} placeholder="Missão" /></span><span><Editavel valor={pontos} aoConfirmar={editarCelula(l.indice,1)} placeholder="100" /> XP</span>{pergunta&&<div className="site-desafio"><Editavel valor={pergunta} aoConfirmar={editarCelula(l.indice,2)} placeholder="Pergunta"/><Editavel valor={resposta} aoConfirmar={editarCelula(l.indice,3)} placeholder="Resposta correta"/>{opcoes.map((o,i)=><Editavel key={i} valor={o} aoConfirmar={editarCelula(l.indice,i+4)} placeholder="Outra opção"/>)}</div>}</li>
+        })}</ul> : <JornadaDeMissoes key={JSON.stringify([enderecoPublico,componente.id,componente.itens])} itens={componente.itens} endereco={enderecoPublico} componenteId={componente.id}/>}
       </div>
     )
   }
@@ -1201,6 +1194,7 @@ function Componente(props: PropsDoComponente) {
 
 export default function RenderizadorDeSite({
   site,
+  enderecoPublico,
   modoEdicao = false,
   paginaId,
   secaoSelecionada,
@@ -1264,6 +1258,7 @@ export default function RenderizadorDeSite({
       key={componente.id}
       secaoId={secao.id}
       componente={resolverColecao(site,componente)}
+      enderecoPublico={enderecoPublico}
       aparencia={aparencia}
       modoEdicao={modoEdicao}
       selecionado={modoEdicao && componenteSelecionado === componente.id}

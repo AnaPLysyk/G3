@@ -12,7 +12,7 @@ export const ROTULO_COMPONENTE: Record<TipoDeComponente, string> = {
   'linha-do-tempo': 'Linha do tempo', contato: 'Contato',
   depoimento: 'Depoimento', equipe: 'Equipe', mapa: 'Mapa e horários', 'cta-fixo': 'CTA fixo',
   planos: 'Planos e preços', faq: 'Perguntas (FAQ)', indicadores: 'Indicadores', 'marca-animada': 'Marca animada',
-  cardapio: 'Cardápio com pedido', whatsapp: 'WhatsApp', fluxo: 'Movimento contínuo', missoes: 'Missões e conquistas',
+  cardapio: 'Cardápio com pedido', whatsapp: 'WhatsApp', fluxo: 'Movimento contínuo', missoes: 'Missões e conquistas', 'cena-3d':'Cena 3D',
 }
 
 export const SIMBOLO_COMPONENTE: Record<TipoDeComponente, string> = {
@@ -21,7 +21,7 @@ export const SIMBOLO_COMPONENTE: Record<TipoDeComponente, string> = {
   tabela: '▩', grafico: '▂', lista: '☰', divisor: '―', formulario: '✎', produto: '◈', preco: '$',
   catalogo: '❖', projeto: '◪', experiencia: '◩', 'linha-do-tempo': '⋮', contato: '✉',
   depoimento: '❝', equipe: '☻', mapa: '⌖', 'cta-fixo': '⬒', planos: '≣', faq: '?', indicadores: '#', 'marca-animada': '◈',
-  cardapio: '☷', whatsapp: '✆', fluxo: '≋', missoes: '◎',
+  cardapio: '☷', whatsapp: '✆', fluxo: '≋', missoes: '◎', 'cena-3d':'⬡',
 }
 
 export const CATEGORIAS_DE_COMPONENTES: ReadonlyArray<{ rotulo: string; tipos: TipoDeComponente[] }> = [
@@ -33,6 +33,7 @@ export const CATEGORIAS_DE_COMPONENTES: ReadonlyArray<{ rotulo: string; tipos: T
   { rotulo: 'Confiança', tipos: ['depoimento', 'equipe', 'indicadores', 'faq'] },
   { rotulo: 'Profissional', tipos: ['projeto', 'experiencia'] },
   { rotulo: 'Gamificação', tipos: ['missoes'] },
+  { rotulo: 'Estúdio 3D', tipos: ['cena-3d'] },
   { rotulo: 'Contato', tipos: ['whatsapp', 'formulario', 'contato', 'mapa'] },
 ]
 
@@ -85,7 +86,8 @@ export function camposDoComponente(tipo: TipoDeComponente, tipoDeSite: TipoDeSit
     case 'mapa': return [titulo('Nome do local'), texto('Endereço'), { chave: 'subtitulo', rotulo: 'Horários', forma: 'linha' }, link('Link do mapa (Google Maps etc.)')]
     case 'cta-fixo': return [titulo('Texto do botão'), texto('Frase de apoio'), link('Para onde leva (WhatsApp, e-mail ou página)')]
     case 'planos': return [titulo('Título'), itens('Planos', 'Nome | preço | detalhes — comece a linha com * para destacar')]
-    case 'missoes': return [titulo('Título da jornada'), texto('Instruções'), itens('Missões', 'Nome da missão | pontos inteiros de 1 a 1000')]
+    case 'cena-3d': return [titulo('Título da cena'),texto('Legenda')]
+    case 'missoes': return [titulo('Título da jornada'), texto('Instruções'), itens('Missões', 'Nome | pontos (1 a 1000) | pergunta opcional | resposta correta | alternativas')]
     case 'faq': return [titulo('Título'), itens('Perguntas', 'Pergunta | Resposta')]
     case 'indicadores': return [titulo('Título'), itens('Números', '1.200+ | Clientes atendidos')]
   }
@@ -126,6 +128,7 @@ export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<Ca
   planos: ['titulo'],
   faq: ['titulo'],
   missoes: ['titulo', 'texto'],
+  'cena-3d':['titulo','texto'],
   indicadores: ['titulo'],
 }
 

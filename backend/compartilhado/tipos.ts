@@ -187,6 +187,7 @@ export type TipoDeComponente =
   | 'whatsapp'
   | 'fluxo'
   | 'missoes'
+  | 'cena-3d'
 
 export interface EstiloDoSite {
   corDeFundo?: string
@@ -288,6 +289,7 @@ export interface ComponenteDoSite {
   grupoEdicao?: string
   bloqueadoEdicao?: boolean
   colecaoId?: string
+  cena3d?: {forma?:'cubo'|'esfera'|'anel'|'octaedro'|'cone'|'cilindro'|'dodecaedro';cor?:string;quantidade?:number;metal?:number;rugosidade?:number;velocidade?:number;inclinacao?:number;giro?:number;luz?:number;distancia?:number;interativo?:boolean}
   id: string
   tipo: TipoDeComponente
   titulo: string

@@ -1,3 +1,4 @@
+import {FORMAS_3D,normalizarCena3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
 import { useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
 import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
@@ -453,6 +454,17 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             ))}
           </div>
           <Deslizante rotulo="Tamanho do texto" valor={componente.estilo?.tamanhoDoTexto ?? 100} minimo={50} maximo={250} passo={5} formato={(v) => `${v}%`} aoMudar={(v) => mudarEstilo('tamanhoDoTexto', v)} />
+          {componente.tipo==='cena-3d'&&(()=>{
+            const c=normalizarCena3D(componente.cena3d)
+            const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
+            return <div className="bv"><h4>Estúdio 3D</h4>
+            <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
+            <label className="campo">Cor do objeto 3D<input aria-label="Cor do objeto 3D" type="color" value={c.cor} onChange={e=>mudar('cor',e.target.value)}/></label>
+            {([['quantidade','Quantidade de objetos',1,5],['metal','Metalização',0,100],['rugosidade','Rugosidade',0,100],['velocidade','Velocidade 3D',0,100],['inclinacao','Inclinação 3D',-180,180],['giro','Giro 3D',-180,180],['luz','Intensidade da luz',10,100],['distancia','Distância da câmera',4,12]] as const).map(([k,n,min,max])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} aoMudar={v=>mudar(k,v)}/>)}
+            <label className="marcar"><input type="checkbox" checked={c.interativo} onChange={e=>mudar('interativo',e.target.checked)}/> Permitir visitante girar objeto</label>
+            <button type="button" onClick={()=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:normalizarCena3D(undefined)}))}>Restaurar cena 3D</button>
+            </div>
+          })()}
           {componente.tipo === 'marca-animada' && (() => {
             const marca = normalizarMarca(marcaComPadraoDaG3(componente.marca, secao?.id))
             const mudarMarca = (alteracao: Partial<ConfigDaMarca>) =>
