@@ -56,10 +56,8 @@
 .site-editor *,
 .site-editor *::before,
 .site-editor *::after { box-sizing: border-box; }
-.site-editor button,
-.site-editor input,
-.site-editor select,
-.site-editor textarea { font: inherit; }
+/* Keep editor chrome resets out of the shared site renderer. */
+.site-editor :is(button, input, select, textarea):not(:where(.site-renderer *)) { font: inherit; }
 .site-editor :is(input, select, textarea, button, summary, a):focus-visible,
 .site-editor .botao-arquivo:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
 .site-editor button:disabled { opacity: 0.45; cursor: not-allowed; }
