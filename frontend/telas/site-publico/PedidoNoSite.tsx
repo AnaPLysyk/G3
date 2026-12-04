@@ -7,6 +7,7 @@ import {
   podeMarcarComplemento,
   formatarReais,
   montarLinkWhatsapp,
+  montarMensagem,
   mudarQuantidade,
   removerDoPedido,
   subtotalDoItem,
@@ -45,6 +46,7 @@ export interface ContextoDoPedido {
   aoMudarPedido: (proximo: Pedido) => void
   // Botão do WhatsApp configurado para aparecer dentro do resumo (ou null).
   whatsappDoResumo: ConfigDoWhatsapp | null
+  whatsappDoPedido?: ConfigDoWhatsapp | null
 }
 
 function IconeWhatsapp() {
@@ -114,6 +116,8 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   const complementos = cardapio.complementos.filter((complemento) => complemento.disponivel)
   const total = totalDoPedido(cardapio, pedido)
   const temItens = pedido.itens.length > 0
+  const configPedido = contexto.whatsappDoPedido ?? contexto.whatsappDoResumo
+  const pronto = Boolean(configPedido?.ativo && temItens && montarLinkWhatsapp(configPedido, cardapio, pedido))
 
   useEffect(() => {
     const area = areaDoPedido.current
@@ -215,6 +219,9 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
 
       <div className="cardapio__pedido" id={modoEdicao ? 'meu-pedido-edicao' : 'meu-pedido'} data-meu-pedido ref={areaDoPedido}>
         <h2>Meu pedido.</h2>
+        <ol className="cardapio__etapas" aria-label="Etapas do pedido">
+          {['Escolher','Personalizar','Receber','Enviar'].map((nome,i)=><li key={nome} data-concluida={i===0?temItens:i===2?pronto:false} aria-current={(!temItens?0:!configPedido?1:!pronto?2:3)===i?'step':undefined}><span>{i+1}</span>{nome}</li>)}
+        </ol>
         {!temItens && <p className="cardapio__vazio">Escolha um produto para começar seu pedido.</p>}
         {temItens && (
           <div className="cardapio__pedido-grade">
@@ -248,7 +255,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   </div>
                 )
               })}
-              {contexto.whatsappDoResumo?.perguntarEntrega ? (
+              {configPedido?.perguntarEntrega ? (
                 <div className="cardapio__complementos" role="radiogroup" aria-label="Como você quer receber">
                   <label className="cardapio__complemento">
                     <input type="radio" name={`entrega-${cardapio.categorias[0]?.id ?? 'x'}`} checked={(pedido.entrega ?? 'entrega') === 'entrega'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'entrega' })} />
@@ -271,7 +278,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                     </label>
                   )}
                 </div>
-              ) : contexto.whatsappDoResumo?.solicitarEndereco && (
+              ) : configPedido?.solicitarEndereco && (
                 <label htmlFor={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega (opcional)
                   <TextoDoPedido
                     id={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}
@@ -299,6 +306,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                 })}
               </div>
               <div className="cardapio__total"><span>Total estimado</span><strong data-total>{formatarReais(total)}</strong></div>
+              {configPedido && <details className="cardapio__mensagem"><summary>Conferir mensagem do WhatsApp</summary><pre>{montarMensagem(configPedido,cardapio,pedido)}</pre></details>}
               {botaoWhatsapp}
             </div>
           </div>

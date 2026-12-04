@@ -64,6 +64,7 @@ export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<t
     .sort((a, b) => prioridade(a.status) - prioridade(b.status) || (b.pagoEm ?? b.informadoEm ?? b.criadoEm).localeCompare(a.pagoEm ?? a.informadoEm ?? a.criadoEm))
   return (
     <div className="comercial__usuarios">
+      <div className="comercial__fluxo-pagamentos" aria-label="Etapas das cobranças">{FILTROS.filter(([v])=>['','pendente','informado','pago'].includes(v)).map(([v,rotulo])=><button type="button" key={v} aria-pressed={filtro===v} onClick={()=>setFiltro(v)}><small>{rotulo}</small><strong>{clientes.filter(c=>!v||c.status===v).length}</strong></button>)}</div>
       <form className="comercial__filtros" aria-label="Filtrar pagamentos" onSubmit={(evento) => evento.preventDefault()}>
         <label>Situação
           <select value={filtro} onChange={(evento) => setFiltro(evento.target.value)}>
@@ -85,6 +86,7 @@ export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<t
               <span className={`comercial__selo ${linha.status === 'informado' ? 'comercial__selo--pendente' : ''}`}>{STATUS_DO_PAGAMENTO[linha.status]}</span>
               <span>{formatarData(linha.pagoEm ?? linha.informadoEm ?? linha.criadoEm)}</span>
               </summary><div className="comercial__detalhe comercial__pagamento-detalhe">
+              <ol className="comercial__fluxo-cobranca" aria-label="Jornada da cobrança"><li data-ok="true">Contratação</li><li data-ok={Boolean(linha.informadoEm)||linha.status==='informado'||linha.status==='pago'}>Aviso recebido</li><li data-ok={linha.status==='pago'}>Conferência bancária</li><li data-ok={linha.status==='pago'}>Pagamento confirmado</li></ol>
               <small>Proposta: {linha.planoNome ?? linha.planoId ?? 'Plano não identificado'}</small>
               <small>Aceite: {linha.aceiteAssinaturaEm ? formatarData(linha.aceiteAssinaturaEm) : 'registro anterior ao aceite separado'}</small>
               {linha.nomePagador && <small>Pagador informado: <strong>{linha.nomePagador}</strong></small>}

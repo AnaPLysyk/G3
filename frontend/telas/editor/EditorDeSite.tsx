@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
 import PainelDeItens from './PainelDeItens'
+import FluxoComercialDoSite from './FluxoComercialDoSite'
 import { PainelDeRecursos } from './PainelDeRecursos'
 import { idDoCardapio } from '../../compartilhado/pedido'
 import {sincronizarColecoes} from '../../compartilhado/colecoes-do-site'
@@ -1245,7 +1246,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
-            {aba !== 'ia' && componente?.tipo === 'cardapio' && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <div className="editor-produtos-cardapio" aria-label="Produtos do elemento selecionado"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></div>}
+            {aba !== 'ia' && !previsualizandoPublicacao && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && <FluxoComercialDoSite key={paginaId} edicao={edicao}/>}
+            {aba !== 'ia' && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <div className="editor-produtos-cardapio" aria-label="Produtos do elemento selecionado"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></div>}
             {aba !== 'ia' && componente && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <PainelDeItens key={componente.id} edicao={edicao} aoErrar={setErro}/>}
             {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}
             {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}{!configurarNoCanvas&&site.tipo==='branco'&&site.paginas.every(p=>p.secoes.length===0)&&<PainelDeConteudo somenteModelos edicao={edicao} aoErrar={setErro}/>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/></>}

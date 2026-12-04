@@ -1314,3 +1314,16 @@
 .site-editor .item-editor-selecionado { outline: 2px solid #60a5fa; outline-offset: 2px; }
 .editor-itens-acoes { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px; }
 .editor-itens summary { overflow-wrap:anywhere; }
+
+.editor-fluxo-comercial { display:grid; gap:10px; min-width:0; padding:12px; margin-bottom:12px; border:1px solid #30435c; border-radius:10px; background:rgba(72,112,160,.07); }
+.editor-fluxo-comercial p { margin:0; font-size:.78rem; line-height:1.5; }
+.editor-fluxo-etapas { list-style:none; display:grid; gap:6px; margin:0; padding:0; }
+.editor-fluxo-etapas button { display:flex; align-items:center; text-align:left; gap:10px; width:100%; padding:8px; border:1px solid #30435c; border-radius:8px; background:transparent; color:inherit; }
+.editor-fluxo-etapas button>span { display:grid; place-items:center; flex:none; width:26px; height:26px; border-radius:50%; background:#253d5e; color:#c8e0ff; }
+.editor-fluxo-etapas small { display:block; margin-top:3px; opacity:.75; }
+.editor-fluxo-etapas button:disabled { opacity:.55; }
+.editor-fluxo-comercial details { min-width:0; }
+.editor-fluxo-comercial .formatos { min-width:0; }
+.editor-fluxo-item { display:grid; gap:8px; padding:10px 0; border-bottom:1px solid #30435c; }
+.editor-fluxo-quantidade,.editor-fluxo-total { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.editor-fluxo-mensagem { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; border-radius:8px; background:#13352d; color:#e0f2e9; font:inherit; font-size:.8rem; }

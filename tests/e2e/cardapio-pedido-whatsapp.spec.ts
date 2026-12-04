@@ -362,3 +362,48 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   await pagina.screenshot({ path: 'test-results/evidencias/mvp-acai-pedido.png' })
   await pagina.context().close()
 })
+
+
+test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entrega e mensagem', async ({ request, page, browser }) => {
+  const { token } = await criarConta(request, 'Fluxo Visual QA')
+  const { primeiro } = await enderecosDaConta(request, token)
+  const documento = siteComWhatsapp(NUMERO_A)
+  const zap = documento.paginas[0].secoes[1].componentes.find(c=>c.tipo==='whatsapp')!
+  zap.whatsapp = {...configDoWhatsappPadrao(NUMERO_A),posicao:'secao',perguntarEntrega:true}
+  expect((await publicar(request,token,primeiro,documento)).status()).toBe(200)
+  await page.goto('/')
+  await page.evaluate(t=>sessionStorage.setItem('portfolio_access_token',t),token)
+  await page.reload()
+  const canvas=page.locator('.site-editor__moldura')
+  await canvas.locator('[data-produto="acai-500"] h3').click()
+  const fluxo=page.getByRole('region',{name:'Fluxo do pedido'})
+  await expect(fluxo).toBeVisible()
+  await fluxo.getByRole('button',{name:/WhatsApp/}).click()
+  await expect(page.getByLabel(/Número comercial/).first()).toBeVisible()
+  await fluxo.getByText('Simular pedido e mensagem',{exact:true}).click()
+  await fluxo.getByLabel('Produto de teste').selectOption('acai-500')
+  await fluxo.getByRole('button',{name:'Adicionar ao pedido de teste'}).click()
+  await expect(fluxo.getByRole('status')).toContainText('Complete o pedido')
+  await fluxo.getByLabel('Recebimento de teste').selectOption('retirada')
+  await expect(fluxo.getByRole('status')).toContainText('Nenhuma mensagem foi enviada')
+  const mensagem=fluxo.getByLabel('Prévia da mensagem WhatsApp')
+  await expect(mensagem).toContainText('Recebimento: retirada na loja')
+  await expect(mensagem).toContainText('Total estimado:')
+  const visitante=await abrirSite(browser,primeiro)
+  try {
+    const publico=visitante.site
+    await publico.locator('[data-adicionar="acai-500"]').click()
+    await expect(publico.getByRole('button',{name:'Abrir WhatsApp',exact:true})).toBeDisabled()
+    await publico.getByLabel(/Endereço de entrega/).fill('Rua Exemplo, 123')
+    await expect(publico.locator('a.site-whatsapp')).toHaveAttribute('href',/wa\.me/)
+    await publico.getByText('Conferir mensagem do WhatsApp',{exact:true}).click()
+    const href=(await publico.locator('a.site-whatsapp').getAttribute('href'))!
+    await expect(publico.locator('.cardapio__mensagem pre')).toHaveText(decodeURIComponent(href.split('?text=')[1]))
+    await publico.getByLabel('Retirada na loja').check()
+    await expect(publico.locator('.cardapio__mensagem pre')).toHaveText(await mensagem.textContent()??'')
+    for(const width of [390,768,1440]){
+      await visitante.pagina.setViewportSize({width,height:900})
+      expect(await publico.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+    }
+  }finally{await visitante.pagina.context().close()}
+})

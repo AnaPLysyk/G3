@@ -297,3 +297,11 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .comercial__administradoras small { color: var(--suave); }
 .comercial__administracao { padding-top: 6px; }
 .comercial__evento b { color: var(--titulo); font-weight: 600; }
+
+.comercial__fluxo-pagamentos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:10px; margin:0 0 14px; }
+.comercial__fluxo-pagamentos button { display:grid; gap:6px; text-align:left; padding:12px; min-width:0; border:1px solid var(--linha); border-radius:8px; background:var(--campo); color:inherit; }
+.comercial__fluxo-pagamentos button[aria-pressed="true"] { border-color:#e5b84f; }
+.comercial__fluxo-pagamentos strong { font-size:1.4rem; }
+.comercial__fluxo-cobranca { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr)); padding:0; gap:6px; list-style:none; }
+.comercial__fluxo-cobranca li { padding:8px; border:1px solid var(--linha); border-radius:6px; font-size:.75rem; }
+.comercial__fluxo-cobranca li[data-ok="true"] { border-color:#387855; }

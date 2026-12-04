@@ -1263,9 +1263,10 @@ export default function RenderizadorDeSite({
   const componentesDaPagina = secoes.flatMap(componentesComFilhos)
   const cardapioDaPagina: ConfigDoCardapio | null = componentesDaPagina.find((componente) => componente.tipo === 'cardapio' && componente.cardapio)?.cardapio ?? null
   const whatsappDoResumo: ConfigDoWhatsapp | null = componentesDaPagina.find((componente) => componente.tipo === 'whatsapp' && componente.whatsapp?.ativo && componente.whatsapp.posicao === 'resumo')?.whatsapp ?? null
+  const whatsappDoPedido = whatsappDoResumo ?? componentesDaPagina.find(c=>c.tipo==='whatsapp'&&c.whatsapp?.ativo)?.whatsapp ?? null
   const [pedidoBruto, definirPedido] = useState<Pedido>(PEDIDO_VAZIO)
   const pedido = cardapioDaPagina ? pedidoValido(cardapioDaPagina, pedidoBruto) : PEDIDO_VAZIO
-  const contextoDoPedido: ContextoDoPedido = { cardapio: cardapioDaPagina, pedido, aoMudarPedido: definirPedido, whatsappDoResumo: modoEdicao ? null : whatsappDoResumo }
+  const contextoDoPedido: ContextoDoPedido = { cardapio: cardapioDaPagina, pedido, aoMudarPedido: definirPedido, whatsappDoResumo: modoEdicao ? null : whatsappDoResumo, whatsappDoPedido: modoEdicao ? null : whatsappDoPedido }
   // Um elemento da seção e, recursivamente, os que estão dentro dele: todos usam o mesmo desenho e a mesma seleção.
   const bloqueadosDaPagina=new Set<string>()
   if(modoEdicao){const visitar=(lista:ComponenteDoSite[],herdado=false)=>{for(const c of lista){const b=herdado||c.bloqueadoEdicao===true;if(b)bloqueadosDaPagina.add(c.id);visitar(c.filhos??[],b)}};for(const s of secoes)visitar(s.componentes)}
