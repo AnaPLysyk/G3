@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type FrameLocator, type Page } from '@playwright/test'
 
 // Aba "03 IA" do editor: legível sobre o fundo branco, cria 3 fluxos, salva e mantém depois de recarregar.
 // Evidência em test-results/fluxos-da-ia/.
@@ -14,6 +14,13 @@ async function api(page: Page, metodo: string, caminho: string, corpo?: unknown)
     return { status: resposta.status, json: await resposta.json().catch(() => null) as Record<string, any> | null }
   }, { metodo, caminho, corpo })
 }
+
+// O personagem se escolhe pelo carrossel: passa até o nome aparecer e clica em "Usar este personagem".
+async function usarPersonagem(ia: FrameLocator, nome: string) {
+  for (let i = 0; i < 13 && !(await ia.locator('#aiCarrosselNomeV163').innerText()).startsWith(`${nome} ·`); i++) await ia.locator('#aiCarrosselProximoV163').click()
+  await ia.locator('#aiCarrosselUsarV163').click()
+}
+const personagemEmUso = (ia: FrameLocator, url: string) => ia.locator(`[data-avatar-url="${url}"]`)
 
 async function abrirAbaIA(page: Page) {
   await page.goto('/')
@@ -33,17 +40,17 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
 
   // Sem foto personalizada, o robô Sannsa continua sendo o avatar padrão.
   await expect(ia.locator('#aiIconPreviewV163 img')).toHaveAttribute('src', '/portfolio-social.png')
-  await ia.getByRole('button', { name: 'Usar foto de androide' }).click()
-  await expect(ia.getByRole('button', { name: 'Usar foto de androide' })).toHaveAttribute('aria-pressed', 'true')
-  await ia.getByRole('button', { name: 'Usar Prumo com órbitas' }).click()
+  await usarPersonagem(ia, 'Androide')
+  await expect(personagemEmUso(ia, '/compartilhado/assistente/avatar-ia-androide.png')).toHaveAttribute('aria-pressed', 'true')
+  await expect(ia.locator('#aiCarrosselUsarV163')).toHaveText('Em uso')
+  await usarPersonagem(ia, 'Prumo')
   await expect(ia.locator('#aiIconPreviewV163 .prumo-orbita-v163')).toBeVisible()
   await expect(ia.locator('#aiIconPreviewV163 .prumo-orbita-v163 img')).toHaveCSS('animation-name', 'ai-prumo-flutua-v163')
-  await ia.getByRole('button', { name: 'Usar agente 3D QA Geral' }).click()
-  await expect(ia.getByRole('button', { name: 'Usar agente 3D QA Geral' })).toHaveAttribute('aria-pressed', 'true')
+  await usarPersonagem(ia, 'QA Geral')
+  await expect(personagemEmUso(ia, 'prumo-3d:0')).toHaveAttribute('aria-pressed', 'true')
   await expect(ia.locator('#aiIconPreviewV163 canvas')).toBeVisible()
-  await expect(ia.getByRole('button', { name: 'Usar agente 3D QA Geral' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await ia.getByRole('button', { name: 'Usar robô Sannsa' }).click()
-  await expect(ia.getByRole('button', { name: 'Usar robô Sannsa' })).toHaveAttribute('aria-pressed', 'true')
+  await usarPersonagem(ia, 'Sannsa')
+  await expect(personagemEmUso(ia, '/portfolio-social.png')).toHaveAttribute('aria-pressed', 'true')
 
   // Sem rolagem num notebook comum (1366x740): título, interruptores, aparência e lista cabem na tela.
   await page.setViewportSize({ width: 1366, height: 740 })
@@ -128,7 +135,7 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
   await ia.getByLabel('Enviar foto, GIF ou vídeo do assistente').setInputFiles({ name: 'icone.png', mimeType: 'image/png', buffer: pngMinimo })
   await expect(ia.locator('#aiIconPreviewV163 img')).toBeVisible()
-  await ia.getByRole('button', { name: 'Usar agente 3D Playwright' }).click()
+  await usarPersonagem(ia, 'Playwright')
   await expect(ia.locator('#aiIconPreviewV163 canvas')).toBeVisible()
   const areaPosicao = (await ia.locator('#aiPositionEditorV163').boundingBox())!
   const roboPosicao = (await ia.locator('#aiPositionAvatarV163').boundingBox())!
