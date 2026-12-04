@@ -58,6 +58,7 @@ export interface ConfigDoWhatsapp {
   // Pergunta ao visitante como quer receber: entrega (exige endereço) ou retirada na loja.
   perguntarEntrega?: boolean
   taxaEntregaCentavos?: number
+  bairrosEntrega?: { id: string; nome: string; taxaCentavos: number }[]
   entregaGratisAPartirCentavos?: number
   ativo: boolean
 }
@@ -82,6 +83,7 @@ export interface Pedido {
   // Como o visitante quer receber quando o botão pergunta: entrega (padrão) ou retirada.
   entrega?: 'entrega' | 'retirada'
   enderecoDeEntrega?: string
+  bairroEntregaId?: string
 }
 
 export const PEDIDO_VAZIO: Pedido = { itens: [], observacoes: '' }
@@ -124,11 +126,20 @@ export function subtotalDoItem(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
   return item.quantidade * precoDoCopo(cardapio, item)
 }
 
+export function bairroDoPedido(config: ConfigDoWhatsapp, pedido: Pedido) {
+  return config.bairrosEntrega?.find(b=>b.id===pedido.bairroEntregaId)
+}
+
+export function taxaPendente(config: ConfigDoWhatsapp, pedido: Pedido) {
+  return Boolean(config.ativo && config.perguntarEntrega && pedido.entrega !== 'retirada' && config.bairrosEntrega?.length && !bairroDoPedido(config,pedido))
+}
+
 export function taxaDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido, config?: ConfigDoWhatsapp | null) {
   if (!config?.ativo || !config.incluirPedido || !config.perguntarEntrega || pedido.entrega === 'retirada' || !pedido.itens.length) return 0
   const minimo = config.entregaGratisAPartirCentavos ?? 0
   if (minimo > 0 && totalDoPedido(cardapio, pedido) >= minimo) return 0
-  return Math.max(0, Math.min(1000000, Math.round(config.taxaEntregaCentavos ?? 0)))
+  if (taxaPendente(config,pedido)) return 0
+  return Math.max(0, Math.min(1000000, Math.round(bairroDoPedido(config,pedido)?.taxaCentavos ?? config.taxaEntregaCentavos ?? 0)))
 }
 
 export function totalDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido, config?: ConfigDoWhatsapp | null) {
@@ -266,13 +277,16 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
       else {
         const enderecoDeEntrega = pedido.enderecoDeEntrega?.trim()
         if (enderecoDeEntrega) partes.push(`Recebimento: entrega no endereço\n${enderecoDeEntrega}`)
+        const bairro = bairroDoPedido(config,pedido)
+        if (bairro) partes.push(`Bairro: ${bairro.nome}`)
       }
     } else {
       const endereco = pedido.endereco?.trim()
       if (config.solicitarEndereco && endereco) partes.push(`Endereço de entrega: ${endereco}`)
     }
-    if (config.perguntarEntrega && pedido.entrega !== 'retirada' && (config.taxaEntregaCentavos ?? 0) > 0) partes.push(`Taxa de entrega: ${formatarReais(taxaDoPedido(cardapio, pedido, config))}`)
-    if (config.incluirTotal) partes.push(`Total estimado: ${formatarReais(totalDoPedido(cardapio, pedido, config))}`)
+    if (taxaPendente(config,pedido)) partes.push('Taxa de entrega: selecione o bairro')
+    else if (config.perguntarEntrega && pedido.entrega !== 'retirada' && ((config.taxaEntregaCentavos ?? 0) > 0 || config.bairrosEntrega?.length)) partes.push(`Taxa de entrega: ${formatarReais(taxaDoPedido(cardapio, pedido, config))}`)
+    if (config.incluirTotal) partes.push(`${taxaPendente(config,pedido)?'Subtotal (sem entrega)':'Total estimado'}: ${formatarReais(totalDoPedido(cardapio, pedido, config))}`)
   }
   return partes.join('\n\n')
 }
@@ -282,7 +296,7 @@ export function montarLinkWhatsapp(config: ConfigDoWhatsapp, cardapio: ConfigDoC
   const numero = validarNumeroWhatsapp(config.numero)
   if (!numero.valido) return ''
   // Entrega é o padrão: sem endereço o WhatsApp não abre, para o pedido não chegar sem onde entregar.
-  if (config.perguntarEntrega && pedido.entrega !== 'retirada' && !pedido.enderecoDeEntrega?.trim()) return ''
+  if (config.perguntarEntrega && pedido.entrega !== 'retirada' && (!pedido.enderecoDeEntrega?.trim() || taxaPendente(config,pedido))) return ''
   return `https://wa.me/${numero.numero}?text=${encodeURIComponent(montarMensagem(config, cardapio, pedido))}`
 }
 

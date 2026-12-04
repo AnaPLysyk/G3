@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {todosOsComponentes} from '../../compartilhado/modelo-site'
-import {adicionarAoPedido,alternarComplemento,formatarReais,montarMensagem,montarLinkWhatsapp,mudarQuantidade,pedidoValido,podeMarcarComplemento,totalDoPedido,validarNumeroWhatsapp,PEDIDO_VAZIO,type Pedido} from '../../compartilhado/pedido'
+import {adicionarAoPedido,alternarComplemento,formatarReais,montarMensagem,montarLinkWhatsapp,mudarQuantidade,pedidoValido,podeMarcarComplemento,totalDoPedido,taxaPendente,validarNumeroWhatsapp,PEDIDO_VAZIO,type Pedido} from '../../compartilhado/pedido'
 import type {Edicao} from './EditorDeSite'
 import MapaDoPedido from './MapaDoPedido'
 
@@ -38,9 +38,10 @@ export default function FluxoComercialDoSite({edicao}:{edicao:Edicao}){
         {(i.copos?.length?i.copos.map((c,j)=>({ids:c.complementoIds,j})): [{ids:i.complementoIds,j:undefined}]).map(({ids,j})=><fieldset key={j??'avulso'} className="formatos"><legend>{j===undefined?'Complementos':'Copo '+(j+1)}</legend>{cardapio.complementos.filter(c=>c.disponivel).map(c=><label className="marcar" key={c.id}><input type="checkbox" checked={ids.includes(c.id)} disabled={!podeMarcarComplemento(cardapio,i,c.id,j)} onChange={e=>setPedido(alternarComplemento(pedido,cardapio,i.id,c.id,e.target.checked,j))}/>{c.nome} · {c.precoCentavos?formatarReais(c.precoCentavos):'Incluso'}</label>)}</fieldset>)}
       </div>)}
       {config?.perguntarEntrega&&<label className="campo">Recebimento de teste<select value={pedido.entrega??'entrega'} onChange={e=>setPedido({...pedido,entrega:e.target.value as Pedido['entrega']})}><option value="entrega">Entrega</option><option value="retirada">Retirada</option></select></label>}
+      {config?.perguntarEntrega&&pedido.entrega!=='retirada'&&Boolean(config.bairrosEntrega?.length)&&<label className="campo">Bairro de teste<select value={config.bairrosEntrega?.some(b=>b.id===pedido.bairroEntregaId)?pedido.bairroEntregaId:''} onChange={e=>setPedido({...pedido,bairroEntregaId:e.target.value})}><option value="">Selecione o bairro</option>{config.bairrosEntrega?.map(b=><option key={b.id} value={b.id}>{b.nome} · {formatarReais(b.taxaCentavos)}</option>)}</select></label>}
       {config?.perguntarEntrega&&pedido.entrega!=='retirada'?<label className="campo">Endereço de teste<input value={pedido.enderecoDeEntrega??''} onChange={e=>setPedido({...pedido,enderecoDeEntrega:e.target.value})} placeholder="Rua Exemplo, 123"/></label>:!config?.perguntarEntrega&&config?.solicitarEndereco?<label className="campo">Endereço opcional de teste<input value={pedido.endereco??''} onChange={e=>setPedido({...pedido,endereco:e.target.value})}/></label>:null}
       <label className="campo">Observações de teste<textarea value={pedido.observacoes} onChange={e=>setPedido({...pedido,observacoes:e.target.value})}/></label>
-      <div className="editor-fluxo-total"><span>Total de teste</span><strong>{formatarReais(totalDoPedido(cardapio,pedido,config))}</strong></div></>}
+      <div className="editor-fluxo-total"><span>{config&&taxaPendente(config,pedido)?'Subtotal de teste (sem entrega)':'Total de teste'}</span><strong>{formatarReais(totalDoPedido(cardapio,pedido,config))}</strong></div></>}
       {config&&<><strong>Prévia da mensagem</strong><pre className="editor-fluxo-mensagem" aria-label="Prévia da mensagem WhatsApp">{montarMensagem(config,cardapio??null,pedido)||'Mensagem vazia'}</pre></>}
       <p role="status">{pronto?'Pedido de teste pronto para enviar. Nenhuma mensagem foi enviada.':!numeroOk?'Configure um WhatsApp ativo com número válido.':'Complete o pedido e o recebimento para liberar o envio.'}</p>
       <button type="button" onClick={()=>setPedido(PEDIDO_VAZIO)}>Limpar simulação</button>

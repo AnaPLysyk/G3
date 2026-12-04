@@ -13,6 +13,7 @@ import {
   subtotalDoItem,
   totalDoPedido,
   taxaDoPedido,
+  taxaPendente,
   validarNumeroWhatsapp,
   type ConfigDoCardapio,
   type ConfigDoWhatsapp,
@@ -82,7 +83,7 @@ export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className 
     return (
       <div className="site-whatsapp-bloco">
         <button type="button" {...extras} className={`site-whatsapp ${className}`} style={style} disabled>{conteudo}</button>
-        <p className="site-whatsapp__dica" role="status">{semEndereco ? 'Informe o endereço de entrega ou escolha retirada na loja.' : 'Escolha um produto para montar o pedido.'}</p>
+        <p className="site-whatsapp__dica" role="status">{semEndereco ? 'Informe o endereço de entrega ou escolha retirada na loja.' : taxaPendente(config,pedido) ? 'Selecione um bairro atendido pela loja.' : 'Escolha um produto para montar o pedido.'}</p>
       </div>
     )
   }
@@ -267,6 +268,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                     <input type="radio" name={`entrega-${cardapio.categorias[0]?.id ?? 'x'}`} checked={pedido.entrega === 'retirada'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'retirada' })} />
                     <span>Retirada na loja</span>
                   </label>
+                  {(pedido.entrega ?? 'entrega') === 'entrega' && Boolean(configPedido.bairrosEntrega?.length) && <label>Bairro de entrega<select value={configPedido.bairrosEntrega?.some(b=>b.id===pedido.bairroEntregaId)?pedido.bairroEntregaId:''} onChange={e=>aoMudarPedido({...pedido,bairroEntregaId:e.target.value})}><option value="">Selecione o bairro</option>{configPedido.bairrosEntrega?.map(b=><option key={b.id} value={b.id}>{b.nome} · {formatarReais(b.taxaCentavos)}</option>)}</select><small>Entrega disponível nos bairros cadastrados.</small></label>}
                   {(pedido.entrega ?? 'entrega') === 'entrega' && (
                     <label htmlFor={`endereco-entrega-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega
                       <TextoDoPedido
@@ -307,8 +309,8 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   )
                 })}
               </div>
-              {configPedido?.incluirPedido && configPedido.perguntarEntrega && (configPedido.taxaEntregaCentavos??0)>0 && <div className="cardapio__frete"><span>Produtos e adicionais</span><strong>{formatarReais(total-taxaEntrega)}</strong><span>Entrega</span><strong>{taxaEntrega?formatarReais(taxaEntrega):pedido.entrega==='retirada'?'Retirada sem taxa':'Grátis'}</strong></div>}
-              <div className="cardapio__total"><span>Total estimado</span><strong data-total>{formatarReais(total)}</strong></div>
+              {configPedido?.incluirPedido && configPedido.perguntarEntrega && ((configPedido.taxaEntregaCentavos??0)>0 || Boolean(configPedido.bairrosEntrega?.length)) && <div className="cardapio__frete"><span>Produtos e adicionais</span><strong>{formatarReais(total-taxaEntrega)}</strong><span>Entrega</span><strong>{taxaPendente(configPedido,pedido)?'Selecione o bairro':taxaEntrega?formatarReais(taxaEntrega):pedido.entrega==='retirada'?'Retirada sem taxa':'Grátis'}</strong></div>}
+              <div className="cardapio__total"><span>{configPedido&&taxaPendente(configPedido,pedido)?'Subtotal (sem entrega)':'Total estimado'}</span><strong data-total>{formatarReais(total)}</strong></div>
               {configPedido && <details className="cardapio__mensagem"><summary>Conferir mensagem do WhatsApp</summary><pre>{montarMensagem(configPedido,cardapio,pedido)}</pre></details>}
               {botaoWhatsapp}
             </div>

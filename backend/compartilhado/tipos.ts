@@ -348,6 +348,7 @@ export interface ConfigDoWhatsapp {
   solicitarEndereco?: boolean
   perguntarEntrega?: boolean
   taxaEntregaCentavos?: number
+  bairrosEntrega?: { id: string; nome: string; taxaCentavos: number }[]
   entregaGratisAPartirCentavos?: number
   ativo: boolean
 }

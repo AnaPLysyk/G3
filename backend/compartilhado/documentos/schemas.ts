@@ -980,6 +980,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
         solicitarEndereco: { type: 'boolean', description: 'Mostra ao visitante um campo opcional para informar endereço de entrega, incluído na mensagem do pedido.' },
         perguntarEntrega: { type: 'boolean', description: 'Pergunta ao visitante como quer receber: entrega (exige endereço para abrir o WhatsApp) ou retirada na loja.' },
         taxaEntregaCentavos: { type: 'integer', minimum: 0, maximum: 1000000 },
+        bairrosEntrega: { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['id','nome','taxaCentavos'], properties: { id: { type: 'string', minLength: 1, maxLength: 80 }, nome: { type: 'string', minLength: 1, maxLength: 100, pattern: '\\S' }, taxaCentavos: { type: 'integer', minimum: 0, maximum: 1000000 } } } },
         entregaGratisAPartirCentavos: { type: 'integer', minimum: 0, maximum: 100000000 },
         ativo: { type: 'boolean' },
       },

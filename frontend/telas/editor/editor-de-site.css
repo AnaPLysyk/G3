@@ -1359,3 +1359,7 @@
 .mapa-pedido__check input { flex:none; accent-color:#005862; }
 .mapa-pedido__nota { opacity:.75; font-size:.8rem; }
 @media(max-width:620px){.mapa-pedido__corpo{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}.mapa-pedido > header{padding:12px}.mapa-pedido__ramificacao{gap:8px}.mapa-pedido button.mapa-pedido__no{padding:8px}}
+
+.editor-bairros { min-width:0; display:grid; gap:8px; }
+.editor-bairros__linha { display:grid; gap:6px; padding:8px; border:1px solid #8294a444; border-radius:6px; }
+.editor-bairros__linha input { min-width:0; width:100%; }

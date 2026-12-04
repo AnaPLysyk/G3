@@ -233,3 +233,20 @@ test('taxa de entrega por pedido, promoção por subtotal e retirada sem taxa', 
   assert.equal(totalDoPedido(cardapio,pedido,{...config,perguntarEntrega:false}),1600)
   assert.equal(totalDoPedido(cardapio,pedido),1600)
 })
+
+test('bairros atendidos exigem escolha válida e usam a taxa do bairro em vez da taxa fixa', () => {
+  const config={...configDoWhatsappPadrao('5511999998888'),perguntarEntrega:true,taxaEntregaCentavos:500,entregaGratisAPartirCentavos:3000,bairrosEntrega:[{id:'centro',nome:'Centro',taxaCentavos:700},{id:'outro',nome:'Outro bairro',taxaCentavos:1000}]}
+  const pedido={...adicionarAoPedido(PEDIDO_VAZIO,produto('acai-500'),1),entrega:'entrega',enderecoDeEntrega:'Rua Teste, 1'}
+  assert.equal(montarLinkWhatsapp(config,cardapio,pedido),'')
+  assert.equal(montarLinkWhatsapp(config,cardapio,{...pedido,bairroEntregaId:'inexistente'}),'')
+  assert.match(montarMensagem(config,cardapio,pedido),/Subtotal \(sem entrega\)/)
+  const centro={...pedido,bairroEntregaId:'centro'}
+  assert.equal(totalDoPedido(cardapio,centro,config),2300)
+  assert.match(montarMensagem(config,cardapio,centro),/Bairro: Centro/)
+  assert.match(montarMensagem(config,cardapio,centro),/Taxa de entrega: R\$ 7,00/)
+  assert.ok(montarLinkWhatsapp(config,cardapio,centro))
+  assert.equal(totalDoPedido(cardapio,{...centro,bairroEntregaId:'outro'},config),2600)
+  assert.equal(totalDoPedido(cardapio,mudarQuantidade(centro,cardapio,1,1),config),3200)
+  assert.equal(totalDoPedido(cardapio,{...pedido,entrega:'retirada'},config),1600)
+  assert.ok(montarLinkWhatsapp(config,cardapio,{...pedido,entrega:'retirada'}))
+})
