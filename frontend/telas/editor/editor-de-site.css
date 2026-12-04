@@ -843,3 +843,15 @@
 .site-editor__avisos .site-editor__aviso { padding: 12px 14px; border-radius: 14px; background: var(--painel); color: var(--texto); }
 @keyframes site-editor-balao { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .site-editor__avisos > * { animation: none; } }
+
+/* Abas do editor: seletor segmentado, três partes iguais, com ícone; a aba ativa vem preenchida na cor de destaque. */
+.site-editor__abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 16px 12px; padding: 4px; border: 1px solid var(--linha); border-radius: 16px; background: var(--trilho, var(--campo)); }
+.site-editor__abas button { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: var(--suave); font-family: 'IBM Plex Sans', Inter, system-ui, sans-serif; font-size: 0.92rem; font-weight: 600; letter-spacing: -0.005em; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.site-editor__abas button:hover { color: var(--texto); background: var(--hover); }
+.site-editor__abas button .site-editor__aba-icone { flex: none; }
+.site-editor__abas button .site-editor__aba-numero { display: none; }
+.site-editor__abas button .site-editor__aba-numero--visivel { display: inline-grid; place-items: center; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; font: 700 0.62rem/1 var(--mono, monospace); letter-spacing: 0.04em; }
+.site-editor__abas button[aria-pressed='true'], .site-editor[data-tema='claro'] .site-editor__abas button[aria-pressed='true'] { border: 0; border-bottom: 0; background: var(--acento); color: var(--acento-texto); font-weight: 700; box-shadow: 0 6px 18px color-mix(in srgb, var(--acento) 32%, transparent); }
+.site-editor__abas button[aria-pressed='true'] span { color: inherit; }
+.site-editor__abas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (max-width: 420px) { .site-editor__abas button { flex-direction: column; gap: 3px; font-size: 0.78rem; min-height: 52px; } .site-editor__abas .site-editor__aba-numero { display: none; } }

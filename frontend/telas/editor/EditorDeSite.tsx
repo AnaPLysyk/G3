@@ -71,6 +71,12 @@ function temaInicial(): 'claro' | 'escuro' {
 }
 
 const NUMERO_DA_ABA: Record<AbaEditor, string> = { conteudo: '01', aparencia: '02', ia: '03' }
+// Ícones das abas (traço simples, herdam a cor do texto).
+const ICONE_DA_ABA: Record<AbaEditor, string> = {
+  conteudo: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+  aparencia: 'M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-1.5-1.2-1.7-1.2-3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3zM7.5 11a1 1 0 1 0 0-.1M10 7.5a1 1 0 1 0 0-.1M15 7.5a1 1 0 1 0 0-.1',
+  ia: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 10h8M8 13h5',
+}
 
 function siteDoPortfolio(portfolio: MeuPortfolio) {
   return obterSiteDoPortfolio(portfolio.endereco, portfolio.conteudo ?? {})
@@ -761,7 +767,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         <nav className="site-editor__abas" aria-label="Áreas do editor">
           {(['conteudo', 'aparencia', 'ia'] as const).map((item) => (
             <button key={item} type="button" aria-pressed={aba === item} onClick={() => setAba(item)}>
-              <span aria-hidden="true">{NUMERO_DA_ABA[item]}</span> {item === 'conteudo' ? 'Conteúdo' : item === 'aparencia' ? 'Aparência' : 'Assistente'}
+              <svg className="site-editor__aba-icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={ICONE_DA_ABA[item]} /></svg>
+              <span className="site-editor__aba-numero" aria-hidden="true">{NUMERO_DA_ABA[item]}</span> {item === 'conteudo' ? 'Conteúdo' : item === 'aparencia' ? 'Aparência' : 'Assistente'}
             </button>
           ))}
         </nav>
