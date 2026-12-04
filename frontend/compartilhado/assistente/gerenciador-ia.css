@@ -442,10 +442,6 @@ html.ia-isolada .editor-studio-body{display:flex;flex-direction:column;overflow:
 html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{flex:1 1 auto;min-height:0}
 html.ia-isolada .ai-coluna-fluxos-v163{min-height:0;overflow:auto;scrollbar-width:none}
 html.ia-isolada .ai-coluna-fluxos-v163::-webkit-scrollbar{display:none}
-@media(max-height:520px){
-  html.ia-isolada .ai-carrossel-slide-v163{height:92px}
-  html.ia-isolada .ai-carrossel-figura-v163{width:80px;height:80px}
-}
 /* Janela baixa: as colunas rolam sem barra; o esmaecer na borda de baixo avisa que há mais conteúdo. */
 @media(max-height:460px){
   html.ia-isolada .ai-coluna-config-v163,html.ia-isolada .ai-flow-list-v163{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
@@ -638,11 +634,12 @@ html.ia-isolada .ai-coluna-config-v163{overflow:hidden}
 html.ia-isolada .ai-identity-v163{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;gap:12px 14px}
 html.ia-isolada .ai-avatar-library-v163{display:flex;flex-direction:column;min-height:0}
 html.ia-isolada .ai-avatar-group-v163{display:flex;flex:1;flex-direction:column;gap:10px;min-height:0}
-html.ia-isolada .ai-carrossel-v163{flex:1;min-height:130px}
-html.ia-isolada .ai-carrossel-janela-v163{height:100%}
+/* O palco determina o tamanho do personagem pelos dois eixos, com folga para as órbitas e animações. */
+html.ia-isolada .ai-carrossel-v163{flex:1;min-height:140px;grid-template-rows:minmax(0,1fr)}
+html.ia-isolada .ai-carrossel-janela-v163{height:100%;min-height:0;box-sizing:border-box;container-type:size}
 html.ia-isolada .ai-carrossel-trilho-v163{height:100%}
-html.ia-isolada .ai-carrossel-slide-v163{height:100%;min-height:130px}
-html.ia-isolada .ai-carrossel-figura-v163{width:clamp(96px,60%,150px);height:auto;aspect-ratio:1}
+html.ia-isolada .ai-carrossel-slide-v163{height:100%;min-height:0}
+html.ia-isolada .ai-carrossel-figura-v163{--ai-tamanho-personagem:min(150px,calc(100cqh - 24px),calc(100cqw - 24px));width:var(--ai-tamanho-personagem);height:var(--ai-tamanho-personagem);min-width:0;min-height:0;aspect-ratio:1}
 html.ia-isolada .ai-carrossel-rodape-v163{flex:none}
 
 html.ia-isolada .ai-coluna-fluxos-v163{overflow:hidden}
@@ -651,4 +648,8 @@ html.ia-isolada .ai-flow-row-v163{margin:0 -6px}
 html.ia-isolada .ai-flow-adicionar-v163{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:11px;border:1px dashed var(--ds-linha);border-radius:12px;background:transparent;color:var(--ds-acento);font:650 .85rem/1 Inter,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
 html.ia-isolada .ai-flow-adicionar-v163:hover{border-color:var(--ds-acento);background:var(--ds-hover)}
 html.ia-isolada .ai-flow-list-v163 .ai-empty-v163{margin:auto}
-@media(max-height:520px){html.ia-isolada .ai-carrossel-v163{min-height:96px}html.ia-isolada .ai-carrossel-slide-v163{min-height:96px}}
+@media(max-height:520px){
+  html.ia-isolada .ai-coluna-config-v163{overflow:auto;mask-image:none;-webkit-mask-image:none}
+  html.ia-isolada .ai-identity-v163{flex:0 0 auto;grid-template-rows:auto minmax(176px,1fr) auto}
+  html.ia-isolada .ai-carrossel-v163{min-height:132px}
+}

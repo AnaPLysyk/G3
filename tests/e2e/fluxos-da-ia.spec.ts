@@ -87,6 +87,31 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
   for (const nome of nomes) await expect(depois.getByRole('button', { name: `Abrir fluxo ${nome}` })).toBeVisible({ timeout: 20_000 })
 })
 
+test('os 14 personagens cabem inteiros no carrossel, inclusive em janela baixa', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const ia = await abrirAbaIA(page)
+  const palco = ia.locator('.ai-carrossel-janela-v163')
+  const ativo = ia.locator('.ai-carrossel-slide-v163[aria-hidden="false"]')
+  await expect(ativo).toHaveCount(1)
+  await expect(ia.locator('.ai-carrossel-slide-v163')).toHaveCount(14)
+  for (const tamanho of [{ width: 1440, height: 900 }, { width: 1366, height: 740 }, { width: 1024, height: 600 }]) {
+    await page.setViewportSize(tamanho)
+    for (let indice = 0; indice < 14; indice++) {
+      await palco.scrollIntoViewIfNeeded()
+      const limites = await ativo.evaluate((slide) => {
+        const palco = slide.closest('.ai-carrossel-janela-v163')!.getBoundingClientRect()
+        const figura = slide.querySelector('.ai-carrossel-figura-v163')!.getBoundingClientRect()
+        return { largura: figura.width, altura: figura.height, esquerda: figura.left - palco.left, direita: palco.right - figura.right, topo: figura.top - palco.top, base: palco.bottom - figura.bottom }
+      })
+      expect(limites.largura, JSON.stringify({ tamanho, indice, limites })).toBeGreaterThan(70)
+      expect(Math.abs(limites.largura - limites.altura)).toBeLessThan(2)
+      expect(Math.min(limites.esquerda, limites.direita, limites.topo, limites.base), JSON.stringify({ tamanho, indice, limites })).toBeGreaterThanOrEqual(10)
+      await ia.locator('#aiCarrosselProximoV163').click()
+    }
+    await page.screenshot({ path: `${pasta}/carrossel-${tamanho.width}x${tamanho.height}.png` })
+  }
+})
+
 test('o fluxo abre em tela cheia: bloco novo pelo menu e edição passo a passo, com Pular', async ({ page }) => {
   const ia = await abrirAbaIA(page)
   await ia.getByRole('button', { name: 'Novo fluxo' }).click()
