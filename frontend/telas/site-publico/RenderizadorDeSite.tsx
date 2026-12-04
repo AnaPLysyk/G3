@@ -1139,6 +1139,7 @@ function Componente(props: PropsDoComponente) {
   const extra: Record<string, unknown> = {
     className: `${no.props.className ?? ''}${classes.length ? ` ${classes.join(' ')}` : ''}`,
     style: { ...no.props.style, ...variaveis },
+    'data-gatilho': props.componente.estilo?.gatilhoLocal,
     'data-card-local': props.componente.estilo?.estiloDosCards,
     'data-card-formato': ['cartao','produto','projeto'].includes(props.componente.tipo) ? props.componente.formato : undefined,
     'data-botao-local': props.componente.estilo?.estiloDosBotoes,
@@ -1245,15 +1246,23 @@ export default function RenderizadorDeSite({
   useEffect(() => {
     const elemento = raiz.current
     if (!elemento || !anima) return
-    const observador = new IntersectionObserver((entradas) => {
+    const janela=elemento.ownerDocument.defaultView
+    if(!janela)return
+    const cenas=new Map<Element,Element[]>()
+    const observador = new janela.IntersectionObserver((entradas) => {
       entradas.forEach((entrada) => {
         if (!entrada.isIntersecting) return
-        entrada.target.classList.add('is-visivel')
+        if(entrada.target.classList.contains('site-revelar'))entrada.target.classList.add('is-visivel')
+        for(const alvo of cenas.get(entrada.target)??[])alvo.classList.add('is-visivel')
         observador.unobserve(entrada.target)
       })
     }, { threshold: 0 })
-    elemento.querySelectorAll('.site-revelar').forEach((alvo) => observador.observe(alvo))
-    const revelarFoco = (evento: FocusEvent) => { let alvo = (evento.target as Element | null)?.closest('.site-revelar'); while(alvo && elemento.contains(alvo)) { alvo.classList.add('is-visivel'); observador.unobserve(alvo); alvo = alvo.parentElement?.closest('.site-revelar') ?? null } }
+    elemento.querySelectorAll('.site-revelar').forEach(alvo=>{
+      const secao=alvo.getAttribute('data-gatilho')==='secao'?alvo.closest('.site-renderer__secao'):null
+      if(secao && secao!==alvo){cenas.set(secao,[...(cenas.get(secao)??[]),alvo]);observador.observe(secao)}
+      else observador.observe(alvo)
+    })
+    const revelarFoco = (evento: FocusEvent) => { let alvo = (evento.target as Element | null)?.closest('.site-revelar'); while(alvo && elemento.contains(alvo)) { alvo.classList.add('is-visivel'); if(!cenas.has(alvo))observador.unobserve(alvo); alvo = alvo.parentElement?.closest('.site-revelar') ?? null } }
     elemento.addEventListener('focusin', revelarFoco)
     return () => {
       observador.disconnect()
@@ -1507,6 +1516,7 @@ export default function RenderizadorDeSite({
               key={secao.id}
               id={secao.id}
               data-sid={modoEdicao ? secao.id : undefined}
+              data-gatilho={secao.estilo?.gatilhoLocal}
               data-hero={itensDaSecao[0]?.tipo === 'titulo' ? (secao.estilo?.varianteDoHero ?? aparencia.varianteDoHero) : undefined}
               data-cards={secao.estilo?.estiloDosCards ?? aparencia.estiloDosCards}
               data-botoes={secao.estilo?.estiloDosBotoes ?? aparencia.estiloDosBotoes}

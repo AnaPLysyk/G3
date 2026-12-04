@@ -1932,6 +1932,12 @@ components:
               type: number
               minimum: -800
               maximum: 800
+            gatilhoLocal:
+              type: string
+              enum:
+                - elemento
+                - secao
+                - rolagem
             duracaoLocalMs:
               type: integer
               minimum: 200
@@ -2492,6 +2498,12 @@ components:
                               type: number
                               minimum: -800
                               maximum: 800
+                            gatilhoLocal:
+                              type: string
+                              enum:
+                                - elemento
+                                - secao
+                                - rolagem
                             duracaoLocalMs:
                               type: integer
                               minimum: 200

@@ -3822,3 +3822,17 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
  .site-renderer .site-componente--titulo.site-texto-celular {font-size:calc(clamp(1.65rem,4vw,3.8rem) * var(--tam-celular))}
  .site-renderer .site-renderer__secao--hero .site-componente--titulo.site-texto-celular {font-size:calc(clamp(2.3rem,1.2rem + 4.6vw,4.8rem) * var(--tam-celular))}
 }
+
+/* Progresso nativo de entrada: em navegadores sem suporte, permanece a entrada temporal existente. */
+@supports (animation-timeline:view()) and (animation-range:entry 0% entry 100%) {
+ @keyframes site-progresso-entrada { from {opacity:0;transform:var(--site-entrada-transform,none)} }
+ @media (prefers-reduced-motion:no-preference) {
+  .site-renderer--anima:not(.site-renderer--sem-movimento) .site-revelar[data-gatilho="rolagem"] {
+    animation:site-progresso-entrada linear both;
+    animation-timeline:view();
+    animation-range:entry 0% entry 100%;
+    transition:none;
+  }
+  .site-renderer--anima:not(.site-renderer--sem-movimento) .site-revelar[data-gatilho="rolagem"]:focus-within {animation:none;opacity:1;transform:none}
+ }
+}

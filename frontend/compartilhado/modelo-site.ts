@@ -243,6 +243,7 @@ export interface EstiloDoSite {
   posicaoLivre?: boolean
   deslocamentoX?: number // -800 a 800 px
   deslocamentoY?: number // -800 a 800 px
+  gatilhoLocal?: 'elemento' | 'secao' | 'rolagem'
   duracaoLocalMs?: number
   atrasoLocalMs?: number
   intensidadeLocal?: number

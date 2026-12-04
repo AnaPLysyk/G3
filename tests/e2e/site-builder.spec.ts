@@ -1192,3 +1192,46 @@ for (const largura of [1440, 1024, 390]) {
     await verificar('aparencia-elemento')
   })
 }
+
+
+test('cena sincronizada e progresso de rolagem no site público', async ({page})=>{
+  const site=criarSiteEmBranco() as WebsiteFixture & {aparencia:Record<string,unknown>}
+  site.aparencia={...site.aparencia,movimento:'suave',animacaoDeEntrada:'nenhuma'}
+  const c=(id:string,titulo:string,estilo:Record<string,unknown>={})=>({id,tipo:'titulo',titulo,texto:'',link:'',midia:'',itens:[],preco:'',estilo})
+  site.paginas[0].secoes=[
+   {id:'espaco',titulo:'Abertura',visivel:true,estilo:{alturaMinima:1200},componentes:[c('a','Primeira seção')]},
+   {id:'cena',titulo:'Cena',visivel:true,estilo:{alturaMinima:1100},componentes:[
+    c('b','Primeira faixa',{animacaoDeEntrada:'zoom',gatilhoLocal:'secao',atrasoLocalMs:100,duracaoLocalMs:300}),
+    c('c','Segunda faixa',{animacaoDeEntrada:'esquerda',gatilhoLocal:'secao',atrasoLocalMs:600,duracaoLocalMs:300})]},
+   {id:'progresso',titulo:'Progresso',visivel:true,componentes:[c('d','Acompanhe a rolagem',{animacaoDeEntrada:'deslizar',gatilhoLocal:'rolagem',intensidadeLocal:80})]},
+   {id:'final',titulo:'Final',visivel:true,estilo:{alturaMinima:1100},componentes:[c('e','Final')]}
+  ]
+  await page.route('**/api/v1/portfolios/site-teste',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'site-teste',publicado:true,revisao:1,conteudo:{website:site,profile:{name:''}}})}))
+  await page.setViewportSize({width:1280,height:720})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/p/site-teste')
+  const quadro=page.frameLocator('iframe.prototype-frame')
+  const faixas=quadro.locator('#cena [data-gatilho=secao]')
+  await expect(faixas).toHaveCount(2)
+  await expect(faixas.first()).toHaveCSS('opacity','0')
+  await expect(faixas.last()).toHaveCSS('opacity','0')
+  await quadro.locator('#cena').evaluate(el=>el.scrollIntoView({block:'start'}))
+  await expect(faixas.first()).toHaveClass(/is-visivel/)
+  await expect(faixas.last()).toHaveClass(/is-visivel/)
+  await expect(faixas.first()).toHaveCSS('opacity','1')
+  await expect(faixas.last()).toHaveCSS('opacity','1')
+  const alvo=quadro.locator('#progresso [data-gatilho=rolagem]')
+  const suportado=await alvo.evaluate(el=>el.ownerDocument.defaultView!.CSS.supports('animation-timeline','view()'))
+  expect(suportado).toBe(true)
+  await expect(alvo).toHaveCSS('animation-name','site-progresso-entrada')
+  const mover=async(fracao:number)=>alvo.evaluate((el,p)=>{const w=el.ownerDocument.defaultView!;const r=el.getBoundingClientRect();w.scrollBy(0,r.top-(w.innerHeight-r.height*p))},fracao)
+  await mover(.25)
+  await expect.poll(()=>alvo.evaluate(el=>Number(getComputedStyle(el).opacity))).toBeGreaterThan(.05)
+  await expect.poll(()=>alvo.evaluate(el=>Number(getComputedStyle(el).opacity))).toBeLessThan(.95)
+  await mover(1.1)
+  await expect.poll(()=>alvo.evaluate(el=>Number(getComputedStyle(el).opacity))).toBeGreaterThan(.95)
+  await mover(.25)
+  await expect.poll(()=>alvo.evaluate(el=>Number(getComputedStyle(el).opacity))).toBeLessThan(.95)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(alvo).toHaveCSS('opacity','1')
+})

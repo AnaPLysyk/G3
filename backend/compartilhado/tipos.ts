@@ -223,6 +223,7 @@ export interface EstiloDoSite {
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
+  gatilhoLocal?: 'elemento' | 'secao' | 'rolagem'
   duracaoLocalMs?: number
   atrasoLocalMs?: number
   intensidadeLocal?: number

@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import PainelDeMovimento from './PainelDeMovimento'
+import LinhaDoTempoDaSecao from './LinhaDoTempoDaSecao'
 import TrilhoVisual from './TrilhoVisual'
 import type { Edicao } from './EditorDeSite'
 import type { EstiloDoSite, FormatoDeLista } from '../../compartilhado/modelo-site'
@@ -61,7 +62,7 @@ function Mini({v,imagem,amostra}:{v:Variante;imagem?:string;amostra:string}) {
  <span className="inspetor-mini-layout"><i/><i/><i/><i/></span>}
  </span>
 }
-export default function InspetorVisual({edicao,aoAparencia,aoConteudo,aoDispositivo,aoReproduzir}:{edicao:Edicao;aoReproduzir?:()=>boolean;aoAparencia?:()=>void;aoConteudo?:()=>void;aoDispositivo?:(d:'computador'|'tablet'|'celular')=>void}) {
+export default function InspetorVisual({edicao,aoAparencia,aoConteudo,aoDispositivo,aoReproduzir,aoReproduzirCena}:{edicao:Edicao;aoReproduzirCena?:()=>boolean;aoReproduzir?:()=>boolean;aoAparencia?:()=>void;aoConteudo?:()=>void;aoDispositivo?:(d:'computador'|'tablet'|'celular')=>void}) {
  const {componente:c,secao:s,site}=edicao
  const [dispositivo,setDispositivo]=useState<'tablet'|'celular'>('celular')
  if(!s) {
@@ -100,6 +101,7 @@ export default function InspetorVisual({edicao,aoAparencia,aoConteudo,aoDisposit
   {dentroDoBento && <div className="inspetor-grupo"><h3>Dimensão no Bento</h3><div className="inspetor-dimensoes"><label>Colunas<select aria-label="Colunas ocupadas" value={estilo?.colunasOcupadas??''} onChange={e=>alterarEstilo('colunasOcupadas',e.target.value?Number(e.target.value):undefined)}><option value="">Automático</option>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label>Linhas<select aria-label="Linhas ocupadas" value={estilo?.linhasOcupadas??''} onChange={e=>alterarEstilo('linhasOcupadas',e.target.value?Number(e.target.value):undefined)}><option value="">Automático</option>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label></div></div>}
   {grupos.map(g=><div className="inspetor-grupo" key={g.nome}><h3>{g.nome}</h3><TrilhoVisual rotulo={g.nome} classe="inspetor-opcoes" style={vars}>{g.opcoes.map(v=><button type="button" key={v.id} aria-pressed={g.atual===v.id} onClick={()=>aplicar(v)}><Mini v={v} imagem={imagem} amostra={c?.titulo||''}/><span>{v.nome}</span></button>)}</TrilhoVisual></div>)}
   <PainelDeMovimento key={c?.id??s.id} edicao={edicao} aoReproduzir={aoReproduzir}/>
+  <LinhaDoTempoDaSecao key={s.id} edicao={edicao} aoReproduzir={aoReproduzirCena}/>
   {c && <details className="inspetor-responsivo"><summary>Ajustes por dispositivo</summary><div className="inspetor-dispositivos" role="group" aria-label="Dispositivo para ajustes">{(['tablet','celular'] as const).map(d=><button type="button" key={d} aria-pressed={dispositivo===d} onClick={()=>{setDispositivo(d);aoDispositivo?.(d)}}>{d==='tablet'?'Tablet · 601–1024 px':'Celular · até 600 px'}</button>)}</div><div className="inspetor-dimensoes"><label>Largura (%)<input aria-label={'Largura '+dispositivo} type="number" min={10} max={100} placeholder="Automática" value={estilo?.[largura]??''} onChange={e=>alterarEstilo(largura,e.target.value?Math.min(100,Math.max(10,Number(e.target.value))):undefined)}/></label>{['titulo','texto','botao','link','contato'].includes(c.tipo)&&<label>Texto (%)<input aria-label={'Texto '+dispositivo} type="number" min={50} max={250} placeholder="Herdado" value={estilo?.[tamanho]??''} onChange={e=>alterarEstilo(tamanho,e.target.value?Math.min(250,Math.max(50,Number(e.target.value))):undefined)}/></label>}</div><button className="inspetor-reset" type="button" onClick={()=>edicao.atualizarComponente(c.id,atual=>({...atual,estilo:{...atual.estilo,[largura]:undefined,[tamanho]:undefined}}))}>Restaurar padrão deste dispositivo</button>{aoDispositivo&&<button type="button" className="inspetor-reset" onClick={()=>aoDispositivo('computador')}>Voltar à prévia de computador</button>}</details>}
  </section>
 }

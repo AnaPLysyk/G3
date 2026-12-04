@@ -165,7 +165,28 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     }))
   }
   const movimentoEmPrevia = useRef<Animation | null>(null)
-  useEffect(() => () => { movimentoEmPrevia.current?.cancel(); movimentoEmPrevia.current = null }, [secaoId, componenteId, perfil, aba])
+  const cenaEmPrevia=useRef<Animation[]>([])
+  useEffect(() => () => { movimentoEmPrevia.current?.cancel(); movimentoEmPrevia.current = null; cenaEmPrevia.current.forEach(a=>a.cancel());cenaEmPrevia.current=[] }, [secaoId, componenteId, perfil, aba])
+  function reproduzirCena() {
+    cenaEmPrevia.current.forEach(a=>a.cancel())
+    cenaEmPrevia.current=[]
+    const area=moldura.current
+    const secaoEl=Array.from(area?.querySelectorAll<HTMLElement>('.site-renderer__secao[data-sid]')??[]).find(el=>el.dataset.sid===secaoId)
+    const janela=secaoEl?.ownerDocument.defaultView
+    if(!secaoEl||!janela||site.aparencia.movimento==='nenhum'||janela.matchMedia('(prefers-reduced-motion: reduce)').matches)return false
+    secaoEl.scrollIntoView({block:'start',inline:'nearest'})
+    for(const alvo of secaoEl.querySelectorAll<HTMLElement>('[data-cid].site-revelar:not([data-gatilho="rolagem"])')){
+      const css=janela.getComputedStyle(alvo)
+      const a=alvo.animate([{opacity:0,transform:css.getPropertyValue('--site-entrada-transform').trim()||'none'},{opacity:css.opacity,transform:css.transform}],{duration:parseFloat(css.getPropertyValue('--site-anim-duracao'))||600,delay:parseFloat(css.getPropertyValue('--site-anim-atraso'))||0,easing:css.getPropertyValue('--site-anim-curva').trim()||'ease',fill:'backwards'})
+      cenaEmPrevia.current.push(a)
+      const media=janela.matchMedia('(prefers-reduced-motion: reduce)')
+      const cancelar=()=>{if(media.matches)a.cancel()}
+      media.addEventListener('change',cancelar)
+      const limpar=()=>media.removeEventListener('change',cancelar)
+      a.finished.then(limpar,limpar)
+    }
+    return cenaEmPrevia.current.length>0
+  }
   function reproduzirMovimento() {
     movimentoEmPrevia.current?.cancel()
     const area = moldura.current
@@ -857,7 +878,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         {aba !== 'ia' && <BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
-            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoReproduzir={reproduzirMovimento} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
+            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
             {(aba === 'ia' || iaPreaquecida) && (

@@ -25,6 +25,7 @@ export default function PainelDeMovimento({edicao,aoReproduzir}:{edicao:Edicao;a
   const entrada = local?.animacaoDeEntrada ?? (componente ? 'nenhuma' : site.aparencia.animacaoDeEntrada ?? 'nenhuma')
   const duracao = local?.duracaoLocalMs ?? (componente ? secao.estilo?.duracaoLocalMs : undefined) ?? site.aparencia.duracaoDaAnimacao ?? 600
   const atraso = local?.atrasoLocalMs ?? 0
+  const gatilho=local?.gatilhoLocal??'elemento'
   const intensidade = local?.intensidadeLocal ?? (componente ? secao.estilo?.intensidadeLocal : undefined) ?? site.aparencia.intensidadeDoMovimento ?? 50
   const curva = local?.curvaLocal ?? 'natural'
   const desligado = site.aparencia.movimento === 'nenhum'
@@ -42,13 +43,15 @@ export default function PainelDeMovimento({edicao,aoReproduzir}:{edicao:Edicao;a
       </button>)}
     </TrilhoVisual>
     {entrada !== 'nenhuma' && <>
-      <div className="movimento-linha-topo"><span>Entrada ao rolar</span><button type="button" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Reproduzir na prévia</button></div>
+      <label className="cena-gatilho">Gatilho<select aria-label="Gatilho da entrada" value={gatilho} onChange={e=>atualizar({gatilhoLocal:e.target.value as EstiloDoSite['gatilhoLocal']})}><option value="elemento">Ao aparecer</option>{componente&&<option value="secao">Junto da seção</option>}<option value="rolagem">Progresso da rolagem</option></select></label>
+      {gatilho==='rolagem'?<small>O movimento acompanha a entrada do elemento na tela. Confira na prévia da publicação.</small>:<><div className="movimento-linha-topo"><span>Entrada ao rolar</span><button type="button" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Reproduzir na prévia</button></div>
       <div className="movimento-linha" role="img" aria-label={`Atraso ${atraso} milissegundos; duração ${duracao} milissegundos`} style={{'--atraso':atraso/(atraso+duracao)*100+'%','--duracao':duracao/(atraso+duracao)*100+'%'} as CSSProperties}><i/><b/></div>
       <div className="movimento-linha-topo"><span>0 ms</span><span>{atraso+duracao} ms</span></div>
       <div className="inspetor-dimensoes">
         <label>Duração (ms)<input aria-label="Duração da entrada" type="number" min={200} max={1500} step={50} value={duracao} onChange={e=>atualizar({duracaoLocalMs:Math.min(1500,Math.max(200,Math.round(Number(e.target.value))))})}/></label>
         <label>Atraso (ms)<input aria-label="Atraso da entrada" type="number" min={0} max={1500} step={50} value={atraso} onChange={e=>atualizar({atrasoLocalMs:Math.min(1500,Math.max(0,Math.round(Number(e.target.value))))})}/></label>
       </div>
+      </>}
       <label className="movimento-intensidade">Intensidade <output>{intensidade}%</output><input aria-label="Intensidade da entrada" type="range" min={0} max={100} value={intensidade} onChange={e=>atualizar({intensidadeLocal:Number(e.target.value)})}/></label>
       <div className="movimento-curvas" role="group" aria-label="Curva da entrada">{curvas.map(c=><button type="button" key={c.valor} aria-pressed={curva===c.valor} onClick={()=>atualizar({curvaLocal:c.valor})}><svg viewBox="0 0 32 30" aria-hidden="true"><path d={c.curva} fill="none" stroke="currentColor" strokeWidth="2"/></svg>{c.nome}</button>)}</div>
       <button className="inspetor-reset" type="button" onClick={()=>atualizar({duracaoLocalMs:undefined,atrasoLocalMs:undefined,intensidadeLocal:undefined,curvaLocal:undefined})}>Restaurar tempo padrão</button>
