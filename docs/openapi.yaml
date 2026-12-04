@@ -1447,6 +1447,10 @@ components:
           maxLength: 100
         bloqueadoEdicao:
           type: boolean
+        colecaoId:
+          type: string
+          minLength: 1
+          maxLength: 100
         tipo:
           type: string
           enum:
@@ -2188,6 +2192,31 @@ components:
               type: integer
               enum:
                 - 1
+            colecoes:
+              type: array
+              maxItems: 30
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - nome
+                  - itens
+                properties:
+                  id:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                  nome:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                  itens:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: string
+                      maxLength: 500
             nome:
               type: string
               maxLength: 120

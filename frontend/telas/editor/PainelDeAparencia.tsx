@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
 import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
+import BibliotecaExterna from './BibliotecaExterna'
 import type {
   AparenciaDoSite,
   Composicao,
@@ -316,6 +317,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     <label className="campo">Imagem da partícula
       <input type="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" aria-label="Importar imagem de partícula" onChange={importarArquivoDeParticula} />
     </label>
+    <BibliotecaExterna aoImportar={async f=>{const imagem=await importarParticula(f);mudarFragmentos({forma:'imagem',formas:misturando?normalizarMistura([...mistura.filter(f=>f!=='imagem').slice(0,11),'imagem']):undefined,imagem,ativo:true})}}/>
     {imagensDoProjeto.length>0&&<><h4>Imagens deste site</h4><TrilhoVisual rotulo="Imagens deste site para partículas" classe="inspetor-opcoes">{imagensDoProjeto.map((i,n)=><button type="button" key={n} aria-label={'Usar imagem: '+i.nome} onClick={()=>void usarImagemDoProjeto(i.imagem)}><img className="mini-particula" src={i.imagem} alt="" style={{objectFit:'contain'}}/><span>{i.nome}</span></button>)}</TrilhoVisual></>}
     <label className="marcar"><input type="checkbox" checked={fragmentos.recorteImagem===true} onChange={e=>mudarFragmentos({recorteImagem:e.target.checked})}/> Fragmentar imagem em pequenos recortes</label>
     {fragmentos.imagem

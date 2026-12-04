@@ -305,6 +305,7 @@ export interface ComponenteDoSite {
   vinculo?: string
   grupoEdicao?: string
   bloqueadoEdicao?: boolean
+  colecaoId?: string
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -447,6 +448,7 @@ export function copiaDoComponenteComIdsNovos(original: ComponenteDoSite): Compon
   delete copia.vinculo
   delete copia.grupoEdicao
   delete copia.bloqueadoEdicao
+  delete copia.colecaoId
   if (original.filhos?.length) copia.filhos = original.filhos.map(copiaDoComponenteComIdsNovos)
   return copia
 }
@@ -527,6 +529,7 @@ export interface PaginaDoSite {
 }
 
 export interface WebsiteDocument {
+  colecoes?: {id:string;nome:string;itens:string[]}[]
   versao: 1
   nome: string
   // Logotipo (https ou imagem importada) e número do WhatsApp: aparecem no topo e como botão flutuante.

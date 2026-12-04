@@ -287,6 +287,7 @@ export interface ComponenteDoSite {
   vinculo?: string
   grupoEdicao?: string
   bloqueadoEdicao?: boolean
+  colecaoId?: string
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -448,6 +449,7 @@ export interface AparenciaDoSite {
 }
 
 export interface WebsiteDocument {
+  colecoes?: {id:string;nome:string;itens:string[]}[]
   versao: 1
   nome: string
   logo?: string

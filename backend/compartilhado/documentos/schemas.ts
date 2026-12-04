@@ -900,6 +900,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     vinculo: { type: 'string', minLength: 1, maxLength: 100 },
     grupoEdicao: { type: 'string', minLength: 1, maxLength: 100 },
     bloqueadoEdicao: { type: 'boolean' },
+    colecaoId: { type: 'string', minLength: 1, maxLength: 100 },
     tipo: {
       type: 'string',
       enum: ['titulo', 'texto', 'imagem', 'gif', 'video', 'botao', 'link', 'icone', 'forma', 'cartao', 'container', 'colunas', 'grade', 'galeria', 'carrossel', 'tabela', 'grafico', 'lista', 'divisor', 'formulario', 'produto', 'preco', 'catalogo', 'projeto', 'experiencia', 'linha-do-tempo', 'contato', 'depoimento', 'equipe', 'mapa', 'cta-fixo', 'planos', 'faq', 'indicadores', 'marca-animada', 'cardapio', 'whatsapp', 'fluxo', 'missoes'],
@@ -1149,6 +1150,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
         required: ['versao', 'nome', 'tipo', 'segmento', 'paginas', 'aparencia'],
         properties: {
           versao: { type: 'integer', const: 1 },
+          colecoes: { type:'array', maxItems:30, items:{type:'object',additionalProperties:false,required:['id','nome','itens'],properties:{id:{type:'string',minLength:1,maxLength:100},nome:{type:'string',minLength:1,maxLength:100},itens:{type:'array',maxItems:100,items:{type:'string',maxLength:500}}}}},
           nome: { type: 'string', maxLength: 120 },
           logo: { type: 'string', maxLength: 700000, description: 'Logotipo: endereço https ou imagem importada.' },
           icone: { type: 'string', maxLength: 700000, description: 'Ícone da aba do navegador: endereço https ou imagem importada. Sem ele, a aba usa o logotipo.' },

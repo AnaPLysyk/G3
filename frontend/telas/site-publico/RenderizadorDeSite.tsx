@@ -1,3 +1,4 @@
+import {resolverColecao} from '../../compartilhado/colecoes-do-site'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { lerMissoes, concluirMissao, progressoMissoes } from '../../compartilhado/missoes'
@@ -1262,7 +1263,7 @@ export default function RenderizadorDeSite({
     <Componente
       key={componente.id}
       secaoId={secao.id}
-      componente={componente}
+      componente={resolverColecao(site,componente)}
       aparencia={aparencia}
       modoEdicao={modoEdicao}
       selecionado={modoEdicao && componenteSelecionado === componente.id}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import {sincronizarColecoes} from '../../compartilhado/colecoes-do-site'
 import PainelDeCamadas from './PainelDeCamadas'
 import {elementoBloqueado,contemBloqueio,preservaBloqueios} from './bloqueio-de-camadas'
 import {alinharElementos,type AcaoDeAlinhamento} from './alinhamento-de-elementos'
@@ -537,7 +538,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
   function atualizarSite(alterar: (atual: WebsiteDocument) => WebsiteDocument, alternandoBloqueio?:string) {
     setHistorico((estado) => {
-      const proximo = sincronizarVinculos(estado.atual, alterar(estado.atual))
+      const proximo = sincronizarColecoes(estado.atual,sincronizarVinculos(estado.atual, alterar(estado.atual)))
       if (proximo === estado.atual || !preservaBloqueios(estado.atual,proximo,alternandoBloqueio)) return estado
       return { anterior: [...estado.anterior.slice(-(LIMITE_DO_HISTORICO - 1)), estado.atual], atual: proximo, futuro: [] }
     })
