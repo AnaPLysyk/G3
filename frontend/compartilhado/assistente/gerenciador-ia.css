@@ -353,3 +353,65 @@ html.ia-isolada .ai-janela-confirmar-v163.is-perigo{border-color:var(--ds-erro)!
 html.ia-isolada .ai-janela-confirmar-v163.is-perigo:hover{background:color-mix(in srgb,var(--ds-erro) 86%,#000)!important}
 @media(max-width:520px){.ai-janela-v163 form{padding:20px}.ai-janela-acoes-v163{display:grid;grid-template-columns:1fr 1fr}.ai-janela-acoes-v163 button{width:100%}}
 
+
+/* ---- Aba IA maior e mais funcional: textos legíveis, galeria sem rolagem lateral, lista vazia com ações ---- */
+html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{grid-template-columns:minmax(0,1fr) minmax(380px,1.1fr);column-gap:32px;padding:18px 22px;row-gap:12px}
+html.ia-isolada .ai-manager-head-v163 h3{font-size:1.5rem}
+html.ia-isolada .ai-primary-v163,html.ia-isolada .ai-secondary-v163{font-size:.9rem;padding:8px 16px}
+html.ia-isolada .ai-coluna-config-v163{overflow:auto;scrollbar-width:none;gap:10px}
+html.ia-isolada .ai-coluna-config-v163::-webkit-scrollbar{display:none}
+html.ia-isolada .ai-setting-row-v163 strong{font-size:1.05rem}
+html.ia-isolada .ai-setting-row-v163 small{font-size:.9rem}
+html.ia-isolada .ai-icon-preview-v163{flex-basis:68px;width:68px;height:68px}
+html.ia-isolada .ai-avatar-group-v163>strong{font-size:.9rem}
+html.ia-isolada .ai-avatar-options-v163{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;overflow:visible;padding:2px}
+html.ia-isolada .ai-avatar-options-v163 button{flex:none;height:84px;gap:3px}
+html.ia-isolada .ai-avatar-figure-v163{width:50px;height:50px}
+html.ia-isolada .ai-avatar-options-v163 button small{font-size:.72rem}
+html.ia-isolada .ai-identity-v163{gap:12px 16px}
+html.ia-isolada .ai-field-v163 span{font-size:.9rem}
+html.ia-isolada .ai-field-v163 input,html.ia-isolada .ai-field-v163 select{padding:10px 12px;font-size:1rem}
+html.ia-isolada .ai-position-editor-v163{height:84px}
+html.ia-isolada .ai-position-editor-v163>small{font-size:.75rem}
+html.ia-isolada .ai-position-editor-v163>button{width:48px;height:48px}
+html.ia-isolada .ai-flow-search-v163 input{font-size:.95rem;padding:8px 0}
+html.ia-isolada .ai-flow-row-v163{padding:12px 4px}
+html.ia-isolada .ai-flow-main-v163 strong{font-size:1.05rem}
+html.ia-isolada .ai-flow-main-v163 small,html.ia-isolada .ai-manager-footer-v163{font-size:.9rem}
+html.ia-isolada .ai-manager-status-v163{font-size:.85rem}
+html.ia-isolada .ai-empty-v163{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;font-size:1rem}
+html.ia-isolada .ai-empty-v163 p{max-width:360px;margin:0 0 4px;color:var(--ds-texto);line-height:1.5}
+
+/* Acerto de proporção: cabe na altura do painel sem cortar nada. */
+html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{padding:14px 22px;row-gap:8px}
+html.ia-isolada .ai-manager-head-v163 h3{font-size:1.35rem}
+html.ia-isolada .ai-primary-v163,html.ia-isolada .ai-secondary-v163{font-size:.85rem;padding:6px 14px}
+html.ia-isolada .ai-coluna-config-v163{gap:6px}
+html.ia-isolada .ai-setting-row-v163{padding:3px 0}
+html.ia-isolada .ai-setting-row-v163 strong{font-size:.98rem}
+html.ia-isolada .ai-setting-row-v163 small{font-size:.85rem}
+html.ia-isolada .ai-icon-preview-v163{flex-basis:56px;width:56px;height:56px}
+html.ia-isolada .ai-icon-actions-v163>strong{font-size:.9rem}
+html.ia-isolada .ai-avatar-options-v163{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+html.ia-isolada .ai-avatar-options-v163 button{height:68px}
+html.ia-isolada .ai-avatar-figure-v163{width:40px;height:40px}
+html.ia-isolada .ai-avatar-options-v163 button small{font-size:.68rem}
+html.ia-isolada .ai-identity-v163{gap:8px 14px}
+html.ia-isolada .ai-field-v163 span{font-size:.85rem}
+html.ia-isolada .ai-field-v163 input,html.ia-isolada .ai-field-v163 select{padding:8px 11px;font-size:.95rem}
+html.ia-isolada .ai-position-editor-v163{height:64px}
+html.ia-isolada .ai-empty-v163{flex:0 0 auto;justify-content:flex-start;padding:36px 24px;gap:10px;font-size:.95rem}
+html.ia-isolada .ai-coluna-fluxos-v163 .ai-manager-settings-v163{flex:0 0 auto;padding-top:4px}
+html.ia-isolada .ai-avatar-options-v163 button{height:62px}
+html.ia-isolada .ai-avatar-figure-v163{width:36px;height:36px}
+html.ia-isolada .ai-icon-preview-v163{flex-basis:46px;width:46px;height:46px}
+html.ia-isolada .ai-avatar-options-v163{gap:4px}
+html.ia-isolada .ai-avatar-options-v163 button{height:54px;gap:1px}
+html.ia-isolada .ai-avatar-figure-v163{width:30px;height:30px}
+html.ia-isolada .ai-identity-v163{gap:4px 14px}
+html.ia-isolada .ai-field-v163{gap:2px}
+html.ia-isolada .ai-field-v163 input,html.ia-isolada .ai-field-v163 select{padding:6px 11px}
+html.ia-isolada .ai-position-editor-v163{height:46px}
+html.ia-isolada .ai-empty-v163{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;padding:22px 20px;gap:8px 10px}
+html.ia-isolada .ai-empty-v163 p{flex:0 0 100%;max-width:none;margin:0 0 6px;text-align:center}
+html.ia-isolada .ai-setting-row-v163{padding:2px 0}

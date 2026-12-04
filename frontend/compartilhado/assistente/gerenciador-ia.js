@@ -495,7 +495,23 @@
     if (!flows.length) {
       const empty = document.createElement('div');
       empty.className = 'ai-empty-v163';
-      empty.textContent = query ? 'Nenhum fluxo encontrado para esta pesquisa.' : 'Nenhum fluxo criado. Use “Novo fluxo” para começar.';
+      if (query) {
+        empty.textContent = 'Nenhum fluxo encontrado para esta pesquisa.';
+      } else {
+        const texto = document.createElement('p');
+        texto.textContent = 'Nenhum fluxo criado. Gere as conversas a partir dos dados do seu portfólio ou monte um fluxo do zero.';
+        const gerar = document.createElement('button');
+        gerar.type = 'button';
+        gerar.className = 'ai-primary-v163';
+        gerar.textContent = 'Gerar conversas';
+        gerar.addEventListener('click', () => $('aiGenerateFlowsV163')?.click());
+        const novo = document.createElement('button');
+        novo.type = 'button';
+        novo.className = 'ai-secondary-v163';
+        novo.textContent = 'Começar do zero';
+        novo.addEventListener('click', () => $('aiNewFlowV163')?.click());
+        empty.append(texto, gerar, novo);
+      }
       list.appendChild(empty);
       return;
     }
