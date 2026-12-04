@@ -23,6 +23,8 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
   const [aplicando, setAplicando] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
+  // O formulário só aparece quando a pessoa clica em "Alterar endereço"; ler ou clicar no endereço não abre nada.
+  const [editando, setEditando] = useState(false)
   const temporizador = useRef<number | undefined>(undefined)
 
   useEffect(() => {
@@ -73,12 +75,15 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
   }
 
   return (
-    <details className="site-editor__endereco">
-      <summary>
+    <div className={`site-editor__endereco${editando ? ' site-editor__endereco--aberto' : ''}`}>
+      <div className="site-editor__endereco-topo">
         <span className="site-editor__endereco-rotulo">ENDEREÇO DO SITE</span>
         <span className="site-editor__endereco-atual">/p/{portfolio.endereco}</span>
-      </summary>
-      <div className="site-editor__endereco-corpo">
+        <button type="button" className="site-editor__endereco-alterar" aria-expanded={editando} aria-controls="endereco-do-site-corpo" onClick={() => setEditando(!editando)}>
+          {editando ? 'Fechar' : 'Alterar endereço'}
+        </button>
+      </div>
+      {editando && <div className="site-editor__endereco-corpo" id="endereco-do-site-corpo">
         <label htmlFor="endereco-do-site">Endereço público</label>
         <div className="site-editor__endereco-linha">
           <span aria-hidden="true">/p/</span>
@@ -114,7 +119,7 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
             </ul>
           </div>
         )}
-      </div>
-    </details>
+      </div>}
+    </div>
   )
 }

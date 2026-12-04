@@ -150,19 +150,13 @@
 
 /* endereço público do site: recolhido por padrão, abre para editar /p/endereco */
 .site-editor__endereco { margin: 0 14px; border-bottom: 1px solid var(--linha-suave); }
-.site-editor__endereco summary {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 4px;
-  cursor: pointer;
-  list-style: none;
-}
-.site-editor__endereco summary::-webkit-details-marker { display: none; }
+.site-editor__endereco-topo { display: flex; align-items: center; gap: 12px; padding: 8px 4px; }
+.site-editor__endereco-atual { flex: 1; text-align: right; }
+.site-editor__endereco-alterar { flex: none; min-height: 28px; padding: 0 12px; border: 1px solid var(--linha-suave); border-radius: 999px; background: transparent; color: var(--acento); font: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.site-editor__endereco-alterar:hover { border-color: var(--acento); background: var(--hover); }
 .site-editor__endereco-rotulo { color: var(--rotulo); font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.14em; }
 .site-editor__endereco-atual { overflow: hidden; color: var(--suave); font-family: var(--mono); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
-.site-editor__endereco[open] .site-editor__endereco-atual { color: var(--acento); }
+.site-editor__endereco--aberto .site-editor__endereco-atual { color: var(--acento); }
 .site-editor__endereco-corpo { display: grid; gap: 8px; padding: 2px 4px 14px; }
 .site-editor__endereco-corpo label { color: var(--suave); font-size: 0.74rem; }
 .site-editor__endereco-linha { display: flex; align-items: center; gap: 6px; }
