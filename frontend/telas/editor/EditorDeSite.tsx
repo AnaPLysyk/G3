@@ -102,6 +102,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const [iaCarregada, setIaCarregada] = useState(false)
+  // O quadro do Assistente é pesado (carrega o protótipo inteiro). Ele começa a carregar escondido logo depois que o
+  // editor abre, para a aba já estar pronta quando a pessoa clicar nela.
+  const [iaPreaquecida, setIaPreaquecida] = useState(false)
+  const [iaChave, setIaChave] = useState(0)
+  const iaRevisao = useRef<number | null>(null)
+  const revisaoAtual = useRef(portfolio.revisao)
+  revisaoAtual.current = portfolio.revisao
   const [mensagem, setMensagem] = useState('')
   const [contratando, setContratando] = useState(false)
   // Instantâneo do que está salvo: serve para avisar sobre alterações não salvas.
@@ -121,11 +128,29 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     function receber(evento: MessageEvent) {
       const dados = evento.data as { tipo?: string; revisao?: number; conteudo?: MeuPortfolio['conteudo']; alteracoesNaoPublicadas?: boolean } | null
       if (evento.origin !== window.location.origin || dados?.tipo !== 'assistente-salvo' || !dados.conteudo || typeof dados.revisao !== 'number') return
+      iaRevisao.current = dados.revisao
       aoSalvar({ ...portfolio, revisao: dados.revisao, conteudo: dados.conteudo, alteracoesNaoPublicadas: dados.alteracoesNaoPublicadas ?? portfolio.alteracoesNaoPublicadas })
     }
     window.addEventListener('message', receber)
     return () => window.removeEventListener('message', receber)
   }, [portfolio, aoSalvar])
+
+  useEffect(() => {
+    const espera = window.setTimeout(() => setIaPreaquecida(true), 2500)
+    return () => window.clearTimeout(espera)
+  }, [])
+
+  // Ao abrir a aba, o quadro é recarregado só se o site foi salvo depois que ele carregou (senão estaria com a revisão antiga
+  // e geraria conflito ao salvar). Salvamentos feitos pelo próprio quadro não contam.
+  useEffect(() => {
+    if (aba !== 'ia' && !iaPreaquecida) return
+    if (iaRevisao.current === null) iaRevisao.current = revisaoAtual.current
+    else if (aba === 'ia' && iaRevisao.current !== revisaoAtual.current) {
+      iaRevisao.current = revisaoAtual.current
+      setIaCarregada(false)
+      setIaChave((chave) => chave + 1)
+    }
+  }, [aba, iaPreaquecida])
 
   useEffect(() => {
     document.documentElement.classList.toggle('modo-previa-publicacao', previsualizandoPublicacao)
@@ -728,9 +753,17 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
-            {aba === 'ia' && (
-              <div className="site-editor__ia">
+            {(aba === 'ia' || iaPreaquecida) && (
+              <div className={`site-editor__ia${aba === 'ia' ? '' : ' site-editor__ia--escondida'}`}>
+                {!iaCarregada && (
+                  <div className="site-editor__ia-carregando" role="status">
+                    <span className="site-editor__ia-giro" aria-hidden="true" />
+                    <strong>Carregando o Assistente…</strong>
+                    <small>Fluxos, personagens e conversas já estão a caminho.</small>
+                  </div>
+                )}
                 <iframe
+                  key={iaChave}
                   title="Configurações do Assistente do site"
                   src={`/prototipo.html?portfolio=${encodeURIComponent(portfolio.endereco)}&modo=ia`}
                   className={iaCarregada ? 'pronto' : undefined}

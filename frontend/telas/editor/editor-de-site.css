@@ -581,6 +581,14 @@
 .site-editor__ia iframe { flex: 1; min-height: min(640px, calc(100dvh - 300px)); width: 100%; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); opacity: 0; transition: opacity 0.15s ease; }
 /* O quadro só aparece depois de carregar: antes ele piscava em branco, depois na cor do tema, e só então mostrava o texto. */
 .site-editor__ia iframe.pronto { opacity: 1; }
+.site-editor__ia { position: relative; }
+/* Carregando o quadro (ou já carregando escondido): fora da tela, mas com tamanho real para o 3D medir certo. */
+.site-editor__ia--escondida { position: fixed; left: -10000px; top: 0; width: 900px; height: 700px; visibility: hidden; pointer-events: none; }
+.site-editor__ia-carregando { position: absolute; inset: 12px 0 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 8px; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); color: var(--texto); text-align: center; }
+.site-editor__ia-carregando small { color: var(--suave); }
+.site-editor__ia-giro { width: 30px; height: 30px; border: 3px solid var(--linha); border-top-color: var(--acento); border-radius: 50%; animation: site-editor-giro 0.8s linear infinite; }
+@keyframes site-editor-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .site-editor__ia-giro { animation-duration: 2.4s; } }
 
 @media (prefers-reduced-motion: reduce) {
   .site-editor *,
