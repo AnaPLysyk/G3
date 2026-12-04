@@ -3937,3 +3937,6 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .cardapio__mensagem pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.5; padding:12px; border:1px solid var(--site-border); border-radius:8px; }
 .cardapio__complemento:has(input:checked) { border:1px solid var(--site-accent); border-radius:6px; padding:4px; }
 @media(max-width:800px){ .cardapio__pedido-grade {grid-template-columns:minmax(0,1fr);} .cardapio__pedido-grade>.cardapio__painel:last-child {position:static;} .cardapio__etapas{grid-template-columns:repeat(2,minmax(0,1fr));} .cardapio__doca {max-width:calc(100% - 110px);overflow-wrap:anywhere;} }
+
+.cardapio__frete { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; font-size:.85rem; padding-top:12px; border-top:1px solid var(--site-border); }
+.cardapio__frete strong { text-align:right; color:var(--site-accent); }

@@ -12,6 +12,7 @@ import {
   removerDoPedido,
   subtotalDoItem,
   totalDoPedido,
+  taxaDoPedido,
   validarNumeroWhatsapp,
   type ConfigDoCardapio,
   type ConfigDoWhatsapp,
@@ -114,9 +115,10 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   const categoriaAtual = categorias.find((categoria) => categoria.id === (categoriaDoProduto ?? categoriaId)) ?? categorias[0]
   const produtos = cardapio.produtos.filter((produto) => produto.categoriaId === categoriaAtual?.id && (modoEdicao || produto.visivel))
   const complementos = cardapio.complementos.filter((complemento) => complemento.disponivel)
-  const total = totalDoPedido(cardapio, pedido)
-  const temItens = pedido.itens.length > 0
   const configPedido = contexto.whatsappDoPedido ?? contexto.whatsappDoResumo
+  const total = totalDoPedido(cardapio, pedido, configPedido)
+  const taxaEntrega = taxaDoPedido(cardapio, pedido, configPedido)
+  const temItens = pedido.itens.length > 0
   const pronto = Boolean(configPedido?.ativo && temItens && montarLinkWhatsapp(configPedido, cardapio, pedido))
 
   useEffect(() => {
@@ -305,6 +307,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   )
                 })}
               </div>
+              {configPedido?.incluirPedido && configPedido.perguntarEntrega && (configPedido.taxaEntregaCentavos??0)>0 && <div className="cardapio__frete"><span>Produtos e adicionais</span><strong>{formatarReais(total-taxaEntrega)}</strong><span>Entrega</span><strong>{taxaEntrega?formatarReais(taxaEntrega):pedido.entrega==='retirada'?'Retirada sem taxa':'Grátis'}</strong></div>}
               <div className="cardapio__total"><span>Total estimado</span><strong data-total>{formatarReais(total)}</strong></div>
               {configPedido && <details className="cardapio__mensagem"><summary>Conferir mensagem do WhatsApp</summary><pre>{montarMensagem(configPedido,cardapio,pedido)}</pre></details>}
               {botaoWhatsapp}

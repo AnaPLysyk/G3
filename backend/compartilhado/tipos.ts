@@ -347,6 +347,8 @@ export interface ConfigDoWhatsapp {
   incluirTotal: boolean
   solicitarEndereco?: boolean
   perguntarEntrega?: boolean
+  taxaEntregaCentavos?: number
+  entregaGratisAPartirCentavos?: number
   ativo: boolean
 }
 

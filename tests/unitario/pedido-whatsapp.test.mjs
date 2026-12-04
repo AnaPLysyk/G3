@@ -216,3 +216,20 @@ test('os modelos da loja já nascem perguntando a entrega', () => {
   assert.equal(whatsapp.whatsapp.perguntarEntrega, true)
   assert.equal(whatsapp.whatsapp.numero, '555194053059')
 })
+
+test('taxa de entrega por pedido, promoção por subtotal e retirada sem taxa', () => {
+  const config = {...configDoWhatsappPadrao('5511999998888'), perguntarEntrega:true, taxaEntregaCentavos:500, entregaGratisAPartirCentavos:3000}
+  const pedido = {...adicionarAoPedido(PEDIDO_VAZIO, produto('acai-500'),1), entrega:'entrega', enderecoDeEntrega:'Rua Teste, 1'}
+  assert.equal(totalDoPedido(cardapio,PEDIDO_VAZIO,config),0)
+  assert.equal(totalDoPedido(cardapio,pedido,config),2100)
+  assert.match(montarMensagem(config,cardapio,pedido),/Taxa de entrega: R\$ 5,00/)
+  assert.match(montarMensagem(config,cardapio,pedido),/Total estimado: R\$ 21,00/)
+  const retirada={...pedido,entrega:'retirada'}
+  assert.equal(totalDoPedido(cardapio,retirada,config),1600)
+  assert.doesNotMatch(montarMensagem(config,cardapio,retirada),/Taxa de entrega/)
+  const dois=mudarQuantidade(pedido,cardapio,1,1)
+  assert.equal(totalDoPedido(cardapio,dois,config),3200)
+  assert.equal(totalDoPedido(cardapio,pedido,{...config,ativo:false}),1600)
+  assert.equal(totalDoPedido(cardapio,pedido,{...config,perguntarEntrega:false}),1600)
+  assert.equal(totalDoPedido(cardapio,pedido),1600)
+})

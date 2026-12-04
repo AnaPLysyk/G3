@@ -115,6 +115,7 @@ function EditorDoWhatsapp({ edicao, componente }: PropsDoPainel) {
         {caixa('solicitarEndereco', 'Solicitar endereço de entrega')}
         {caixa('perguntarEntrega', 'Perguntar entrega ou retirada')}
       </fieldset>
+      {config.perguntarEntrega && <fieldset className="formatos"><legend>Taxas de entrega</legend><CampoDePreco rotulo="Taxa fixa (R$)" valor={config.taxaEntregaCentavos??0} aoMudar={v=>mudar({taxaEntregaCentavos:Math.min(1000000,v)})}/><CampoDePreco rotulo="Entrega grátis a partir de (R$)" valor={config.entregaGratisAPartirCentavos??0} aoMudar={v=>mudar({entregaGratisAPartirCentavos:Math.min(100000000,v)})}/><small>Zero na taxa = entrega grátis. Zero no mínimo = sem promoção por valor. Retirada nunca tem taxa.</small></fieldset>}
       <label className="marcar"><input type="checkbox" checked={config.ativo && validacao.valido} disabled={!validacao.valido} onChange={(e) => mudar({ ativo: e.target.checked })} /> Visível no site publicado</label>
     </>
   )

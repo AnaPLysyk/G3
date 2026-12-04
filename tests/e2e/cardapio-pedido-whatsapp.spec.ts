@@ -369,7 +369,7 @@ test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entreg
   const { primeiro } = await enderecosDaConta(request, token)
   const documento = siteComWhatsapp(NUMERO_A)
   const zap = documento.paginas[0].secoes[1].componentes.find(c=>c.tipo==='whatsapp')!
-  zap.whatsapp = {...configDoWhatsappPadrao(NUMERO_A),posicao:'secao',perguntarEntrega:true}
+  zap.whatsapp = {...configDoWhatsappPadrao(NUMERO_A),posicao:'secao',perguntarEntrega:true,taxaEntregaCentavos:500,entregaGratisAPartirCentavos:3000}
   expect((await publicar(request,token,primeiro,documento)).status()).toBe(200)
   await page.goto('/')
   await page.evaluate(t=>sessionStorage.setItem('portfolio_access_token',t),token)
@@ -384,8 +384,10 @@ test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entreg
   await fluxo.getByLabel('Produto de teste').selectOption('acai-500')
   await fluxo.getByRole('button',{name:'Adicionar ao pedido de teste'}).click()
   await expect(fluxo.getByRole('status')).toContainText('Complete o pedido')
+  await expect(fluxo.locator('.editor-fluxo-total')).toContainText('R$ 21,00')
   await fluxo.getByLabel('Recebimento de teste').selectOption('retirada')
   await expect(fluxo.getByRole('status')).toContainText('Nenhuma mensagem foi enviada')
+  await expect(fluxo.locator('.editor-fluxo-total')).toContainText('R$ 16,00')
   const mensagem=fluxo.getByLabel('Prévia da mensagem WhatsApp')
   await expect(mensagem).toContainText('Recebimento: retirada na loja')
   await expect(mensagem).toContainText('Total estimado:')
@@ -396,10 +398,13 @@ test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entreg
     await expect(publico.getByRole('button',{name:'Abrir WhatsApp',exact:true})).toBeDisabled()
     await publico.getByLabel(/Endereço de entrega/).fill('Rua Exemplo, 123')
     await expect(publico.locator('a.site-whatsapp')).toHaveAttribute('href',/wa\.me/)
+    await expect(publico.locator('[data-total]')).toHaveText('R$ 21,00')
+    await expect(publico.locator('.cardapio__frete')).toContainText('R$ 5,00')
     await publico.getByText('Conferir mensagem do WhatsApp',{exact:true}).click()
     const href=(await publico.locator('a.site-whatsapp').getAttribute('href'))!
     await expect(publico.locator('.cardapio__mensagem pre')).toHaveText(decodeURIComponent(href.split('?text=')[1]))
     await publico.getByLabel('Retirada na loja').check()
+    await expect(publico.locator('[data-total]')).toHaveText('R$ 16,00')
     await expect(publico.locator('.cardapio__mensagem pre')).toHaveText(await mensagem.textContent()??'')
     for(const width of [390,768,1440]){
       await visitante.pagina.setViewportSize({width,height:900})

@@ -57,6 +57,8 @@ export interface ConfigDoWhatsapp {
   solicitarEndereco?: boolean
   // Pergunta ao visitante como quer receber: entrega (exige endereço) ou retirada na loja.
   perguntarEntrega?: boolean
+  taxaEntregaCentavos?: number
+  entregaGratisAPartirCentavos?: number
   ativo: boolean
 }
 
@@ -122,8 +124,16 @@ export function subtotalDoItem(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
   return item.quantidade * precoDoCopo(cardapio, item)
 }
 
-export function totalDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido) {
-  return pedido.itens.reduce((soma, item) => soma + subtotalDoItem(cardapio, item), 0)
+export function taxaDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido, config?: ConfigDoWhatsapp | null) {
+  if (!config?.ativo || !config.incluirPedido || !config.perguntarEntrega || pedido.entrega === 'retirada' || !pedido.itens.length) return 0
+  const minimo = config.entregaGratisAPartirCentavos ?? 0
+  if (minimo > 0 && totalDoPedido(cardapio, pedido) >= minimo) return 0
+  return Math.max(0, Math.min(1000000, Math.round(config.taxaEntregaCentavos ?? 0)))
+}
+
+export function totalDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido, config?: ConfigDoWhatsapp | null) {
+  const subtotal = pedido.itens.reduce((soma, item) => soma + subtotalDoItem(cardapio, item), 0)
+  return subtotal + (config ? taxaDoPedido(cardapio, pedido, config) : 0)
 }
 
 // Operações do pedido. Cada uma devolve um pedido novo; o original nunca é alterado.
@@ -261,7 +271,8 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
       const endereco = pedido.endereco?.trim()
       if (config.solicitarEndereco && endereco) partes.push(`Endereço de entrega: ${endereco}`)
     }
-    if (config.incluirTotal) partes.push(`Total estimado: ${formatarReais(totalDoPedido(cardapio, pedido))}`)
+    if (config.perguntarEntrega && pedido.entrega !== 'retirada' && (config.taxaEntregaCentavos ?? 0) > 0) partes.push(`Taxa de entrega: ${formatarReais(taxaDoPedido(cardapio, pedido, config))}`)
+    if (config.incluirTotal) partes.push(`Total estimado: ${formatarReais(totalDoPedido(cardapio, pedido, config))}`)
   }
   return partes.join('\n\n')
 }
