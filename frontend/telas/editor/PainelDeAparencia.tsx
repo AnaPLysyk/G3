@@ -46,6 +46,7 @@ import {
 import { TIPOS_COM_FORMATO, ROTULO_COMPONENTE } from './catalogo-de-componentes'
 import { FRAGMENTOS_PADRAO, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { importarParticula } from './importar-particula'
+import { FORMAS_DE_PARTICULA,normalizarMistura,type FormaDeParticula } from '../../compartilhado/catalogo-de-particulas'
 import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
@@ -103,7 +104,7 @@ const COMPOSICOES: ReadonlyArray<{ valor: Composicao; rotulo: string }> = [
   { valor: 'grade', rotulo: 'Grade' },
 ]
 
-const ICONE_GRUPO: Record<string,string> = {"Identidade visual":"◉","Cores":"◐","Fundo":"▧","Fundo da seção":"▧","Tipografia":"Aa","Layout":"▥","Layout da seção":"▥","Este elemento":"↔","Estilo dos componentes":"▤","Bordas e sombras":"□","Espaçamento":"↔","Camadas e sobreposições":"▱","Fragmentos metálicos":"◇","Movimento":"∿","Responsividade":"▯"}
+const ICONE_GRUPO: Record<string,string> = {"Identidade visual":"◉","Cores":"◐","Fundo":"▧","Fundo da seção":"▧","Tipografia":"Aa","Layout":"▥","Layout da seção":"▥","Este elemento":"↔","Estilo dos componentes":"▤","Bordas e sombras":"□","Espaçamento":"↔","Camadas e sobreposições":"▱","Partículas e fragmentos":"◇","Movimento":"∿","Responsividade":"▯"}
 
 // Um grupo aberto por vez: <details name> faz o navegador fechar os outros sozinho.
 function Grupo({ titulo, apoio: _apoio, aberto: _aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
@@ -256,11 +257,29 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     }
   }
 
-  // Fragmentos metálicos: valem para o site inteiro ou para a seção escolhida (não para um elemento).
+  // Partículas e fragmentos: valem para o site inteiro ou para a seção escolhida (não para um elemento).
   const fragmentos = normalizarFragmentos(escopo === 'site' ? a.fragmentos : local?.fragmentos)
   const mudarFragmentos = (alteracao: Partial<ConfigDeFragmentos>) => mudarMovimento('fragmentos', { ...fragmentos, ...alteracao })
-  const formas = [{valor:'metal',nome:'Fragmentos',icone:'◇'},{valor:'pizza',nome:'Pizza',icone:'🍕'},{valor:'hamburguer',nome:'Hambúrguer',icone:'🍔'},{valor:'estrela',nome:'Estrela',icone:'★'},{valor:'circulo',nome:'Círculo',icone:'●'},{valor:'coracao',nome:'Coração',icone:'♥'},{valor:'imagem',nome:'Imagem',icone:'▣'}] as const
-  const formasVisuais = <TrilhoVisual rotulo="Forma das partículas" classe="inspetor-opcoes">{formas.map(f=><button type="button" key={f.valor} aria-pressed={fragmentos.forma===f.valor} onClick={()=>mudarFragmentos({forma:f.valor,ativo:true})}><span className="mini-particula" aria-hidden="true">{f.icone}</span><span>{f.nome}</span></button>)}</TrilhoVisual>
+  const [buscaParticula,setBuscaParticula]=useState('')
+  const [categoriaParticula,setCategoriaParticula]=useState('')
+  const mistura=normalizarMistura(fragmentos.formas)
+  const misturando=mistura.length>0
+  function escolherForma(forma:FormaDeParticula){
+    if(!misturando){mudarFragmentos({forma,formas:undefined,ativo:true});return}
+    const novas=mistura.includes(forma)?mistura.filter(f=>f!==forma):[...mistura,forma].slice(0,12)
+    mudarFragmentos({forma:novas[0]??forma,formas:novas.length?novas:undefined,ativo:true})
+  }
+  const normal=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  const formas=FORMAS_DE_PARTICULA.filter(f=>(!categoriaParticula||f.categoria===categoriaParticula)&&normal(f.nome+' '+f.categoria).includes(normal(buscaParticula)))
+  const formasVisuais = <div className="catalogo-particulas">
+    <input type="search" aria-label="Buscar partículas" placeholder="Buscar partículas…" value={buscaParticula} onChange={e=>setBuscaParticula(e.target.value)}/>
+    <select aria-label="Categoria de partículas" value={categoriaParticula} onChange={e=>setCategoriaParticula(e.target.value)}><option value="">Todas as categorias</option>{[...new Set(FORMAS_DE_PARTICULA.map(f=>f.categoria))].map(c=><option key={c}>{c}</option>)}</select>
+    <label className="marcar"><input type="checkbox" checked={misturando} onChange={e=>mudarFragmentos({formas:e.target.checked?[fragmentos.forma]:undefined,ativo:true})}/> Misturar formas (até 12)</label>
+    <small>{formas.length} opções{misturando?' · '+mistura.length+' selecionadas':''}</small>
+    <TrilhoVisual rotulo="Forma das partículas" classe="inspetor-opcoes">{formas.map(f=><button type="button" key={f.valor} aria-pressed={misturando?mistura.includes(f.valor):fragmentos.forma===f.valor} onClick={()=>escolherForma(f.valor)}><span className="mini-particula" aria-hidden="true">{f.icone}</span><span>{f.nome}</span></button>)}</TrilhoVisual>
+    {!formas.length&&<small>Nenhuma partícula encontrada.</small>}
+    <button type="button" className="inspetor-reset" onClick={()=>mudarFragmentos({forma:'imagem',formas:misturando?normalizarMistura([...mistura.filter(f=>f!=='imagem').slice(0,11),'imagem']):undefined,ativo:true})}>Importar ou escolher imagem</button>
+  </div>
   const distribuicaoVisual = <TrilhoVisual rotulo="Distribuição das partículas" classe="inspetor-opcoes">{([{valor:'livre',nome:'Tela toda'},{valor:'bordas',nome:'Laterais'},{valor:'centro',nome:'Centro'}] as const).map(d=><button type="button" key={d.valor} aria-pressed={fragmentos.distribuicao===d.valor} onClick={()=>mudarFragmentos({distribuicao:d.valor,orbita:0})}><span className="mini-distribuicao" data-distribuicao={d.valor} aria-hidden="true">· · ·<br/>· · ·</span><span>{d.nome}</span></button>)}</TrilhoVisual>
   async function importarArquivoDeParticula(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -268,23 +287,43 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     if (!arquivo) return
     try {
       const endereco = await importarParticula(arquivo)
-      mudarFragmentos({ forma: 'imagem', imagem: endereco, ativo: true })
+      mudarFragmentos({ forma: 'imagem', formas:misturando?normalizarMistura([...mistura.filter(f=>f!=='imagem').slice(0,11),'imagem']):undefined, imagem: endereco, ativo: true })
       aoErrar('')
     } catch (falha) {
       aoErrar(falha instanceof Error ? falha.message : 'Não foi possível importar o arquivo.')
     }
   }
   // Partícula própria: a imagem importada é a forma. PNG/WebP/SVG, reduzidos e guardados no próprio site.
-  const controlesDaParticula = fragmentos.forma !== 'imagem' ? null : <div className="particula-propria">
+  const imagensDoProjeto=Array.from(new Map([
+    {nome:'Fundo do site',imagem:a.imagemDeFundo},
+    ...site.paginas.flatMap(p=>p.secoes.flatMap(s=>[
+      {nome:s.titulo+' · Fundo',imagem:s.estilo?.imagemDeFundo},
+      ...todosOsComponentes(s.componentes).flatMap(c=>[
+        {nome:c.titulo||ROTULO_COMPONENTE[c.tipo],imagem:c.midia},
+        {nome:(c.titulo||ROTULO_COMPONENTE[c.tipo])+' · Fundo',imagem:c.estilo?.imagemDeFundo}
+      ])
+    ]))
+  ].filter((i):i is {nome:string;imagem:string}=>typeof i.imagem==='string'&&/^data:image\/(png|webp|jpeg);base64,/i.test(i.imagem)).map(i=>[i.imagem,i])).values()).slice(0,50)
+  async function usarImagemDoProjeto(endereco:string){
+    try{
+      const blob=await (await fetch(endereco)).blob()
+      const imagem=await importarParticula(new File([blob],'particula-do-site',{type:blob.type}))
+      mudarFragmentos({forma:'imagem',formas:misturando?normalizarMistura([...mistura.filter(f=>f!=='imagem').slice(0,11),'imagem']):undefined,imagem,ativo:true})
+      aoErrar('')
+    }catch(falha){aoErrar(falha instanceof Error?falha.message:'Não foi possível reutilizar esta imagem.')}
+  }
+  const controlesDaParticula = fragmentos.forma !== 'imagem' && !mistura.includes('imagem') ? null : <div className="particula-propria">
     <label className="campo">Imagem da partícula
-      <input type="file" accept="image/png,image/webp,image/svg+xml" aria-label="Importar imagem de partícula" onChange={importarArquivoDeParticula} />
+      <input type="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" aria-label="Importar imagem de partícula" onChange={importarArquivoDeParticula} />
     </label>
+    {imagensDoProjeto.length>0&&<><h4>Imagens deste site</h4><TrilhoVisual rotulo="Imagens deste site para partículas" classe="inspetor-opcoes">{imagensDoProjeto.map((i,n)=><button type="button" key={n} aria-label={'Usar imagem: '+i.nome} onClick={()=>void usarImagemDoProjeto(i.imagem)}><img className="mini-particula" src={i.imagem} alt="" style={{objectFit:'contain'}}/><span>{i.nome}</span></button>)}</TrilhoVisual></>}
+    <label className="marcar"><input type="checkbox" checked={fragmentos.recorteImagem===true} onChange={e=>mudarFragmentos({recorteImagem:e.target.checked})}/> Fragmentar imagem em pequenos recortes</label>
     {fragmentos.imagem
       ? <div className="particula-atual">
         <img src={fragmentos.imagem} alt="Partícula em uso" className="particula-amostra" />
-        <button type="button" className="inspetor-reset" onClick={() => mudarFragmentos({ forma: 'metal', imagem: undefined })}>Remover imagem</button>
+        <button type="button" className="inspetor-reset" onClick={() => mudarFragmentos({ forma: 'metal', formas:undefined, imagem: undefined, recorteImagem:false })}>Remover imagem</button>
       </div>
-      : <small className="dica">PNG, WebP ou SVG com fundo transparente funciona melhor. A imagem é reduzida e salva junto do site.</small>}
+      : <small className="dica">PNG, WebP ou SVG com fundo transparente funciona melhor. JPEG também é aceito. A imagem é reduzida e salva junto do site.</small>}
     <Deslizante rotulo="Rotação" valor={fragmentos.rotacao} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ rotacao: v })}/>
   </div>
 
@@ -343,7 +382,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     <Deslizante rotulo="Velocidade" valor={fragmentos.velocidade} minimo={0} maximo={100} aoMudar={v=>mudarFragmentos({velocidade:v})}/>
     <label className="campo">Interação<select value={fragmentos.comportamento} onChange={e=>mudarFragmentos({comportamento:e.target.value as ConfigDeFragmentos['comportamento']})}><option value="repulsao">Repelir</option><option value="atracao">Atrair</option><option value="nenhum">Sem interação</option></select></label>
     <label className="marcar"><input type="checkbox" checked={fragmentos.protegerConteudo} onChange={e=>mudarFragmentos({protegerConteudo:e.target.checked})}/> Proteger conteúdo</label>
-    <button type="button" className="inspetor-reset" onClick={()=>mudarFragmentos({...FRAGMENTOS_PADRAO,ativo:true})}>Restaurar padrão</button>
+    <button type="button" className="inspetor-reset" onClick={()=>mudarFragmentos({...FRAGMENTOS_PADRAO,formas:undefined,imagem:undefined,recorteImagem:false,ativo:true})}>Restaurar padrão</button>
     </Grupo></div>
   return (
     <div className="aparencia">
@@ -749,9 +788,9 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
       )}
 
       {escopo !== 'elemento' && (
-        <Grupo titulo="Fragmentos metálicos">{formasVisuais}{controlesDaParticula}{distribuicaoVisual}
-          <p className="dica">Cacos metálicos em 3D que flutuam no fundo e se afastam do cursor. Textos, botões e imagens ficam livres.</p>
-          <label className="marcar"><input type="checkbox" checked={fragmentos.ativo} onChange={(evento) => mudarFragmentos({ ativo: evento.target.checked })} /> Ativar fragmentos metálicos</label>
+        <Grupo titulo="Partículas e fragmentos">{formasVisuais}{controlesDaParticula}{distribuicaoVisual}
+          <p className="dica">Formas, símbolos e imagens que flutuam no fundo. Combine partículas, ajuste a reação ao cursor e proteja o conteúdo.</p>
+          <label className="marcar"><input type="checkbox" checked={fragmentos.ativo} onChange={(evento) => mudarFragmentos({ ativo: evento.target.checked })} /> Ativar partículas e fragmentos</label>
           {fragmentos.ativo && (
             <>
               <div className="cores"><Cor rotulo="Cor do material" valor={fragmentos.cor} aoMudar={(v) => mudarFragmentos({ cor: v })} /></div>
@@ -777,7 +816,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
               )}
               <Deslizante rotulo="Órbita em volta da marca" valor={fragmentos.orbita} minimo={0} maximo={100} formato={(v) => `${v} fragmentos`} aoMudar={(v) => mudarFragmentos({ orbita: v })} />
               <label className="marcar"><input type="checkbox" checked={fragmentos.protegerConteudo} onChange={(evento) => mudarFragmentos({ protegerConteudo: evento.target.checked })} /> Proteger textos e imagens</label>
-              <button type="button" className="secundario" onClick={() => mudarMovimento('fragmentos', { ...FRAGMENTOS_PADRAO, ativo: true })}>Restaurar padrão</button>
+              <button type="button" className="secundario" onClick={() => mudarMovimento('fragmentos', { ...FRAGMENTOS_PADRAO, formas:undefined, imagem:undefined, recorteImagem:false, ativo: true })}>Restaurar padrão</button>
             </>
           )}
         </Grupo>

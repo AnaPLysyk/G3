@@ -1,3 +1,4 @@
+import {FORMA_POR_ID,formaValida,normalizarMistura,type FormaDeParticula} from './catalogo-de-particulas'
 // Fragmentos metálicos: campo de cacos 3D desenhado em Canvas 2D (mesma técnica do protótipo G3 Precision).
 // Este arquivo é usado pelo editor e pelo site publicado, então o que a pessoa vê na prévia é o que é publicado.
 
@@ -5,7 +6,9 @@ export type ComportamentoDoCursor = 'repulsao' | 'atracao' | 'nenhum'
 
 export interface ConfigDeFragmentos {
   // 'imagem' desenha a imagem que a pessoa importou (PNG, WebP ou SVG) em vez de uma forma pronta.
-  forma: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao' | 'imagem'
+  forma: FormaDeParticula
+  formas?: FormaDeParticula[]
+  recorteImagem?: boolean
   // Só vale com forma 'imagem': endereço data: da imagem já reduzida pelo editor.
   imagem?: string
   distribuicao: 'livre' | 'bordas' | 'centro'
@@ -63,7 +66,9 @@ export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
   const minimo = numero(v.tamanhoMinimo, 2, 30, FRAGMENTOS_PADRAO.tamanhoMinimo)
   const maximo = Math.max(minimo + 2, numero(v.tamanhoMaximo, 6, 60, FRAGMENTOS_PADRAO.tamanhoMaximo))
   return {
-    forma: ['pizza','hamburguer','estrela','circulo','coracao','imagem'].includes(String(v.forma)) ? v.forma as ConfigDeFragmentos['forma'] : 'metal',
+    forma: formaValida(v.forma)?v.forma:'metal',
+    ...(normalizarMistura(v.formas).length?{formas:normalizarMistura(v.formas)}:{}),
+    recorteImagem:v.recorteImagem===true,
     // Só entra imagem com data: de imagem dentro do tamanho: endereço externo ou arquivo gigante são descartados.
     // Forma 'imagem' sem imagem válida não desenha nada; o editor mostra o campo para importar.
     ...(typeof v.imagem === 'string' && ENDERECO_DE_PARTICULA.test(v.imagem) && v.imagem.length <= LIMITE_DA_PARTICULA
@@ -126,13 +131,35 @@ function desenharFragmento(g: CanvasRenderingContext2D, p: Fragmento, x: number,
     const largura = razao >= 1 ? lado : lado * razao
     const altura = razao >= 1 ? lado / razao : lado
     g.save();g.translate(x,y);g.rotate(p.a + t * ((Number.isFinite(config.rotacao) ? config.rotacao : 35) / 100) * 2.4);g.globalAlpha=alfa
-    g.drawImage(particula,-largura/2,-altura/2,largura,altura)
+    if(config.recorteImagem){
+      const w=particula.naturalWidth/3,h=particula.naturalHeight/3
+      const col=Math.min(2,Math.floor(p.u*3)),lin=Math.min(2,Math.floor(p.v*3))
+      g.drawImage(particula,col*w,lin*h,w,h,-largura/2,-altura/2,largura,altura)
+    }else g.drawImage(particula,-largura/2,-altura/2,largura,altura)
     g.restore();return
   }
   if(config.forma!=='metal'){
-    g.save();g.translate(x,y);g.rotate(Math.sin(p.a+t*.3)*.45);g.globalAlpha=alfa;
-    if(config.forma==='circulo'){g.fillStyle=config.cor;g.beginPath();g.arc(0,0,p.r*.7,0,Math.PI*2);g.fill()}
-    else {const simbolos={pizza:'🍕',hamburguer:'🍔',estrela:'★',coracao:'♥'};g.fillStyle=config.cor;g.font=Math.max(10,p.r*1.85)+'px "Segoe UI Emoji", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(simbolos[config.forma],0,0)}
+    g.save();g.translate(x,y);g.rotate(p.a+t*config.rotacao/100);g.globalAlpha=alfa;g.fillStyle=config.cor;g.strokeStyle=config.cor
+    const r=p.r*.8
+    const lados:Partial<Record<FormaDeParticula,number>>={quadrado:4,triangulo:3,losango:4,hexagono:6,estrela:10,brilho:8}
+    const n=lados[config.forma]
+    if(n){
+      g.beginPath()
+      for(let i=0;i<n;i++){
+        const raio=(config.forma==='estrela'||config.forma==='brilho')&&i%2?r*.4:r
+        const a=i*2*Math.PI/n-Math.PI/2+(config.forma==='quadrado'?Math.PI/4:0)
+        const px=Math.cos(a)*raio,py=Math.sin(a)*raio
+        if(i)g.lineTo(px,py);else g.moveTo(px,py)
+      }
+      g.closePath();g.fill()
+    }else if(config.forma==='circulo'||config.forma==='anel'||config.forma==='bolha'){
+      g.beginPath();g.arc(0,0,r,0,Math.PI*2)
+      if(config.forma==='circulo')g.fill();else {g.lineWidth=Math.max(1,r*.16);g.stroke();if(config.forma==='bolha'){g.globalAlpha*=.24;g.fill()}}
+    }else if(config.forma==='pixel'||config.forma==='confete'){
+      g.fillRect(-r,-r*.35,2*r,config.forma==='pixel'?r*1.5:r*.7)
+    }else{
+      g.font=Math.max(10,p.r*1.85)+'px "Segoe UI Emoji", "Noto Color Emoji", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(FORMA_POR_ID[config.forma].icone,0,0)
+    }
     g.restore();return
   }
   const ax = p.a + t * p.giro, ay = p.b + t * 0.24, az = p.c + t * 0.14
@@ -220,11 +247,13 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
   const g = canvas.getContext('2d')
   if (!g) return () => {}
   const fragmentos = criarFragmentos(config)
+  const mistura=normalizarMistura(config.formas)
+  const variantes=mistura.map(forma=>({...config,forma}))
   // Partícula importada: o data: já é o arquivo, então nada tainta o canvas (o hit-test por pixel continua).
   // Se a imagem não carregar, o campo simplesmente fica sem partículas: nenhum quadro quebra.
   let particula: HTMLImageElement | null = null
   let desligado = false
-  if (config.forma === 'imagem' && config.imagem) {
+  if ((config.forma === 'imagem' || config.formas?.includes('imagem')) && config.imagem) {
     const imagem = new Image()
     imagem.onload = () => { if (desligado) return; particula = imagem; desenhar(0) }
     imagem.onerror = () => { if (!desligado) particula = null }
@@ -298,7 +327,7 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
       let alfa = (1 - config.transparencia / 100) * (0.55 + p.fundo * 0.45)
       // Com órbita ligada, a parte de baixo (títulos e textos) fica limpa.
       if (config.orbita > 0 && sy > altura * 0.64) alfa *= 0.13
-      desenharFragmento(g!, p, sx, sy, t * ritmo, config, alfa, particula)
+      desenharFragmento(g!, p, sx, sy, t * ritmo, variantes.length?variantes[i%variantes.length]:config, alfa, particula)
     }
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import {alinharElementos,type AcaoDeAlinhamento} from './alinhamento-de-elementos'
 import {copiarSelecao,colarSelecao,moverSelecao,selecionadosDaPagina,deslocarSelecao,expandirGrupos,alterarGrupo,cruzaRetangulo} from './selecao-em-lote'
 import TrilhoVisual from './TrilhoVisual'
 import { sincronizarVinculos } from '../../compartilhado/componentes-vinculados'
@@ -372,6 +373,23 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?resultado.pagina:p)}))
     setCamada(null);setSecaoId(destino);setComponenteId(resultado.ids[0]);setSelecaoLote(resultado.ids)
     setMensagem(resultado.ids.length+' elemento(s) colado(s).')
+  }
+  function alinharLote(acao:AcaoDeAlinhamento){
+    if(!pagina||dispositivo!=='computador')return
+    const raiz=moldura.current
+    if(!raiz)return
+    const renderer=raiz.querySelector<HTMLElement>('.site-renderer')
+    const escala=renderer&&renderer.offsetWidth?renderer.getBoundingClientRect().width/renderer.offsetWidth:1
+    const caixas=selecionados.flatMap(({componente:c})=>{
+      const el=raiz.querySelector<HTMLElement>('[data-cid="'+CSS.escape(c.id)+'"]')
+      if(!el)return []
+      const r=el.getBoundingClientRect()
+      return [{id:c.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom}]
+    })
+    const nova=alinharElementos(pagina,idsAtuais,caixas,acao,escala)
+    if(!nova){setMensagem('Escolha elementos da mesma seção, com espaço suficiente para alinhar.');return}
+    atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?nova:p)}))
+    setMensagem('Seleção alinhada.')
   }
   function deslocarLote(dx:number,dy:number){
     if(!pagina||selecionados.length<2||dispositivo!=='computador')return
@@ -1063,6 +1081,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {selecionados.length>1&&<button type="button" aria-label="Agrupar seleção" onClick={()=>agruparOuSeparar()}>Agrupar</button>}
             {selecionados.some(x=>x.componente.grupoEdicao)&&<button type="button" aria-label="Desagrupar seleção" onClick={()=>agruparOuSeparar(true)}>Desagrupar</button>}
             {selecaoLote.length>0&&<><span role="status">{selecionados.length} selecionado(s)</span><button type="button" aria-label="Limpar seleção" onClick={()=>{setSelecaoLote([]);setComponenteId('');setSecaoId('')}}>×</button></>}
+            {selecionados.length>1&&dispositivo==='computador'&&new Set(selecionados.map(s=>s.secaoId)).size===1&&<select aria-label="Alinhar e distribuir seleção" value="" onChange={e=>{if(e.target.value)alinharLote(e.target.value as AcaoDeAlinhamento)}}><option value="">Alinhar…</option><option value="esquerda">À esquerda</option><option value="centro-x">Centro horizontal</option><option value="direita">À direita</option><option value="topo">Ao topo</option><option value="centro-y">Centro vertical</option><option value="base">À base</option>{selecionados.length>2&&<><option value="distribuir-x">Distribuir horizontal</option><option value="distribuir-y">Distribuir vertical</option></>}</select>}
             {selecaoLote.length>1&&<select aria-label="Mover seleção para seção" value="" onChange={e=>{if(e.target.value)moverComponente({secaoId,componenteId},{secaoId:e.target.value,indice:pagina?.secoes.find(s=>s.id===e.target.value)?.componentes.length??0})}}><option value="">Mover para…</option>{pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>}
           </div>}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">

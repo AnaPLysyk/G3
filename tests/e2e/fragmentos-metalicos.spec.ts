@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Fragmentos metálicos: ligados pelo painel de Aparência, desenhados na prévia (mesmo renderizador do site
+// Partículas e fragmentos: ligados pelo painel de Aparência, desenhados na prévia (mesmo renderizador do site
 // publicado), sem atrapalhar clique nem seleção de texto.
 
 const site = {
@@ -32,7 +32,7 @@ test('dado um site sem fragmentos, quando a pessoa ativa em Aparência, então a
 
   await page.getByRole('button', { name: /Aparência/ }).click()
   // Os grupos de Aparência já abrem expostos: não há acordeão para clicar.
-  await page.getByLabel('Ativar fragmentos metálicos').check()
+  await page.getByLabel('Ativar partículas e fragmentos').check()
   const canvas = page.locator('canvas.site-fragmentos')
   await expect(canvas).toHaveCount(1)
   await expect(page.getByLabel('Reação ao cursor')).toHaveValue('repulsao')
@@ -55,7 +55,7 @@ test('dado fragmentos ativos, quando a pessoa clica no título, então o clique 
   await abrirEditor(page)
   await page.getByRole('button', { name: /Aparência/ }).click()
   // Os grupos de Aparência já abrem expostos: não há acordeão para clicar.
-  await page.getByLabel('Ativar fragmentos metálicos').check()
+  await page.getByLabel('Ativar partículas e fragmentos').check()
   const titulo = page.getByText('Desenvolvemos software.').first()
   await titulo.click()
   await expect(titulo).toBeVisible()

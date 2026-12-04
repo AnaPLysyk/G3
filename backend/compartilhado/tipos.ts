@@ -254,7 +254,9 @@ export interface EstiloDoSite {
 }
 
 export interface ConfigDeFragmentos {
-  forma?: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao' | 'imagem'
+  forma?: 'metal' | 'circulo' | 'quadrado' | 'triangulo' | 'losango' | 'hexagono' | 'anel' | 'estrela' | 'coracao' | 'brilho' | 'confete' | 'folha' | 'flor' | 'petala' | 'borboleta' | 'neve' | 'gota' | 'bolha' | 'sol' | 'lua' | 'nuvem' | 'onda' | 'pizza' | 'hamburguer' | 'acai' | 'morango' | 'banana' | 'cafe' | 'sorvete' | 'chocolate' | 'sushi' | 'cupcake' | 'codigo' | 'raio' | 'engrenagem' | 'foguete' | 'pixel' | 'orbita' | 'diamante' | 'balao' | 'presente' | 'musica' | 'trofeu' | 'fogo' | 'foguetes' | 'imagem'
+  formas?: Array<'metal' | 'circulo' | 'quadrado' | 'triangulo' | 'losango' | 'hexagono' | 'anel' | 'estrela' | 'coracao' | 'brilho' | 'confete' | 'folha' | 'flor' | 'petala' | 'borboleta' | 'neve' | 'gota' | 'bolha' | 'sol' | 'lua' | 'nuvem' | 'onda' | 'pizza' | 'hamburguer' | 'acai' | 'morango' | 'banana' | 'cafe' | 'sorvete' | 'chocolate' | 'sushi' | 'cupcake' | 'codigo' | 'raio' | 'engrenagem' | 'foguete' | 'pixel' | 'orbita' | 'diamante' | 'balao' | 'presente' | 'musica' | 'trofeu' | 'fogo' | 'foguetes' | 'imagem'>
+  recorteImagem?: boolean
   distribuicao?: 'livre' | 'bordas' | 'centro'
   // Só para forma 'imagem': data URL (png/webp/svg) importada pelo editor.
   imagem?: string

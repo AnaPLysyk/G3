@@ -39,3 +39,12 @@ for (const escopo of ['site','secao']) {
     for(const rotacao of [-1,101])assert.equal((await enviar({rotacao})).statusCode,400)
   })
 }
+
+for(const escopo of ['site','secao'])test('contrato '+escopo+': aceita todas as formas e rejeita mistura inválida',async()=>{
+ const {FORMAS_DE_PARTICULA}=await import('../../frontend/compartilhado/catalogo-de-particulas.ts')
+ const enviar=payload=>app.inject({method:'POST',url:'/'+escopo,payload})
+ for(const f of FORMAS_DE_PARTICULA)assert.equal((await enviar({forma:f.valor})).statusCode,200,f.valor)
+ const payload={forma:'folha',formas:['folha','pizza','imagem'],imagem:png,recorteImagem:true}
+ const r=await enviar(payload);assert.equal(r.statusCode,200);assert.deepEqual(r.json(),payload)
+ for(const formas of [['pizza','pizza'],['desconhecida'],FORMAS_DE_PARTICULA.slice(0,13).map(f=>f.valor)])assert.equal((await enviar({formas})).statusCode,400)
+})

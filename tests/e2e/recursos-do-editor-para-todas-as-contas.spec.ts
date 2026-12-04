@@ -55,14 +55,14 @@ test('uma conta nova encontra, no editor, os recursos usados no G3: elementos, f
   // Aparência do site inteiro: cores, fundo, tipografia, layout, fragmentos e movimento.
   await editor.getByRole('button', { name: /Aparência/ }).click()
   await editor.getByRole('button', { name: 'Site inteiro' }).click()
-  for (const grupo of ['Cores', 'Fundo', 'Tipografia', 'Layout', 'Fragmentos metálicos', 'Movimento']) {
+  for (const grupo of ['Cores', 'Fundo', 'Tipografia', 'Layout', 'Partículas e fragmentos', 'Movimento']) {
     await expect(editor.locator('details.grupo > summary > span').filter({ hasText: new RegExp(`^${grupo}$`) }), `${grupo} no site inteiro`).toBeVisible()
   }
   await expect(editor.getByRole('button', { name: 'Site inteiro' })).toHaveAttribute('aria-pressed', 'true')
 
   // Aparência de uma seção: fundo e fragmentos só nela (como as seções escuras do G3).
   await editor.getByRole('button', { name: 'Seção', exact: true }).click()
-  for (const grupo of ['Fundo da seção', 'Layout da seção', 'Fragmentos metálicos']) {
+  for (const grupo of ['Fundo da seção', 'Layout da seção', 'Partículas e fragmentos']) {
     await expect(editor.locator('details.grupo > summary > span').filter({ hasText: new RegExp(`^${grupo}$`) }), `${grupo} na seção`).toBeVisible()
   }
 })

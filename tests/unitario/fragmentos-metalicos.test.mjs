@@ -90,3 +90,12 @@ test('a rotação tem padrão e não passa do intervalo', () => {
   assert.equal(normalizarFragmentos({ rotacao: -20 }).rotacao, 0)
   assert.equal(normalizarFragmentos({ rotacao: 'muito' }).rotacao, FRAGMENTOS_PADRAO.rotacao)
 })
+
+test('catálogo ampliado aceita todas as formas e limita misturas válidas',async()=>{
+ const {FORMAS_DE_PARTICULA}=await import('../../frontend/compartilhado/catalogo-de-particulas.ts')
+ assert.equal(FORMAS_DE_PARTICULA.length,46)
+ for(const f of FORMAS_DE_PARTICULA)assert.equal(normalizarFragmentos({forma:f.valor}).forma,f.valor)
+ assert.deepEqual(normalizarFragmentos({formas:['pizza','pizza','folha','inexistente','imagem'],recorteImagem:true}).formas,['pizza','folha','imagem'])
+ assert.equal(normalizarFragmentos({formas:FORMAS_DE_PARTICULA.map(f=>f.valor)}).formas.length,12)
+ assert.equal(normalizarFragmentos({recorteImagem:true}).recorteImagem,true)
+})

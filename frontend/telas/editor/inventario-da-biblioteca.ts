@@ -27,7 +27,7 @@ export function estiloReutilizavel(estilo?:EstiloDoSite):EstiloDoSite|undefined 
   if(!estilo)return undefined
   const {imagemDeFundo,barraInferior,rotuloNumerado,rotuloSuperior,faixaEsquerda,faixaDireita,fragmentos,...resto}=estilo
   if(['imagem','gif','video'].includes(resto.tipoDeFundo??''))delete resto.tipoDeFundo
-  if(fragmentos){const {imagem,...config}=fragmentos;return {...resto,fragmentos:{...config,forma:config.forma==='imagem'?'metal':config.forma}}}
+  if(fragmentos){const {imagem,...config}=fragmentos;return {...resto,fragmentos:{...config,forma:config.forma==='imagem'?'metal':config.forma,formas:config.formas?.filter(f=>f!=='imagem'),recorteImagem:false}}}
   return resto
 }
 export function receitaDeElemento(c:ComponenteDoSite):ComponenteDoSite{
@@ -40,5 +40,5 @@ export function receitaDeSecao(s:SecaoDoSite):SecaoDoSite {
 }
 export function receitaDeAparencia(a:AparenciaDoSite):Partial<AparenciaDoSite>{
   const {imagemDeFundo,fragmentos,...resto}=a
-  return {...resto,imagemDeFundo:'',tipoDeFundo:['imagem','gif','video'].includes(a.tipoDeFundo)?'solido':a.tipoDeFundo,...(fragmentos?{fragmentos:{...fragmentos,imagem:undefined,forma:fragmentos.forma==='imagem'?'metal':fragmentos.forma}}:{fragmentos:undefined})}
+  return {...resto,imagemDeFundo:'',tipoDeFundo:['imagem','gif','video'].includes(a.tipoDeFundo)?'solido':a.tipoDeFundo,...(fragmentos?{fragmentos:{...fragmentos,imagem:undefined,forma:fragmentos.forma==='imagem'?'metal':fragmentos.forma,formas:fragmentos.formas?.filter(f=>f!=='imagem'),recorteImagem:false}}:{fragmentos:undefined})}
 }

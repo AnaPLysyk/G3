@@ -3,7 +3,7 @@
 // (rejeita o que não é desenho), é limpo no DOM e é convertido em PNG: o site nunca guarda SVG.
 // Só data: sai daqui: o site continua um documento só, e o canvas do hit-test do editor não fica tainted.
 
-export const TIPOS_DE_PARTICULA = ['image/png', 'image/webp', 'image/svg+xml'] as const
+export const TIPOS_DE_PARTICULA = ['image/png', 'image/webp', 'image/svg+xml', 'image/jpeg'] as const
 const LADO_MAXIMO = 256
 const LIMITE_DE_CARACTERES = 650_000
 const LIMITE_DO_SVG = 180_000
@@ -11,7 +11,7 @@ const LIMITE_DO_SVG = 180_000
 const LIMITE_DO_ARQUIVO = 3_000_000
 
 export const MENSAGENS_DE_PARTICULA = {
-  formato: 'Use uma imagem PNG, WebP ou SVG.',
+  formato: 'Use uma imagem PNG, WebP, JPEG ou SVG.',
   svgPerigoso: 'Este SVG tem código ou referência externa, não só desenho. Salve como PNG e tente de novo.',
   svgInvalido: 'Este SVG não é um desenho válido.',
   grande: 'Esta imagem é grande demais para virar partícula. Use uma menor ou mais simples.',
@@ -122,7 +122,7 @@ async function paraPng(fonte: HTMLImageElement | ImageBitmap, tipo: string): Pro
 async function reduzirRaster(arquivo: File, tipo: string): Promise<string> {
   const bitmap = await createImageBitmap(arquivo).catch(() => { throw new Error(MENSAGENS_DE_PARTICULA.ilegivel) })
   try {
-    if (bitmap.width <= LADO_MAXIMO && bitmap.height <= LADO_MAXIMO && arquivo.size <= LIMITE_DE_CARACTERES) {
+    if (tipo !== 'image/jpeg' && bitmap.width <= LADO_MAXIMO && bitmap.height <= LADO_MAXIMO && arquivo.size <= Math.floor((LIMITE_DE_CARACTERES-50)*.75)) {
       return await lerComoDataUrl(arquivo)
     }
     return await paraPng(bitmap, tipo)

@@ -4,9 +4,11 @@ import { writeBody } from './documentos-openapi.js'
 // Fragmentos metálicos animados (fundo do site ou de uma seção). Ausente = desligado.
 const SCHEMA_FRAGMENTOS = {
   type: 'object',
-  description: 'Fragmentos metálicos 3D animados no fundo, com reação ao cursor.',
+  description: 'Partículas e fragmentos animados no fundo, com reação ao cursor.',
   properties: {
-    forma: { type: 'string', enum: ['metal','pizza','hamburguer','estrela','circulo','coracao','imagem'] },
+    forma: { type: 'string', enum: ["metal","circulo","quadrado","triangulo","losango","hexagono","anel","estrela","coracao","brilho","confete","folha","flor","petala","borboleta","neve","gota","bolha","sol","lua","nuvem","onda","pizza","hamburguer","acai","morango","banana","cafe","sorvete","chocolate","sushi","cupcake","codigo","raio","engrenagem","foguete","pixel","orbita","diamante","balao","presente","musica","trofeu","fogo","foguetes","imagem"] },
+    formas: { type: 'array', maxItems: 12, uniqueItems: true, items: {type:'string',enum:["metal","circulo","quadrado","triangulo","losango","hexagono","anel","estrela","coracao","brilho","confete","folha","flor","petala","borboleta","neve","gota","bolha","sol","lua","nuvem","onda","pizza","hamburguer","acai","morango","banana","cafe","sorvete","chocolate","sushi","cupcake","codigo","raio","engrenagem","foguete","pixel","orbita","diamante","balao","presente","musica","trofeu","fogo","foguetes","imagem"]} },
+    recorteImagem: { type: 'boolean' },
     distribuicao: { type: 'string', enum: ['livre','bordas','centro'] },
     imagem: { type: 'string', maxLength: 650000, pattern: '^data:image/(?:png;base64,(?=iVBORw0KGgoAAAANSUhEUg)|webp;base64,(?=UklGR[A-Za-z0-9+/]{6}XRUJQ))[A-Za-z0-9+/]+={0,2}$', description: "Só para forma 'imagem': PNG ou WebP em base64 com assinatura de imagem. SVG é convertido em PNG antes de salvar." },
     ativo: { type: 'boolean' },

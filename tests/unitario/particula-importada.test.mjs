@@ -43,6 +43,6 @@ test('a referência interna (#id) continua permitida', () => {
   assert.equal(bloqueioDoSvg('<svg><defs><linearGradient id="g"><stop/></linearGradient></defs><path fill="url(#g)"/></svg>'), null)
 })
 
-test('o editor só oferece png, webp e svg', () => {
-  assert.deepEqual([...TIPOS_DE_PARTICULA], ['image/png', 'image/webp', 'image/svg+xml'])
+test('o editor oferece png, webp, svg e jpeg', () => {
+  assert.deepEqual([...TIPOS_DE_PARTICULA], ['image/png', 'image/webp', 'image/svg+xml', 'image/jpeg'])
 })

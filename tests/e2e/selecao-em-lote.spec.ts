@@ -181,3 +181,19 @@ test('biblioteca de aparência local restringe as opções ao tipo selecionado',
  await expect(titulo).toBeVisible()
  await expect(biblioteca.getByRole('button',{name:'Aplicar estilo: Foto panorâmica',exact:true})).toHaveCount(0)
 })
+
+test('alinhamento em lote usa as caixas do canvas e desfaz em uma operação',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await abrir(page)
+ const canvas=page.locator('.site-editor__moldura')
+ const a=canvas.locator('[data-cid="a"]'),b=canvas.locator('[data-cid="b"]')
+ const antesA=(await a.boundingBox())!,antesB=(await b.boundingBox())!
+ expect(Math.abs(antesA.y-antesB.y)).toBeGreaterThan(2)
+ await a.click({modifiers:['Shift']})
+ await b.click({modifiers:['Shift']})
+ await page.getByLabel('Alinhar e distribuir seleção').selectOption('topo')
+ await expect.poll(async()=>Math.abs((await a.boundingBox())!.y-(await b.boundingBox())!.y)).toBeLessThanOrEqual(2)
+ await page.getByRole('button',{name:'Desfazer',exact:true}).click()
+ await expect.poll(async()=>Math.abs((await b.boundingBox())!.y-antesB.y)).toBeLessThanOrEqual(2)
+})

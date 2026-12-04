@@ -35,8 +35,8 @@ function png(largura: number, altura: number, cor: [number, number, number]) {
 
 const VERMELHO: [number, number, number] = [230, 30, 40]
 
-async function abrirEditor(page: Page, captura?: { corpo?: any }) {
-  const portfolio = { endereco: 'g3-teste', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: site, profile: { name: '' } } }
+async function abrirEditor(page: Page, captura?: { corpo?: any }, documento=site) {
+  const portfolio = { endereco: 'g3-teste', publicado: false, emExemplos: false, revisao: 1, conteudo: { website: documento, profile: { name: '' } } }
   await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/, async (rota) => {
     if (rota.request().method() === 'PUT' && captura) {
       const corpo = rota.request().postDataJSON()
@@ -142,7 +142,7 @@ test('arquivo corrompido ou grande demais é recusado antes de entrar no site', 
 
   // Formato que não é imagem não entra.
   await campo.setInputFiles({ name: 'site.html', mimeType: 'text/html', buffer: Buffer.from('<h1>oi</h1>') })
-  await expect(page.getByRole('alert')).toContainText(/PNG, WebP ou SVG/i)
+  await expect(page.getByRole('alert')).toContainText(/PNG, WebP, JPEG ou SVG/i)
   await expect(page.locator('.particula-amostra')).toHaveCount(0)
 })
 
@@ -177,4 +177,45 @@ test('no celular a partícula importada também desenha', async ({ page }) => {
   await expect(canvas).toHaveCount(1)
   await expect.poll(() => contarCor(canvas, VERMELHO), { timeout: 15_000 }).toBeGreaterThan(60)
   await page.screenshot({ path: 'test-results/evidencias/particula-celular.png' })
+})
+
+test('catálogo ampliado filtra formas, mistura categorias e guarda a configuração',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ const captura:{corpo?:any}={}
+ await abrirEditor(page,captura)
+ await page.getByRole('button',{name:/Aparência/}).click()
+ const formas=page.getByRole('group',{name:'Forma das partículas'})
+ await expect(formas.getByRole('button')).toHaveCount(46)
+ await page.getByLabel('Categoria de partículas').selectOption('Natureza')
+ await page.getByLabel('Buscar partículas').fill('folha')
+ await expect(formas.getByRole('button')).toHaveCount(1)
+ await formas.getByRole('button',{name:'Folha',exact:true}).click()
+ await page.getByLabel('Misturar formas (até 12)').check()
+ await page.getByLabel('Buscar partículas').fill('')
+ await page.getByLabel('Categoria de partículas').selectOption('Alimentos')
+ await formas.getByRole('button',{name:'Pizza',exact:true}).click()
+ await page.getByLabel('Categoria de partículas').selectOption('Geometria')
+ await formas.getByRole('button',{name:'Triângulo',exact:true}).click()
+ await expect(page.locator('canvas.site-fragmentos').first()).toBeVisible()
+ await page.getByRole('button',{name:'Salvar rascunho'}).click()
+ await expect.poll(()=>captura.corpo?.conteudo.website.aparencia.fragmentos.formas).toEqual(['folha','pizza','triangulo'])
+})
+test('imagem incorporada ao projeto pode virar pequenos recortes decorativos',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ const captura:{corpo?:any}={}
+ const imagem='data:image/png;base64,'+png(120,80,VERMELHO).toString('base64')
+ const documento=structuredClone(site)
+ documento.paginas[0].secoes[0].componentes.push({id:'foto',tipo:'imagem',titulo:'Foto própria',texto:'',link:'',midia:imagem,itens:[],preco:''})
+ await abrirEditor(page,captura,documento)
+ await abrirCampoDeParticula(page)
+ await page.getByRole('button',{name:'Usar imagem: Foto própria',exact:true}).click()
+ await expect(page.getByAltText('Partícula em uso')).toBeVisible()
+ await page.getByLabel('Fragmentar imagem em pequenos recortes').check()
+ const canvas=page.locator('canvas.site-fragmentos').first()
+ await expect.poll(()=>contarCor(canvas,VERMELHO)).toBeGreaterThan(10)
+ await page.getByRole('button',{name:'Salvar rascunho'}).click()
+ await expect.poll(()=>captura.corpo?.conteudo.website.aparencia.fragmentos.recorteImagem).toBe(true)
+ expect(captura.corpo.conteudo.website.aparencia.fragmentos.forma).toBe('imagem')
 })
