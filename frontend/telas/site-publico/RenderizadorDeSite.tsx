@@ -413,7 +413,7 @@ function textoDigitado(no: HTMLElement): string {
       saida += filho.nodeValue ?? ''
       return
     }
-    if (!(filho instanceof HTMLElement)) return
+    if (!(filho instanceof (filho.ownerDocument?.defaultView?.HTMLElement ?? HTMLElement))) return
     if (filho.tagName === 'BR') {
       saida += '\n'
       return
@@ -471,7 +471,7 @@ function Editavel({ valor, aoConfirmar, placeholder, multilinha = false, bloco =
       onPaste={(evento) => {
         evento.preventDefault()
         const colado = evento.clipboardData.getData('text/plain')
-        document.execCommand('insertText', false, multilinha ? colado : colado.replace(/\s*\n\s*/g, ' '))
+        evento.currentTarget.ownerDocument.execCommand('insertText', false, multilinha ? colado : colado.replace(/\s*\n\s*/g, ' '))
       }}
       onBlur={(evento) => {
         const alvo = evento.currentTarget
@@ -1248,12 +1248,13 @@ export default function RenderizadorDeSite({
   // Tipografia do portfólio aprovado: as mesmas famílias do site no ar, carregadas uma vez por documento.
   // Sem rede o CSS cai nas fontes de reserva e o desenho continua legível.
   useEffect(() => {
-    if (estrutura !== 'portfolio-profissional' || document.getElementById('fontes-portfolio-profissional')) return
-    const folha = document.createElement('link')
+    const doc = raiz.current?.ownerDocument ?? document
+    if (estrutura !== 'portfolio-profissional' || doc.getElementById('fontes-portfolio-profissional')) return
+    const folha = doc.createElement('link')
     folha.id = 'fontes-portfolio-profissional'
     folha.rel = 'stylesheet'
     folha.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap'
-    document.head.appendChild(folha)
+    doc.head.appendChild(folha)
   }, [estrutura])
 
   // Botão colocado em posição livre nunca pode cobrir texto no site publicado: se ao medir ele
@@ -1275,8 +1276,9 @@ export default function RenderizadorDeSite({
       })
     }
     conferir()
-    window.addEventListener('resize', conferir)
-    return () => window.removeEventListener('resize', conferir)
+    const janela = elemento.ownerDocument.defaultView ?? window
+    janela.addEventListener('resize', conferir)
+    return () => janela.removeEventListener('resize', conferir)
   }, [modoEdicao, site, idDaPaginaAtiva])
 
   useEffect(() => {
@@ -1291,9 +1293,10 @@ export default function RenderizadorDeSite({
     }
     const aoRolar = () => { if (!quadro) quadro = requestAnimationFrame(atualizar) }
     atualizar()
-    document.addEventListener('scroll', aoRolar, { capture: true, passive: true })
+    const doc = elemento.ownerDocument
+    doc.addEventListener('scroll', aoRolar, { capture: true, passive: true })
     return () => {
-      document.removeEventListener('scroll', aoRolar, { capture: true })
+      doc.removeEventListener('scroll', aoRolar, { capture: true })
       cancelAnimationFrame(quadro)
       elemento.style.removeProperty('--site-paralaxe-y')
     }
@@ -1356,17 +1359,18 @@ export default function RenderizadorDeSite({
     }
     const aoApertarTecla = (evento: KeyboardEvent) => {
       const alvo = evento.target
-      if (alvo instanceof HTMLElement && (alvo.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(alvo.tagName))) return
+      if (alvo instanceof (faixa.ownerDocument.defaultView?.HTMLElement ?? HTMLElement) && (alvo.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(alvo.tagName))) return
       if (evento.key === 'ArrowRight' || evento.key === 'PageDown') { evento.preventDefault(); passar(1) }
       else if (evento.key === 'ArrowLeft' || evento.key === 'PageUp') { evento.preventDefault(); passar(-1) }
       else if (evento.key === 'Home') { evento.preventDefault(); irParaIndice(0) }
       else if (evento.key === 'End') { evento.preventDefault(); irParaIndice(Number.MAX_SAFE_INTEGER) }
     }
     faixa.addEventListener('wheel', aoGirarRoda, { passive: false })
-    window.addEventListener('keydown', aoApertarTecla)
+    const janela = faixa.ownerDocument.defaultView ?? window
+    janela.addEventListener('keydown', aoApertarTecla)
     return () => {
       faixa.removeEventListener('wheel', aoGirarRoda)
-      window.removeEventListener('keydown', aoApertarTecla)
+      janela.removeEventListener('keydown', aoApertarTecla)
     }
   }, [rolagemLateral, modoEdicao, idDaPaginaAtiva, site])
 

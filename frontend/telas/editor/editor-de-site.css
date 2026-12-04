@@ -855,3 +855,15 @@
 .site-editor__abas button[aria-pressed='true'] span { color: inherit; }
 .site-editor__abas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 @media (max-width: 420px) { .site-editor__abas button { flex-direction: column; gap: 3px; font-size: 0.78rem; min-height: 52px; } .site-editor__abas .site-editor__aba-numero { display: none; } }
+
+/* Dispositivos: dimensões CSS reais dentro do iframe, escala somente para caber no editor. */
+.site-editor__emulador{flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:hidden;background:var(--fundo2)}
+.site-editor__emulador-superficie{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--linha);border-radius:5px}
+.site-editor__emulador iframe{position:absolute;inset:0;border:0;transform-origin:top left;display:block;background:#fff}
+.site-editor--previsualizacao:has(.site-editor__emulador) .site-editor__previa{padding-bottom:62px}
+.site-editor__ferramentas .site-editor__dispositivo{position:relative;display:flex;align-items:center}
+.site-editor__perfis{position:absolute;bottom:100%;right:0;width:220px;display:grid;gap:2px;padding:5px;border:1px solid var(--linha);background:var(--painel);border-radius:10px;box-shadow:0 8px 24px #0003}
+.site-editor__ferramentas .site-editor__perfis button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:auto;min-height:34px;padding:7px 8px;border-radius:5px;text-align:left;font-size:.76rem}
+.site-editor__perfis small{font-size:.68rem;white-space:nowrap;color:var(--suave)}
+.site-editor__resolucao{display:flex;align-items:center;font:500 .69rem/1 var(--mono);white-space:nowrap;color:var(--suave);padding:0 4px}
+@media(max-width:600px){.site-editor__resolucao{display:none}.site-editor__ferramentas{right:8px}}

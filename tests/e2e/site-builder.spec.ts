@@ -416,7 +416,7 @@ test('CT05/CT06/CT10/CT12: edita estrutura e aparência, salva e publica o mesmo
   await expect(page.locator('.site-editor')).toHaveClass(/site-editor--tablet/)
   await page.getByRole('button', { name: 'Celular' }).click()
   await expect(page.locator('.site-editor')).toHaveClass(/site-editor--celular/)
-  await expect(page.locator('.site-editor__moldura')).toBeVisible()
+  await expect(page.frameLocator('iframe[title="Prévia responsiva do site"]').locator('.site-renderer')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   await expect(page.getByText('Alterações não salvas')).toBeVisible()

@@ -21,6 +21,7 @@ import { idNovo, type EstiloDoSite } from '../../compartilhado/modelo-site'
 import { obterSiteDoPortfolio } from './modelo-portfolio-profissional'
 import PainelDeAparencia from './PainelDeAparencia'
 import EnderecoDoSite from './EnderecoDoSite'
+import { EmuladorDeDispositivos, PERFIS, type PerfilDispositivo } from './EmuladorDeDispositivos'
 import './editor-de-site.css'
 
 type AbaEditor = 'conteudo' | 'aparencia' | 'ia'
@@ -28,7 +29,7 @@ type Dispositivo = 'computador' | 'tablet' | 'celular'
 
 // O editor é recriado a cada troca de site (a seleção e o rascunho são de um site só). A aba e o dispositivo
 // são preferência da pessoa, não do site: ficam aqui, fora do componente, e a tela nova nasce como a anterior.
-const preferenciasDaTela: { aba: AbaEditor; dispositivo: Dispositivo } = { aba: 'conteudo', dispositivo: 'computador' }
+const preferenciasDaTela: { aba: AbaEditor; dispositivo: Dispositivo; perfil: PerfilDispositivo | null } = { aba: 'conteudo', dispositivo: 'computador', perfil: null }
 
 // Tudo o que os painéis precisam para ler e alterar o site em edição.
 export interface Edicao {
@@ -100,7 +101,12 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const setAba = (nova: AbaEditor) => { preferenciasDaTela.aba = nova; setAbaAtual(nova) }
   const [tema] = useState<'claro' | 'escuro'>(temaInicial)
   const [dispositivo, setDispositivoAtual] = useState<Dispositivo>(preferenciasDaTela.dispositivo)
-  const setDispositivo = (novo: Dispositivo) => { preferenciasDaTela.dispositivo = novo; setDispositivoAtual(novo) }
+  const [perfil, setPerfil] = useState<PerfilDispositivo | null>(preferenciasDaTela.perfil)
+  const [menuDispositivo, setMenuDispositivo] = useState<Dispositivo | null>(null)
+  const setDispositivo = (novo: Dispositivo, escolhido: PerfilDispositivo | null = novo === 'computador' ? null : PERFIS[novo][novo === 'celular' ? 1 : 0]) => {
+    preferenciasDaTela.dispositivo = novo; preferenciasDaTela.perfil = escolhido
+    setDispositivoAtual(novo); setPerfil(escolhido); setMenuDispositivo(null)
+  }
   const [previsualizandoPublicacao, setPrevisualizandoPublicacao] = useState(false)
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
@@ -691,37 +697,41 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     { modo: 'celular', rotulo: 'Celular', icone: '▯' },
   ] as const
 
+  const conteudoDaPrevia = <>
+    <RenderizadorDeSite
+      key={previsualizandoPublicacao ? 'publicacao' : 'edicao'}
+      site={site}
+      modoEdicao={!previsualizandoPublicacao}
+      paginaId={previsualizandoPublicacao ? undefined : pagina?.id}
+      secaoSelecionada={previsualizandoPublicacao ? undefined : secaoId}
+      componenteSelecionado={previsualizandoPublicacao ? undefined : componenteId}
+      aoSelecionarSecao={previsualizandoPublicacao ? undefined : (id) => edicao.selecionar(id, '')}
+      aoSelecionarComponente={previsualizandoPublicacao ? undefined : (idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
+      aoEditarTexto={previsualizandoPublicacao ? undefined : editarTexto}
+    />
+  </>
+  const ferramentasDaEdicao = !previsualizandoPublicacao && <PreviaInterativa
+    moldura={moldura}
+    site={site}
+    paginaId={pagina?.id}
+    secaoId={secaoId}
+    componenteId={componenteId}
+    aoSelecionar={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
+    aoMover={moverComponente}
+    aoAjustarEstilo={ajustarEstilo}
+    aoAcao={acaoDoElemento}
+    aoImagem={(alvo, arquivo) => { void trocarImagem(alvo, arquivo) }}
+  />
   return (
     <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}${previsualizandoPublicacao ? ' site-editor--previsualizacao' : ''}`} data-tema={tema}>
       {aba !== 'ia' && (
         <section className="site-editor__previa" aria-label="Prévia do site">
-          <div className="site-editor__moldura" ref={moldura}>
-            <RenderizadorDeSite
-              key={previsualizandoPublicacao ? 'publicacao' : 'edicao'}
-              site={site}
-              modoEdicao={!previsualizandoPublicacao}
-              paginaId={previsualizandoPublicacao ? undefined : pagina?.id}
-              secaoSelecionada={previsualizandoPublicacao ? undefined : secaoId}
-              componenteSelecionado={previsualizandoPublicacao ? undefined : componenteId}
-              aoSelecionarSecao={previsualizandoPublicacao ? undefined : (id) => edicao.selecionar(id, '')}
-              aoSelecionarComponente={previsualizandoPublicacao ? undefined : (idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
-              aoEditarTexto={previsualizandoPublicacao ? undefined : editarTexto}
-            />
-          </div>
-          {!previsualizandoPublicacao && (
-            <PreviaInterativa
-              moldura={moldura}
-              site={site}
-              paginaId={pagina?.id}
-              secaoId={secaoId}
-              componenteId={componenteId}
-              aoSelecionar={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
-              aoMover={moverComponente}
-              aoAjustarEstilo={ajustarEstilo}
-              aoAcao={acaoDoElemento}
-              aoImagem={(alvo, arquivo) => { void trocarImagem(alvo, arquivo) }}
-            />
-          )}
+          {perfil ? <EmuladorDeDispositivos perfil={perfil} moldura={moldura}>
+            {conteudoDaPrevia}{ferramentasDaEdicao}
+          </EmuladorDeDispositivos> : <>
+            <div className="site-editor__moldura" ref={moldura}>{conteudoDaPrevia}</div>
+            {ferramentasDaEdicao}
+          </>}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">
             {!previsualizandoPublicacao && (
               <div role="group" aria-label="Histórico de alterações">
@@ -738,8 +748,15 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
               >{previsualizandoPublicacao ? '✎' : '◉'}</button>
             </div>
             <div role="group" aria-label="Tamanho da prévia">
+              {perfil && <span className="site-editor__resolucao">{perfil.largura} × {perfil.altura}</span>}
               {dispositivos.map((item) => (
-                <button key={item.modo} type="button" aria-pressed={dispositivo === item.modo} aria-label={item.rotulo} title={item.rotulo} onClick={() => setDispositivo(item.modo)}>{item.icone}</button>
+                <div key={item.modo} className="site-editor__dispositivo" onMouseEnter={() => setMenuDispositivo(item.modo)} onMouseLeave={() => setMenuDispositivo(null)} onBlur={(evento) => { if (!evento.currentTarget.contains(evento.relatedTarget)) setMenuDispositivo(null) }} onKeyDown={(evento) => { if (evento.key === 'Escape') setMenuDispositivo(null) }}>
+                  <button type="button" aria-pressed={dispositivo === item.modo} aria-expanded={menuDispositivo === item.modo} aria-label={item.rotulo} title={item.rotulo} onFocus={() => setMenuDispositivo(item.modo)} onClick={() => { setDispositivo(item.modo); setMenuDispositivo(item.modo) }}>{item.icone}</button>
+                  {menuDispositivo === item.modo && <div className="site-editor__perfis" role="group" aria-label={`Tamanhos de ${item.rotulo}`}>
+                    {item.modo === 'computador' && <button type="button" onClick={() => setDispositivo('computador', null)}>Ajustar à área</button>}
+                    {PERFIS[item.modo].map((opcao) => <button type="button" key={opcao.id} aria-pressed={perfil?.id === opcao.id} onClick={() => setDispositivo(item.modo, opcao)}><span>{opcao.nome}</span><small>{opcao.largura} × {opcao.altura}</small></button>)}
+                  </div>}
+                </div>
               ))}
             </div>
           </div>

@@ -38,10 +38,11 @@ test('os três sites completos estão disponíveis no editor e o portfólio func
     const botao = page.getByRole('button', { name: tela.botao })
     await botao.click()
     await expect(botao).toHaveAttribute('aria-pressed', 'true')
-    await expect(previa).toBeVisible()
+    const renderer = tela.nome === 'celular' ? page.frameLocator('iframe[title="Prévia responsiva do site"]').locator('.site-renderer') : previa
+    await expect(renderer).toBeVisible()
     // Nada pode vazar para o lado: nem o renderer, nem o título da abertura dentro da moldura.
-    expect(await previa.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
-    const titulo = previa.locator("[data-apresentacao='abertura-de-portfolio'] .site-componente--titulo")
+    expect(await renderer.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    const titulo = renderer.locator("[data-apresentacao='abertura-de-portfolio'] .site-componente--titulo")
     expect(await titulo.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
     await page.screenshot({ path: `test-results/evidencias/portfolio-profissional-${tela.nome}.png`, fullPage: true })
   }

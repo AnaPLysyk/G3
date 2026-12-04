@@ -103,13 +103,14 @@ export default function PreviaInterativa(props: Props) {
     const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
     observador?.observe(raiz)
     raiz.addEventListener('scroll', medir, { passive: true })
-    window.addEventListener('resize', medir)
-    window.addEventListener('scroll', medir, { capture: true, passive: true })
+    const janela = raiz.ownerDocument.defaultView ?? window
+    janela.addEventListener('resize', medir)
+    janela.addEventListener('scroll', medir, { capture: true, passive: true })
     return () => {
       observador?.disconnect()
       raiz.removeEventListener('scroll', medir)
-      window.removeEventListener('resize', medir)
-      window.removeEventListener('scroll', medir, { capture: true })
+      janela.removeEventListener('resize', medir)
+      janela.removeEventListener('scroll', medir, { capture: true })
     }
   }, [moldura, medir])
 
@@ -517,6 +518,6 @@ export default function PreviaInterativa(props: Props) {
       {guias?.y !== undefined && <div className="pi-guia pi-guia--horizontal" style={{ top: guias.y, left: guias.caixa.left, width: guias.caixa.width }} aria-hidden="true" />}
       {aviso && limites && <p className="pi-aviso" role="status" style={{ left: limites.left + limites.width / 2, top: limites.top + MARGEM }}>{aviso}</p>}
     </>,
-    document.body,
+    moldura.current?.ownerDocument.body ?? document.body,
   )
 }
