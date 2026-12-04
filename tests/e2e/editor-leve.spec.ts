@@ -31,7 +31,8 @@ for (const tema of ['escuro', 'claro'] as const) {
     const lateral = page.getByRole('complementary', { name: 'Área de edição' })
 
     // Grupo recolhível: sem borda própria e com a seta no fim da linha.
-    const resumo = lateral.locator('.detalhes > summary').first()
+    await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
+    const resumo = page.getByRole('dialog',{name:'Configurações no site'}).locator('.detalhes > summary').first()
     await expect(resumo).toBeVisible()
     expect(await resumo.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
     expect(await resumo.evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(/▸|▾/)
@@ -40,6 +41,7 @@ for (const tema of ['escuro', 'claro'] as const) {
     await expect(abas.getByRole('button', { pressed: true })).toHaveCount(1)
     await page.screenshot({ path: `${pasta}/conteudo-${tema}.png` })
 
+    await page.getByRole('button',{name:'Fechar configurações',exact:true}).click()
     await abas.getByRole('button', { name: /Aparência/ }).click()
     await expect(lateral.getByRole('region', { name: 'Aparência' })).toBeVisible()
     await page.screenshot({ path: `${pasta}/aparencia-${tema}.png` })

@@ -121,6 +121,25 @@ async function adicionarElemento(page: Page, categoria: string, nome: string) {
   await biblioteca.getByRole('button', { name: new RegExp(`${nome}$`) }).click()
 }
 
+async function abrirEstrutura(page: Page) {
+  const dialogo = page.getByRole('dialog', { name: 'Configurações no site' })
+  if (!await dialogo.isVisible()) await page.getByRole('button', { name: 'Configurações do site e páginas', exact: true }).click()
+  await expect(dialogo).toBeVisible()
+  return dialogo
+}
+async function abrirConfiguracoes(page: Page, grupo: string) {
+  const dialogo = await abrirEstrutura(page)
+  const detalhes = dialogo.locator('.detalhes--site')
+  await expect(detalhes).toBeVisible()
+  if (await detalhes.getAttribute('open') === null) await detalhes.locator(':scope > summary').click()
+  const resumo = detalhes.locator('.grupo-do-site > summary').filter({hasText: grupo})
+  if (await resumo.locator('..').getAttribute('open') === null) await resumo.click()
+}
+async function fecharConfiguracoes(page: Page) {
+  const fechar = page.getByRole('button', {name:'Fechar configurações',exact:true})
+  if (await fechar.isVisible()) await fechar.click()
+}
+
 const itemDaEstrutura = (page: Page, titulo: string) =>
   page.locator('.estrutura .nome').filter({ hasText: titulo })
 
@@ -159,7 +178,7 @@ async function abrirEditor(page: Page, initialSite = criarSiteEmBranco()) {
 
 test('biblioteca visual monta seções dos três estilos e permite editar o conteúdo pelo painel', async ({ page }) => {
   await abrirEditor(page)
-  const painel = page.locator('.conteudo')
+  const painel = (await abrirEstrutura(page)).locator('.conteudo')
   const biblioteca = page.getByRole('group', { name: 'Biblioteca de elementos' })
   for (const [grupo, nome, estilo] of [
     ['Abertura', 'Perfil profissional', 'abertura-de-portfolio'],
@@ -175,12 +194,12 @@ test('biblioteca visual monta seções dos três estilos e permite editar o cont
     await expect(page.locator('.site-renderer')).toContainText('Minha seção ' + nome)
     await page.locator('.propriedades__topo button').first().click()
   }
+  await fecharConfiguracoes(page)
   await page.getByRole('button', { name: 'Aparência', exact: true }).click()
   await page.getByLabel('Seção para estilizar').selectOption({ label: 'Produtos' })
-  const acabamento = page.getByRole('group', { name: 'Acabamento da seção' })
-  if (!(await acabamento.isVisible())) await page.getByText('Layout da seção', { exact: true }).click()
+  const acabamento = page.locator('fieldset').filter({has:page.getByText('Acabamento da seção',{exact:true})})
   await expect(acabamento).toBeVisible()
-  await page.getByRole('group', { name: 'Acabamento da seção' }).getByRole('button', { name: 'Vitrine de painéis' }).click()
+  await acabamento.getByRole('button', { name: 'Vitrine de painéis',exact:true }).click()
   await page.screenshot({ path: 'test-results/evidencias/novo-painel-aparencia.png' })
   await page.getByRole('button', { name: 'Conteúdo', exact: true }).click()
   await page.screenshot({ path: 'test-results/evidencias/novo-painel-conteudo.png' })
@@ -189,21 +208,17 @@ test('biblioteca visual monta seções dos três estilos e permite editar o cont
 test('CT01/CT04: Produto não herda campos profissionais e site em branco não inicia com seções', async ({ page }) => {
   await abrirEditor(page)
   await expect(page.locator('.site-renderer__secao')).toHaveCount(0)
-  await expect(page.locator('.site-renderer__vazio')).toContainText('Este site está em branco.')
+  await expect(page.locator('.site-renderer__marca')).toContainText('Site de teste')
+  await expect(page.locator('.site-renderer__vazio-inicial')).toHaveCount(0)
   await expect(page.locator('.agent-stage')).toHaveCount(0)
   await expect(page.getByLabel('Cargo')).toHaveCount(0)
   await expect(page.getByLabel('Profissão')).toHaveCount(0)
   await expect(page.getByLabel('Senioridade')).toHaveCount(0)
 
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
 
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
+  await fecharConfiguracoes(page)
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'produto')
   await expect(page.getByRole('heading', { name: 'Benefícios', exact: true })).toBeVisible()
   await expect(page.getByLabel('Cargo')).toHaveCount(0)
@@ -211,7 +226,7 @@ test('CT01/CT04: Produto não herda campos profissionais e site em branco não i
   await expect(page.getByText('Prumo QA')).toHaveCount(0)
   await expect(page.getByText('GitHub', { exact: true })).toHaveCount(0)
 
-  await page.getByRole('button', { name: '+ Seção' }).focus()
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).focus()
   await page.keyboard.press('Control+z')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'branco')
   await page.keyboard.press('Control+Shift+z')
@@ -220,11 +235,9 @@ test('CT01/CT04: Produto não herda campos profissionais e site em branco não i
 
 test('CT02: site institucional não renderiza repositórios ou conteúdo profissional herdado', async ({ page }) => {
   await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('institucional')
+  await fecharConfiguracoes(page)
 
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'institucional')
   await expect(page.getByRole('heading', { name: 'Quem somos', exact: true })).toBeVisible()
@@ -237,11 +250,9 @@ test('CT02: site institucional não renderiza repositórios ou conteúdo profiss
 
 test('CT03: cardápio de açaí usa a paleta do segmento e permite produtos, preços, tamanhos e pedidos sem dados herdados', async ({ page }) => {
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
+  await fecharConfiguracoes(page)
 
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
   await expect(page.getByRole('heading', { name: 'Tamanhos e adicionais' })).toBeVisible()
@@ -253,22 +264,28 @@ test('CT03: cardápio de açaí usa a paleta do segmento e permite produtos, pre
   await expect(page.locator('.agent-stage')).toHaveCount(0)
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-fundo', 'degrade-radial')
 
+  await abrirEstrutura(page)
   await itemDaEstrutura(page, 'Combinações populares').click()
   await adicionarElemento(page, 'Comercial', 'Produto')
+  await fecharConfiguracoes(page)
   const produtoNaPrevia = page.locator('.site-componente--produto')
   await escreverNaPrevia(produtoNaPrevia.locator('[data-placeholder="Título"]'), 'Açaí 500 ml')
   await escreverNaPrevia(produtoNaPrevia.locator('[data-placeholder="Clique para escrever"]'), 'Açaí com frutas e acompanhamentos.')
+  await page.getByRole('button', {name:'Configurar elemento ou seção',exact:true}).click()
   await page.getByLabel('Foto — endereço', { exact: true }).fill('https://example.test/acai.jpg')
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByLabel('Tamanhos, sabores ou adicionais').fill('Banana\nGranola\nLeite em pó')
+  await fecharConfiguracoes(page)
   await escreverNaPrevia(produtoNaPrevia.locator('[data-placeholder="R$ 0,00"]'), 'R$ 22,00')
   await expect(page.locator('.site-renderer')).toContainText('R$ 22,00')
   await expect(page.locator('.site-renderer')).toContainText('Granola')
 
-  await page.getByRole('button', { name: '← Seção' }).click()
+  await abrirEstrutura(page)
+  await itemDaEstrutura(page, 'Combinações populares').click()
   await adicionarElemento(page, 'Comercial', 'Catálogo')
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByRole('textbox', { name: /^Itens/ }).fill('Açaí da casa | R$ 24,00 | Banana e granola')
+  await fecharConfiguracoes(page)
   const proporcaoDoProduto = await page.locator('.site-catalogo article').last().evaluate((element) => {
     const secao = element.closest('.site-renderer__secao')
     return element.getBoundingClientRect().width / (secao?.getBoundingClientRect().width ?? 1)
@@ -288,10 +305,7 @@ test('CT03: cardápio de açaí usa a paleta do segmento e permite produtos, pre
 
 test('CT07: trocar segmento confirma e preserva a estrutura, aplicando a nova sugestão visual', async ({ page }) => {
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   const seletorDeSegmento = page.getByRole('combobox', { name: 'Segmento' })
   await expect(seletorDeSegmento).toHaveValue('acai')
@@ -304,6 +318,7 @@ test('CT07: trocar segmento confirma e preserva a estrutura, aplicando a nova su
   await seletorDeSegmento.selectOption('pizzaria')
   await expect(seletorDeSegmento).toHaveValue('pizzaria')
   await expect(itemDaEstrutura(page, 'Combinações populares')).toBeVisible()
+  await fecharConfiguracoes(page)
   expect(await page.locator('.site-renderer').getAttribute('style')).toContain('--site-button: #9c2f25')
 
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
@@ -315,13 +330,11 @@ test('CT07: trocar segmento confirma e preserva a estrutura, aplicando a nova su
 
 test('segmento personalizado é aceito e salvo', async ({ page }) => {
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('loja')
   await page.getByRole('combobox', { name: 'Segmento' }).selectOption('__personalizado')
   await page.getByLabel('Nome do seu segmento').fill('Floricultura')
+  await fecharConfiguracoes(page)
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeVisible()
   expect((estado.obterUltimoConteudoSalvo()?.website as WebsiteFixture).segmento).toBe('Floricultura')
@@ -329,11 +342,14 @@ test('segmento personalizado é aceito e salvo', async ({ page }) => {
 
 test('biblioteca de componentes renderiza tabelas e formulário de contato configurável', async ({ page }) => {
   const estado = await abrirEditor(page)
+  await abrirEstrutura(page)
   await page.getByRole('button', { name: '+ Seção' }).click()
   await page.getByLabel('Nome da seção').fill('Informações')
 
   await adicionarElemento(page, 'Informações', 'Tabela')
+  await fecharConfiguracoes(page)
   await escreverNaPrevia(page.locator('.site-componente--tabela [data-placeholder="Título da tabela"]'), 'Tamanhos')
+  await page.getByRole('button', {name:'Configurar elemento ou seção',exact:true}).click()
   await page.getByText('Linhas da tabela').click()
   await page.getByRole('textbox', { name: /^Linhas/ }).fill('Pequeno | R$ 15\nGrande | R$ 22')
   await expect(page.locator('.site-renderer table tr')).toHaveCount(2)
@@ -341,12 +357,15 @@ test('biblioteca de componentes renderiza tabelas e formulário de contato confi
 
   await page.getByRole('button', { name: '← Seção' }).click()
   await adicionarElemento(page, 'Contato', 'Formulário')
+  await fecharConfiguracoes(page)
   await escreverNaPrevia(page.locator('.site-componente--formulario [data-placeholder="Título do formulário"]'), 'Fale com a gente')
+  await page.getByRole('button', {name:'Configurar elemento ou seção',exact:true}).click()
   await page.getByLabel('E-mail que recebe as mensagens').fill('mailto:contato@example.test')
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByRole('textbox', { name: /^Campos/ }).fill('Nome\nE-mail\nMensagem')
   await expect(page.locator('.site-renderer .site-formulario input[type="email"]')).toHaveCount(1)
   await expect(page.locator('.site-renderer .site-formulario textarea')).toHaveCount(1)
+  await fecharConfiguracoes(page)
 
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeVisible()
@@ -368,25 +387,22 @@ test('biblioteca de componentes renderiza tabelas e formulário de contato confi
 
 test('formatos de catálogo: o mesmo dado vira grade, lista, destaque e carrossel', async ({ page }) => {
   await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('loja')
   await itemDaEstrutura(page, 'Catálogo').click()
   await page.locator('.elementos .nome').filter({ hasText: 'Catálogo' }).click()
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByRole('textbox', { name: /^Produtos/ }).fill('Camisa | R$ 80 | Algodão\nCalça | R$ 120 | Linho\nBolsa | R$ 90 | Couro')
   for (const [formato, classe] of [['Lista horizontal', 'lista'], ['Destaque editorial', 'destaque'], ['Carrossel', 'carrossel'], ['Grade de cards', 'grade']] as const) {
-    await page.getByRole('button', { name: formato }).click()
+    await page.getByRole('dialog', {name:'Configurações no site'}).getByRole('button', { name: formato, exact: true }).click()
     await expect(page.locator(`.site-componente--catalogo.site-formato--${classe}`)).toBeVisible()
   }
 })
 
 test('importar imagem de fundo reduz o arquivo e aplica sobreposição em degradê', async ({ page }) => {
   const estado = await abrirEditor(page)
-  await page.getByRole('button', { name: 'Aparência' }).click()
-  await page.locator(".grupo-do-site > summary").filter({hasText:"Marca"}).click()
+  await page.getByRole('button', { name: 'Aparência', exact: true }).click()
+  await page.getByRole('button', {name:'Site inteiro',exact:true}).click()
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
   await abrirGrupo(page, 'Fundo')
   await page.locator('.ladrilho-arquivo input').setInputFiles({ name: 'fundo.png', mimeType: 'image/png', buffer: pngMinimo })
@@ -417,10 +433,7 @@ test('importar imagem de fundo reduz o arquivo e aplica sobreposição em degrad
 test('arrastar e soltar reordena seções e páginas aparecem no menu do site', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1400 })
   await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('servicos')
   const nomes = page.locator('.estrutura > li > .linha .editor-secao-linha > span:last-child')
   const antes = await nomes.allTextContents()
@@ -439,16 +452,15 @@ test('arrastar e soltar reordena seções e páginas aparecem no menu do site', 
 
 test('CT05/CT06/CT10/CT12: edita estrutura e aparência, salva e publica o mesmo documento', async ({ page }) => {
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
 
   await page.getByRole('button', { name: '+ Seção' }).click()
   await page.getByLabel('Nome da seção').fill('Benefícios extras')
   await adicionarElemento(page, 'Básicos', 'Lista')
+  await fecharConfiguracoes(page)
   await escreverNaPrevia(page.locator('.site-componente--lista [data-placeholder="Título"]').last(), 'Vantagens')
+  await page.getByRole('button', {name:'Configurar elemento ou seção',exact:true}).click()
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByRole('textbox', { name: /^Itens/ }).fill('Entrega rápida\nGarantia incluída')
   await expect(page.locator('.site-renderer')).toContainText('Vantagens')
@@ -462,8 +474,9 @@ test('CT05/CT06/CT10/CT12: edita estrutura e aparência, salva e publica o mesmo
   await expect(elementos).toHaveText(['☰Lista · Vantagens (cópia)', '☰Lista · Vantagens'])
   await page.getByRole('button', { name: 'Excluir Vantagens (cópia)' }).click()
   await expect(elementos).toHaveText(['☰Lista · Vantagens'])
+  await fecharConfiguracoes(page)
 
-  await page.getByRole('button', { name: 'Aparência' }).click()
+  await page.getByRole('button', { name: 'Aparência', exact: true }).click()
   await page.getByRole('button', { name: 'Site inteiro' }).click()
   await abrirGrupo(page, 'Fundo')
   const fundos = page.getByRole('list', { name: 'Tipo de fundo' })
@@ -532,13 +545,11 @@ test('CT08: tipos e segmentos diferentes produzem composições realmente difere
     // Cada site nasce de um site em branco: recarregar descarta o que não foi salvo.
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Site de teste' })).toBeVisible()
-    if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-      if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-      await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-    }
+    await abrirConfiguracoes(page, 'Tipo e segmento')
     await page.getByRole('combobox', { name: 'Tipo' }).selectOption(tipo)
     const segmentoAtual = page.getByRole('combobox', { name: 'Segmento' })
     if (await segmentoAtual.inputValue() !== segmento) await segmentoAtual.selectOption(segmento)
+    await fecharConfiguracoes(page)
     const renderer = page.locator('.site-renderer')
     await expect(renderer).toHaveAttribute('data-tipo-site', tipo)
     const assinatura = await renderer.evaluate((raiz) => {
@@ -570,10 +581,10 @@ test('modelo pronto, logotipo e WhatsApp: o site já nasce preenchido e o botão
   await expect(page.locator('.site-catalogo article').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Modelos prontos' })).toHaveCount(0)
 
-  await page.locator(".detalhes--site > summary").click()
-  await page.locator(".grupo-do-site > summary").filter({hasText:"Contato"}).click()
+  await abrirConfiguracoes(page, 'Contato')
   await page.getByLabel('WhatsApp (com DDD)').fill('(51) 99999-0000')
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await abrirConfiguracoes(page, 'Marca')
   await page.getByRole('region', { name: 'Identificação do site' }).locator('input[type=file]').first().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: pngMinimo })
   await expect(page.locator('.site-renderer__marca img')).toBeVisible()
   await expect(page.locator('.site-renderer__whatsapp')).toBeVisible()
@@ -670,7 +681,7 @@ test('edição de texto direto na prévia entra no histórico e é salva', async
   const estado = await abrirEditor(page)
   await page.getByRole('region', { name: 'Modelos prontos' }).getByRole('button', { name: /Serviços/ }).click()
 
-  const marca = page.locator('.site-renderer__marca .site-editavel')
+  const marca = page.locator('.site-renderer__marca > .site-editavel')
   const titulo = page.locator('.site-renderer__secao--hero .site-componente--titulo .site-editavel')
   await escreverNaPrevia(marca, 'Studio Aurora')
   await escreverNaPrevia(titulo, 'Beleza com cuidado')
@@ -728,11 +739,9 @@ async function selecionarNaPrevia(page: Page, seletor: string) {
 test('imagem: clique abre o seletor de arquivo, solta arquivo substitui e a barra remove', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
+  await fecharConfiguracoes(page)
 
   const vazia = page.locator('.site-renderer [data-vazio-imagem]').first()
   await expect(vazia).toHaveAttribute('data-exemplo', '1')
@@ -778,11 +787,9 @@ test('prévia da publicação usa o renderizador público e não mostra exemplos
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
+  await fecharConfiguracoes(page)
 
   const lista = page.locator('.site-componente--lista').first()
   await expect(lista).toHaveAttribute('data-exemplo', '1')
@@ -842,11 +849,9 @@ test('prévia da publicação usa o renderizador público e não mostra exemplos
 test('arrastar pela alça muda a ordem entre seções e entra no desfazer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
+  await fecharConfiguracoes(page)
 
   const botao = await selecionarNaPrevia(page, '.site-componente--botao')
   const alca = page.getByRole('button', { name: 'Arrastar para mudar de lugar' })
@@ -889,14 +894,9 @@ test('arrastar pela alça muda a ordem entre seções e entra no desfazer', asyn
 test('posição livre e tamanho: arrastar, redimensionar, teclado e resultado igual no site publicado', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
-  if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
-    if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
-    await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await abrirConfiguracoes(page, 'Tipo e segmento')
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
-  const fechar=page.getByRole('button',{name:'Fechar configurações',exact:true})
-  if(await fechar.isVisible())await fechar.click()
+  await fecharConfiguracoes(page)
 
   const botao = await selecionarNaPrevia(page, '.site-componente--botao')
   await escreverNaPrevia(botao.locator('.site-editavel'), 'Ver produto')
@@ -953,10 +953,7 @@ test('posição livre e tamanho: arrastar, redimensionar, teclado e resultado ig
 // Opções de design pelo painel Aparência: fonte, hero, cabeçalho, cards, botões, fundo e paletas.
 // ---------------------------------------------------------------------------------------------
 async function abrirGrupo(page: Page, titulo: string) {
-  const resumo = page.locator('summary').filter({ has: page.locator('span', { hasText: new RegExp(`^${titulo}$`) }) }).first()
-  const grupo = resumo.locator('xpath=..')
-  if (!(await grupo.evaluate((el) => (el as HTMLDetailsElement).open))) await resumo.click()
-  await expect(grupo).toHaveJSProperty('open', true)
+  await expect(page.locator('.aparencia').getByRole('heading', {name:titulo,exact:true})).toBeVisible()
 }
 const grupoDeOpcoes = (page: Page, nome: string) => page.getByRole('group', { name: nome })
 

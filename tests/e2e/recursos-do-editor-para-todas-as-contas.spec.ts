@@ -31,6 +31,7 @@ test('uma conta nova encontra, no editor, os recursos usados no G3: elementos, f
 
   // Conteúdo: o modelo G3 e todos os elementos que ele usa.
   await expect(page.getByRole('button', { name: /G3 Institucional/ })).toBeVisible()
+  await page.getByRole('button', {name:'Configurações do site e páginas',exact:true}).click()
   await page.getByRole('button', { name: '+ Seção' }).click()
   await page.getByRole('button', { name: '+ Elemento' }).click()
   const biblioteca = page.getByRole('group', { name: 'Biblioteca de elementos' })
@@ -53,16 +54,17 @@ test('uma conta nova encontra, no editor, os recursos usados no G3: elementos, f
   await expect(bento.locator('.site-filhos--grade > .site-componente--cartao').first()).toHaveCSS('grid-column-start','span 3')
 
   // Aparência do site inteiro: cores, fundo, tipografia, layout, fragmentos e movimento.
-  await editor.getByRole('button', { name: /Aparência/ }).click()
+  await page.getByRole('button', {name:'Fechar configurações',exact:true}).click()
+  await editor.getByRole('button', { name: 'Aparência',exact:true }).click()
   await editor.getByRole('button', { name: 'Site inteiro' }).click()
   for (const grupo of ['Cores', 'Fundo', 'Tipografia', 'Layout', 'Partículas e fragmentos', 'Movimento']) {
-    await expect(editor.locator('details.grupo > summary > span').filter({ hasText: new RegExp(`^${grupo}$`) }), `${grupo} no site inteiro`).toBeVisible()
+    await expect(editor.locator('.aparencia').getByRole('heading',{name:grupo,exact:true}), `${grupo} no site inteiro`).toBeVisible()
   }
   await expect(editor.getByRole('button', { name: 'Site inteiro' })).toHaveAttribute('aria-pressed', 'true')
 
   // Aparência de uma seção: fundo e fragmentos só nela (como as seções escuras do G3).
   await editor.getByRole('button', { name: 'Seção', exact: true }).click()
   for (const grupo of ['Fundo da seção', 'Layout da seção', 'Partículas e fragmentos']) {
-    await expect(editor.locator('details.grupo > summary > span').filter({ hasText: new RegExp(`^${grupo}$`) }), `${grupo} na seção`).toBeVisible()
+    await expect(editor.locator('.aparencia').getByRole('heading',{name:grupo,exact:true}), `${grupo} na seção`).toBeVisible()
   }
 })

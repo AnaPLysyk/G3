@@ -129,11 +129,12 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await expect(editor.getByLabel('Profissão')).toHaveCount(0)
   await expect(page.getByText('Prumo QA')).toHaveCount(0)
 
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Açaí da Maria')
-  if (!(await editor.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await editor.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await editor.locator('.detalhes--site > summary').click()
-    await editor.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Açaí da Maria')
+  await page.getByRole('button', { name: 'Configurações do site e páginas', exact: true }).click()
+  const detalhes = page.getByRole('dialog', {name:'Configurações no site'}).locator('.detalhes--site')
+  if (await detalhes.getAttribute('open') === null) await detalhes.locator(':scope > summary').click()
+  const tipo = detalhes.locator('.grupo-do-site > summary').filter({hasText:'Tipo e segmento'})
+  if (await tipo.locator('..').getAttribute('open') === null) await tipo.click()
   await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
   await expect(page.getByRole('heading', { name: 'Tamanhos e adicionais' })).toBeVisible()
@@ -142,6 +143,7 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await page.getByText('Adicionar ou remover itens').click()
   await page.getByRole('textbox', { name: /^Itens/ }).fill('Açaí 500 ml | R$ 20,00 | Açaí com frutas')
   await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
+  await page.getByRole('button', {name:'Fechar configurações',exact:true}).click()
   await expect(page.getByText('Ana Paula', { exact: false })).toHaveCount(0)
   await expect(page.locator('.agent-stage')).toHaveCount(0)
 
@@ -178,7 +180,7 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
   await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
   await entrarPelaTela(page, email, senha)
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Açaí da Maria')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('Açaí da Maria')
   await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
 })
 
@@ -189,7 +191,7 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   await criarContaPelaTela(page, 'Conta Um', `conta-um-${instante}@teste.local`, senha)
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'PERFIL RESIDUAL DA CONTA UM')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'PERFIL RESIDUAL DA CONTA UM')
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
@@ -221,7 +223,7 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
 
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('')
   await expect(page.locator('.site-renderer')).not.toContainText('PERFIL RESIDUAL DA CONTA UM')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'branco')
   expect(leiturasPublicas).toEqual([])
@@ -241,7 +243,7 @@ test('conta nova abre o editor vazio, sem mostrar o portfólio da Ana nem oscila
   await expect(editor).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'branco')
   await expect(page.locator('.site-renderer__vazio')).toContainText('Este site está em branco.')
-  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('')
   await expect(editor.getByLabel('Cargo')).toHaveCount(0)
   await expect(editor.getByLabel('Profissão')).toHaveCount(0)
   await expect(page.getByText('Ana Paula', { exact: false })).toHaveCount(0)
@@ -253,12 +255,14 @@ test('escolher um tipo monta a estrutura e permite editar o segmento', async ({ 
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.site-renderer__vazio')).toBeVisible()
-  if (!(await editor.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await editor.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await editor.locator('.detalhes--site > summary').click()
-    await editor.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await page.getByRole('button', { name: 'Configurações do site e páginas', exact: true }).click()
+  const detalhes = page.getByRole('dialog', {name:'Configurações no site'}).locator('.detalhes--site')
+  if (await detalhes.getAttribute('open') === null) await detalhes.locator(':scope > summary').click()
+  const tipo = detalhes.locator('.grupo-do-site > summary').filter({hasText:'Tipo e segmento'})
+  if (await tipo.locator('..').getAttribute('open') === null) await tipo.click()
   await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   await editor.getByRole('combobox', { name: 'Segmento' }).selectOption('acai')
+  await page.getByRole('button', {name:'Fechar configurações',exact:true}).click()
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
   await expect(page.locator('.site-renderer')).toContainText('Monte seu açaí')
   await expect(page.locator('.site-renderer')).toContainText('Tamanhos e adicionais')
@@ -271,11 +275,12 @@ test('site de segmento publicado mantém conteúdo e responsividade', async ({ p
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Café Grão de Ouro')
-  if (!(await editor.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
-    if (!(await editor.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await editor.locator('.detalhes--site > summary').click()
-    await editor.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
-  }
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Café Grão de Ouro')
+  await page.getByRole('button', { name: 'Configurações do site e páginas', exact: true }).click()
+  const detalhes = page.getByRole('dialog', {name:'Configurações no site'}).locator('.detalhes--site')
+  if (await detalhes.getAttribute('open') === null) await detalhes.locator(':scope > summary').click()
+  const tipo = detalhes.locator('.grupo-do-site > summary').filter({hasText:'Tipo e segmento'})
+  if (await tipo.locator('..').getAttribute('open') === null) await tipo.click()
   await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('cardapio')
   await editor.getByRole('combobox', { name: 'Segmento' }).selectOption('acai')
   await page.locator('.estrutura .nome').filter({ hasText: 'Combinações populares' }).click()
@@ -284,6 +289,7 @@ test('site de segmento publicado mantém conteúdo e responsividade', async ({ p
   await editor.getByRole('textbox', { name: /^Itens/ })
     .fill('Açaí 500 ml | R$ 22,00 | Açaí com banana')
   await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
+  await page.getByRole('button', {name:'Fechar configurações',exact:true}).click()
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
   await page.getByRole('button', { name: 'Compartilhar' }).click()
@@ -294,7 +300,7 @@ test('site de segmento publicado mantém conteúdo e responsividade', async ({ p
   await page.getByRole('button', { name: 'Sair', exact: true }).click()
   await entrarPelaTela(page, emailDaContaVazia, senhaDaContaVazia)
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Café Grão de Ouro')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('Café Grão de Ouro')
   await expect(page.locator('.site-renderer')).toHaveAttribute('data-tipo-site', 'cardapio')
   await expect(page.locator('.site-renderer')).toContainText('Açaí 500 ml')
 
@@ -329,7 +335,7 @@ test('conta comum cria um segundo site, alterna entre os dois e visita o publica
   await expect(editor).toBeVisible({ timeout: 20_000 })
 
   // Primeiro site: dá nome e publica.
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Site Um')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Site Um')
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
@@ -339,8 +345,8 @@ test('conta comum cria um segundo site, alterna entre os dois e visita o publica
   await expect(painel).toContainText('Site Um')
   await painel.getByRole('button', { name: '+ Novo site' }).click()
   await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
-  await expect(page.locator('.site-renderer__marca .site-editavel')).not.toHaveText('Site Um')
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Site Dois')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).not.toHaveText('Site Um')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Site Dois')
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click()
   await expect(editor.locator('.site-editor__mensagem')).toBeVisible()
 
@@ -350,7 +356,7 @@ test('conta comum cria um segundo site, alterna entre os dois e visita o publica
   await expect(painel).toContainText('Site Dois')
   await expect(painel.getByRole('link', { name: 'Visitar' })).toHaveCount(1)
   await painel.locator('li', { hasText: 'Site Um' }).getByRole('button', { name: 'Editar' }).click()
-  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Site Um')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('Site Um')
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
 })
 
@@ -359,13 +365,13 @@ test('exemplos: cada site publicado ganha o próprio quadrado e ocultar um tira 
   await criarContaPelaTela(page, 'Carla Dois Sites', `carla-${Date.now()}@teste.local`, 'senha-segura-123')
   const editor = page.locator('.site-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Carla Um')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Carla Um')
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
   await page.getByRole('button', { name: /Meus sites/ }).click()
   await page.getByRole('region', { name: 'Meus sites' }).getByRole('button', { name: '+ Novo site' }).click()
-  await escreverNaPrevia(page.locator('.site-renderer__marca .site-editavel'), 'Carla Dois')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Carla Dois')
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 

@@ -37,7 +37,9 @@ const tamanhoDaImagem = (page: Page, seletor: string) => page.locator(seletor).e
 
 test('ícone e logotipo são reduzidos ao tamanho de cada uso', async ({ page }) => {
   await abrirEditor(page)
-  await page.locator(".detalhes--site > summary").click()
+  await page.getByRole('button', {name:'Configurações do site e páginas',exact:true}).click()
+  const detalhes=page.getByRole('dialog',{name:'Configurações no site'}).locator('.detalhes--site')
+  if(await detalhes.getAttribute('open')===null)await detalhes.locator(':scope > summary').click()
   await page.locator(".grupo-do-site > summary").filter({hasText:"Marca"}).click()
   const identificacao = page.getByRole('region', { name: 'Identificação do site' })
   const grande = { name: 'grande.png', mimeType: 'image/png', buffer: pngSolido(1500, 1500) }
@@ -52,6 +54,7 @@ test('ícone e logotipo são reduzidos ao tamanho de cada uso', async ({ page })
 
 test('na galeria, uma imagem inválida não derruba as boas e a pessoa vê o que ficou de fora', async ({ page }) => {
   await abrirEditor(page)
+  await page.getByRole('button', {name:'Configurações do site e páginas',exact:true}).click()
   await page.getByRole('button', { name: '+ Seção' }).click()
   await page.getByRole('button', { name: '+ Elemento' }).click()
   const biblioteca = page.getByRole('group', { name: 'Biblioteca de elementos' })
