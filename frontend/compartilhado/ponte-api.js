@@ -21,6 +21,7 @@ window.__portfolioAuthenticateEditor = async (email, password) => {
     if(response.ok && typeof result.accessToken === 'string'){
       sessionStorage.setItem('portfolio_access_token', result.accessToken);
       sessionStorage.setItem('portfolio_user', JSON.stringify(result.usuario || {}));
+      try { localStorage.setItem('prumo_sessao', JSON.stringify({token:result.accessToken, usuario:JSON.stringify(result.usuario || {})})); } catch {}
       await window.__portfolioLoadFromServer(true);
       return true;
     }
@@ -140,6 +141,7 @@ window.__portfolioLogout = async () => {
   }finally{
     sessionStorage.removeItem('portfolio_access_token');
     sessionStorage.removeItem('portfolio_user');
+    try { localStorage.removeItem('prumo_sessao'); } catch {}
     window.__portfolioCurrent=null;
   }
 };

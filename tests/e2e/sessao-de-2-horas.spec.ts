@@ -1,0 +1,72 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// A sessão dura 2 horas (o tempo do token): fechar a aba ou abrir outra NÃO pede login de novo.
+// Só volta para o login quem clicou em "Sair" ou quando as 2 horas passam.
+
+test.setTimeout(90_000)
+
+async function criarContaLogada(page: Page) {
+  await page.goto('/')
+  const email = `sessao.${Date.now()}.${Math.random().toString(36).slice(2, 6)}@teste.local`
+  const chamar = (caminho: string, corpo: unknown) => page.evaluate(async ({ caminho, corpo }) => {
+    const resposta = await fetch(`/api/v1${caminho}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+    return resposta.json() as Promise<{ accessToken?: string }>
+  }, { caminho, corpo })
+  await chamar('/auth/register', { nome: 'Dona da Sessão', email, password: 'senha-segura-123' })
+  const verificada = await chamar('/auth/register/verify', { email, codigo: '123456' })
+  return { email, token: verificada.accessToken! }
+}
+
+// Entra pela tela de login de verdade, para o app guardar a sessão como guarda no uso normal.
+async function entrarPelaTela(page: Page, email: string) {
+  await page.goto('/')
+  await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('prumo_sessao') })
+  await page.reload()
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill('senha-segura-123')
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+}
+
+test('sem clicar em Sair, uma aba nova continua logada; clicar em Sair pede login de novo', async ({ browser }) => {
+  const contexto = await browser.newContext()
+  const primeira = await contexto.newPage()
+  const { email } = await criarContaLogada(primeira)
+  await entrarPelaTela(primeira, email)
+
+  // Aba nova no mesmo navegador (equivale a fechar a aba e voltar): continua logada, sem digitar nada.
+  const segunda = await contexto.newPage()
+  await segunda.goto('/')
+  await expect(segunda.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
+  await primeira.close()
+
+  // Clicou em Sair: a sessão é esquecida também no navegador, e uma aba nova pede login.
+  await segunda.getByRole('button', { name: 'Minha conta' }).click()
+  await segunda.getByRole('button', { name: 'Sair' }).click()
+  await expect(segunda.locator('.site-editor')).toHaveCount(0)
+  const terceira = await contexto.newPage()
+  await terceira.goto('/')
+  await expect(terceira.locator('.site-editor')).toHaveCount(0)
+  await expect(terceira.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
+  await contexto.close()
+})
+
+test('passadas as 2 horas, a sessão guardada é descartada e pede login', async ({ browser }) => {
+  const contexto = await browser.newContext()
+  const pagina = await contexto.newPage()
+  const { token } = await criarContaLogada(pagina)
+  // Um token vencido (exp no passado) guardado no navegador: não pode ser reaproveitado.
+  const vencido = await pagina.evaluate((valido) => {
+    const [cabecalho, carga, assinatura] = valido.split('.')
+    const json = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/')))
+    json.exp = Math.floor(Date.now() / 1000) - 60
+    const novaCarga = btoa(JSON.stringify(json)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    return `${cabecalho}.${novaCarga}.${assinatura}`
+  }, token)
+  await pagina.evaluate((t) => localStorage.setItem('prumo_sessao', JSON.stringify({ token: t, usuario: '{}' })), vencido)
+  const nova = await contexto.newPage()
+  await nova.goto('/')
+  await expect(nova.locator('.site-editor')).toHaveCount(0)
+  expect(await nova.evaluate(() => localStorage.getItem('prumo_sessao'))).toBeNull()
+  await contexto.close()
+})

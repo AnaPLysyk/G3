@@ -40,7 +40,65 @@ export interface SessaoAtiva {
   atual: boolean
 }
 
-export const temSessao = () => Boolean(sessionStorage.getItem('portfolio_access_token'))
+// ---------- Sessão de 2 horas ----------
+// O token da API vale 2 horas. A sessão fica guardada também no navegador (localStorage), então fechar a aba, abrir outra
+// ou voltar mais tarde NÃO pede login de novo: só pede se a pessoa clicou em "Sair" ou se as 2 horas passaram.
+// Todo o resto do app continua lendo o token do sessionStorage; aqui só o devolvemos para lá ao abrir uma aba nova.
+const CHAVE_DA_SESSAO_SALVA = 'prumo_sessao'
+
+// Momento (em ms) em que o token vence, lido do próprio token (claim exp). Sem exp, nunca considera vencido.
+function vencimentoDoToken(token: string | null): number | null {
+  try {
+    const carga = token?.split('.')[1]
+    if (!carga) return null
+    const json = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof json.exp === 'number' ? json.exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+const tokenVencido = (token: string | null) => {
+  const vencimento = vencimentoDoToken(token)
+  return vencimento !== null && vencimento <= Date.now()
+}
+
+function guardarSessaoNoNavegador(token: string, usuario: string) {
+  try { localStorage.setItem(CHAVE_DA_SESSAO_SALVA, JSON.stringify({ token, usuario })) } catch { /* sem armazenamento: vale só nesta aba */ }
+}
+
+function esquecerSessaoDoNavegador() {
+  try { localStorage.removeItem(CHAVE_DA_SESSAO_SALVA) } catch { /* nada a esquecer */ }
+}
+
+// Aba nova (ou navegador reaberto): se há sessão guardada e ela não venceu, continua logada; vencida, é descartada.
+export function restaurarSessaoSalva() {
+  if (sessionStorage.getItem('portfolio_access_token')) return
+  try {
+    const salva = JSON.parse(localStorage.getItem(CHAVE_DA_SESSAO_SALVA) ?? 'null') as { token?: string; usuario?: string } | null
+    if (!salva) return
+    if (typeof salva.token === 'string' && !tokenVencido(salva.token)) {
+      sessionStorage.setItem('portfolio_access_token', salva.token)
+      sessionStorage.setItem('portfolio_user', salva.usuario ?? '{}')
+    } else {
+      esquecerSessaoDoNavegador()
+    }
+  } catch {
+    esquecerSessaoDoNavegador()
+  }
+}
+restaurarSessaoSalva()
+
+export const temSessao = () => {
+  const token = sessionStorage.getItem('portfolio_access_token')
+  if (!token) return false
+  // Passou das 2 horas: encerra a sessão aqui mesmo, sem esperar a API recusar.
+  if (tokenVencido(token)) {
+    limparSessaoLocal()
+    return false
+  }
+  return true
+}
 
 export const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
 
@@ -88,6 +146,7 @@ const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
   limparCacheDoPortfolio()
   sessionStorage.setItem('portfolio_access_token', sessao.accessToken)
   sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
+  guardarSessaoNoNavegador(sessao.accessToken, JSON.stringify(sessao.usuario ?? {}))
   return sessao
 }
 
@@ -227,6 +286,7 @@ export async function excluirMinhaConta(confirmacaoEmail: string) {
 export function limparSessaoLocal() {
   sessionStorage.removeItem('portfolio_access_token')
   sessionStorage.removeItem('portfolio_user')
+  esquecerSessaoDoNavegador()
   limparCacheDoPortfolio()
 }
 

@@ -35,7 +35,7 @@ async function criarConta(page: Page, nome: string, email: string) {
 
 async function entrarComoAdmin(page: Page) {
   await page.goto('/')
-  await page.evaluate(() => sessionStorage.removeItem('portfolio_access_token'))
+  await page.evaluate(() => { sessionStorage.removeItem('portfolio_access_token'); localStorage.removeItem('prumo_sessao') })
   await page.reload()
   await page.getByLabel('E-mail').fill(EMAIL_ADMIN)
   await page.getByLabel('Senha').fill(SENHA_ADMIN)

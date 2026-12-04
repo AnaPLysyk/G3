@@ -67,7 +67,7 @@ async function registrarPelaUi(page: Page, nome: string, email: string) {
 async function entrarComoAdminPelaUi(page: Page) {
   await page.goto('/')
   // Se outra conta estava ativa, a tela de login nem aparece: encerra a sessão local primeiro.
-  await page.evaluate(() => sessionStorage.removeItem('portfolio_access_token'))
+  await page.evaluate(() => { sessionStorage.removeItem('portfolio_access_token'); localStorage.removeItem('prumo_sessao') })
   await page.reload()
   await page.getByLabel('E-mail').fill(EMAIL_ADMIN)
   await page.getByLabel('Senha').fill(SENHA_ADMIN)
