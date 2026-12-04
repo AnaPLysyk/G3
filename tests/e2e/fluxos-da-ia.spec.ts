@@ -87,6 +87,56 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
   for (const nome of nomes) await expect(depois.getByRole('button', { name: `Abrir fluxo ${nome}` })).toBeVisible({ timeout: 20_000 })
 })
 
+test('o fluxo abre em tela cheia: bloco novo pelo menu e edição passo a passo, com Pular', async ({ page }) => {
+  const ia = await abrirAbaIA(page)
+  await ia.getByRole('button', { name: 'Novo fluxo' }).click()
+  await expect(ia.locator('.ai-flow-node-v163').first()).toBeVisible({ timeout: 15_000 })
+
+  // O quadro do Assistente cobre a janela inteira enquanto o fluxo está aberto.
+  const quadro = page.locator('iframe[title="Configurações do Assistente do site"]')
+  await expect.poll(async () => (await quadro.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(page.viewportSize()!.height - 1)
+  const caixa = (await quadro.boundingBox())!
+  expect(caixa.x).toBeLessThanOrEqual(1)
+  expect(caixa.width).toBeGreaterThanOrEqual(page.viewportSize()!.width - 1)
+
+  // Sem colunas fixas: a lista de tipos só aparece quando se clica em "Adicionar bloco".
+  await expect(ia.locator('#aiFlowPaletteV163')).toBeHidden()
+  await ia.getByRole('button', { name: /Adicionar bloco/ }).click()
+  await expect(ia.locator('#aiFlowPaletteV163')).toBeVisible()
+  await ia.locator('#aiFlowPaletteV163 [data-block-type="resposta"]').click()
+  await expect(ia.locator('#aiFlowPaletteV163')).toBeHidden()
+
+  // Bloco novo abre o modal no passo 1; "Próximo" quando há o que seguir e "Pular" em passo vazio.
+  const modal = ia.locator('#aiFlowInspectorV163')
+  await expect(modal).toBeVisible()
+  await expect(ia.locator('#aiPassoContagemV163')).toContainText('Passo 1 de')
+  await ia.getByLabel('Título', { exact: true }).fill('Horário')
+  await ia.locator('#aiPassoAvancarV163').click()
+  await expect(ia.locator('#aiPassoContagemV163')).toContainText('Passo 2 de')
+  await expect(ia.locator('#aiPassoAvancarV163')).toHaveText('Pular')
+  await ia.locator('#aiBlockQuestionsV163').fill('Qual é o horário?')
+  await expect(ia.locator('#aiPassoAvancarV163')).toHaveText('Próximo')
+  await ia.locator('#aiPassoAvancarV163').click()
+  await ia.locator('#aiBlockContentV163').fill('Atendemos das 9h às 18h.')
+  await ia.locator('#aiPassoAvancarV163').click()
+  await expect(ia.locator('#aiPassoAvancarV163')).toHaveText('Concluir')
+  await ia.locator('#aiPassoAvancarV163').click()
+  await expect(modal).toBeHidden()
+  await expect(ia.getByRole('button', { name: 'Resposta: Horário' })).toBeVisible()
+
+  // Esc fecha o que estiver por cima: o modal, sem sair do fluxo.
+  await ia.getByRole('button', { name: 'Resposta: Horário' }).click()
+  await expect(modal).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modal).toBeHidden()
+  await expect(ia.locator('.ai-flow-canvas-v163')).toBeVisible()
+
+  // Fechar o fluxo devolve o quadro ao tamanho normal do editor.
+  await ia.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await ia.getByRole('button', { name: 'Voltar para a lista de fluxos' }).click()
+  await expect.poll(async () => (await quadro.boundingBox())?.y ?? 0).toBeGreaterThan(50)
+})
+
 test('renomeia e exclui um fluxo em janelas integradas ao editor', async ({ page }) => {
   const ia = await abrirAbaIA(page)
   await ia.getByRole('button', { name: 'Novo fluxo' }).click()
@@ -123,10 +173,9 @@ test('a dona configura ícone e personalidade, publica 3 fluxos e o visitante co
   await expect(ia.locator('#aiEnabledV163')).not.toBeChecked()
   await ia.locator('#aiEnabledV163').check({ force: true })
 
-  // Aparência do assistente: nome, personalidade acolhedora, posição e ícone (imagem pequena).
+  // Aparência do assistente: nome e ícone (imagem pequena).
   await ia.getByLabel('Nome do assistente').fill('Duda')
   await ia.getByLabel('Nome do assistente').blur()
-  await ia.getByLabel('Personalidade').selectOption('acolhedor')
   const pngMinimo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
   await ia.getByLabel('Enviar foto, GIF ou vídeo do assistente').setInputFiles({ name: 'icone.png', mimeType: 'image/png', buffer: pngMinimo })
   await expect(ia.locator('#aiIconPreviewV163 img')).toBeVisible()
@@ -142,9 +191,16 @@ test('a dona configura ícone e personalidade, publica 3 fluxos e o visitante co
   for (const [nome, pergunta, resposta] of respostas) {
     await ia.getByRole('button', { name: 'Novo fluxo' }).click()
     await ia.getByRole('textbox', { name: 'Título do fluxo' }).fill(nome)
+    // Clica no bloco, vai até o passo do campo (2 = perguntas, 3 = resposta) e fecha o modal com Esc.
+    await ia.locator('[aria-label^="Pergunta:"]').first().click()
+    await ia.locator('#aiPassoAvancarV163').click()
     await ia.locator('#aiBlockQuestionsV163').fill(pergunta)
+    await page.keyboard.press('Escape')
     await ia.locator('[aria-label^="Resposta:"]').first().click()
+    await ia.locator('#aiPassoAvancarV163').click()
+    await ia.locator('#aiPassoAvancarV163').click()
     await ia.locator('#aiBlockContentV163').fill(resposta)
+    await page.keyboard.press('Escape')
     await ia.getByRole('button', { name: 'Salvar', exact: true }).click()
     await ia.getByRole('button', { name: 'Voltar para a lista de fluxos' }).click()
   }
@@ -164,7 +220,7 @@ test('a dona configura ícone e personalidade, publica 3 fluxos e o visitante co
     return (await resposta.json()).endereco as string
   })
 
-  // Visitante (sem sessão): vê o ícone no canto padrão e recebe a resposta no tom acolhedor.
+  // Visitante (sem sessão): vê o ícone no canto padrão e recebe a resposta do fluxo.
   const visitante = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const publica = await visitante.newPage()
   await publica.goto(`/p/${endereco}`)
@@ -180,7 +236,7 @@ test('a dona configura ícone e personalidade, publica 3 fluxos e o visitante co
   await icone.click()
   await site.getByLabel('Sua pergunta').fill('Quais formas de pagamento vocês têm?')
   await site.getByRole('button', { name: 'Enviar' }).click()
-  await expect(site.getByText('Claro! Aceitamos Pix e cartão de crédito.')).toBeVisible({ timeout: 15_000 })
+  await expect(site.getByText('Aceitamos Pix e cartão de crédito.')).toBeVisible({ timeout: 15_000 })
   await publica.screenshot({ path: `${pasta}/site-publico-com-assistente.png` })
   await visitante.close()
 })

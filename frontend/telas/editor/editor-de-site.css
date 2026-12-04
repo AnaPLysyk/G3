@@ -597,6 +597,9 @@
   .site-editor--ia .site-editor__corpo-lateral { overflow: hidden; }
   .site-editor--ia .site-editor__ia iframe { min-height: 0; }
 }
+/* Fluxo aberto: o quadro cobre a tela toda, inclusive o cabeçalho e a faixa de baixo (a barra da conta flutua por cima). */
+.site-editor__ia--tela-cheia iframe { position: fixed; inset: 0; z-index: 2147482000; width: 100vw; height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+.site-editor__ia--tela-cheia .site-editor__ia-carregando { display: none; }
 .site-editor__ia--escondida { position: fixed; left: -10000px; top: 0; width: 900px; height: 700px; visibility: hidden; pointer-events: none; }
 .site-editor__ia-carregando { position: absolute; inset: 12px 0 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 8px; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); color: var(--texto); text-align: center; }
 .site-editor__ia-carregando small { color: var(--suave); }

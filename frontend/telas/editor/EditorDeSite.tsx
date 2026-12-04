@@ -106,6 +106,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // editor abre, para a aba já estar pronta quando a pessoa clicar nela.
   const [iaPreaquecida, setIaPreaquecida] = useState(false)
   const [iaChave, setIaChave] = useState(0)
+  // Enquanto um fluxo está aberto no quadro do Assistente, o quadro ocupa a tela inteira (o fluxo é o protagonista).
+  const [fluxoAberto, setFluxoAberto] = useState(false)
   const iaRevisao = useRef<number | null>(null)
   const revisaoAtual = useRef(portfolio.revisao)
   revisaoAtual.current = portfolio.revisao
@@ -144,6 +146,10 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   useEffect(() => {
     function receber(evento: MessageEvent) {
       const dados = evento.data as { tipo?: string; revisao?: number; conteudo?: MeuPortfolio['conteudo']; alteracoesNaoPublicadas?: boolean } | null
+      if (evento.origin === window.location.origin && (evento.data as { tipo?: string } | null)?.tipo === 'editor-de-fluxo') {
+        setFluxoAberto(Boolean((evento.data as { aberto?: boolean }).aberto))
+        return
+      }
       if (evento.origin !== window.location.origin || dados?.tipo !== 'assistente-salvo' || !dados.conteudo || typeof dados.revisao !== 'number') return
       iaRevisao.current = dados.revisao
       aoSalvar({ ...portfolio, revisao: dados.revisao, conteudo: dados.conteudo, alteracoesNaoPublicadas: dados.alteracoesNaoPublicadas ?? portfolio.alteracoesNaoPublicadas })
@@ -165,6 +171,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     else if (aba === 'ia' && iaRevisao.current !== revisaoAtual.current) {
       iaRevisao.current = revisaoAtual.current
       setIaCarregada(false)
+      setFluxoAberto(false)
       setIaChave((chave) => chave + 1)
     }
   }, [aba, iaPreaquecida])
@@ -751,7 +758,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
             {(aba === 'ia' || iaPreaquecida) && (
-              <div className={`site-editor__ia${aba === 'ia' ? '' : ' site-editor__ia--escondida'}`}>
+              <div className={`site-editor__ia${aba === 'ia' ? '' : ' site-editor__ia--escondida'}${fluxoAberto && aba === 'ia' ? ' site-editor__ia--tela-cheia' : ''}`}>
                 {!iaCarregada && (
                   <div className="site-editor__ia-carregando" role="status">
                     <span className="site-editor__ia-giro" aria-hidden="true" />

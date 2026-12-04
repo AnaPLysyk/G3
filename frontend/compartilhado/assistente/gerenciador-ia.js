@@ -304,6 +304,7 @@
     if (!target) return;
     const errors = validateFlows();
     target.textContent = errors.length ? errors.join('\n') : 'Estrutura válida.';
+    target.dataset.estado = errors.length ? 'erro' : 'ok';
   }
 
   function queuePersist(validate = false, successMessage = 'Rascunho salvo. Visitantes ainda veem a versão publicada.') {
@@ -494,7 +495,6 @@
     const identity = draft.identity || {};
     const set = (id, value) => { const node = $(id); if (node && document.activeElement !== node) node.value = value; };
     set('aiNameV163', identity.name || '');
-    set('aiToneV163', identity.tone || 'profissional');
     set('aiWelcomeV163', identity.welcomeMessage || '');
     const preview = $('aiIconPreviewV163');
     if (!preview) return;
@@ -672,6 +672,9 @@
     previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     overlay.hidden = false;
+    abrirInspetor(false);
+    alternarMenuDeBlocos(false);
+    avisarEditorDeFluxo(true);
     $('aiFlowNameV163').value = flow.name;
     syncFlowState();
     $('aiTestResultV163').hidden = true;
@@ -687,6 +690,9 @@
   function closeFlow() {
     if (!overlay || overlay.hidden) return;
     overlay.hidden = true;
+    abrirInspetor(false);
+    alternarMenuDeBlocos(false);
+    avisarEditorDeFluxo(false);
     document.body.style.overflow = previousBodyOverflow;
     pendingConnection = null;
     activeFlowId = '';
@@ -777,13 +783,13 @@
       event.stopPropagation();
       if (Date.now() < suppressClickUntil) return;
       if (pendingConnection) completeConnection(block.id);
-      else selectBlock(block.id);
+      else selectBlock(block.id, {abrirEdicao:true});
     });
     node.addEventListener('keydown', event => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       if (pendingConnection) completeConnection(block.id);
-      else selectBlock(block.id);
+      else selectBlock(block.id, {abrirEdicao:true});
     });
     return node;
   }
@@ -854,13 +860,15 @@
     $('aiZoomValueV163').textContent = `${Math.round(zoom * 100)}%`;
   }
 
-  function selectBlock(id) {
+  function selectBlock(id, opcoes = {}) {
     if (!currentFlow()?.blocks.some(block => block.id === id)) return;
     selectedBlockId = id;
     pendingConnection = null;
     canvas?.classList.remove('is-connecting');
     [...board.children].forEach(node => node.classList.toggle('is-selected', node.dataset.blockId === id));
     renderInspector();
+    // Só quem clica no bloco (ou cria um) abre a edição; abrir o fluxo ou conectar blocos não abre.
+    if (opcoes.abrirEdicao) abrirInspetor(true);
   }
 
   function startConnection(fromId, condition) {
@@ -981,6 +989,105 @@
     ];
   }
 
+  // ---- Edição do bloco em passos (modal): um assunto por vez, com "Pular" quando o passo está vazio ----
+  const NOMES_DOS_PASSOS = {
+    titulo:'Dê um nome ao bloco',
+    perguntas:'Quando este bloco responde?',
+    resposta:'O que o assistente diz?',
+    conexao:'E depois, para onde vai?',
+  };
+  let passoAtual = 0;
+  const inspetor = () => $('aiFlowInspectorV163');
+
+  function passosDoBloco() {
+    const nomes = [];
+    $('aiInspectorFieldsV163')?.querySelectorAll(':scope > [data-passo]').forEach(elemento => {
+      if (!elemento.hidden && !nomes.includes(elemento.dataset.passo)) nomes.push(elemento.dataset.passo);
+    });
+    return nomes;
+  }
+
+  function passoVazio(nome) {
+    const bloco = currentBlock();
+    if (!bloco) return false;
+    if (nome === 'perguntas') return !(bloco.questions || []).length;
+    if (nome === 'resposta') return bloco.type === 'ligacao' ? !bloco.targetFlowId : !(bloco.content || '').trim();
+    if (nome === 'conexao') return !currentFlow().connections.some(conexao => conexao.from === bloco.id);
+    return false;
+  }
+
+  function focarNoPasso() {
+    $('aiInspectorFieldsV163')?.querySelector(':scope > [data-passo].is-passo-atual input:not([type="range"]), :scope > [data-passo].is-passo-atual textarea, :scope > [data-passo].is-passo-atual select')?.focus();
+  }
+
+  function atualizarPassos() {
+    const campos = $('aiInspectorFieldsV163');
+    const bloco = currentBlock();
+    if (!campos || !bloco) return;
+    const passos = passosDoBloco();
+    passoAtual = Math.max(0, Math.min(passoAtual, passos.length - 1));
+    const atual = passos[passoAtual];
+    campos.querySelectorAll(':scope > [data-passo]').forEach(elemento => elemento.classList.toggle('is-passo-atual', elemento.dataset.passo === atual));
+    const tipo = $('aiPassoTipoV163');
+    tipo.textContent = blockLabels[bloco.type];
+    tipo.dataset.blockType = bloco.type;
+    campos.dataset.blockType = bloco.type;
+    campos.dataset.passoAtual = atual;
+    $('aiPassoTituloV163').textContent = NOMES_DOS_PASSOS[atual] || '';
+    $('aiPassoContagemV163').textContent = `Passo ${passoAtual + 1} de ${passos.length}`;
+    $('aiPassoVoltarV163').hidden = passoAtual === 0;
+    const ultimo = passoAtual === passos.length - 1;
+    const avancar = $('aiPassoAvancarV163');
+    const pular = !ultimo && passoVazio(atual);
+    avancar.textContent = ultimo ? 'Concluir' : pular ? 'Pular' : 'Próximo';
+    avancar.classList.toggle('ai-primary-v163', !pular);
+    avancar.classList.toggle('ai-secondary-v163', pular);
+  }
+
+  function abrirInspetor(abrir) {
+    const caixa = inspetor();
+    if (!caixa) return;
+    const vaiAbrir = abrir && Boolean(currentBlock());
+    caixa.hidden = !vaiAbrir;
+    if (vaiAbrir) {
+      passoAtual = 0;
+      atualizarPassos();
+      requestAnimationFrame(focarNoPasso);
+    }
+  }
+
+  function avancarPasso() {
+    if (passoAtual >= passosDoBloco().length - 1) {
+      abrirInspetor(false);
+      showStatus('Bloco pronto. Use "Salvar" para guardar o fluxo.', false);
+      return;
+    }
+    passoAtual += 1;
+    atualizarPassos();
+    focarNoPasso();
+  }
+
+  function voltarPasso() {
+    passoAtual = Math.max(0, passoAtual - 1);
+    atualizarPassos();
+    focarNoPasso();
+  }
+
+  // Menu "Adicionar bloco": a paleta aparece como lista de escolha sobre o canvas.
+  function alternarMenuDeBlocos(abrir) {
+    const menu = $('aiFlowPaletteV163');
+    const botao = $('aiAddBlockMenuV163');
+    if (!menu || !botao) return;
+    const mostrar = abrir ?? menu.hidden;
+    menu.hidden = !mostrar;
+    botao.setAttribute('aria-expanded', String(mostrar));
+  }
+
+  // Avisa o editor (a página de fora) para o quadro do Assistente ocupar a tela inteira enquanto um fluxo está aberto.
+  function avisarEditorDeFluxo(aberto) {
+    try { window.parent?.postMessage({tipo:'editor-de-fluxo', aberto}, window.location.origin); } catch { /* sem página de fora */ }
+  }
+
   function renderInspector() {
     const block = currentBlock();
     const fields = $('aiInspectorFieldsV163');
@@ -1041,6 +1148,7 @@
       row.append(label, remove);
       list.appendChild(row);
     });
+    atualizarPassos();
   }
 
   function abrirJanela({ titulo, texto = '', rotulo = '', valor = '', botao = 'OK', perigo = false }) {
@@ -1117,6 +1225,8 @@
     canvas?.classList.remove('is-connecting');
     dirty = true;
     renderFlow();
+    // Bloco novo já abre a edição passo a passo (título, perguntas, resposta, conexão).
+    abrirInspetor(true);
   }
 
   function deleteSelectedBlock() {
@@ -1128,6 +1238,7 @@
     selectedBlockId = flow.blocks[0]?.id || '';
     pendingConnection = null;
     dirty = true;
+    abrirInspetor(false);
     renderFlow();
   }
 
@@ -1299,7 +1410,6 @@
       ));
     });
     $('aiNameV163')?.addEventListener('change', event => changeIdentity({name:event.target.value.trim()}, 'Nome salvo.'));
-    $('aiToneV163')?.addEventListener('change', event => changeIdentity({tone:event.target.value}, 'Personalidade salva.'));
     $('aiWelcomeV163')?.addEventListener('change', event => changeIdentity({welcomeMessage:event.target.value.trim()}, 'Boas-vindas salvas.'));
     $('aiEnabledV163')?.addEventListener('change', event => {
       draft.enabled = event.target.checked;
@@ -1428,6 +1538,23 @@
     $('aiBlockNextSimV163')?.addEventListener('change', event => setSelectedConnection(event.target.value, 'sim'));
     $('aiBlockNextNaoV163')?.addEventListener('change', event => setSelectedConnection(event.target.value, 'nao'));
     $('aiDeleteBlockV163')?.addEventListener('click', deleteSelectedBlock);
+    $('aiPassoAvancarV163')?.addEventListener('click', avancarPasso);
+    $('aiPassoVoltarV163')?.addEventListener('click', voltarPasso);
+    $('aiPassoFecharV163')?.addEventListener('click', () => abrirInspetor(false));
+    // Clicar fora do cartão (no fundo) fecha; Enter num campo de uma linha avança o passo.
+    inspetor()?.addEventListener('click', event => { if (event.target === inspetor()) abrirInspetor(false); });
+    $('aiInspectorFieldsV163')?.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && event.target.matches?.('input[type="text"]')) { event.preventDefault(); avancarPasso(); }
+    });
+    // O texto do botão (Pular / Próximo) acompanha o que a pessoa digita.
+    $('aiInspectorFieldsV163')?.addEventListener('input', () => atualizarPassos());
+    $('aiInspectorFieldsV163')?.addEventListener('change', () => atualizarPassos());
+    $('aiAddBlockMenuV163')?.addEventListener('click', event => { event.stopPropagation(); alternarMenuDeBlocos(); });
+    document.querySelectorAll('#aiFlowPaletteV163 [data-block-type]').forEach(item => item.addEventListener('click', () => alternarMenuDeBlocos(false)));
+    document.addEventListener('pointerdown', event => {
+      const menu = $('aiFlowPaletteV163');
+      if (menu && !menu.hidden && !menu.contains(event.target) && !$('aiAddBlockMenuV163')?.contains(event.target)) alternarMenuDeBlocos(false);
+    });
 
     document.querySelectorAll('.ai-flow-palette-v163 [data-block-type]').forEach(button => {
       button.addEventListener('click', () => createBlock(button.dataset.blockType));
@@ -1485,7 +1612,10 @@
       if (overlay?.hidden) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        closeFlow();
+        // Esc fecha primeiro o que estiver por cima: edição do bloco, depois o menu de blocos, depois o fluxo.
+        if (!inspetor()?.hidden) abrirInspetor(false);
+        else if (!$('aiFlowPaletteV163')?.hidden) alternarMenuDeBlocos(false);
+        else closeFlow();
         return;
       }
       if (event.key !== 'Tab') return;

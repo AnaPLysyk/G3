@@ -1039,14 +1039,6 @@
           </div>
         </div>
         <label class="ai-field-v163"><span>Nome do assistente</span><input id="aiNameV163" type="text" maxlength="120" autocomplete="off"></label>
-        <label class="ai-field-v163"><span>Personalidade</span>
-          <select id="aiToneV163">
-            <option value="profissional">Profissional</option>
-            <option value="acolhedor">Acolhedora</option>
-            <option value="direto">Direta</option>
-            <option value="informal">Informal</option>
-          </select>
-        </label>
         <label class="ai-field-v163"><span>Mensagem de boas-vindas</span><input id="aiWelcomeV163" type="text" maxlength="1200" autocomplete="off"></label>
       </section>
 
@@ -1144,8 +1136,8 @@
   <p class="ai-editor-status-v163" id="aiEditorStatusV163" role="status" aria-live="polite"></p>
 
   <div class="ai-flow-overlay-body-v163">
-    <aside class="ai-flow-palette-v163" aria-label="Paleta de blocos">
-      <small>ADICIONAR BLOCO</small>
+    <aside class="ai-flow-palette-v163" id="aiFlowPaletteV163" aria-label="Escolha o tipo de bloco" hidden>
+      <small>ESCOLHA O TIPO DE BLOCO</small>
       <button type="button" draggable="true" data-block-type="pergunta"><strong>Pergunta</strong><span>Recebe a pergunta do visitante</span></button>
       <button type="button" draggable="true" data-block-type="resposta"><strong>Resposta</strong><span>Entrega a resposta cadastrada</span></button>
       <button type="button" draggable="true" data-block-type="condicao"><strong>Condição</strong><span>Divide o caminho em Sim e Não</span></button>
@@ -1154,6 +1146,8 @@
 
     <div class="ai-flow-center-v163">
       <div class="ai-canvas-toolbar-v163" aria-label="Controles do canvas" title="Arraste o fundo para mover · clique nas portas para conectar · clique em uma conexão para removê-la">
+        <button class="ai-add-block-v163" id="aiAddBlockMenuV163" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="aiFlowPaletteV163">＋ Adicionar bloco</button>
+        <span class="ai-toolbar-divisor-v163" aria-hidden="true"></span>
         <button id="aiZoomOutV163" type="button" aria-label="Diminuir zoom">−</button>
         <output id="aiZoomValueV163" aria-live="polite">100%</output>
         <button id="aiZoomInV163" type="button" aria-label="Aumentar zoom">+</button>
@@ -1192,25 +1186,36 @@
       </section>
     </div>
 
-    <aside class="ai-flow-inspector-v163" aria-label="Inspetor do bloco">
-      <p class="ai-inspector-empty-v163" id="aiInspectorEmptyV163">Selecione um bloco no canvas para editar seu título, perguntas, resposta e conexões.</p>
+    <aside class="ai-flow-inspector-v163" id="aiFlowInspectorV163" role="dialog" aria-modal="true" aria-labelledby="aiPassoTituloV163" hidden>
+      <p class="ai-inspector-empty-v163" id="aiInspectorEmptyV163" hidden>Selecione um bloco no canvas para editar seu título, perguntas, resposta e conexões.</p>
       <div class="ai-inspector-fields-v163" id="aiInspectorFieldsV163" hidden>
-        <label><span>Título</span><input id="aiBlockTitleV163" type="text" autocomplete="off"></label>
-        <label><span>Possíveis perguntas e expressões <small>Uma por linha</small></span><textarea id="aiBlockQuestionsV163" rows="4"></textarea></label>
-        <label><span id="aiBlockContentLabelV163">Resposta cadastrada</span><textarea id="aiBlockContentV163" rows="5"></textarea></label>
-        <label><span>Correspondência mínima <small>0–100%</small></span><span class="ai-match-row-v163"><input id="aiBlockMinMatchV163" type="range" min="0" max="100" step="1" value="70"><output id="aiBlockMinMatchValueV163">70%</output></span></label>
-        <label id="aiBlockTargetFlowFieldV163" hidden><span>Fluxo destino</span><select id="aiBlockTargetFlowV163"></select></label>
-        <div id="aiBlockNextFieldV163">
+        <header class="ai-passos-cabecalho-v163">
+          <span class="ai-passos-tipo-v163" id="aiPassoTipoV163"></span>
+          <strong id="aiPassoTituloV163"></strong>
+          <span class="ai-passos-contagem-v163" id="aiPassoContagemV163"></span>
+          <button class="ai-passos-fechar-v163" id="aiPassoFecharV163" type="button" aria-label="Fechar edição do bloco">×</button>
+        </header>
+        <label data-passo="titulo"><span>Título</span><input id="aiBlockTitleV163" type="text" autocomplete="off"></label>
+        <label data-passo="perguntas"><span>Possíveis perguntas e expressões <small>Uma por linha</small></span><textarea id="aiBlockQuestionsV163" rows="4"></textarea></label>
+        <label data-passo="resposta"><span id="aiBlockContentLabelV163">Resposta cadastrada</span><textarea id="aiBlockContentV163" rows="5"></textarea></label>
+        <label data-passo="perguntas"><span>Correspondência mínima <small>0–100%</small></span><span class="ai-match-row-v163"><input id="aiBlockMinMatchV163" type="range" min="0" max="100" step="1" value="70"><output id="aiBlockMinMatchValueV163">70%</output></span></label>
+        <label id="aiBlockTargetFlowFieldV163" data-passo="resposta" hidden><span>Fluxo destino</span><select id="aiBlockTargetFlowV163"></select></label>
+        <div id="aiBlockNextFieldV163" data-passo="conexao">
           <label><span>Próximas conexões</span><select id="aiBlockNextV163"></select></label>
         </div>
-        <div id="aiBlockConditionFieldsV163" class="ai-condition-grid-v163" hidden>
+        <div id="aiBlockConditionFieldsV163" class="ai-condition-grid-v163" data-passo="conexao" hidden>
           <label><span>Conexão Sim</span><select id="aiBlockNextSimV163"></select></label>
           <label><span>Conexão Não</span><select id="aiBlockNextNaoV163"></select></label>
         </div>
-        <div class="ai-inspector-group-v163"><span>Conexões atuais</span><div class="ai-connection-list-v163" id="aiBlockConnectionsV163"></div></div>
-        <button class="ai-danger-button-v163" id="aiDeleteBlockV163" type="button">Excluir bloco</button>
+        <div class="ai-inspector-group-v163" data-passo="conexao"><span>Conexões atuais</span><div class="ai-connection-list-v163" id="aiBlockConnectionsV163"></div></div>
+        <p class="ai-editor-validation-v163" id="aiEditorValidationV163" role="status" aria-live="polite"></p>
+        <footer class="ai-passos-rodape-v163">
+          <button class="ai-danger-button-v163" id="aiDeleteBlockV163" type="button">Excluir bloco</button>
+          <span class="ai-passos-espaco-v163"></span>
+          <button class="ai-secondary-v163" id="aiPassoVoltarV163" type="button">Voltar</button>
+          <button class="ai-primary-v163" id="aiPassoAvancarV163" type="button">Próximo</button>
+        </footer>
       </div>
-      <p class="ai-editor-validation-v163" id="aiEditorValidationV163" role="status" aria-live="polite"></p>
     </aside>
   </div>
 </section>

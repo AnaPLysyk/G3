@@ -544,14 +544,62 @@ html.ia-isolada .ai-flow-line-v163.is-condition{stroke:color-mix(in srgb,var(--d
 html.ia-isolada .ai-flow-line-v163:hover{stroke:var(--ds-erro);stroke-width:3.5}
 html.ia-isolada .ai-flow-line-label-v163{fill:var(--ds-texto);font:700 9.5px Inter,sans-serif;letter-spacing:.06em;paint-order:stroke;stroke:var(--ds-painel);stroke-width:4px;stroke-linejoin:round}
 
-/* Telas largas: o canvas ocupa tudo e os painéis flutuam por cima. Em telas estreitas vale o empilhado de antes. */
-@media(min-width:901px){
-  html.ia-isolada .ai-flow-overlay-body-v163{display:block;position:relative}
-  html.ia-isolada .ai-flow-center-v163{position:absolute;inset:0;grid-template-rows:minmax(0,1fr) auto}
-  html.ia-isolada .ai-canvas-toolbar-v163{position:absolute;top:16px;left:50%;z-index:5;transform:translateX(-50%)}
-  html.ia-isolada .ai-flow-palette-v163{position:absolute;top:16px;left:16px;z-index:5;width:196px;max-height:calc(100% - 32px)}
-  html.ia-isolada .ai-flow-inspector-v163{position:absolute;top:16px;right:16px;bottom:16px;z-index:5;width:312px}
-  html.ia-isolada .ai-flow-inspector-v163:has(#aiInspectorFieldsV163[hidden]){bottom:auto;width:264px}
-  html.ia-isolada .ai-flow-test-v163{margin-right:344px}
-}
 @media(prefers-reduced-motion:reduce){html.ia-isolada .ai-flow-palette-v163 button,html.ia-isolada .ai-node-body-v163,html.ia-isolada .ai-flow-node-v163:hover .ai-node-body-v163{transition:none;transform:none}}
+
+/* ============================================================================================
+   Editor de fluxo em TELA CHEIA: o fluxo é o protagonista.
+   O canvas ocupa a tela inteira (o editor de fora também passa a tela cheia quando o fluxo abre). Sem colunas fixas:
+   • "＋ Adicionar bloco" abre uma lista para escolher o tipo;
+   • clicar num bloco (ou criar um) abre um modal, um assunto por vez, com Pular / Próximo / Concluir.
+   ============================================================================================ */
+html.ia-isolada .ai-flow-overlay-v163{display:block;overflow:hidden;background:var(--ds-painel)}
+html.ia-isolada .ai-flow-overlay-body-v163{position:absolute;inset:0;display:block;margin:0;border:0;border-radius:0;background:transparent;overflow:hidden}
+html.ia-isolada .ai-flow-center-v163{position:absolute;inset:0;display:block;background:transparent}
+html.ia-isolada .ai-flow-canvas-v163{position:absolute;inset:0}
+
+/* Barra de cima e ferramentas: flutuam sobre o canvas. */
+html.ia-isolada .ai-flow-overlay-head-v163{position:absolute;top:14px;left:14px;right:14px;z-index:8;padding:10px 16px;border:1px solid var(--ds-linha);border-radius:20px;background:color-mix(in srgb,var(--ds-painel) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+html.ia-isolada .ai-flow-title-v163 small{display:none}
+html.ia-isolada .ai-flow-title-v163 input{font-size:1.15rem}
+html.ia-isolada .ai-canvas-toolbar-v163{position:absolute;top:84px;left:14px;z-index:7;transform:none;max-width:calc(100% - 28px)}
+html.ia-isolada .ai-canvas-toolbar-v163 .ai-add-block-v163{padding:8px 16px;border:0;border-radius:999px;background:var(--ds-acento);color:var(--ds-acento-texto);font-weight:650}
+html.ia-isolada .ai-canvas-toolbar-v163 .ai-add-block-v163:hover{background:color-mix(in srgb,var(--ds-acento) 86%,#fff);color:var(--ds-acento-texto)}
+html.ia-isolada .ai-toolbar-divisor-v163{width:1px;height:20px;margin:0 6px;background:var(--ds-linha)}
+
+/* Lista de tipos de bloco (a antiga paleta lateral). */
+html.ia-isolada .ai-flow-palette-v163{position:absolute;top:130px;left:14px;z-index:9;width:250px;max-height:calc(100% - 150px);padding:10px;border-radius:20px;overflow:auto}
+html.ia-isolada .ai-flow-palette-v163[hidden]{display:none!important}
+
+/* Teste integrado: painel que sobe da parte de baixo. */
+html.ia-isolada .ai-flow-test-v163{position:absolute;left:50%;bottom:86px;z-index:7;width:min(700px,calc(100% - 28px));max-height:46vh;margin:0;transform:translateX(-50%);box-shadow:0 20px 50px rgba(0,0,0,.28)}
+
+/* Edição do bloco: modal centralizado com fundo esmaecido. */
+html.ia-isolada .ai-flow-inspector-v163{position:fixed;inset:0;z-index:12;display:grid;place-items:center;width:auto;padding:16px;border:0;border-radius:0;background:color-mix(in srgb,var(--ds-fundo) 60%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:none;overflow:auto}
+html.ia-isolada .ai-flow-inspector-v163[hidden]{display:none!important}
+html.ia-isolada .ai-inspector-fields-v163{display:grid;gap:16px;width:min(560px,100%);padding:22px 24px;border:1px solid var(--ds-linha);border-radius:26px;background:var(--ds-painel);box-shadow:0 30px 80px rgba(0,0,0,.4);animation:ai-modal-v163 .22s ease}
+html.ia-isolada .ai-inspector-fields-v163[hidden]{display:none!important}
+@keyframes ai-modal-v163{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+html.ia-isolada .ai-inspector-fields-v163>[data-passo]{display:none}
+html.ia-isolada .ai-inspector-fields-v163>[data-passo].is-passo-atual:not([hidden]){display:grid;gap:8px}
+html.ia-isolada .ai-passos-cabecalho-v163{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px}
+html.ia-isolada .ai-passos-tipo-v163{grid-area:1/1}
+html.ia-isolada .ai-passos-contagem-v163{grid-area:1/2;justify-self:end}
+html.ia-isolada .ai-passos-fechar-v163{grid-area:1/3}
+html.ia-isolada .ai-passos-cabecalho-v163>strong{grid-area:2/1/3/4}
+html.ia-isolada .ai-passos-tipo-v163{padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--cor-bloco,var(--ds-acento)) 20%,transparent);color:var(--cor-bloco,var(--ds-acento));font:700 .72rem/1 Inter,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+html.ia-isolada .ai-passos-contagem-v163{color:var(--ds-suave);font-size:.78rem}
+html.ia-isolada .ai-passos-fechar-v163{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ds-suave);font-size:1.3rem;cursor:pointer}
+html.ia-isolada .ai-passos-fechar-v163:hover{background:var(--ds-hover);color:var(--ds-texto)}
+html.ia-isolada .ai-passos-cabecalho-v163>strong{color:var(--ds-titulo);font-size:1.4rem;font-weight:650;letter-spacing:-.02em}
+html.ia-isolada .ai-inspector-fields-v163 textarea{min-height:120px}
+html.ia-isolada .ai-inspector-fields-v163 label>span{font-size:.82rem}
+html.ia-isolada .ai-editor-validation-v163{display:none}
+html.ia-isolada .ai-inspector-fields-v163[data-passo-atual="conexao"] .ai-editor-validation-v163[data-estado="erro"]{display:block}
+html.ia-isolada .ai-editor-validation-v163{margin:0;color:var(--ds-atencao-texto);font-size:.8rem;white-space:pre-line}
+html.ia-isolada .ai-passos-rodape-v163{display:flex;align-items:center;gap:8px;padding-top:6px}
+html.ia-isolada .ai-passos-espaco-v163{flex:1}
+html.ia-isolada .ai-passos-rodape-v163 .ai-danger-button-v163{width:auto;padding:8px 14px;border-color:transparent!important}
+html.ia-isolada .ai-passos-rodape-v163 .ai-primary-v163,html.ia-isolada .ai-passos-rodape-v163 .ai-secondary-v163{padding:9px 20px;border-radius:999px;font-size:.88rem}
+html.ia-isolada .ai-passos-rodape-v163 button[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){html.ia-isolada .ai-inspector-fields-v163{animation:none}}
+@media(max-width:700px){html.ia-isolada .ai-flow-overlay-head-v163{flex-wrap:wrap}html.ia-isolada .ai-canvas-toolbar-v163{top:132px}html.ia-isolada .ai-flow-palette-v163{top:178px}}
