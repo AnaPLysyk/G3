@@ -422,7 +422,10 @@ export const registerPortfolioUsuarioRoutes = async (
           return reply.code(400).send({ code: erro.codigo, message: erro.message })
         }
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'ASSINATURA_NECESSARIA') {
-          return reply.code(402).send({ code: erro.codigo, message: 'Seu período gratuito terminou. Para publicar, contrate um plano. Você continua podendo editar e salvar rascunhos.' })
+          return reply.code(402).send({ code: erro.codigo, message: 'Para publicar, contrate um plano ou peça a liberação à administração. Você continua podendo editar e salvar rascunhos.' })
+        }
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONTA_SUSPENSA') {
+          return reply.code(403).send({ code: erro.codigo, message: 'Sua conta está suspensa pela administração e não pode publicar agora. Você pode continuar editando e salvando rascunhos; fale com a administração para reativar.' })
         }
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'LIMITE_DE_PUBLICACAO') {
           return reply.code(409).send({ code: erro.codigo, message: 'Seu plano já está com o limite de sites publicados. Tire outro site do ar antes de publicar este.' })

@@ -11,7 +11,7 @@ import {
 } from '../../compartilhado/modelo-site'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/RenderizadorDeSite'
-import { AssinaturaNecessariaError, buscarMeuPortfolio, ConflitoDeRevisaoError, esperaDaTentativa, salvarMeuPortfolio, ServicoIndisponivelError, TENTATIVAS_AUTOMATICAS, type MeuPortfolio } from '../login/sessao'
+import { AssinaturaNecessariaError, buscarMeuPortfolio, ConflitoDeRevisaoError, ContaSuspensaError, esperaDaTentativa, salvarMeuPortfolio, ServicoIndisponivelError, TENTATIVAS_AUTOMATICAS, type MeuPortfolio } from '../login/sessao'
 import { apagarRascunho, guardarRascunho, lerRascunho, type RascunhoLocal } from './rascunho-local'
 import ContratarParaPublicar from '../assinatura/ContratarParaPublicar'
 import PainelDeConteudo from './PainelDeConteudo'
@@ -556,6 +556,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           : 'Rascunho salvo. O site publicado não mudou.')
     } catch (falha) {
       if (falha instanceof AssinaturaNecessariaError) return await salvarRascunhoEOferecerPlano()
+      if (falha instanceof ContaSuspensaError) return await salvarRascunhoDeContaSuspensa(falha.message)
       if (falha instanceof ServicoIndisponivelError) {
         // Grava a cópia local agora, sem esperar o temporizador: a mensagem abaixo só é verdade se ela existir.
         guardarRascunho(portfolio.endereco, portfolio.revisao, JSON.stringify(site))
@@ -648,13 +649,25 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     setRascunhoDeOutraRevisao(null)
   }
 
+  // Conta suspensa: o rascunho é salvo e a pessoa entende o motivo, sem ser levada a contratar plano (não resolveria).
+  async function salvarRascunhoDeContaSuspensa(mensagemDaApi: string) {
+    try {
+      const rascunho = await salvarMeuPortfolio(portfolio, site, false)
+      aoSalvar(rascunho)
+      adotarComoSalvo(rascunho, site)
+      setErro(`Rascunho salvo. ${mensagemDaApi}`)
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar o rascunho.')
+    }
+  }
+
   // Sem assinatura a API recusa publicar e não grava nada: aqui o rascunho é preservado e a pessoa vê como contratar.
   async function salvarRascunhoEOferecerPlano() {
     try {
       const rascunho = await salvarMeuPortfolio(portfolio, site, false)
       aoSalvar(rascunho)
       adotarComoSalvo(rascunho, site)
-      setMensagem('Rascunho salvo. Seu período gratuito terminou; para publicar, contrate um plano.')
+      setMensagem('Rascunho salvo. Para publicar, contrate um plano ou peça a liberação à administração.')
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar o rascunho.')
     }

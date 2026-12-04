@@ -77,7 +77,7 @@ const erroAutenticacao = (erro: unknown) => {
     CREDENCIAIS_INVALIDAS: 'E-mail, senha ou código inválidos.',
     SENHA_ATUAL_INCORRETA: 'Senha atual incorreta. Se a conta veio do Google e ainda não tem senha, crie a sua pelo código de e-mail.',
     CODIGO_INVALIDO: 'E-mail ou código inválidos, expirados ou já utilizados.',
-    USUARIO_BLOQUEADO: 'Esta conta não pode iniciar uma sessão.',
+    USUARIO_BLOQUEADO: 'Esta conta não pode iniciar uma sessão no momento. Fale com a administração para entender o que aconteceu.',
     EMAIL_INDISPONIVEL: 'Não foi possível enviar o código agora. Tente novamente em alguns minutos.',
     EMAIL_NAO_CONFIGURADO: 'O envio de e-mails não está configurado neste ambiente.',
     GOOGLE_NAO_CONFIGURADO: 'O login Google não está configurado neste ambiente.',

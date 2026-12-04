@@ -409,6 +409,14 @@ export class AssinaturaNecessariaError extends Error {
   }
 }
 
+// A API recusou publicar (403) porque a administração suspendeu a conta. Contratar plano não resolve; o rascunho continua salvável.
+export class ContaSuspensaError extends Error {
+  constructor(mensagem: string) {
+    super(mensagem)
+    this.name = 'ContaSuspensaError'
+  }
+}
+
 // publicar=false grava só o rascunho; publicar=true também atualiza o site que os visitantes veem.
 export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: WebsiteDocument, publicar: boolean): Promise<MeuPortfolio> {
   const resposta = await fetch(api(`/me/portfolio${consultaDoSite(portfolio.endereco)}`), {
@@ -423,6 +431,10 @@ export async function salvarMeuPortfolio(portfolio: MeuPortfolio, website: Websi
     throw new ServicoIndisponivelError()
   })
   if (resposta.status === 402) throw new AssinaturaNecessariaError(await mensagemDeErro(resposta))
+  const corpoDoErro = resposta.status === 409 || resposta.status === 403 ? await resposta.clone().json().catch(() => ({})) as { code?: string; message?: string } : {}
+  if (resposta.status === 403 && corpoDoErro.code === 'CONTA_SUSPENSA') throw new ContaSuspensaError(corpoDoErro.message ?? 'Sua conta está suspensa e não pode publicar.')
+  // Só "alguém salvou antes de mim" é conflito de revisão; o limite de sites publicados tem mensagem própria.
+  if (resposta.status === 409 && corpoDoErro.code === 'LIMITE_DE_PUBLICACAO') throw new Error(corpoDoErro.message ?? 'Seu plano já está no limite de sites publicados.')
   if (resposta.status === 409) throw new ConflitoDeRevisaoError()
   if (respostaIndisponivel(resposta)) throw new ServicoIndisponivelError()
   if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))

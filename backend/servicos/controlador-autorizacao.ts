@@ -48,7 +48,8 @@ export const registerAutorizacaoRoutes = async (
     if (erro instanceof ErroPortfolioUsuario) {
       if (erro.codigo === 'CONFLITO_REVISAO') return reply.code(409).send({ code: erro.codigo, message: 'O portfólio mudou. Recarregue antes de salvar.' })
       if (erro.codigo === 'ELEMENTOS_INVALIDOS') return reply.code(400).send({ code: erro.codigo, message: erro.message })
-      if (erro.codigo === 'ASSINATURA_NECESSARIA') return reply.code(402).send({ code: erro.codigo, message: 'O período gratuito desta conta terminou. Para publicar, a dona precisa contratar um plano.' })
+      if (erro.codigo === 'ASSINATURA_NECESSARIA') return reply.code(402).send({ code: erro.codigo, message: 'Esta conta não está autorizada a publicar. A dona precisa contratar um plano ou receber a liberação da administração.' })
+      if (erro.codigo === 'CONTA_SUSPENSA') return reply.code(403).send({ code: erro.codigo, message: 'Esta conta está suspensa e não pode publicar. Reative a conta antes.' })
       if (erro.codigo === 'LIMITE_DE_PUBLICACAO') return reply.code(409).send({ code: erro.codigo, message: 'A conta já está no limite de sites publicados do plano.' })
       return reply.code(404).send({ code: erro.codigo, message: 'Site não encontrado.' })
     }

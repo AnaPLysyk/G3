@@ -14644,6 +14644,12 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: A requisição não atende ao contrato da API.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/me/assistant:
     get:
       summary: Retorna o rascunho do assistente da conta
@@ -15323,6 +15329,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/def-0"
         "404":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "429":
           description: Formato padrão de erro da API.
           content:
             application/json:

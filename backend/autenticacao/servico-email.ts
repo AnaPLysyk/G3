@@ -7,6 +7,8 @@ export type TipoEmailAutenticacao =
   | 'trial-vencendo'
   | 'pagamento-informado'
   | 'pagamento-confirmado'
+  | 'pagamento-recusado'
+  | 'assinatura-vencendo'
   | 'servico-solicitado'
   | 'servico-atualizado'
   | 'edicao-autorizada'
@@ -23,8 +25,10 @@ export interface EmailAutenticacao {
   diasRestantes?: number
   /** Só em 'pagamento-informado': quem informou o Pix e o valor, para a administradora conferir no banco. */
   pagamento?: { nome: string; email: string; valorCentavos: number }
-  /** Só em 'pagamento-confirmado': data (ISO) até quando o acesso vale após a confirmação. */
+  /** Só em 'pagamento-confirmado' e 'assinatura-vencendo': data (ISO) até quando o acesso vale. */
   vencimento?: string
+  /** Só em 'pagamento-recusado': o motivo escrito pela administração. */
+  motivo?: string
   /** Só em 'servico-solicitado' (aviso à administração) e 'servico-atualizado' (aviso à dona do site). */
   servico?: { nome?: string; email?: string; site: string; tipo: string; descricao?: string; status?: string; resposta?: string }
   /** Só nos avisos de autorização de edição: 'edicao-autorizada'/'edicao-revogada' (à administração) e 'edicao-administrativa' (à dona). */
@@ -143,6 +147,23 @@ const conteudoEmail = (email: EmailAutenticacao) => {
       assunto: 'Pix informado para conferência',
       titulo: 'Pagamento Pix aguardando conferência',
       texto: `${email.pagamento?.nome ?? 'Uma conta'} (${email.pagamento?.email ?? 'sem e-mail'}) informou um Pix de R$ ${valor}. Confira o recebimento no banco e, se estiver tudo certo, registre a referência bancária e confirme na área Comercial. Informar o pagamento não ativa a assinatura sozinho.`,
+    }
+  }
+  if (email.tipo === 'pagamento-recusado') {
+    return {
+      assunto: 'Não conseguimos confirmar o seu Pix',
+      titulo: 'Seu pagamento não foi confirmado',
+      texto: `A administração não conseguiu confirmar o Pix informado. Motivo: ${email.motivo ?? 'não informado'}. Você pode gerar uma nova cobrança em Minha assinatura e pagar de novo; se acha que houve engano, responda a administração.`,
+    }
+  }
+  if (email.tipo === 'assinatura-vencendo') {
+    const dias = Math.max(1, Math.round(email.diasRestantes ?? 1))
+    const plural = dias === 1 ? 'dia' : 'dias'
+    const ate = email.vencimento ? new Date(email.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : ''
+    return {
+      assunto: `Sua assinatura do Prumo vence em ${dias} ${plural}`,
+      titulo: 'Sua assinatura está perto de vencer',
+      texto: `Faltam ${dias} ${plural}${ate ? ` (até ${ate})` : ''} para o fim do período pago. Para continuar com o site no ar, abra Minha assinatura, gere o Pix do próximo período e avise que pagou. Se vencer, os sites ficam indisponíveis para visitantes até a renovação; nada é apagado.`,
     }
   }
   if (email.tipo === 'pagamento-confirmado') {
@@ -265,7 +286,9 @@ export const montarEmailAutenticacao = (email: EmailAutenticacao) => {
   if (email.tipo === 'novo-contato') return montarEmailDeContato(email)
   const conteudo = conteudoEmail(email)
   const codigo = email.codigo ? `<p style="margin:24px 0;padding:16px;border:1px solid #263957;border-radius:12px;background:#070d1d;color:#f3f6fc;font-size:30px;font-weight:700;letter-spacing:8px;text-align:center">${escaparHtml(email.codigo)}</p>` : ''
-  const orientacao = email.tipo === 'trial-vencendo'
+  const orientacao = email.tipo === 'pagamento-recusado' || email.tipo === 'assinatura-vencendo'
+    ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Seu conteúdo, endereço e rascunhos continuam guardados.</p>'
+    : email.tipo === 'trial-vencendo'
     ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Você continua podendo editar e salvar rascunhos gratuitamente; só a exibição pública dos sites depende de um plano ativo.</p>'
     : email.tipo === 'pagamento-informado'
       ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">A mesma referência bancária não pode confirmar dois pagamentos. Gere o QR com valor e txid para conciliar com segurança.</p>'

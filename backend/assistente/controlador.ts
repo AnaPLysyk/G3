@@ -45,6 +45,27 @@ interface RascunhoAssistenteBody {
   usePortfolioKnowledge?: boolean
 }
 
+// Limite simples por visitante: no máximo N perguntas por minuto para cada par (IP, site). Fica só em memória e não exige
+// dependência nova; protege o motor de respostas de abuso sem atrapalhar uma conversa normal.
+const JANELA_DO_LIMITE_MS = 60_000
+const limiteDePerguntasPorMinuto = () => Number(process.env.ASSISTENTE_LIMITE_POR_MINUTO) || 30
+const contagemDePerguntas = new Map<string, { inicio: number; total: number }>()
+
+export const excedeuLimiteDePerguntas = (chave: string, agora = Date.now()) => {
+  if (contagemDePerguntas.size > 5000) {
+    for (const [antiga, janela] of contagemDePerguntas) if (agora - janela.inicio > JANELA_DO_LIMITE_MS) contagemDePerguntas.delete(antiga)
+  }
+  const atual = contagemDePerguntas.get(chave)
+  if (!atual || agora - atual.inicio > JANELA_DO_LIMITE_MS) {
+    contagemDePerguntas.set(chave, { inicio: agora, total: 1 })
+    return false
+  }
+  atual.total += 1
+  return atual.total > limiteDePerguntasPorMinuto()
+}
+
+const RESPOSTA_DE_LIMITE = { code: 'MUITAS_PERGUNTAS', message: 'Muitas perguntas em pouco tempo. Aguarde um minuto e tente de novo.' }
+
 export const registerAssistantRoutes = async (
   app: FastifyInstance,
   repositorioPlataforma: RepositorioPlataforma,
@@ -176,10 +197,12 @@ export const registerAssistantRoutes = async (
             },
           },
           400: err400,
+          429: { $ref: 'ErrorResponse#' },
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
+      if (excedeuLimiteDePerguntas(`${request.ip}|principal`)) return reply.code(429).send(RESPOSTA_DE_LIMITE)
       const snapshot = portfolioService.get()
       return answerFromPortfolio(request.body.message, snapshot.data, {
         recentContextId: request.body.recentContextId,
@@ -413,10 +436,11 @@ export const registerAssistantRoutes = async (
             flowId: { type: 'string', maxLength: 120 },
           },
         },
-        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 403: { $ref: 'ErrorResponse#' }, 404: { $ref: 'ErrorResponse#' } },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 403: { $ref: 'ErrorResponse#' }, 404: { $ref: 'ErrorResponse#' }, 429: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
+      if (excedeuLimiteDePerguntas(`${request.ip}|${request.params.endereco}`)) return reply.code(429).send(RESPOSTA_DE_LIMITE)
       try {
         const portfolio = await portfolios.buscarPublicado(request.params.endereco)
         return answerFromPortfolio(request.body.message, portfolio.conteudo, {

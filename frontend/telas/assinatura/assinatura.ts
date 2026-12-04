@@ -16,6 +16,8 @@ export interface PagamentoDaConta {
   status: 'pendente' | 'informado' | 'pago' | 'falhou' | 'estornado'
   txid?: string
   referenciaBancaria?: string
+  // Só em pagamento recusado: o motivo escrito pela administração.
+  motivoDaRecusa?: string
   criadoEm: string
   informadoEm?: string
   pagoEm?: string

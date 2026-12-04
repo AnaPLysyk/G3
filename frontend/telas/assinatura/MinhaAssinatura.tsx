@@ -154,6 +154,7 @@ export default function MinhaAssinatura() {
                     <li key={pagamento.id}>
                       <span>{formatarData(pagamento.pagoEm ?? pagamento.criadoEm)} · {formatarReais(pagamento.valorCentavos)}</span>
                       <span>{ROTULO_DO_PAGAMENTO[pagamento.status]}</span>
+                      {pagamento.motivoDaRecusa && <small className="minha-assinatura__nota">Motivo: {pagamento.motivoDaRecusa}</small>}
                       {pagamento.status === 'pendente' && <button type="button" onClick={() => informar(pagamento.id)} disabled={ocupada}>Já fiz o Pix</button>}
                     </li>
                   ))}

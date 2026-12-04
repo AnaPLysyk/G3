@@ -272,6 +272,27 @@ export class ServicoAssinaturas {
         falhas += 1
       }
     }
+    // Assinatura PAGA perto de vencer: mesmo calendário (7, 3 e 1 dia). Como a conta renova todo período, o marco inclui a data de
+    // vencimento (ex.: "a7-261230"), então cada ciclo recebe os seus avisos e nenhum aviso se repete dentro do mesmo ciclo.
+    for (const assinatura of await this.repositorio.listarAssinaturas()) {
+      if (assinatura.status !== 'ativa' || !assinatura.proximoVencimento) continue
+      const vencimento = Date.parse(assinatura.proximoVencimento)
+      const diasRestantes = Math.ceil((vencimento - agora.getTime()) / MS_POR_DIA)
+      if (diasRestantes <= 0) continue
+      const marco = [1, 3, 7].find((dias) => diasRestantes <= dias)
+      if (!marco) continue
+      const usuario = await this.repositorio.buscarUsuarioPorId(assinatura.usuarioId)
+      if (!usuario || usuario.papel === 'administradora' || usuario.status !== 'ativo') continue
+      const ciclo = assinatura.proximoVencimento.slice(2, 10).replaceAll('-', '')
+      const reservado = await this.repositorio.registrarNotificacaoVencimento(usuario.id, `a${marco}-${ciclo}`, agora.toISOString())
+      if (!reservado) continue
+      try {
+        await enviador.enviar({ para: usuario.email, tipo: 'assinatura-vencendo', diasRestantes, vencimento: assinatura.proximoVencimento })
+        enviadas += 1
+      } catch {
+        falhas += 1
+      }
+    }
     return { enviadas, falhas }
   }
 
@@ -289,6 +310,15 @@ export class ServicoAssinaturas {
       this.repositorio.buscarSuspensaoAdministrativa(usuarioId),
     ])
     const gratuito = planos.find((plano) => plano.id === 'gratuito')
+    // A pessoa precisa saber POR QUE o Pix não foi confirmado: o motivo escrito pela administração está na auditoria.
+    const recusados = pagamentos.filter((pagamento) => pagamento.status === 'falhou')
+    const motivos = new Map<string, string>()
+    if (recusados.length) {
+      for (const evento of await this.repositorio.listarAuditoriaComercial()) {
+        if (evento.acao === 'pagamento_recusado' && typeof evento.detalhes.justificativa === 'string' && !motivos.has(evento.alvo)) motivos.set(evento.alvo, evento.detalhes.justificativa)
+      }
+    }
+    const pagamentosComMotivo = pagamentos.map((pagamento) => (motivos.has(pagamento.id) ? { ...pagamento, motivoDaRecusa: motivos.get(pagamento.id) } : pagamento))
     // Vitrine ordenada por preço: a oferta principal é a mais barata; a pessoa pode escolher qualquer uma.
     const ofertas = planos
       .filter((plano) => plano.disponivel && plano.valorCentavos > 0)
@@ -308,7 +338,7 @@ export class ServicoAssinaturas {
       proximoVencimento: contratada?.proximoVencimento,
       acesso: autorizacao,
       sitesPublicados: contagem[usuarioId]?.publicados ?? 0,
-      pagamentos,
+      pagamentos: pagamentosComMotivo,
       oferta,
       ofertas,
       pix: configuracaoPixCompleta(pix) ? pix : null,
@@ -633,6 +663,24 @@ export class ServicoAssinaturas {
     }
   }
 
+  private async avisarContaDeRecusa(usuarioId: string, motivo: string) {
+    try {
+      const enviador = this.opcoes.enviadorEmail
+      if (!enviador?.estaConfigurado()) return
+      const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
+      if (!usuario) return
+      await enviador.enviar({ para: usuario.email, tipo: 'pagamento-recusado', motivo })
+    } catch (erro) {
+      console.warn({ operacao: 'pix-recusado', situacao: 'aviso-falhou', mensagem: erro instanceof Error ? erro.message : 'erro desconhecido' }, 'Pagamento recusado, mas o aviso à conta falhou.')
+    }
+  }
+
+  // Conta com suspensão administrativa em vigor: não pode publicar (o site já está fora do ar para visitantes).
+  async contaSuspensa(usuarioId: string) {
+    const suspensao = await this.repositorio.buscarSuspensaoAdministrativa(usuarioId)
+    return Boolean(suspensao && !suspensao.reativadaEm)
+  }
+
   async recusarPagamento(administradora: { id: string }, pagamentoId: string, justificativa: string) {
     const motivo = justificativa.trim()
     if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
@@ -642,6 +690,7 @@ export class ServicoAssinaturas {
       || (await this.repositorio.transicionarPagamento(pagamentoId, 'pendente', 'falhou'))
     if (!mudou) throw new ErroAssinatura('PAGAMENTO_NAO_PENDENTE')
     await this.auditar(administradora.id, 'pagamento_recusado', pagamentoId, { usuarioId: pagamento.usuarioId, justificativa: motivo })
+    void this.avisarContaDeRecusa(pagamento.usuarioId, motivo)
     return this.repositorio.buscarPagamento(pagamentoId)
   }
 

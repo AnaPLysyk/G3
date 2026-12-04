@@ -285,6 +285,8 @@ export class PortfolioUsuarioService {
     // autorizacaoParaPublicar também inaugura o período gratuito na primeira publicação da conta.
     let limiteDePublicados: number | undefined
     if (this.assinaturas) {
+      // Conta suspensa pela administração não "publica com sucesso" para depois continuar fora do ar: a pessoa é avisada.
+      if (await this.assinaturas.contaSuspensa(usuarioId)) throw new ErroPortfolioUsuario('CONTA_SUSPENSA')
       const autorizacao = await this.assinaturas.autorizacaoParaPublicar(usuarioId)
       if (autorizacao.limiteDeSitesPublicados === 0) throw new ErroPortfolioUsuario('ASSINATURA_NECESSARIA')
       limiteDePublicados = autorizacao.limiteDeSitesPublicados ?? undefined

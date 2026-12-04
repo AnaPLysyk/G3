@@ -241,14 +241,15 @@ test('avisos de vencimento saem em 7, 3 e 1 dia, uma única vez por marco', asyn
     deslocamentoMs = diasPassados * DIA_MS
     try {
       const antes = avisosDeVencimento().length
-      const primeira = await servico.processarNotificacoesDeVencimento()
-      assert.equal(primeira.enviadas, 1, `marco de ${diasRestantes} dias envia um aviso`)
+      // A varredura também manda o lembrete de renovação a quem já paga (coberto em comercial-reflexo-nos-usuarios);
+      // aqui conta-se só o aviso de fim do período gratuito.
+      await servico.processarNotificacoesDeVencimento()
+      assert.equal(avisosDeVencimento().length, antes + 1, `marco de ${diasRestantes} dias envia um aviso de período gratuito`)
       const enviada = avisosDeVencimento().at(-1)
       assert.equal(enviada.para, contas.avisos.email)
       assert.equal(enviada.diasRestantes, diasRestantes)
       const repetida = await servico.processarNotificacoesDeVencimento()
       assert.equal(repetida.enviadas, 0, 'o mesmo marco nunca é reenviado')
-      assert.equal(avisosDeVencimento().length, antes + 1)
       const minha = await minhaAssinatura('avisos')
       assert.equal(minha.periodoGratuito.diasRestantes, diasRestantes)
     } finally {
