@@ -52,14 +52,14 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
 
   // 1) Conta comum: vê a assinatura e NÃO vê o botão Comercial.
   let gestor = await entrarPelaTela(browser, email, SENHA)
-  await expect(gestor.pagina.getByRole('button', { name: 'Comercial' })).toHaveCount(0)
+  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toHaveCount(0)
   let painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toBeVisible()
   await gestor.contexto.close()
 
   // 2) A administradora principal abre Usuários, encontra a conta e marca como administrador(a).
   const principal = await entrarPelaTela(browser, EMAIL_ADMIN, SENHA_ADMIN)
-  await principal.pagina.getByRole('button', { name: 'Comercial' }).click()
+  await principal.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const central = principal.pagina.getByRole('region', { name: 'Comercial' })
   await central.getByRole('tab', { name: 'Usuários' }).click()
   await expect(central.getByRole('region', { name: 'Administradores' })).toContainText(EMAIL_ADMIN)
@@ -69,19 +69,22 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await expect(linha).toHaveCount(1)
   await linha.locator('summary').click()
   const botao = linha.getByRole('button', { name: 'Tornar administrador(a)' })
-  await expect(botao).toBeDisabled() // sem justificativa não vai
-  await linha.getByLabel(/Justificativa/).first().fill('Vai conferir os pagamentos Pix.')
+  await expect(botao).toBeEnabled()
   await principal.pagina.screenshot({ path: `${pasta}/tornar-administrador.png` })
+  principal.pagina.once('dialog', dialogo => { void dialogo.dismiss() })
   await botao.click()
-  await expect(linha.getByText(/agora é administrador/)).toBeVisible({ timeout: 15_000 })
-  // A conta sai da lista de clientes e aparece em Administradores.
+  await expect(botao).toBeEnabled()
+  await expect(central.getByRole('region', { name: 'Administradores' })).not.toContainText(email)
+  principal.pagina.once('dialog', dialogo => { void dialogo.accept('Vai conferir os pagamentos Pix.') })
+  await botao.click()
+  // A lista é atualizada imediatamente: a confirmação é a presença em Administradores e ausência nos clientes.
   await expect(central.getByRole('region', { name: 'Administradores' })).toContainText(email, { timeout: 15_000 })
   await expect(central.locator('details.comercial__cliente').filter({ hasText: email })).toHaveCount(0)
   await principal.pagina.screenshot({ path: `${pasta}/administradores-lista.png` })
 
   // 3) Como administrador(a): vê o Comercial e NÃO vê assinatura nem solicitações.
   gestor = await entrarPelaTela(browser, email, SENHA)
-  await expect(gestor.pagina.getByRole('button', { name: 'Comercial' })).toBeVisible()
+  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toBeVisible()
   painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toHaveCount(0)
   await gestor.pagina.screenshot({ path: `${pasta}/conta-do-administrador.png` })
@@ -90,7 +93,7 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   const token = await gestor.pagina.evaluate(() => sessionStorage.getItem('portfolio_access_token'))
   const alteracao = await gestor.pagina.evaluate(async (t) => (await fetch('/api/v1/admin/comercial/planos/essencial', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ descricao: 'Plano ajustado pelo novo administrador.' }) })).status, token)
   expect(alteracao).toBe(200)
-  await gestor.pagina.getByRole('button', { name: 'Comercial' }).click()
+  await gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const centralDoGestor = gestor.pagina.getByRole('region', { name: 'Comercial' })
   await centralDoGestor.getByRole('tab', { name: 'Histórico' }).click()
   const historico = centralDoGestor.getByRole('list', { name: 'Histórico administrativo' })
@@ -108,7 +111,7 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await gestor.contexto.close()
 
   gestor = await entrarPelaTela(browser, email, SENHA)
-  await expect(gestor.pagina.getByRole('button', { name: 'Comercial' })).toHaveCount(0)
+  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toHaveCount(0)
   painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toBeVisible()
   await gestor.contexto.close()

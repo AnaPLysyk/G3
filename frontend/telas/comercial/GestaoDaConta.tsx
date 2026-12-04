@@ -47,6 +47,15 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
   }
 
   const bloqueada = cliente.statusDaConta === 'bloqueado'
+  function promoverAdministradora() {
+    const motivo = (motivoValido ? justificativa : window.prompt('Justificativa para conceder acesso administrativo (mínimo de 5 caracteres):', justificativa))?.trim()
+    if (motivo === undefined) return
+    if (motivo.length < 5 || motivo.length > 300) {
+      setMensagem('Informe uma justificativa entre 5 e 300 caracteres.')
+      return
+    }
+    void executar(() => definirPapelDaConta(cliente.id, 'administradora', motivo), `${cliente.nome} agora é administrador(a). Ela some desta lista e aparece em Administradores.`)
+  }
   const alterarBloqueio = (evento: FormEvent) => {
     evento.preventDefault()
     void executar(() => alterarStatusDaConta(cliente.id, bloqueada ? 'ativo' : 'bloqueado', justificativa), bloqueada ? 'Conta desbloqueada. A assinatura continua valendo só até o vencimento.' : 'Conta bloqueada: sessões encerradas e sites fora do ar.')
@@ -90,9 +99,9 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
         <div className="comercial__acao-conta comercial__administracao">
           <p>
             <strong>Administração.</strong> Quem é administrador acessa o Comercial e <em>não</em> recebe assinatura, plano nem pagamento.
-            Ao marcar, a conta é desconectada e entra de novo já com o novo papel. Use a justificativa acima: ela fica no histórico, com o seu nome.
+            Ao marcar, a conta é desconectada e entra de novo já com o novo papel. Se não houver justificativa acima, ela será solicitada ao clicar. A ação fica no histórico com o seu nome.
           </p>
-          <button type="button" disabled={ocupado || !motivoValido || bloqueada} onClick={() => executar(() => definirPapelDaConta(cliente.id, 'administradora', justificativa), `${cliente.nome} agora é administrador(a). Ela some desta lista e aparece em Administradores.`)}>
+          <button type="button" disabled={ocupado || bloqueada} onClick={promoverAdministradora}>
             Tornar administrador(a)
           </button>
           {bloqueada && <small>Desbloqueie a conta antes: só conta ativa pode ser administradora.</small>}
