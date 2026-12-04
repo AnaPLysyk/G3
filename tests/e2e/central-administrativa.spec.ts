@@ -40,8 +40,8 @@ async function entrarComoAdmin(page: Page) {
   await page.getByLabel('E-mail').fill(EMAIL_ADMIN)
   await page.getByLabel('Senha').fill(SENHA_ADMIN)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Comercial' })).toBeVisible({ timeout: 20_000 })
-  await page.getByRole('button', { name: 'Comercial' }).click()
+  await expect(page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toBeVisible({ timeout: 20_000 })
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   return page.getByRole('region', { name: 'Comercial' })
 }
 
@@ -139,7 +139,7 @@ test('planos mostram quantos usuários têm, sites listam o proprietário e infr
 
   await page.evaluate(() => localStorage.setItem('prumo-tema', 'claro'))
   await page.reload()
-  await page.getByRole('button', { name: 'Comercial' }).click()
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const claro = page.getByRole('region', { name: 'Comercial' })
   await claro.getByRole('tab', { name: 'Usuários' }).click()
   await expect(claro.getByRole('search', { name: 'Filtrar usuários' })).toBeVisible()
@@ -149,7 +149,17 @@ test('planos mostram quantos usuários têm, sites listam o proprietário e infr
   await expect(claro.getByRole('list', { name: 'Estado da infraestrutura' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'sem rolagem horizontal no celular').toBe(true)
   await page.screenshot({ path: `${pasta}/infraestrutura-celular-claro.png`, fullPage: true })
-  await claro.getByRole('tab', { name: 'Usuários' }).click()
+  const barra = await page.locator('.barra-conta').boundingBox()
+  const abas = await claro.getByRole('tablist').boundingBox()
+  expect(barra).not.toBeNull()
+  expect(abas).not.toBeNull()
+  expect(barra!.y).toBeGreaterThanOrEqual(abas!.y + abas!.height)
+  for (const nome of ['Usuários','Pagamentos','Planos','Usuários']) {
+    const aba = claro.getByRole('tab', { name: nome })
+    await aba.click()
+    await expect(aba).toHaveAttribute('aria-selected','true')
+    expect(await claro.locator('.comercial__corpo').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  }
   await page.screenshot({ path: `${pasta}/usuarios-celular-claro.png`, fullPage: true })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.evaluate(() => localStorage.setItem('prumo-tema', 'escuro'))

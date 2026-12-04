@@ -54,7 +54,7 @@ test('um token do sistema de design muda o editor e o Comercial ao mesmo tempo',
   await page.getByLabel('E-mail').fill(EMAIL_ADMIN)
   await page.getByLabel('Senha').fill(SENHA_ADMIN)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await page.getByRole('button', { name: 'Comercial' }).click()
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const central = page.getByRole('region', { name: 'Comercial' })
   await expect(central).toBeVisible()
   expect(await variavel(page, '.comercial', '--acento')).toBe(azulDaMarca)

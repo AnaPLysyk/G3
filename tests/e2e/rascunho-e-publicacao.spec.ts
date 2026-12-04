@@ -28,7 +28,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await page.getByRole('button', { name: 'Confirmar e criar conta' }).click()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 
-  const marca = page.locator('.site-renderer__marca .site-editavel')
+  const marca = page.locator('.site-renderer__marca > .site-editavel')
   const situacao = page.locator('.site-editor__cabecalho')
   const linkDoSite = async () => {
     await page.getByRole('button', { name: 'Compartilhar' }).click()
@@ -71,7 +71,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await expect(publicado).not.toContainText('Versão 2')
   // O dono, ao recarregar o editor, continua vendo o rascunho.
   await page.reload()
-  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveText('Versão 2')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('Versão 2')
 
   // Republicar: mesma URL, conteúdo novo.
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
