@@ -577,9 +577,10 @@
       return;
     }
 
-    flows.forEach(flow => {
+    flows.forEach((flow, posicao) => {
       const row = document.createElement('div');
       row.className = 'ai-flow-row-v163';
+      row.classList.toggle('is-inativo', !flow.enabled);
       row.setAttribute('role', 'listitem');
 
       const main = document.createElement('button');
@@ -611,7 +612,7 @@
       rename.className = 'ai-icon-button-v163';
       rename.dataset.action = 'rename';
       rename.dataset.flowId = flow.id;
-      rename.textContent = '✎';
+      rename.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
       rename.title = 'Renomear';
       rename.setAttribute('aria-label', `Renomear fluxo ${flow.name}`);
       const remove = document.createElement('button');
@@ -619,11 +620,16 @@
       remove.className = 'ai-icon-button-v163';
       remove.dataset.action = 'delete';
       remove.dataset.flowId = flow.id;
-      remove.textContent = '×';
+      remove.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
       remove.title = 'Excluir';
       remove.setAttribute('aria-label', `Excluir fluxo ${flow.name}`);
       actions.append(rename, remove);
-      row.append(main, toggle, actions);
+      // Número da linha: deixa a lista com cara de lista (1, 2, 3...).
+      const numero = document.createElement('span');
+      numero.className = 'ai-flow-numero-v163';
+      numero.setAttribute('aria-hidden', 'true');
+      numero.textContent = String(posicao + 1);
+      row.append(numero, main, toggle, actions);
       list.appendChild(row);
     });
   }
