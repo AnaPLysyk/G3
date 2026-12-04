@@ -85,3 +85,42 @@
 .site-editor .bv-dialogo .bv-card .bv-origem{font-size:.73rem}
 .site-editor .bv-dialogo .bv-inserir-direto{min-height:36px}
 @media(max-width:480px){.site-editor .bv-dialogo .bv{padding:10px}.site-editor .bv-dialogo .bv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site-editor .bv-dialogo .mini-preview,.site-editor .bv-dialogo .bv-mini-tema{height:105px;padding:5px}.site-editor .bv-dialogo .mini-preview--compacta{height:35px}}
+
+/* Produtos existentes: localização e operações por miniatura, sem abrir formulário. */
+.site-editor .editor-galeria-produtos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px;min-width:0}
+.site-editor .editor-galeria-produto{display:grid;gap:5px;border:1px solid var(--linha-suave);border-radius:8px;padding:5px;min-width:0;background:var(--campo)}
+.site-editor .editor-galeria-produto[data-selecionado=true]{border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
+.site-editor .editor-galeria-produto__selecionar{display:grid;text-align:left;gap:4px;border:0;background:transparent;color:var(--texto);padding:0;min-width:0;cursor:pointer}
+.site-editor .editor-galeria-produto__selecionar strong{font-size:.72rem;overflow-wrap:anywhere}
+.site-editor .editor-galeria-produto__selecionar small{font-size:.65rem;overflow-wrap:anywhere;color:var(--suave)}
+.site-editor .editor-galeria-produto__acoes{display:flex;align-items:center;gap:3px;min-width:0;flex-wrap:wrap}
+.site-editor .editor-galeria-produto__acoes button{padding:4px;font-size:.68rem;min-height:28px}
+.site-editor .editor-galeria-produto__acoes button:first-child{flex:1 1 auto}
+.site-editor .editor-galeria-produto .mini-preview{height:92px}
+.site-editor .editor-galeria-produto .mini-produto .mini-foto{aspect-ratio:3/4;max-height:76px}
+
+/* Vitrine real: fotos em destaque, informações e ações independentes. */
+.site-editor .editor-vitrine-produtos{min-width:0;margin:0 0 14px}
+.site-editor .editor-vitrine-produtos>header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.site-editor .editor-vitrine-produtos>header strong{font-size:.82rem}
+.site-editor .editor-vitrine-produtos>header small{font-size:.68rem;color:var(--suave)}
+.site-editor .editor-vitrine-categorias{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}
+.site-editor .editor-vitrine-categorias button{min-height:30px;border:1px solid var(--linha-suave);border-radius:20px;padding:5px 9px;font-size:.7rem;cursor:pointer;background:var(--campo);color:var(--texto)}
+.site-editor .editor-vitrine-categorias button[aria-pressed=true]{border-color:var(--acento);background:var(--selecionado)}
+.site-editor .editor-vitrine-categorias small{opacity:.75;font-size:.65rem}
+.site-editor .editor-vitrine-produtos .mini-preview{height:112px;padding:0;overflow:hidden;border-radius:6px}
+.site-editor .editor-vitrine-produtos .mini-produto{display:block;position:relative;height:100%;width:100%}
+.site-editor .editor-vitrine-produtos .mini-produto .mini-foto{height:100%;width:100%;max-height:none;aspect-ratio:auto;border-radius:0}
+.site-editor .editor-vitrine-produtos .mini-produto>span:last-child{position:absolute;inset:auto 0 0;padding:15px 6px 5px;background:linear-gradient(transparent,#000d);color:#fff;gap:2px}
+.site-editor .editor-vitrine-produtos .mini-produto .mini-botao{display:none}
+.site-editor .editor-vitrine-produtos .mini-produto b{font-size:12px}
+.site-editor .editor-vitrine-produtos .mini-produto i{font-size:10px}
+.site-editor .editor-galeria-produto__acoes button{border:1px solid var(--linha-suave);border-radius:5px;background:var(--campo);color:var(--texto);cursor:pointer;min-width:28px}
+.site-editor .editor-galeria-produto__acoes button:hover:not(:disabled){border-color:var(--acento);background:var(--selecionado)}
+.site-editor .editor-galeria-produto__acoes button:disabled{opacity:.35;cursor:not-allowed}
+.site-editor .editor-galeria-produto__selecionar:hover .mini-preview{outline:1px solid var(--acento)}
+.site-editor .editor-galeria-produto__selecionar:focus-visible,.site-editor .editor-galeria-produto__acoes button:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+
+.site-editor .editor-vitrine-produtos>header>div{display:grid;gap:3px;min-width:0}
+.site-editor .editor-vitrine-produtos .editor-vitrine-novo{padding:5px 8px;min-height:30px;border-radius:6px;border:1px solid var(--acento);background:var(--selecionado);color:var(--texto);font-size:.7rem;cursor:pointer}
+.site-editor .editor-vitrine-produtos .editor-vitrine-novo:disabled{opacity:.4;cursor:not-allowed}

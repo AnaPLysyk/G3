@@ -15,6 +15,7 @@ import {
   type ProdutoDoCardapio,
 } from '../../compartilhado/pedido'
 import { CampoDeImagem } from './PainelDeConteudo'
+import MiniaturaDeComponente from './MiniaturaDeComponente'
 import EditorDeBairros from './EditorDeBairros'
 import type { Edicao } from './EditorDeSite'
 
@@ -138,6 +139,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
   const cardapio: ConfigDoCardapio = componente.cardapio ?? cardapioVazio()
   const [categoriaId, definirCategoria] = useState(cardapio.categorias[0]?.id ?? '')
   const [busca, setBusca] = useState('')
+  const [limiteGaleria,setLimiteGaleria]=useState(12)
   const painel = useRef<HTMLDivElement>(null)
   const produtoSelecionado = cardapio.produtos.find(p => p.id === edicao.produtoId)
   const categoriaAtual = cardapio.categorias.find((c) => c.id === (produtoSelecionado?.categoriaId ?? categoriaId)) ?? cardapio.categorias[0]
@@ -158,6 +160,26 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
   const mudarComplemento = (id: string, parcial: Partial<ComplementoDoCardapio>) =>
     mudar((c) => ({ ...c, complementos: c.complementos.map((x) => (x.id === id ? { ...x, ...parcial } : x)) }))
 
+  function adicionarProduto(){
+    if(!categoriaAtual||cardapio.produtos.length>=200)return
+    const novo=novoProduto(categoriaAtual.id)
+    mudar(c=>({...c,produtos:[...c.produtos,novo]}))
+    selecionar(novo.id)
+  }
+
+  function duplicarProduto(idOriginal:string){
+    if(cardapio.produtos.length>=200)return
+    const id=idDoCardapio('prod')
+    mudar(c=>{
+      const posicao=c.produtos.findIndex(p=>p.id===idOriginal)
+      if(posicao<0||c.produtos.length>=200)return c
+      const original=c.produtos[posicao]
+      const copia={...original,id,nome:original.nome.slice(0,110)+' (cópia)',coposDoCombo:original.coposDoCombo?.slice()}
+      return {...c,produtos:[...c.produtos.slice(0,posicao+1),copia,...c.produtos.slice(posicao+1)]}
+    })
+    selecionar(id)
+  }
+
   function moverProduto(id: string, passo: number) {
     mudar((c) => {
       // Reordena só entre os produtos da mesma categoria.
@@ -173,6 +195,31 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
 
   return (
     <>
+      <section className="editor-vitrine-produtos" aria-label="Vitrine de produtos">
+        <header><div><strong>Produtos do cardápio</strong><small>{produtos.length} nesta categoria</small></div><button className="editor-vitrine-novo" type="button" disabled={!categoriaAtual||cardapio.produtos.length>=200} onClick={adicionarProduto}>Criar produto +</button></header>
+        <div className="editor-vitrine-categorias" role="group" aria-label="Categorias da vitrine">
+          {cardapio.categorias.map(c=><button key={c.id} type="button" aria-pressed={c.id===categoriaAtual?.id} onClick={()=>{definirCategoria(c.id);selecionar(cardapio.produtos.find(p=>p.categoriaId===c.id)?.id??'');setBusca('');setLimiteGaleria(12)}}>{c.nome} <small>{cardapio.produtos.filter(p=>p.categoriaId===c.id).length}</small></button>)}
+        </div>
+        <label className="campo">Buscar produtos desta categoria<input id="buscar-produtos-cardapio" type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Nome, tamanho ou descrição" /></label>
+        <div className="editor-galeria-produtos" role="group" aria-label="Galeria visual de produtos">
+          {encontrados.filter((p,i)=>i<limiteGaleria||p.id===edicao.produtoId).map(produto=>{
+            const indice=produtos.findIndex(p=>p.id===produto.id)
+            return <div className="editor-galeria-produto" key={produto.id} data-produto-miniatura={produto.id} data-selecionado={edicao.produtoId===produto.id}>
+              <button type="button" className="editor-galeria-produto__selecionar" aria-label={'Editar na galeria: '+produto.nome+' '+produto.tamanho} onClick={()=>{selecionar(produto.id);const detalhe=painel.current?.querySelector<HTMLDetailsElement>('[data-produto-editor="'+CSS.escape(produto.id)+'"]');if(detalhe){detalhe.open=true;detalhe.scrollIntoView({block:'nearest'})}}}>
+                <MiniaturaDeComponente c={{...componente,tipo:'produto',titulo:produto.tamanho||produto.nome,midia:produto.imagem,preco:'R$ '+centavosParaCampo(produto.precoCentavos)}}/>
+                <strong>{produto.nome} {produto.tamanho}</strong><small>R$ {centavosParaCampo(produto.precoCentavos)} · {produto.visivel?(produto.disponivel?'Disponível':'Indisponível'):'Oculto'}</small>
+              </button>
+              <div className="editor-galeria-produto__acoes">
+                <button type="button" aria-label={'Duplicar na galeria: '+produto.nome+' '+produto.tamanho} disabled={cardapio.produtos.length>=200} onClick={()=>duplicarProduto(produto.id)}>Duplicar</button>
+                <button type="button" aria-label={'Mover antes na galeria: '+produto.nome+' '+produto.tamanho} disabled={indice===0} onClick={()=>moverProduto(produto.id,-1)}>↑</button>
+                <button type="button" aria-label={'Mover depois na galeria: '+produto.nome+' '+produto.tamanho} disabled={indice===produtos.length-1} onClick={()=>moverProduto(produto.id,1)}>↓</button>
+              </div>
+            </div>
+          })}
+        </div>
+        {encontrados.length>limiteGaleria&&<button type="button" onClick={()=>setLimiteGaleria(n=>n+12)}>Ver mais produtos ({encontrados.length-limiteGaleria})</button>}
+        {!encontrados.length&&<p className="dica">Nenhum produto encontrado nesta categoria.</p>}
+      </section>
       <label className="campo">Texto de apoio do cardápio (opcional)
         <input maxLength={300} value={componente.subtitulo ?? ''} placeholder="Ex.: Escolha seu tamanho e personalize seu copo." onChange={(e) => edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, subtitulo: e.target.value, exemplo: false, cardapio: atual.cardapio ?? cardapioVazio() }))} />
       </label>
@@ -212,7 +259,6 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
             </select>
           </label>
         )}
-        <label className="campo">Buscar produtos desta categoria<input id="buscar-produtos-cardapio" type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Nome, tamanho ou descrição" /></label>
         <div ref={painel}>
         {encontrados.map((produto) => {
           const indice = produtos.findIndex(p => p.id === produto.id)
@@ -260,23 +306,13 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
             <div className="numericos">
               <button type="button" disabled={indice === 0} onClick={() => moverProduto(produto.id, -1)}>↑ Subir</button>
               <button type="button" disabled={indice === produtos.length - 1} onClick={() => moverProduto(produto.id, 1)}>↓ Descer</button>
-              <button type="button" disabled={cardapio.produtos.length >= 200} onClick={() => {
-                const id = idDoCardapio('prod')
-                mudar(c => {
-                  const posicao = c.produtos.findIndex(p => p.id === produto.id)
-                  if (posicao < 0 || c.produtos.length >= 200) return c
-                  const original = c.produtos[posicao]
-                  const copia = { ...original, id, nome: original.nome.slice(0, 110) + ' (cópia)', coposDoCombo: original.coposDoCombo?.slice() }
-                  return { ...c, produtos: [...c.produtos.slice(0, posicao + 1), copia, ...c.produtos.slice(posicao + 1)] }
-                })
-                selecionar(id)
-              }}>Duplicar</button>
+              <button type="button" disabled={cardapio.produtos.length >= 200} onClick={()=>duplicarProduto(produto.id)}>Duplicar</button>
               <button type="button" onClick={() => { if (cardapio.produtos.some(p => p.coposDoCombo?.includes(produto.id))) { aoErrar('Este produto faz parte de um combo. Remova-o do combo antes de excluir.'); return } mudar((c) => ({ ...c, produtos: c.produtos.filter((p) => p.id !== produto.id) })); if(edicao.produtoId === produto.id) selecionar('') }}>Excluir</button>
             </div>
           </details>
         )})}
         </div>
-        {categoriaAtual && <button type="button" className="botao-arquivo" data-novo-produto disabled={cardapio.produtos.length >= 200} onClick={() => { const novo = novoProduto(categoriaAtual.id); mudar(c => ({ ...c, produtos: [...c.produtos, novo] })); selecionar(novo.id) }}>+ Produto</button>}
+        {categoriaAtual && <button type="button" className="botao-arquivo" data-novo-produto disabled={cardapio.produtos.length >= 200} onClick={adicionarProduto}>+ Produto</button>}
         {!categoriaAtual && <p className="dica">Crie uma categoria para começar.</p>}
       </details>
 

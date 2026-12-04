@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { Edicao } from './EditorDeSite'
 import { CampoDeImagem } from './PainelDeConteudo'
 import { camposDoComponente } from './catalogo-de-componentes'
+import MiniaturaDeComponente from './MiniaturaDeComponente'
 
 export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(msg:string)=>void}) {
   const c=edicao.componente
   const [busca,setBusca]=useState('')
+  const [limiteVisivel,setLimiteVisivel]=useState(12)
   const painel=useRef<HTMLElement>(null)
   useEffect(()=>{if(edicao.itemIndice===undefined)return;setBusca('');const alvo=painel.current?.querySelector<HTMLDetailsElement>('[data-item-editor="'+edicao.itemIndice+'"]');if(alvo)alvo.open=true},[edicao.itemIndice])
   if(!c)return null
@@ -26,13 +28,36 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
     if(edicao.secao){if(lista.length)edicao.selecionarItem?.(edicao.secao.id,c!.id,principal?pos-1:pos);else edicao.selecionar(edicao.secao.id,c!.id)}
   }
   const normalizar=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  const nomeItem=(v:string,i:number)=>fotos?'Imagem '+(i+1):v.slice(0,100)||'Item '+(i+1)
+  const encontrados=valores.map((v,i)=>({v,i,nome:nomeItem(v,i)})).filter(x=>normalizar(x.nome).includes(normalizar(busca))||(principal?x.i-1:x.i)===edicao.itemIndice)
+  const visiveis=encontrados.filter((x,j)=>j<limiteVisivel||(principal?x.i-1:x.i)===edicao.itemIndice)
+  const selecionar=(i:number)=>{
+    const indice=principal?i-1:i
+    if(edicao.secao)edicao.selecionarItem?.(edicao.secao.id,c.id,indice)
+    const alvo=painel.current?.querySelector<HTMLDetailsElement>('[data-item-editor="'+indice+'"]')
+    if(alvo){alvo.open=true;alvo.scrollIntoView({block:'nearest'})}
+  }
   return <section ref={painel} className="editor-produtos-cardapio editor-itens" aria-label="Itens do elemento selecionado">
     <strong>{campo.rotulo}</strong>
     {edicao.itemIndice!==undefined&&<button type="button" onClick={()=>edicao.secao&&edicao.selecionar(edicao.secao.id,c.id)}>Selecionar elemento inteiro</button>}
     {c.colecaoId?<p className="dica">Este elemento usa uma coleção dinâmica. Edite os itens na coleção de origem.</p>:<>
       <label className="campo">Buscar itens<input type="search" value={busca} onChange={e=>setBusca(e.target.value)} /></label>
       {campo.dica&&<small>{campo.dica}</small>}
-      {valores.map((v,i)=>{const nome=fotos?'Imagem '+(i+1):v.slice(0,100)||'Item '+(i+1);if(!normalizar(nome).includes(normalizar(busca)))return null;return <details key={i} className="detalhes" data-item-editor={principal?i-1:i}>
+      <div className="editor-galeria-produtos editor-galeria-itens" role="group" aria-label="Galeria visual de itens">
+        {visiveis.map(({v,i,nome})=><div key={i} className="editor-galeria-produto" data-item-miniatura={principal?i-1:i} data-selecionado={(principal?i-1:i)===edicao.itemIndice}>
+          <button type="button" className="editor-galeria-produto__selecionar" aria-label={'Editar item na galeria: '+nome} onClick={()=>selecionar(i)}>
+            <MiniaturaDeComponente c={{...c,tipo:fotos?'imagem':'texto',midia:fotos?v:'',titulo:nome,texto:fotos?'':v,itens:[]}}/>
+            <strong>{nome}</strong>
+          </button>
+          <div className="editor-galeria-produto__acoes">
+            <button type="button" aria-label={'Duplicar item na galeria: '+nome} disabled={valores.length>=limite} onClick={()=>acao(i,'duplicar')}>Duplicar</button>
+            <button type="button" aria-label={'Mover item antes na galeria: '+nome} disabled={i===0} onClick={()=>acao(i,'subir')}>↑</button>
+            <button type="button" aria-label={'Mover item depois na galeria: '+nome} disabled={i===valores.length-1} onClick={()=>acao(i,'descer')}>↓</button>
+          </div>
+        </div>)}
+      </div>
+      {encontrados.length>visiveis.length&&<button type="button" onClick={()=>setLimiteVisivel(n=>n+12)}>Ver mais itens ({encontrados.length-visiveis.length})</button>}
+      {encontrados.map(({v,i,nome})=>{return <details key={i} className="detalhes" data-item-editor={principal?i-1:i}>
         <summary>{nome}</summary>
         <button type="button" onClick={()=>edicao.secao&&edicao.selecionarItem?.(edicao.secao.id,c.id,principal?i-1:i)}>Selecionar item</button>
         {fotos?<CampoDeImagem rotulo={'Imagem '+(i+1)} valor={v} aoErrar={aoErrar} aoMudar={valor=>atualizar(valores.map((x,j)=>i===j?valor:x))}/>:<label className="campo">Conteúdo do item<textarea value={v} maxLength={10000} onChange={e=>atualizar(valores.map((x,j)=>i===j?e.target.value:x))}/></label>}

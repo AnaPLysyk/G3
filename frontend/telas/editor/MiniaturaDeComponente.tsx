@@ -2,7 +2,7 @@ import type {CSSProperties} from 'react'
 import type {ComponenteDoSite,SecaoDoSite,EstiloDoSite} from '../../compartilhado/modelo-site'
 
 const curto=(s:string|undefined,alternativa:string,n=36)=>(s?.trim()||alternativa).slice(0,n)
-const fotoSegura=(s:string|undefined)=>s&&(/^(?:data:image\/(?:png|jpeg|webp|gif);base64,|\/(?:assets|media)\/[^\s]*)/i.test(s))?s:undefined
+const fotoSegura=(s:string|undefined)=>s&&(/^(?:data:image\/(?:png|jpeg|webp|gif);base64,|\/(?:(?:assets|media)\/[^\s"<>\\]+|favicon\.ico(?:\?[^\s"<>\\]*)?))/i.test(s))?s:undefined
 function Foto({src}:{src?:string}){
  const imagem=fotoSegura(src)
  return <span className="mini-foto">{imagem?<img src={imagem} alt="" loading="lazy" decoding="async"/>:<svg viewBox="0 0 100 55" aria-hidden="true"><defs/><path fill="#a9d9df" d="M0 0h100v55H0z"/><circle cx="72" cy="15" r="8" fill="#f8dc9e"/><path d="M0 47 27 13l24 28 18-23 31 37H0" fill="#337f88"/><path d="m0 55 34-24 23 24 21-15 22 15" fill="#18535e"/></svg>}</span>
