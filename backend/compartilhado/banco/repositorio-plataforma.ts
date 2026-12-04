@@ -7,6 +7,7 @@ import type {
   Cortesia,
   DestinoDoSalvamento,
   EventoDeAuditoriaComercial,
+  PapelUsuario,
   Pagamento,
   Plano,
   StatusDoPagamento,
@@ -55,6 +56,8 @@ export interface RepositorioPlataforma {
   /** Apaga a conta e tudo que é dela (site, sessões, vínculo Google). No PostgreSQL o ON DELETE CASCADE faz o resto. */
   excluirUsuario(usuarioId: string): Promise<void>
   atualizarStatusUsuario(usuarioId: string, status: StatusUsuario): Promise<void>
+  // Promove ou rebaixa a conta (administradora ou comum). Quem chama encerra as sessões, porque o papel vai dentro do token.
+  atualizarPapelUsuario(usuarioId: string, papel: PapelUsuario): Promise<void>
   /** Sem endereço, devolve o site mais antigo da conta (o principal). */
   buscarPortfolioPorUsuario(usuarioId: string, endereco?: string): Promise<PortfolioUsuario | undefined>
   /** Todos os sites da conta, do mais antigo para o mais novo. */
@@ -319,6 +322,12 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     const usuario = this.usuarios.get(usuarioId)
     if (!usuario) return
     this.usuarios.set(usuarioId, { ...usuario, status })
+  }
+
+  async atualizarPapelUsuario(usuarioId: string, papel: PapelUsuario) {
+    const usuario = this.usuarios.get(usuarioId)
+    if (!usuario) return
+    this.usuarios.set(usuarioId, { ...usuario, papel })
   }
 
   private acharPortfolio(usuarioId: string, endereco?: string) {
@@ -1190,6 +1199,10 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
 
   async atualizarStatusUsuario(usuarioId: string, status: StatusUsuario) {
     await this.pool.query('UPDATE usuarios SET status = $2 WHERE id = $1', [usuarioId, status])
+  }
+
+  async atualizarPapelUsuario(usuarioId: string, papel: PapelUsuario) {
+    await this.pool.query('UPDATE usuarios SET papel = $2 WHERE id = $1', [usuarioId, papel])
   }
 
   async buscarPortfolioPorUsuario(usuarioId: string, endereco?: string) {

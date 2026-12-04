@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { EventoDeAuditoriaComercial, StatusUsuario, SuspensaoDeSite, Usuario } from '../compartilhado/contratos.js'
+import type { EventoDeAuditoriaComercial, PapelUsuario, StatusUsuario, SuspensaoDeSite, Usuario } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import type { ServicoAssinaturas, SituacaoDaAssinatura } from '../assinaturas/servico-assinaturas.js'
 
@@ -45,7 +45,8 @@ export class ServicoAdministracao {
   constructor(
     private readonly repositorio: RepositorioPlataforma,
     private readonly assinaturas: ServicoAssinaturas,
-    private readonly opcoes: { relogio?: () => Date } = {},
+    // emailDaAdministradoraPrincipal: a conta de gestão original (ADMIN_EMAIL). Ela nunca perde o papel por esta tela.
+    private readonly opcoes: { relogio?: () => Date; emailDaAdministradoraPrincipal?: string } = {},
   ) {}
 
   private agora() { return this.opcoes.relogio ? this.opcoes.relogio() : new Date() }
@@ -99,7 +100,7 @@ export class ServicoAdministracao {
       ...cliente,
       sessoesAtivas: sessoes.filter((sessao) => !sessao.encerradaEm && Date.parse(sessao.expiraEm) > agora).length,
       sites: await Promise.all(sitesDaConta.map((site) => this.linhaDoSite(site, suspensoes, usuario))),
-      acoes: auditoria.filter((evento) => evento.alvo === usuario.id),
+      acoes: await this.assinaturas.enriquecerAuditoria(auditoria.filter((evento) => evento.alvo === usuario.id)),
     }
   }
 
@@ -142,6 +143,47 @@ export class ServicoAdministracao {
     const exclusaoDefinitivaApos = new Date(this.agora().getTime() + DIAS_DE_RETENCAO_DA_CONTA_REMOVIDA * MS_POR_DIA).toISOString()
     await this.auditar(administradora.id, 'conta_removida', alvo.id, { justificativa: motivo, email: alvo.email, exclusaoDefinitivaApos })
     return { exclusaoDefinitivaApos }
+  }
+
+  // ---- Administradoras ----
+
+  // Quem administra a plataforma hoje. A principal (conta de gestão original) vem marcada: ela não pode ser rebaixada.
+  async listarAdministradores() {
+    const administradoras = (await this.repositorio.listarUsuarios())
+      .filter((usuario) => usuario.papel === 'administradora' && usuario.status !== 'removido')
+      .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
+    const principal = this.principalEntre(administradoras)
+    return administradoras.map((usuario) => ({
+      id: usuario.id, nome: usuario.nome, email: usuario.email, status: usuario.status, criadoEm: usuario.criadoEm, principal: usuario.id === principal?.id,
+    }))
+  }
+
+  // Marca ou desmarca a conta como administradora. O papel vai dentro do token de login, então as sessões da conta são
+  // encerradas: ao entrar de novo ela já tem (ou já não tem) a área Comercial. Tudo fica no histórico, com quem fez.
+  async definirPapel(administradora: { id: string }, usuarioId: string, papel: PapelUsuario, justificativa: string) {
+    const motivo = justificativa.trim()
+    if (motivo.length < 5 || motivo.length > 300) throw new ErroAdministracao('JUSTIFICATIVA_INVALIDA')
+    const alvo = await this.contaDaPlataforma(usuarioId)
+    if (alvo.id === administradora.id) throw new ErroAdministracao('CONTA_PROPRIA')
+    if (alvo.status === 'removido') throw new ErroAdministracao('CONTA_REMOVIDA')
+    if (alvo.papel === papel) return { alterada: false }
+    if (papel === 'administradora') {
+      if (alvo.status !== 'ativo') throw new ErroAdministracao('CONTA_INATIVA')
+    } else {
+      const administradoras = (await this.repositorio.listarUsuarios()).filter((usuario) => usuario.papel === 'administradora' && usuario.status !== 'removido')
+      if (this.principalEntre(administradoras)?.id === alvo.id) throw new ErroAdministracao('ADMINISTRADORA_PRINCIPAL')
+      if (administradoras.length <= 1) throw new ErroAdministracao('ULTIMA_ADMINISTRADORA')
+    }
+    await this.repositorio.atualizarPapelUsuario(alvo.id, papel)
+    await this.repositorio.encerrarSessoesDoUsuario(alvo.id)
+    await this.auditar(administradora.id, papel === 'administradora' ? 'administrador_promovido' : 'administrador_removido', alvo.id, { justificativa: motivo, nome: alvo.nome, email: alvo.email })
+    return { alterada: true }
+  }
+
+  private principalEntre(administradoras: Usuario[]) {
+    const email = this.opcoes.emailDaAdministradoraPrincipal?.trim().toLowerCase()
+    return administradoras.find((usuario) => email && usuario.email.toLowerCase() === email)
+      ?? [...administradoras].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))[0]
   }
 
   // ---- Sites ----

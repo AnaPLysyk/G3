@@ -1619,6 +1619,14 @@ components:
                   semComplementos:
                     type: boolean
                     description: "Combo ou item fechado: sem escolha de complementos."
+                  coposDoCombo:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: string
+                      maxLength: 100
+                    description: "Combo: ids dos produtos-copo que o compõem; cada copo tem tamanho
+                      e complementos próprios."
             complementos:
               type: array
               maxItems: 100
@@ -4985,6 +4993,207 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "404":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "409":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/admin/administradores:
+    get:
+      summary: Lista quem administra a plataforma
+      tags:
+        - Users
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Somente administradora. Devolve as contas com papel de administradora
+        (nome, e-mail, situação da conta e desde quando existem). A
+        **principal** (a conta de gestão original) vem com `principal: true` e
+        não pode ser rebaixada. As contas comuns ficam em `GET
+        /api/v1/admin/usuarios`.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    nome:
+                      type: string
+                      example: Ana Paula de Lima Lysyk
+                    email:
+                      type: string
+                      example: ana@exemplo.com
+                    status:
+                      type: string
+                      enum:
+                        - ativo
+                        - bloqueado
+                        - removido
+                    criadoEm:
+                      type: string
+                      format: date-time
+                    principal:
+                      type: boolean
+                      description: "Conta de gestão original: nunca perde o papel por esta tela."
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/admin/usuarios/{id}/papel:
+    put:
+      summary: Marca ou desmarca uma conta como administradora
+      tags:
+        - Users
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Somente administradora. **papel: administradora** dá acesso à área
+        Comercial e tira a conta dos fluxos de assinatura e pagamento; **papel:
+        usuario** devolve a conta ao papel comum, que volta a ver assinatura,
+        planos e pagamento. As sessões da conta são encerradas na hora (o papel
+        vai dentro do token): ao entrar de novo ela já tem o papel novo. Exige
+        justificativa e fica no histórico com o nome de quem fez. Regras: não
+        vale para a própria conta (409), só contas ativas podem ser promovidas
+        (409), a administradora principal não pode ser rebaixada (403) e a
+        plataforma precisa de ao menos uma administradora (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - papel
+                - justificativa
+              additionalProperties: false
+              properties:
+                papel:
+                  type: string
+                  enum:
+                    - administradora
+                    - usuario
+                  example: administradora
+                justificativa:
+                  type: string
+                  minLength: 5
+                  maxLength: 300
+                  description: Motivo da mudança; aparece no histórico.
+                  example: Vai cuidar da conferência dos pagamentos.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: id
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:

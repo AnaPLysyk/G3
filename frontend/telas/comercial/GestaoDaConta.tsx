@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  alterarPlanoDaConta, alterarStatusDaConta, detalharUsuario, formatarData, listarPlanosComerciais, removerConta, revogarSessoesDaConta,
+  alterarPlanoDaConta, alterarStatusDaConta, definirPapelDaConta, detalharUsuario, formatarData, listarPlanosComerciais, removerConta, revogarSessoesDaConta,
   type ClienteComercial, type DetalheDoUsuario, type Plano,
 } from '../assinatura/assinatura'
-import { dataEHora, mensagemDe } from './rotulos'
+import { ACOES, dataEHora, mensagemDe } from './rotulos'
 
-const ACOES: Record<string, string> = {
-  conta_bloqueada: 'Conta bloqueada', conta_desbloqueada: 'Conta desbloqueada', conta_removida: 'Conta removida', sessoes_revogadas: 'Sessões revogadas',
-  plano_da_conta_alterado: 'Plano alterado', site_suspenso: 'Site suspenso', site_reativado: 'Site reativado', conta_suspensa: 'Assinatura suspensa',
-  conta_reativada: 'Assinatura reativada', cortesia_concedida: 'Cortesia concedida', cortesia_revogada: 'Cortesia revogada',
-  pagamento_confirmado: 'Pagamento confirmado', pagamento_recusado: 'Pagamento recusado',
-}
 
 // Ações administrativas sobre a conta e tudo que pertence a ela (sites e histórico). Só carrega quando a
 // linha do usuário é aberta. O papel de administradora é conferido pela API em cada chamada.
@@ -92,6 +86,19 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
         </div>
       )}
 
+      {!removida && (
+        <div className="comercial__acao-conta comercial__administracao">
+          <p>
+            <strong>Administração.</strong> Quem é administrador acessa o Comercial e <em>não</em> recebe assinatura, plano nem pagamento.
+            Ao marcar, a conta é desconectada e entra de novo já com o novo papel. Use a justificativa acima: ela fica no histórico, com o seu nome.
+          </p>
+          <button type="button" disabled={ocupado || !motivoValido || bloqueada} onClick={() => executar(() => definirPapelDaConta(cliente.id, 'administradora', justificativa), `${cliente.nome} agora é administrador(a). Ela some desta lista e aparece em Administradores.`)}>
+            Tornar administrador(a)
+          </button>
+          {bloqueada && <small>Desbloqueie a conta antes: só conta ativa pode ser administradora.</small>}
+        </div>
+      )}
+
       {confirmandoRemocao && !removida && (
         <form className="comercial__acao-conta comercial__remocao" onSubmit={(evento) => { evento.preventDefault(); void executar(() => removerConta(cliente.id, justificativa, emailDeConfirmacao), 'Conta removida. Os registros ficam guardados por 90 dias.') }}>
           <p>A conta deixa de entrar e os sites saem do ar. Pagamentos, sites e histórico <strong>não são apagados</strong>: ficam retidos por 90 dias, e a exclusão definitiva depois disso é decisão sua.</p>
@@ -123,7 +130,7 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
           {detalhe.acoes.map((acao) => (
             <li key={acao.id}>
               <span>{ACOES[acao.acao] ?? acao.acao.replaceAll('_', ' ')}</span>
-              <span>{dataEHora(acao.criadaEm)}</span>
+              <span>{dataEHora(acao.criadaEm)}{acao.administradora ? ` · por ${acao.administradora.nome}` : ''}</span>
               {typeof acao.detalhes.justificativa === 'string' && <small>{acao.detalhes.justificativa}</small>}
             </li>
           ))}

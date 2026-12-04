@@ -404,16 +404,17 @@ export class ServicoAssinaturas {
     try {
       const enviador = this.opcoes.enviadorEmail
       if (!enviador?.estaConfigurado()) return
-      const [administradora, usuario] = await Promise.all([
-        this.repositorio.listarUsuarios().then((usuarios) => usuarios.find((item) => item.papel === 'administradora')),
+      const [administradoras, usuario] = await Promise.all([
+        this.repositorio.listarUsuarios().then((usuarios) => usuarios.filter((item) => item.papel === 'administradora' && item.status === 'ativo')),
         this.repositorio.buscarUsuarioPorId(pagamento.usuarioId),
       ])
-      if (!administradora || !usuario) return
-      await enviador.enviar({
+      if (!administradoras.length || !usuario) return
+      // Toda administradora ativa recebe o aviso: quem cuida do Comercial precisa saber que há Pix para conferir.
+      await Promise.all(administradoras.map((administradora) => enviador.enviar({
         para: administradora.email,
         tipo: 'pagamento-informado',
         pagamento: { nome: usuario.nome, email: usuario.email, valorCentavos: pagamento.valorCentavos },
-      })
+      })))
     } catch (erro) {
       console.warn({ operacao: 'pix-informado', situacao: 'aviso-falhou', mensagem: erro instanceof Error ? erro.message : 'erro desconhecido' }, 'Pagamento informado, mas o aviso à administradora falhou.')
     }
@@ -570,7 +571,23 @@ export class ServicoAssinaturas {
     return configuracao
   }
 
-  listarAuditoria() { return this.repositorio.listarAuditoriaComercial() }
+  // O histórico mostra QUEM fez cada ajuste: cada evento ganha o nome e o e-mail da administradora, e o nome de quem foi o alvo
+  // (quando o alvo é uma conta). A administradora é identificada pelo id gravado no momento da ação.
+  async enriquecerAuditoria(eventos: EventoDeAuditoriaComercial[]) {
+    const porId = new Map((await this.repositorio.listarUsuarios()).map((usuario) => [usuario.id, usuario]))
+    return eventos.map((evento) => {
+      const autora = porId.get(evento.administradoraId)
+      const alvo = porId.get(evento.alvo)
+      return {
+        ...evento,
+        administradora: autora ? { id: autora.id, nome: autora.nome, email: autora.email } : null,
+        alvoNome: alvo?.nome,
+        alvoEmail: alvo?.email,
+      }
+    })
+  }
+
+  async listarAuditoria() { return this.enriquecerAuditoria(await this.repositorio.listarAuditoriaComercial()) }
 
   // A administradora confere o Pix no banco e REGISTRA A REFERÊNCIA BANCÁRIA junto da confirmação.
   // A mesma referência não aprova duas cobranças; a confirmação + extensão continuam atômicas (FOR UPDATE).
@@ -666,8 +683,8 @@ export class ServicoAssinaturas {
     const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, disponivel, atualizadoEm: this.agora().toISOString() }
     await this.repositorio.salvarPlano(novo)
     await this.auditar(administradora.id, 'plano_alterado', id, {
-      antes: { valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos },
-      depois: { valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos },
+      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos },
+      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos },
     })
     return novo
   }

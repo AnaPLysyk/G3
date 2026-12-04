@@ -107,7 +107,17 @@ export interface ClienteComercial {
 // Estado da conta (entrar ou não) é outra coisa que a assinatura (pagar) e a publicação (site no ar).
 export type StatusDaConta = 'ativo' | 'bloqueado' | 'removido'
 
-export interface EventoAdministrativo { id: string; acao: string; alvo: string; detalhes: Record<string, unknown>; criadaEm: string }
+// Cada evento diz QUEM fez (administradora) e, quando o alvo é uma conta, o nome e o e-mail dela.
+export interface EventoAdministrativo {
+  id: string
+  acao: string
+  alvo: string
+  detalhes: Record<string, unknown>
+  criadaEm: string
+  administradora?: { id: string; nome: string; email: string } | null
+  alvoNome?: string
+  alvoEmail?: string
+}
 
 export interface SiteAdministrativo {
   id: string
@@ -217,7 +227,13 @@ export const buscarConfiguracaoPix = () => chamar<ConfiguracaoPix>('/admin/comer
 export const salvarConfiguracaoPix = (dados: { chave: string; nomeRecebedor: string; cidade: string; qrCode?: string }) => chamar<ConfiguracaoPix>('/admin/comercial/pix', 'PUT', dados)
 export const confirmarPagamento = (id: string, referenciaBancaria: string) => chamar<PagamentoDaConta>(`/admin/comercial/pagamentos/${id}/confirmar`, 'POST', { referenciaBancaria })
 export const recusarPagamento = (id: string, justificativa: string) => chamar<PagamentoDaConta>(`/admin/comercial/pagamentos/${id}/recusar`, 'POST', { justificativa })
-export const listarAuditoriaComercial = () => chamar<Array<{ id: string; acao: string; alvo: string; detalhes: Record<string, unknown>; criadaEm: string }>>('/admin/comercial/auditoria')
+export const listarAuditoriaComercial = () => chamar<EventoAdministrativo[]>('/admin/comercial/auditoria')
+
+export interface Administradora { id: string; nome: string; email: string; status: StatusDaConta; criadoEm: string; principal: boolean }
+export const listarAdministradores = () => chamar<Administradora[]>('/admin/administradores')
+// Marca (administradora) ou desmarca (usuario) uma conta como administradora. As sessões da conta são encerradas.
+export const definirPapelDaConta = (id: string, papel: 'administradora' | 'usuario', justificativa: string) =>
+  chamar<void>(`/admin/usuarios/${id}/papel`, 'PUT', { papel, justificativa })
 export const concederCortesia = (usuarioId: string, justificativa: string, limiteSitesPublicados: number) =>
   chamar<CortesiaDoCliente>(`/admin/comercial/clientes/${usuarioId}/cortesia`, 'POST', { justificativa, limiteSitesPublicados })
 export const revogarCortesia = (usuarioId: string, justificativa: string) =>

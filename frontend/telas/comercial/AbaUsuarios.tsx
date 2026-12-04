@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  listarPlanosComerciais, listarUsuarios,
-  type ClienteComercial, type FiltroDeUsuarios, type PaginaDe, type Plano,
+  definirPapelDaConta, formatarData, listarAdministradores, listarPlanosComerciais, listarUsuarios,
+  type Administradora, type ClienteComercial, type FiltroDeUsuarios, type PaginaDe, type Plano,
 } from '../assinatura/assinatura'
 import LinhaDoCliente from './LinhaDoCliente'
 import { mensagemDe, SITUACAO, STATUS_DA_CONTA } from './rotulos'
@@ -15,6 +15,8 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
   const [planos, setPlanos] = useState<Plano[]>([])
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState('')
+  const [administradoras, setAdministradoras] = useState<Administradora[]>([])
+  const [avisoDasAdministradoras, setAvisoDasAdministradoras] = useState('')
 
   useEffect(() => { listarPlanosComerciais().then(setPlanos).catch(() => undefined) }, [])
   // A busca por texto espera a pessoa parar de digitar, para não chamar a API a cada letra.
@@ -29,10 +31,42 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
   }, [filtro])
   useEffect(carregar, [carregar])
 
+  const carregarAdministradoras = useCallback(() => { listarAdministradores().then(setAdministradoras).catch(() => undefined) }, [])
+  useEffect(carregarAdministradoras, [carregarAdministradoras])
+  const aposMudanca = () => { carregar(); carregarAdministradoras() }
+
+  // Desmarcar exige o motivo (fica no histórico com o nome de quem fez). A conta é desconectada e volta a ser cliente.
+  async function removerAdministracao(conta: Administradora) {
+    const motivo = window.prompt(`Por que ${conta.nome} deixa de ser administrador(a)? (mínimo de 5 caracteres)`)?.trim()
+    if (!motivo) return
+    setAvisoDasAdministradoras('')
+    try {
+      await definirPapelDaConta(conta.id, 'usuario', motivo)
+      setAvisoDasAdministradoras(`${conta.nome} deixou de ser administrador(a) e voltou para a lista de usuários, com assinatura e pagamento.`)
+      aposMudanca()
+    } catch (falha) {
+      setAvisoDasAdministradoras(mensagemDe(falha, 'Não foi possível alterar o papel.'))
+    }
+  }
+
   const mudar = (campo: keyof FiltroDeUsuarios, valor: string) => setFiltro((atual) => ({ ...atual, [campo]: valor || undefined, pagina: 1 }))
 
   return (
     <div className="comercial__usuarios">
+      <section className="comercial__administradoras" aria-label="Administradores">
+        <h3>Administradores</h3>
+        <p className="comercial__nota">Veem e configuram o Comercial, e cada ajuste fica no Histórico com o nome de quem fez. Não recebem assinatura, plano nem pagamento. Para incluir alguém, abra a conta na lista abaixo e use "Tornar administrador(a)".</p>
+        <ul>
+          {administradoras.map((conta) => (
+            <li key={conta.id}>
+              <span><strong>{conta.nome}</strong> <small>{conta.email} · desde {formatarData(conta.criadoEm)}</small></span>
+              {conta.principal ? <span className="comercial__selo comercial__selo--assinatura">Principal</span> : <button type="button" onClick={() => void removerAdministracao(conta)} aria-label={`Remover administração de ${conta.nome}`}>Remover administração</button>}
+            </li>
+          ))}
+        </ul>
+        {avisoDasAdministradoras && <p role="status" className="comercial__nota">{avisoDasAdministradoras}</p>}
+      </section>
+
       <form className="comercial__filtros" role="search" aria-label="Filtrar usuários" onSubmit={(evento) => evento.preventDefault()}>
         <label>Buscar por nome ou e-mail<input type="search" value={busca} onChange={(evento) => setBusca(evento.target.value)} maxLength={120} /></label>
         <label>Plano
@@ -74,7 +108,7 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
           <p className="comercial__nota" aria-live="polite">{resultado.total} {resultado.total === 1 ? 'conta' : 'contas'}{filtro.plano ? ` no plano ${planos.find((plano) => plano.id === filtro.plano)?.nome ?? filtro.plano}` : ''}.</p>
           {resultado.itens.length === 0 ? <p>Nenhuma conta encontrada com esses filtros.</p> : (
             <ul className="comercial__clientes" aria-label="Usuários">
-              {resultado.itens.map((cliente) => <LinhaDoCliente key={cliente.id} cliente={cliente} aoMudar={carregar} />)}
+              {resultado.itens.map((cliente) => <LinhaDoCliente key={cliente.id} cliente={cliente} aoMudar={aposMudanca} />)}
             </ul>
           )}
           <nav className="comercial__paginacao" aria-label="Paginação">

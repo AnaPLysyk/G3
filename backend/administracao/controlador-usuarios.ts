@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { DadosSessao, StatusUsuario } from '../compartilhado/contratos.js'
+import type { DadosSessao, PapelUsuario, StatusUsuario } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { ErroAssinatura, type ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 import { err400, err401, privateDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
@@ -22,6 +22,10 @@ const mensagens: Record<string, [number, string]> = {
   PLANO_JA_CONTRATADO: [409, 'A conta já está neste plano.'],
   SEM_ASSINATURA_CONTRATADA: [409, 'Esta conta não tem assinatura contratada. Para liberar a publicação sem pagamento use a cortesia; para cobrar, a própria pessoa contrata em Minha assinatura.'],
   CONTA_NAO_PERMITIDA: [403, 'Esta operação não vale para a conta da administradora.'],
+  CONTA_PROPRIA: [409, 'Você não pode alterar o seu próprio papel de administradora. Peça a outra administradora.'],
+  CONTA_INATIVA: [409, 'Só uma conta ativa pode virar administradora. Desbloqueie a conta antes.'],
+  ADMINISTRADORA_PRINCIPAL: [403, 'A administradora principal não pode perder o papel por esta tela.'],
+  ULTIMA_ADMINISTRADORA: [409, 'A plataforma precisa de pelo menos uma administradora.'],
 }
 
 const paramId = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
@@ -162,6 +166,74 @@ export const registerUsuarioRoutes = async (
       if (!(await exigirAdministradora(request, reply))) return
       try {
         return await administracao.detalharUsuario(request.params.id)
+      } catch (erro) {
+        return responderErro(erro, reply)
+      }
+    },
+  )
+
+  app.get(
+    '/api/v1/admin/administradores',
+    {
+      schema: {
+        tags: ['Users'],
+        summary: 'Lista quem administra a plataforma',
+        description: privateDoc('Somente administradora. Devolve as contas com papel de administradora (nome, e-mail, situação da conta e desde quando existem). A **principal** (a conta de gestão original) vem com `principal: true` e não pode ser rebaixada. As contas comuns ficam em `GET /api/v1/admin/usuarios`.'),
+        security: secured,
+        response: {
+          200: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                nome: { type: 'string', examples: ['Ana Paula de Lima Lysyk'] },
+                email: { type: 'string', examples: ['ana@exemplo.com'] },
+                status: { type: 'string', enum: ['ativo', 'bloqueado', 'removido'] },
+                criadoEm: { type: 'string', format: 'date-time' },
+                principal: { type: 'boolean', description: 'Conta de gestão original: nunca perde o papel por esta tela.' },
+              },
+            },
+          },
+          401: err401,
+          403: err403,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!(await exigirAdministradora(request, reply))) return
+      return administracao.listarAdministradores()
+    },
+  )
+
+  app.put<{ Params: { id: string }; Body: { papel: PapelUsuario; justificativa: string } }>(
+    '/api/v1/admin/usuarios/:id/papel',
+    {
+      schema: {
+        tags: ['Users'],
+        summary: 'Marca ou desmarca uma conta como administradora',
+        description: privateDoc('Somente administradora. **papel: administradora** dá acesso à área Comercial e tira a conta dos fluxos de assinatura e pagamento; **papel: usuario** devolve a conta ao papel comum, que volta a ver assinatura, planos e pagamento. As sessões da conta são encerradas na hora (o papel vai dentro do token): ao entrar de novo ela já tem o papel novo. Exige justificativa e fica no histórico com o nome de quem fez. Regras: não vale para a própria conta (409), só contas ativas podem ser promovidas (409), a administradora principal não pode ser rebaixada (403) e a plataforma precisa de ao menos uma administradora (409).'),
+        security: secured,
+        params: paramId,
+        body: {
+          type: 'object',
+          required: ['papel', 'justificativa'],
+          additionalProperties: false,
+          properties: {
+            papel: { type: 'string', enum: ['administradora', 'usuario'], examples: ['administradora'] },
+            justificativa: { type: 'string', minLength: 5, maxLength: 300, description: 'Motivo da mudança; aparece no histórico.', examples: ['Vai cuidar da conferência dos pagamentos.'] },
+          },
+        },
+        response: { 204: { type: 'null' }, ...respostas },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await exigirAdministradora(request, reply)
+      if (!sessao) return
+      try {
+        await administracao.definirPapel({ id: sessao.usuarioId }, request.params.id, request.body.papel, request.body.justificativa)
+        return reply.code(204).send()
       } catch (erro) {
         return responderErro(erro, reply)
       }

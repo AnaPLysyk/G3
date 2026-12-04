@@ -250,3 +250,13 @@ form.comercial__plano[data-plano='gratuito'] { border-top-color: var(--c-usuario
 .comercial__planos > * { min-width: 0; }
 form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .comercial__corpo { padding-bottom: 88px; }
+
+/* Administradores: lista curta no topo de Usuários, com quem pode ser removido. */
+.comercial__administradoras { display: grid; gap: 8px; margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--linha); border-radius: 12px; }
+.comercial__administradoras h3 { margin: 0; color: var(--acento); font-size: 0.95rem; }
+.comercial__administradoras ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.comercial__administradoras li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linha-suave, var(--linha)); }
+.comercial__administradoras li:last-child { border-bottom: 0; }
+.comercial__administradoras small { color: var(--suave); }
+.comercial__administracao { padding-top: 6px; }
+.comercial__evento b { color: var(--titulo); font-weight: 600; }

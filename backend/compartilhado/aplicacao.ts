@@ -269,7 +269,7 @@ export const buildApp = async (options: {
   await registerHealthRoutes(app, repositorioPlataforma, monitoramento, enviadorEmail)
   const assinaturas = new ServicoAssinaturas(repositorioPlataforma, { enviadorEmail, relogio: options.relogio })
   const controleDePublicacao = options.publicacaoSemAssinatura ? undefined : assinaturas
-  const administracao = new ServicoAdministracao(repositorioPlataforma, assinaturas, { relogio: options.relogio })
+  const administracao = new ServicoAdministracao(repositorioPlataforma, assinaturas, { relogio: options.relogio, emailDaAdministradoraPrincipal: adminEmail() })
   await registerUsuarioRoutes(app, repositorioPlataforma, administracao, assinaturas)
   await registerPortfolioUsuarioRoutes(app, repositorioPlataforma, controleDePublicacao)
   await registerAssinaturasRoutes(app, assinaturas)
