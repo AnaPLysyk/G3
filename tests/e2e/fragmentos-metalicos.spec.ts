@@ -31,7 +31,7 @@ test('dado um site sem fragmentos, quando a pessoa ativa em Aparência, então a
   await expect(page.locator('canvas.site-fragmentos')).toHaveCount(0)
 
   await page.getByRole('button', { name: /Aparência/ }).click()
-  await page.getByText('Fragmentos metálicos', { exact: true }).click()
+  // Os grupos de Aparência já abrem expostos: não há acordeão para clicar.
   await page.getByLabel('Ativar fragmentos metálicos').check()
   const canvas = page.locator('canvas.site-fragmentos')
   await expect(canvas).toHaveCount(1)
@@ -54,7 +54,7 @@ test('dado fragmentos ativos, quando a pessoa clica no título, então o clique 
   await page.setViewportSize({ width: 1440, height: 900 })
   await abrirEditor(page)
   await page.getByRole('button', { name: /Aparência/ }).click()
-  await page.getByText('Fragmentos metálicos', { exact: true }).click()
+  // Os grupos de Aparência já abrem expostos: não há acordeão para clicar.
   await page.getByLabel('Ativar fragmentos metálicos').check()
   const titulo = page.getByText('Desenvolvemos software.').first()
   await titulo.click()
