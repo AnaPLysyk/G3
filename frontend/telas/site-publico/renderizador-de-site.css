@@ -3727,7 +3727,7 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .assistente-do-site__chat header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgb(128 140 160 / 25%); }
 .assistente-do-site__chat header button { border: 0; background: transparent; color: inherit; cursor: pointer; }
 .assistente-do-site__mensagens { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 8px; padding: 12px; }
-.assistente-do-site__mensagem { margin: 0; max-width: 88%; padding: 8px 11px; border-radius: 12px; font-size: 0.86rem; line-height: 1.4; }
+.assistente-do-site__mensagem { margin: 0; max-width: 88%; padding: 8px 11px; border-radius: 12px; font-size: 0.86rem; line-height: 1.4; white-space: pre-line; }
 .assistente-do-site__mensagem--assistente { justify-self: start; background: #eef2f8; }
 .assistente-do-site__mensagem--visitante { justify-self: end; color: #fff; background: #1f56b8; }
 .assistente-do-site__sugestoes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
