@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
-import {copiarSelecao,colarSelecao,moverSelecao,selecionadosDaPagina,deslocarSelecao} from './selecao-em-lote'
+import {copiarSelecao,colarSelecao,moverSelecao,selecionadosDaPagina,deslocarSelecao,expandirGrupos,alterarGrupo,cruzaRetangulo} from './selecao-em-lote'
 import TrilhoVisual from './TrilhoVisual'
 import { sincronizarVinculos } from '../../compartilhado/componentes-vinculados'
 import type {
@@ -138,6 +138,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [secaoId, setSecaoId] = useState('')
   const [componenteId, setComponenteId] = useState('')
   const [selecaoLote,setSelecaoLote]=useState<string[]>([])
+  const [modoRetangulo,setModoRetangulo]=useState(false)
   const [copiaLote,setCopiaLote]=useState<ComponenteDoSite[]>([])
   const marcadorCopia=useRef('')
   useEffect(()=>setSelecaoLote([]),[paginaId,previsualizandoPublicacao,aba])
@@ -331,8 +332,20 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const pagina = site.paginas.find((item) => item.id === paginaId) ?? site.paginas[0]
   const secao = pagina?.secoes.find((item) => item.id === secaoId)
   const componente = secao ? buscarComponente(secao.componentes, componenteId) : undefined
-  const idsAtuais=selecaoLote.length?selecaoLote:componenteId?[componenteId]:[]
+  const idsBrutos=selecaoLote.length?selecaoLote:componenteId?[componenteId]:[]
+  const idsAtuais=pagina?expandirGrupos(pagina,idsBrutos):idsBrutos
   const selecionados=pagina?selecionadosDaPagina(pagina,idsAtuais):[]
+  function selecionarIds(ids:string[]){
+    if(!pagina)return
+    const novos=expandirGrupos(pagina,ids)
+    const primeiro=selecionadosDaPagina(pagina,novos)[0]
+    setSelecaoLote(novos);setCamada(null);setSecaoId(primeiro?.secaoId??'');setComponenteId(primeiro?.componente.id??'')
+  }
+  function agruparOuSeparar(separar=false){
+    if(!pagina||!selecionados.length)return
+    const nova=alterarGrupo(pagina,idsAtuais,separar?undefined:idNovo('grupo'))
+    if(nova!==pagina)atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?nova:p)}))
+  }
   function selecionarTudo(){
     if(!pagina)return
     const elementos=pagina.secoes.filter(s=>s.visivel!==false).flatMap(s=>s.componentes.map(c=>({id:c.id,sid:s.id})))
@@ -370,12 +383,24 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     const raiz=moldura.current
     if(!raiz||aba==='ia'||previsualizandoPublicacao)return
     raiz.tabIndex=-1
-    const campo=(alvo:EventTarget|null)=>Boolean((alvo as Element|null)?.closest?.('input,textarea,select,[contenteditable="true"]'))
+    const campo=(alvo:EventTarget|null)=>Boolean((alvo as Element|null)?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))
     const prepararClique=(e:MouseEvent)=>{
       const el=(e.target as Element|null)?.closest?.('[data-cid]')
       if(!el||!(e.shiftKey||e.ctrlKey||e.metaKey))return
       if(campo(e.target)&&campo(raiz.ownerDocument.activeElement)&&el.contains(raiz.ownerDocument.activeElement))return
       e.preventDefault()
+    }
+    const selecionarRegiao=(e:MouseEvent)=>{
+      const alvo=e.target as Element|null
+      const regiao=alvo?.closest?.('[data-regiao-editavel]')
+      if(!regiao||alvo?.closest('a,button,input,select,textarea,[contenteditable],[data-cid]')||modoRetangulo||e.shiftKey||e.ctrlKey||e.metaKey)return
+      e.preventDefault();e.stopImmediatePropagation()
+      setSelecaoLote([]);setComponenteId('');setSecaoId('');setCamada(null);setAba('aparencia');setLateralRecolhida(false)
+      const rotulo=regiao.getAttribute('data-regiao-editavel')==='rodape'?'Rodapé':'Cabeçalho'
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const legenda=Array.from(document.querySelectorAll('.site-editor__lateral legend')).find(el=>el.textContent?.trim()===rotulo)
+        legenda?.scrollIntoView({block:'center',inline:'nearest'})
+      }))
     }
     const clique=(e:MouseEvent)=>{
       const el=(e.target as Element|null)?.closest?.('[data-cid]')
@@ -384,7 +409,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       const cid=el.getAttribute('data-cid')??'',sid=el.getAttribute('data-sid')??''
       if(!cid)return
       e.preventDefault();e.stopImmediatePropagation()
-      const novos=idsAtuais.includes(cid)?idsAtuais.filter(id=>id!==cid):[...idsAtuais,cid]
+      const bloco=pagina?expandirGrupos(pagina,[cid]):[cid]
+      const novos=idsAtuais.includes(cid)?idsAtuais.filter(id=>!bloco.includes(id)):[...new Set([...idsAtuais,...bloco])]
       setSelecaoLote(novos);setCamada(null)
       const primeiro=pagina&&selecionadosDaPagina(pagina,novos)[0]
       setSecaoId(primeiro?.secaoId??sid);setComponenteId(primeiro?.componente.id??'')
@@ -405,19 +431,56 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       if(campo(e.target)||!e.clipboardData)return
       const marca=e.clipboardData.getData('application/x-prumo-selecao')
       const texto=e.clipboardData.getData('text/plain')
+      const arquivos=Array.from(e.clipboardData.files).filter(f=>f.type.startsWith('image/')).slice(0,10)
+      if(arquivos.length){e.preventDefault();e.stopImmediatePropagation();void Promise.all(arquivos.map(async f=>({...criarComponente('imagem'),midia:await importarImagem(f),titulo:'',exemplo:false}))).then(colarLote).catch(falha=>setErro(falha instanceof Error?falha.message:'Não foi possível colar a imagem.'));return}
       if(marca&&marca===marcadorCopia.current&&copiaLote.length){e.preventDefault();e.stopImmediatePropagation();colarLote();return}
       if(!texto.trim())return
       e.preventDefault();e.stopImmediatePropagation()
       if(texto.length>8000){setMensagem('O texto é muito longo para um único elemento. Divida em partes.');return}
       colarLote([{...criarComponente('texto'),titulo:'',texto,exemplo:false}])
     }
+    let retangulo:HTMLDivElement|null=null
+    let inicio:{x:number;y:number;id:number}|null=null
+    let bloquearClique=false
+    const removerRetangulo=()=>{retangulo?.remove();retangulo=null;inicio=null}
+    const iniciarRetangulo=(e:PointerEvent)=>{
+      if(!modoRetangulo||e.button!==0)return
+      e.preventDefault();e.stopImmediatePropagation()
+      inicio={x:e.clientX,y:e.clientY,id:e.pointerId}
+      raiz.setPointerCapture(e.pointerId)
+      retangulo=raiz.ownerDocument.createElement('div');retangulo.className='prumo-retangulo-selecao'
+      Object.assign(retangulo.style,{position:'fixed',pointerEvents:'none',border:'1px solid #328bdc',background:'#328bdc22',zIndex:'2147483640',left:e.clientX+'px',top:e.clientY+'px',width:'0px',height:'0px'})
+      raiz.ownerDocument.body.append(retangulo)
+    }
+    const moverRetangulo=(e:PointerEvent)=>{
+      if(!inicio||!retangulo)return
+      e.preventDefault();e.stopImmediatePropagation()
+      Object.assign(retangulo.style,{left:Math.min(inicio.x,e.clientX)+'px',top:Math.min(inicio.y,e.clientY)+'px',width:Math.abs(e.clientX-inicio.x)+'px',height:Math.abs(e.clientY-inicio.y)+'px'})
+    }
+    const terminarRetangulo=(e:PointerEvent)=>{
+      if(!inicio)return
+      e.preventDefault();e.stopImmediatePropagation()
+      if(e.type==='pointerup'){
+        const area={left:Math.min(inicio.x,e.clientX),top:Math.min(inicio.y,e.clientY),right:Math.max(inicio.x,e.clientX),bottom:Math.max(inicio.y,e.clientY)}
+        const ids=Array.from(raiz.querySelectorAll<HTMLElement>('[data-cid]')).filter(el=>cruzaRetangulo(area,el.getBoundingClientRect())).map(el=>el.dataset.cid??'').filter(Boolean)
+        selecionarIds(ids);bloquearClique=true
+      }
+      removerRetangulo();raiz.focus({preventScroll:true})
+    }
+    const impedirClique=(e:MouseEvent)=>{if(bloquearClique){bloquearClique=false;e.preventDefault();e.stopImmediatePropagation()}}
+    raiz.addEventListener('pointerdown',iniciarRetangulo,true)
+    raiz.addEventListener('pointermove',moverRetangulo,true)
+    raiz.addEventListener('pointerup',terminarRetangulo,true)
+    raiz.addEventListener('pointercancel',terminarRetangulo,true)
+    raiz.addEventListener('click',impedirClique,true)
     raiz.addEventListener('mousedown',prepararClique,true)
+    raiz.addEventListener('click',selecionarRegiao,true)
     raiz.addEventListener('click',clique,true)
     raiz.addEventListener('keydown',teclado,true)
     raiz.addEventListener('copy',copiar,true)
     raiz.addEventListener('paste',colar,true)
-    return()=>{raiz.removeEventListener('mousedown',prepararClique,true);raiz.removeEventListener('click',clique,true);raiz.removeEventListener('keydown',teclado,true);raiz.removeEventListener('copy',copiar,true);raiz.removeEventListener('paste',colar,true)}
-  },[pagina,site,perfil,aba,previsualizandoPublicacao,componenteId,secaoId,selecaoLote,copiaLote,dispositivo])
+    return()=>{removerRetangulo();raiz.removeEventListener('pointerdown',iniciarRetangulo,true);raiz.removeEventListener('pointermove',moverRetangulo,true);raiz.removeEventListener('pointerup',terminarRetangulo,true);raiz.removeEventListener('pointercancel',terminarRetangulo,true);raiz.removeEventListener('click',impedirClique,true);raiz.removeEventListener('mousedown',prepararClique,true);raiz.removeEventListener('click',selecionarRegiao,true);raiz.removeEventListener('click',clique,true);raiz.removeEventListener('keydown',teclado,true);raiz.removeEventListener('copy',copiar,true);raiz.removeEventListener('paste',colar,true)}
+  },[pagina,site,perfil,aba,previsualizandoPublicacao,componenteId,secaoId,selecaoLote,copiaLote,dispositivo,modoRetangulo])
   useEffect(()=>{
     const raiz=moldura.current
     if(!raiz)return
@@ -551,7 +614,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         }),
       }))
     },
-    selecionar: (novaSecao, novoComponente) => { setSelecaoLote([]); setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
+    selecionar: (novaSecao, novoComponente) => { const ids=pagina&&novoComponente?expandirGrupos(pagina,[novoComponente]):[];setSelecaoLote(ids.length>1?ids:[]); setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
     localizarNaPrevia: (novaSecao,novoComponente)=> {
       setSelecaoLote([]);setCamada(null);setSecaoId(novaSecao);setComponenteId(novoComponente)
       requestAnimationFrame(()=>{const el=Array.from(moldura.current?.querySelectorAll<HTMLElement>(novoComponente?'[data-cid]':'[data-sid]')??[]).find(n=>novoComponente?n.dataset.cid===novoComponente:n.dataset.sid===novaSecao);el?.scrollIntoView({block:'center',inline:'nearest'})})
@@ -573,6 +636,11 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
   // Texto escrito direto na prévia: entra no histórico (desfazer/refazer) como qualquer outra alteração.
   function editarTexto(alvo: AlvoDeTexto, valor: string) {
+    const rodapes={rodapeEsquerda:['esquerda',80],rodapeDireita:['direita',80],rodapeLema:['lema',120],rodapeComplemento:['complemento',40],rodapeAviso:['aviso',80]} as const
+    const campoRodape=rodapes[alvo.campo as keyof typeof rodapes]
+    if(campoRodape){const [chave,max]=campoRodape;atualizarSite(atual=>({...atual,rodape:{esquerda:'',direita:'',...atual.rodape,[chave]:valor.slice(0,max)}}));return}
+    if(alvo.campo==='legendaDoSite'){atualizarSite(atual=>({...atual,legenda:valor.slice(0,80)}));return}
+    if(alvo.campo==='chamadaDoSite'){atualizarSite(atual=>atual.chamada?{...atual,chamada:{...atual.chamada,texto:valor.slice(0,60)}}:atual);return}
     const limite = alvo.campo === 'nomeDoSite' || alvo.campo === 'tituloDaSecao' ? 120
       : alvo.campo === 'titulo' ? 160 : alvo.campo === 'texto' ? 10000 : alvo.campo === 'subtitulo' ? 300
       : alvo.campo === 'preco' ? 80 : 500
@@ -591,6 +659,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         secoes: itemPagina.secoes.map((itemSecao) => {
           if (itemSecao.id !== alvo.secaoId) return itemSecao
           if (alvo.campo === 'tituloDaSecao') return { ...itemSecao, titulo: valor.slice(0, 120) }
+          if (alvo.campo === 'rotuloDoMenu') return {...itemSecao,rotuloDoMenu:valor.slice(0,40)}
           return {
             ...itemSecao,
             componentes: alterarComponenteNaArvore(itemSecao.componentes, alvo.componenteId ?? '', (itemComponente) => {
@@ -736,6 +805,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         setErro(falha instanceof Error ? falha.message : 'Não foi possível importar a imagem.')
         return
       }
+    }
+    if(alvo.campo==='novaImagem'){
+      if(!endereco)return
+      const novo={...criarComponente('imagem'),midia:endereco,titulo:'',exemplo:false}
+      atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id!==pagina?.id?p:{...p,secoes:p.secoes.map(s=>s.id!==alvo.secaoId?s:{...s,componentes:s.componentes.length<100&&p.secoes.reduce((n,x)=>n+todosOsComponentes(x.componentes).length,0)<300?[...s.componentes,novo]:s.componentes})})}))
+      setSelecaoLote([]);setSecaoId(alvo.secaoId);setComponenteId(novo.id)
+      return
     }
     if (alvo.campo === 'logo') {
       atualizarSite((atual) => ({ ...atual, logo: endereco }))
@@ -983,6 +1059,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             <button type="button" title="Selecionar todos os elementos (Ctrl+A)" aria-label="Selecionar todos os elementos" onClick={()=>{selecionarTudo();moldura.current?.focus({preventScroll:true})}}>□</button>
             <button type="button" aria-label="Copiar seleção" title="Copiar seleção (Ctrl+C)" disabled={!selecionados.length} onClick={()=>copiarLote()}>▣</button>
             <button type="button" aria-label="Colar seleção" title="Colar seleção (Ctrl+V)" disabled={!copiaLote.length} onClick={()=>colarLote()}>▤</button>
+            <button type="button" aria-label="Seleção por retângulo" title="Arraste um retângulo sobre os elementos" aria-pressed={modoRetangulo} onClick={()=>setModoRetangulo(v=>!v)}>▧</button>
+            {selecionados.length>1&&<button type="button" aria-label="Agrupar seleção" onClick={()=>agruparOuSeparar()}>Agrupar</button>}
+            {selecionados.some(x=>x.componente.grupoEdicao)&&<button type="button" aria-label="Desagrupar seleção" onClick={()=>agruparOuSeparar(true)}>Desagrupar</button>}
             {selecaoLote.length>0&&<><span role="status">{selecionados.length} selecionado(s)</span><button type="button" aria-label="Limpar seleção" onClick={()=>{setSelecaoLote([]);setComponenteId('');setSecaoId('')}}>×</button></>}
             {selecaoLote.length>1&&<select aria-label="Mover seleção para seção" value="" onChange={e=>{if(e.target.value)moverComponente({secaoId,componenteId},{secaoId:e.target.value,indice:pagina?.secoes.find(s=>s.id===e.target.value)?.componentes.length??0})}}><option value="">Mover para…</option>{pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>}
           </div>}

@@ -297,6 +297,7 @@ export interface EstiloDoSite {
 
 export interface ComponenteDoSite {
   vinculo?: string
+  grupoEdicao?: string
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -437,6 +438,7 @@ export function moverComponenteNaArvore(lista: ComponenteDoSite[], id: string, p
 export function copiaDoComponenteComIdsNovos(original: ComponenteDoSite): ComponenteDoSite {
   const copia: ComponenteDoSite = { ...structuredClone(original), id: idNovo('componente') }
   delete copia.vinculo
+  delete copia.grupoEdicao
   if (original.filhos?.length) copia.filhos = original.filhos.map(copiaDoComponenteComIdsNovos)
   return copia
 }

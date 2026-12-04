@@ -53,3 +53,23 @@ export function deslocarSelecao(pagina:PaginaDoSite,ids:readonly string[],dx:num
   }:c.filhos?.length?{...c,filhos:visitar(c.filhos)}:c)
   return {...pagina,secoes:pagina.secoes.map(s=>({...s,componentes:visitar(s.componentes)}))}
 }
+
+// Agrupamento de edição: não altera a estrutura nem o layout publicado.
+export function expandirGrupos(pagina:PaginaDoSite,ids:readonly string[]) {
+  const todos=pagina.secoes.flatMap(s=>todosOsComponentes(s.componentes))
+  const selecionados=new Set(ids)
+  const grupos=new Set(todos.filter(c=>selecionados.has(c.id)&&c.grupoEdicao).map(c=>c.grupoEdicao))
+  return todos.filter(c=>selecionados.has(c.id)||(c.grupoEdicao&&grupos.has(c.grupoEdicao))).map(c=>c.id)
+}
+export function alterarGrupo(pagina:PaginaDoSite,ids:readonly string[],grupo?:string) {
+  const selecionados=new Set(selecionadosDaPagina(pagina,expandirGrupos(pagina,ids)).map(x=>x.componente.id))
+  if(!selecionados.size|| (grupo&&selecionados.size<2))return pagina
+  const visitar=(lista:ComponenteDoSite[]):ComponenteDoSite[]=>lista.map(c=>{
+    let novo=c
+    if(selecionados.has(c.id)){novo={...c};if(grupo)novo.grupoEdicao=grupo;else delete novo.grupoEdicao}
+    return novo.filhos?.length?{...novo,filhos:visitar(novo.filhos)}:novo
+  })
+  return {...pagina,secoes:pagina.secoes.map(s=>({...s,componentes:visitar(s.componentes)}))}
+}
+export interface Retangulo {left:number;top:number;right:number;bottom:number}
+export function cruzaRetangulo(a:Retangulo,b:Retangulo){return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top}

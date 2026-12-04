@@ -13,12 +13,12 @@ function mapear(s:WebsiteDocument,fn:(c:ComponenteDoSite)=>ComponenteDoSite):Web
  return {...s,paginas:s.paginas.map(p=>({...p,secoes:p.secoes.map(sec=>({...sec,componentes:sec.componentes.map(arvore)}))}))}
 }
 function compartilhado(c:ComponenteDoSite){
- const {id,vinculo,filhos,estilo,...conteudo}=c
+ const {id,vinculo,grupoEdicao,filhos,estilo,...conteudo}=c
  return {...conteudo,estilo:Object.fromEntries(Object.entries(estilo??{}).filter(([k])=>!locais.has(k)))}
 }
 function replicar(origem:ComponenteDoSite,destino:ComponenteDoSite):ComponenteDoSite{
  const estilo={...compartilhado(origem).estilo,...Object.fromEntries(Object.entries(destino.estilo??{}).filter(([k])=>locais.has(k)))} as EstiloDoSite
- return {...structuredClone(origem),id:destino.id,vinculo:destino.vinculo,estilo}
+ return {...structuredClone(origem),id:destino.id,vinculo:destino.vinculo,grupoEdicao:destino.grupoEdicao,estilo}
 }
 export function sincronizarVinculos(antes:WebsiteDocument,depois:WebsiteDocument):WebsiteDocument {
  const antigos=membros(antes)
@@ -46,7 +46,7 @@ export function criarCopiaVinculada(site:WebsiteDocument,origemId:string,paginaI
  const secao=pagina?.secoes.find(s=>s.id===secaoId)
  if(!origem||!podeVincular(origem)||!pagina||!secao||secao.componentes.length>=100||pagina.secoes.flatMap(s=>todosOsComponentes(s.componentes)).length>=300)return
  const vinculo=origem.vinculo??idNovo('vinculo')
- const novo={...structuredClone(origem),id:idNovo('componente'),vinculo}
+ const novo={...structuredClone(origem),id:idNovo('componente'),vinculo};delete novo.grupoEdicao
  const atualizado=mapear(site,c=>c.id===origemId?{...c,vinculo}:c)
  return {id:novo.id,site:{...atualizado,paginas:atualizado.paginas.map(p=>p.id!==paginaId?p:{...p,secoes:p.secoes.map(s=>s.id!==secaoId?s:{...s,componentes:[...s.componentes,novo]})})}}
 }

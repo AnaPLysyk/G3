@@ -10,3 +10,18 @@ test('mover lote mantém ordem e não perde filhos nem outros elementos',()=>{co
 test('destino inválido não altera a página',()=>{const p=fixture();assert.equal(moverSelecao(p,['b'],'inexistente',0),p);assert.equal(colarSelecao(p,'inexistente',copiarSelecao(p,['b'])),null)})
 
 test('deslocamento em lote preserva distância e limita o grupo como unidade',()=>{const p=fixture();p.secoes[0].componentes[0].estilo={posicaoLivre:true,deslocamentoX:790,deslocamentoY:5};const r=deslocarSelecao(p,['pai','filho','b'],25,10);assert.equal(r.secoes[0].componentes[0].estilo.deslocamentoX,800);assert.equal(r.secoes[0].componentes[1].estilo.deslocamentoX,10);assert.equal(r.secoes[0].componentes[0].estilo.deslocamentoY,15);assert.equal(r.secoes[0].componentes[0].filhos[0].estilo,p.secoes[0].componentes[0].filhos[0].estilo);assert.equal(p.secoes[0].componentes[0].estilo.deslocamentoX,790)})
+
+test('grupo persistente é expandido na seleção sem alterar a árvore',async()=>{
+ const {expandirGrupos,alterarGrupo}=await import('../../frontend/telas/editor/selecao-em-lote.ts')
+ const p=fixture(),r=alterarGrupo(p,['b','d'],'grupo-1')
+ assert.deepEqual(expandirGrupos(r,['b']),['b','d'])
+ assert.deepEqual(r.secoes.map(s=>s.componentes.map(c=>c.id)),p.secoes.map(s=>s.componentes.map(c=>c.id)))
+ assert.deepEqual(expandirGrupos(alterarGrupo(r,['b']),['b']),['b'])
+ assert.equal(colarSelecao(r,'z',copiarSelecao(r,['b'])).pagina.secoes[1].componentes.at(-1).grupoEdicao,undefined)
+})
+test('retângulo seleciona interseção real e não apenas bordas',async()=>{
+ const {cruzaRetangulo}=await import('../../frontend/telas/editor/selecao-em-lote.ts')
+ const a={left:0,top:0,right:100,bottom:100}
+ assert.equal(cruzaRetangulo(a,{left:50,top:50,right:150,bottom:150}),true)
+ assert.equal(cruzaRetangulo(a,{left:100,top:0,right:200,bottom:100}),false)
+})

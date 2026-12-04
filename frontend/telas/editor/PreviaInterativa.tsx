@@ -13,7 +13,7 @@ export type AcaoDoElemento = 'subir' | 'descer' | 'duplicar' | 'excluir' | 'ocul
 export interface AlvoDeImagem {
   secaoId: string
   componenteId: string | null
-  campo: 'midia' | 'logo' | 'fundoDaSecao'
+  campo: 'midia' | 'logo' | 'fundoDaSecao' | 'novaImagem'
   acao: 'trocar' | 'adicionar' | 'remover'
   // Posição em `itens` (galeria); -1 é a mídia principal e -2 significa "nova foto".
   indice: number
@@ -38,7 +38,7 @@ interface Props {
 interface Caixa { left: number; top: number; width: number; height: number }
 interface Indicador extends Caixa { tracejado?: boolean }
 
-const TIPOS_REDIMENSIONAVEIS = new Set(['imagem', 'gif', 'cartao', 'container', 'botao', 'forma', 'texto', 'produto', 'projeto', 'galeria'])
+const TIPOS_REDIMENSIONAVEIS = new Set(['imagem', 'gif', 'cartao', 'container', 'botao', 'forma', 'texto', 'produto', 'projeto', 'galeria', 'marca-animada', 'carrossel'])
 const MARGEM = 8
 const RESERVA_INFERIOR = 72
 const TIPOS_DE_IMAGEM = 'image/png,image/jpeg,image/webp,image/gif'
@@ -507,6 +507,7 @@ export default function PreviaInterativa(props: Props) {
               {botao(livre ? 'Voltar ao fluxo da página' : 'Mover livremente', '✥', () => props.aoAcao('alternar-livre', secao.id, componente.id), livre)}
               {botao('Duplicar elemento', '⧉', () => props.aoAcao('duplicar', secao.id, componente.id))}
               {aceitaImagem && <button type="button" className="pi-texto" onClick={() => pedirImagem({ secaoId: secao.id, componenteId: componente.id, campo: 'midia', acao: 'trocar', indice: -1 })}>Trocar imagem</button>}
+              {aceitaImagem && <button type="button" className="pi-texto" onClick={()=>pedirImagem({secaoId:secao.id,componenteId:componente.id,campo:componente.tipo==='galeria'||componente.tipo==='carrossel'?'midia':'novaImagem',acao:'adicionar',indice:-2})}>Adicionar outra imagem</button>}
               {aceitaImagem && temMidia && componente?.tipo !== 'galeria' && componente?.tipo !== 'carrossel' && <button type="button" className="pi-texto" onClick={() => props.aoImagem({ secaoId: secao.id, componenteId: componente.id, campo: 'midia', acao: 'remover', indice: -1 }, null)}>Remover imagem</button>}
               {botao('Excluir elemento', '×', () => props.aoAcao('excluir', secao.id, componente.id))}
             </>

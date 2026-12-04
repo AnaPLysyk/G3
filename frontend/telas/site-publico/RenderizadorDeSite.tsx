@@ -355,7 +355,7 @@ function estiloDaPagina(aparencia: AparenciaDoSite): CSSProperties {
   }
 }
 
-export type CampoEditavel = 'nomeDoSite' | 'tituloDaSecao' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
+export type CampoEditavel = 'legendaDoSite' | 'chamadaDoSite' | 'rodapeEsquerda' | 'rodapeDireita' | 'rodapeLema' | 'rodapeComplemento' | 'rodapeAviso' | 'rotuloDoMenu' | 'nomeDoSite' | 'tituloDaSecao' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
 export interface AlvoDeTexto {
   secaoId: string
   componenteId: string | null
@@ -366,7 +366,7 @@ export interface AlvoDeTexto {
 export type EditarTexto = (alvo: AlvoDeTexto, valor: string) => void
 
 // Elementos que aceitam foto: clicar em "adicionar imagem" ou soltar um arquivo sobre eles troca a mídia.
-export const TIPOS_QUE_ACEITAM_IMAGEM = new Set(['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento'])
+export const TIPOS_QUE_ACEITAM_IMAGEM = new Set(['imagem', 'gif', 'marca-animada', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao', 'container', 'depoimento'])
 
 // Valores de estilo livre sempre dentro dos limites do contrato da API.
 function limitar(valor: unknown, minimo: number, maximo: number) {
@@ -1199,6 +1199,7 @@ export default function RenderizadorDeSite({
   const aberturaDaLoja = secoes.find((secao) => estiloDaSecaoComAcabamento(secao)?.apresentacao === 'abertura-de-loja')
   const lemaDaLoja = site.rodape?.lema ?? aberturaDaLoja?.componentes.find((componente) => componente.tipo === 'texto')?.texto ?? ''
   const { complemento: complementoDoRodape, aviso: avisoDoRodape } = complementoEAvisoDoRodape(site)
+  const editarGlobal=(campo:CampoEditavel,secaoId='')=>modoEdicao&&aoEditarTexto?(valor:string)=>aoEditarTexto({campo,secaoId,componenteId:null},valor):undefined
   const [marcaLinha1, marcaLinha2] = linhasDaMarca(site.nome)
   const numeroDaLoja = secoes.flatMap(componentesComFilhos).find((componente) => componente.tipo === 'whatsapp')?.whatsapp?.numero ?? ''
   const lojaValida = numeroDaLoja ? validarNumeroWhatsapp(numeroDaLoja) : null
@@ -1480,7 +1481,7 @@ export default function RenderizadorDeSite({
         : <CamadaDeMidia midia={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado} semMovimento={semMovimento} />)}
       <div className="site-renderer__conteudo">
         {(modoEdicao || site.nome || urlSegura(site.logo) || secoes.length > 1 || menuDePaginas.length > 1) && (
-          <header className="site-renderer__topo">
+          <header className="site-renderer__topo" data-regiao-editavel={modoEdicao?"cabecalho":undefined}>
             {(modoEdicao || site.nome || urlSegura(site.logo)) && (
               <a href="#site-inicio" className="site-renderer__marca" onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>
                 {urlSegura(site.logo)
@@ -1489,7 +1490,7 @@ export default function RenderizadorDeSite({
                 {lojaDeCardapio && !modoEdicao
                   ? <span className="acai-thais__marca">{marcaLinha1}<small>{marcaLinha2}</small></span>
                   : <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />}
-                {site.legenda && <small className="site-renderer__legenda">{site.legenda}</small>}
+                {(site.legenda||modoEdicao) && <small className="site-renderer__legenda"><Editavel valor={site.legenda??''} aoConfirmar={editarGlobal('legendaDoSite')} placeholder="Legenda da marca" /></small>}
               </a>
             )}
             <nav aria-label="Navegação do site">
@@ -1505,11 +1506,11 @@ export default function RenderizadorDeSite({
                     }}
                   >{item.titulo}</a>
                 ))
-                : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}>{secao.rotuloDoMenu || secao.titulo}</a>)}
+                : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}><Editavel valor={secao.rotuloDoMenu || secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do menu" /></a>)}
               {lojaDeCardapio && cardapioDaPagina && <a href="#meu-pedido" onClick={(evento) => irParaSecaoDoMenu(evento, 'meu-pedido')}>Meu pedido</a>}
             </nav>
             {site.chamada?.texto && urlSegura(site.chamada.link) && (
-              <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>{site.chamada.texto}</a>
+              <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}><Editavel valor={site.chamada.texto} aoConfirmar={editarGlobal('chamadaDoSite')} placeholder="Texto do botão" /></a>
             )}
           </header>
         )}
@@ -1609,29 +1610,29 @@ export default function RenderizadorDeSite({
             ))}
           </nav>
         )}
-        {site.nome && (
-          <footer className="site-renderer__rodape">
-            {lojaDeCardapio
+        {(site.nome||modoEdicao) && (
+          <footer className="site-renderer__rodape" data-regiao-editavel={modoEdicao?"rodape":undefined}>
+            {lojaDeCardapio&&!modoEdicao
               ? <strong className="acai-thais__marca-rodape">{marcaLinha1}<small>{marcaLinha2}</small></strong>
-              : <strong>{site.nome}</strong>}
+              : <strong><Editavel valor={site.nome} aoConfirmar={editarGlobal('nomeDoSite')} placeholder="Nome do site" /></strong>}
             {aparencia.varianteDoRodape === 'colunas' && secoes.length > 1 && (
-              <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.titulo}</a>)}</nav>
+              <nav aria-label="Seções do site">{secoes.map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={secao.titulo} aoConfirmar={editarGlobal('tituloDaSecao',secao.id)} placeholder="Nome da seção" /></a>)}</nav>
             )}
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
-                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!lojaDeCardapio || estiloDaSecaoComAcabamento(secao)?.apresentacao !== 'abertura-de-loja')).map((secao) => <a key={secao.id} href={`#${secao.id}`}>{secao.rotuloDoMenu || secao.titulo}</a>)}
+                {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!lojaDeCardapio || estiloDaSecaoComAcabamento(secao)?.apresentacao !== 'abertura-de-loja')).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={secao.rotuloDoMenu||secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do atalho" /></a>)}
                 {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
                 {lojaDeCardapio && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{lojaDeCardapio ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
             )}
-            {(site.rodape?.esquerda || site.rodape?.direita) && (
-              <p className="site-renderer__rodape-texto"><span>{site.rodape.esquerda}</span><span>{site.rodape.direita}</span></p>
+            {(modoEdicao || site.rodape?.esquerda || site.rodape?.direita) && (
+              <p className="site-renderer__rodape-texto"><span><Editavel valor={site.rodape?.esquerda??''} aoConfirmar={editarGlobal('rodapeEsquerda')} placeholder="Texto esquerdo do rodapé" /></span><span><Editavel valor={site.rodape?.direita??''} aoConfirmar={editarGlobal('rodapeDireita')} placeholder="Texto direito do rodapé" /></span></p>
             )}
             {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
-            {lojaDeCardapio && lemaDaLoja && <p className="acai-thais__lema">{lemaDaLoja}</p>}
-            <small>© {new Date().getFullYear()} {site.nome}{lojaDeCardapio ? complementoDoRodape : ''}</small>
-            {lojaDeCardapio && avisoDoRodape && <span className="acai-thais__valores">{avisoDoRodape}</span>}
+            {lojaDeCardapio && (modoEdicao||lemaDaLoja) && <p className="acai-thais__lema"><Editavel valor={lemaDaLoja} aoConfirmar={editarGlobal('rodapeLema')} placeholder="Lema da loja" /></p>}
+            <small>© {new Date().getFullYear()} <Editavel valor={site.nome} aoConfirmar={editarGlobal('nomeDoSite')} placeholder="Nome do site" />{lojaDeCardapio && <Editavel valor={complementoDoRodape} aoConfirmar={editarGlobal('rodapeComplemento')} placeholder="Complemento do copyright" />}</small>
+            {lojaDeCardapio && (modoEdicao||avisoDoRodape) && <span className="acai-thais__valores"><Editavel valor={avisoDoRodape} aoConfirmar={editarGlobal('rodapeAviso')} placeholder="Aviso do rodapé" /></span>}
             {lojaDeCardapio && configDoFluxo && !semMovimento && (
               <details className="acai-thais__movimento">
                 <summary>Movimento</summary>

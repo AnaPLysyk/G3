@@ -277,6 +277,7 @@ export interface ConfigDeFragmentos {
 
 export interface ComponenteDoSite {
   vinculo?: string
+  grupoEdicao?: string
   id: string
   tipo: TipoDeComponente
   titulo: string
