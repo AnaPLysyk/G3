@@ -42,6 +42,9 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
     const canvas = tela.current
     const ctx = canvas?.getContext('2d', { alpha: true })
     if (!canvas || !ctx) return
+    const moldura = canvas.closest<HTMLElement>('.site-editor__moldura')
+    const raiz = canvas.closest<HTMLElement>('.site-renderer')
+    const rolagemAtual = () => moldura && raiz ? Math.max(0, moldura.getBoundingClientRect().top - raiz.getBoundingClientRect().top) : window.scrollY
     const foto = new Image()
     const textura = new Image()
     const corte = config.corte
@@ -170,7 +173,8 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       const celular = W <= 800
       const sx = celular ? (W / LARGURA_DA_FOTO) * 1.2 : Math.min(W / LARGURA_DA_FOTO, 2.65)
       const topo = celular ? 46 : 0
-      const rolagem = window.scrollY
+      const rolagem = rolagemAtual()
+      if (moldura) canvas!.style.top = rolagem + 'px'
       const m = movimento(tempo)
       const iw = foto.naturalWidth / LARGURA_DA_FOTO
       const ih = iw
@@ -233,8 +237,9 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
     }
 
     function medir() {
-      W = window.innerWidth
-      H = window.innerHeight
+      W = moldura?.clientWidth || window.innerWidth
+      H = moldura?.clientHeight || window.innerHeight
+      if (moldura) { canvas!.style.position = 'absolute'; canvas!.style.bottom = 'auto'; canvas!.style.height = H + 'px' }
       dpr = Math.min(window.devicePixelRatio || 1, W <= 800 ? 1.25 : 1.5)
       canvas!.width = Math.round(W * dpr)
       canvas!.height = Math.round(H * dpr)
@@ -263,10 +268,14 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
     foto.src = imagem
     textura.src = config.texturaLiquido
     const aoRolar = () => pintar(t)
+    const observador = moldura && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null
+    if (moldura) { observador?.observe(moldura); moldura.addEventListener('scroll', aoRolar, { passive: true }) }
     window.addEventListener('resize', medir)
     window.addEventListener('scroll', aoRolar, { passive: true })
     return () => {
       vivo = false
+      observador?.disconnect()
+      moldura?.removeEventListener('scroll', aoRolar)
       cancelAnimationFrame(quadro)
       window.removeEventListener('resize', medir)
       window.removeEventListener('scroll', aoRolar)

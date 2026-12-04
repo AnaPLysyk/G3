@@ -700,8 +700,8 @@ function renderizarComponente({
     return <BotaoWhatsapp config={config} cardapio={pedido.cardapio} pedido={pedido.pedido} modoEdicao={modoEdicao} className={classe} style={estilo} aoClicar={selecionar} />
   }
   if (componente.tipo === 'fluxo') {
-    // No site publicado a camada é desenhada uma vez para a página inteira (ver RenderizadorDeSite).
-    if (!modoEdicao) return null
+    // O fluxo configurado é desenhado na camada da página; somente o vazio ocupa espaço no editor.
+    if (!modoEdicao || (media && fluxoNormalizado(componente.fluxo).ativo)) return null
     return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Movimento contínuo" onClick={selecionar}>{media ? <img src={media} alt="" style={{ maxHeight: 220 }} /> : null}<p>Movimento contínuo: aparece atrás de toda a página no site publicado.</p></div>
   }
   if (componente.tipo === 'divisor') return <hr className={classe} onClick={selecionar} />
@@ -1274,7 +1274,7 @@ export default function RenderizadorDeSite({
     />
   )
   // Camada de movimento que atravessa o site inteiro (só no site publicado e na prévia da publicação).
-  const componenteDoFluxo = modoEdicao ? undefined : componentesDaPagina.find((componente) => componente.tipo === 'fluxo' && urlSegura(componente.midia) && fluxoNormalizado(componente.fluxo).ativo)
+  const componenteDoFluxo = componentesDaPagina.find((componente) => componente.tipo === 'fluxo' && urlSegura(componente.midia) && fluxoNormalizado(componente.fluxo).ativo)
   const configDoFluxo = componenteDoFluxo ? fluxoNormalizado(componenteDoFluxo.fluxo) : null
   const [movimentoPausado, definirMovimentoPausado] = useState(false)
 

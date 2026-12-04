@@ -2,6 +2,20 @@ import { expect, test, type Page } from '@playwright/test'
 
 test.setTimeout(90_000)
 
+test('configured cascade uses the same renderer while editing and previewing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await criarConta(page)
+  await page.getByRole('region', { name: 'Modelos completos' }).getByRole('button', { name: /A.a. da Tha.s/ }).click()
+  const renderer = page.locator('.site-editor__moldura .site-renderer')
+  const canvas = renderer.locator('canvas.site-fluxo-cascata')
+  await expect(canvas).toBeVisible()
+  await expect(renderer.locator('.site-componente--fluxo.site-midia-vazia')).toHaveCount(0)
+  await expect.poll(() => canvas.evaluate(el => Math.round(el.getBoundingClientRect().width))).toBe(await renderer.evaluate(el => el.clientWidth))
+  await page.getByRole('button', { name: /Ver pr.via da publica..o/ }).click()
+  await expect(canvas).toBeVisible()
+  await expect(renderer.locator('.site-componente--fluxo.site-midia-vazia')).toHaveCount(0)
+})
+
 async function criarConta(page: Page) {
   await page.goto('/')
   await page.getByRole('tab', { name: 'Criar conta' }).click()
