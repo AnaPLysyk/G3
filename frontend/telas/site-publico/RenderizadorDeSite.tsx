@@ -30,6 +30,9 @@ interface Props {
   aoSelecionarSecao?: (id: string) => void
   aoSelecionarCamada?: (id: string, camada: 'fundo' | 'particulas') => void
   aoSelecionarComponente?: (secaoId: string, componenteId: string) => void
+  produtoSelecionado?: { componenteId: string; produtoId: string }
+  aoSelecionarProduto?: (secaoId: string, componenteId: string, produtoId: string) => void
+  aoAcaoProduto?: (secaoId: string, componenteId: string, produtoId: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
   // Só na edição: recebe o texto digitado direto na prévia.
   aoEditarTexto?: EditarTexto
 }
@@ -600,6 +603,9 @@ function renderizarComponente({
   secaoId,
   pedido,
   desenharFilhos,
+  produtoSelecionado,
+  aoSelecionarProduto,
+  aoAcaoProduto,
   primeiro,
 }: {
   // Desenha os elementos que estão dentro deste (cartão, container, colunas, grade); cada um volta a passar por Componente.
@@ -608,6 +614,9 @@ function renderizarComponente({
   secaoId: string
   // Primeiro elemento da seção: a trajetória do portfólio abre o primeiro marco, como no site aprovado.
   primeiro?: boolean
+  produtoSelecionado?: string
+  aoSelecionarProduto?: (id: string) => void
+  aoAcaoProduto?: (id: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
   componente: ComponenteDoSite
   enderecoPublico?:string
   aparencia: AparenciaDoSite
@@ -688,6 +697,9 @@ function renderizarComponente({
         contexto={{ ...pedido, cardapio: componente.cardapio }}
         seguro={urlSegura}
         aoClicar={selecionar}
+        produtoSelecionado={produtoSelecionado}
+        aoSelecionarProduto={aoSelecionarProduto}
+        aoAcaoProduto={aoAcaoProduto}
         editarTitulo={modoEdicao ? <h2><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do cardápio" /></h2> : undefined}
       />
     )
@@ -1202,6 +1214,9 @@ export default function RenderizadorDeSite({
   aoSelecionarSecao,
   aoSelecionarCamada,
   aoSelecionarComponente,
+  produtoSelecionado,
+  aoSelecionarProduto,
+  aoAcaoProduto,
   aoEditarTexto,
 }: Props) {
   const aparencia = site.aparencia
@@ -1263,6 +1278,9 @@ export default function RenderizadorDeSite({
       modoEdicao={modoEdicao}
       selecionado={modoEdicao && componenteSelecionado === componente.id}
       aoSelecionar={() => aoSelecionarComponente?.(secao.id, componente.id)}
+      produtoSelecionado={modoEdicao && produtoSelecionado?.componenteId === componente.id ? produtoSelecionado.produtoId : undefined}
+      aoSelecionarProduto={modoEdicao && !bloqueadosDaPagina.has(componente.id) && aoSelecionarProduto ? id => aoSelecionarProduto(secao.id, componente.id, id) : undefined}
+      aoAcaoProduto={modoEdicao && !bloqueadosDaPagina.has(componente.id) && aoAcaoProduto ? (id, acao) => aoAcaoProduto(secao.id, componente.id, id, acao) : undefined}
       emoji={emoji}
       estiloDaSecao={secao.estilo}
       linkPadrao={linkPadrao}

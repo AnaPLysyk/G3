@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import { PainelDeRecursos } from './PainelDeRecursos'
+import { idDoCardapio } from '../../compartilhado/pedido'
 import {sincronizarColecoes} from '../../compartilhado/colecoes-do-site'
 import PainelDeCamadas from './PainelDeCamadas'
 import {elementoBloqueado,contemBloqueio,preservaBloqueios} from './bloqueio-de-camadas'
@@ -55,6 +57,8 @@ export interface Edicao {
   pagina?: PaginaDoSite
   secao?: SecaoDoSite
   componente?: ComponenteDoSite
+  produtoId?: string
+  selecionarProduto?: (secaoId: string, componenteId: string, produtoId: string) => void
   atualizarSite: (alterar: (atual: WebsiteDocument) => WebsiteDocument) => void
   atualizarPagina: (alterar: (atual: PaginaDoSite) => PaginaDoSite) => void
   atualizarSecao: (id: string, alterar: (atual: SecaoDoSite) => SecaoDoSite) => void
@@ -141,6 +145,47 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
   const [componenteId, setComponenteId] = useState('')
+  const [produtoAlvo, setProdutoAlvo] = useState<{ componenteId: string; produtoId: string }>()
+  const produtoSelecionado = produtoAlvo?.componenteId === componenteId ? produtoAlvo : undefined
+  useEffect(() => { setProdutoAlvo(undefined) }, [previsualizandoPublicacao])
+  function selecionarProduto(sid: string, cid: string, pid: string) {
+    if (elementoBloqueado(site, cid)) return
+    setSecaoId(sid); setComponenteId(cid); setSelecaoLote([]); setCamada(null)
+    setProdutoAlvo(pid ? { componenteId: cid, produtoId: pid } : undefined)
+    setLateralRecolhida(false); setConfigurarNoCanvas(false)
+    if (pid) setAba('conteudo')
+  }
+  function acaoProduto(sid: string, cid: string, pid: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') {
+    if (elementoBloqueado(site, cid)) return
+    const origem = pagina?.secoes.find(s => s.id === sid)
+    const menu = origem && buscarComponente(origem.componentes, cid)?.cardapio
+    const produto = menu?.produtos.find(p => p.id === pid)
+    if (!menu || !produto) return
+    if (acao === 'editar' || acao === 'similares') {
+      selecionarProduto(sid, cid, pid)
+      if (acao === 'similares') requestAnimationFrame(() => { const busca = document.getElementById('buscar-produtos-cardapio'); busca?.scrollIntoView({block:'nearest'}); busca?.focus() })
+      return
+    }
+    const novoId = acao === 'duplicar' ? idDoCardapio('prod') : pid
+    edicao.atualizarComponente(cid, c => {
+      if (!c.cardapio) return c
+      const produtos = [...c.cardapio.produtos]
+      const pos = produtos.findIndex(p => p.id === pid)
+      if (pos < 0) return c
+      if (acao === 'duplicar') {
+        if (produtos.length >= 200) return c
+        produtos.splice(pos + 1, 0, { ...produtos[pos], id: novoId, nome: (produtos[pos].nome.slice(0, 110) + ' (cópia)'), coposDoCombo: produtos[pos].coposDoCombo?.slice() })
+      } else {
+        const pares = produtos.filter(p => p.categoriaId === produto.categoriaId)
+        const vizinho = pares[pares.findIndex(p => p.id === pid) + (acao === 'subir' ? -1 : 1)]
+        if (!vizinho) return c
+        const destino = produtos.findIndex(p => p.id === vizinho.id)
+        ;[produtos[pos], produtos[destino]] = [produtos[destino], produtos[pos]]
+      }
+      return { ...c, exemplo: false, cardapio: { ...c.cardapio, produtos } }
+    })
+    selecionarProduto(sid, cid, acao === 'duplicar' && menu.produtos.length >= 200 ? pid : novoId)
+  }
   const [selecaoLote,setSelecaoLote]=useState<string[]>([])
   const [modoRetangulo,setModoRetangulo]=useState(false)
   const [copiaLote,setCopiaLote]=useState<ComponenteDoSite[]>([])
@@ -170,6 +215,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // Resultado da busca global: abre a página certa, seleciona o alvo e mostra o painel correspondente.
   function irParaDestino(destino:DestinoDeBusca) {
     setSelecaoLote([])
+    setProdutoAlvo(destino.produtoId && destino.componenteId ? { componenteId: destino.componenteId, produtoId: destino.produtoId } : undefined)
     if (destino.paginaId && destino.paginaId !== paginaId) definirPaginaId(destino.paginaId)
     setLateralRecolhida(false)
     setConfigurarNoCanvas(false)
@@ -602,8 +648,10 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // Ao escolher um elemento (por exemplo, ao adicioná-lo), a prévia rola até ele.
   useEffect(() => {
     if (!componenteId) return
-    moldura.current?.querySelector(`[data-cid="${CSS.escape(componenteId)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [componenteId])
+    const alvo = moldura.current?.querySelector(`[data-cid="${CSS.escape(componenteId)}"]`)
+    const produto = produtoSelecionado && alvo?.querySelector(`[data-produto="${CSS.escape(produtoSelecionado.produtoId)}"]`)
+    ;(produto || alvo)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [componenteId, produtoSelecionado?.produtoId])
 
   // Ao escolher uma seção na lista, a prévia rola até ela.
   useEffect(() => {
@@ -616,6 +664,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     pagina,
     secao,
     componente,
+    produtoId: produtoSelecionado?.produtoId,
+    selecionarProduto,
     atualizarSite,
     atualizarPagina: (alterar) => atualizarSite((atual) => ({
       ...atual,
@@ -641,9 +691,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         }),
       }))
     },
-    selecionar: (novaSecao, novoComponente) => { const ids=pagina&&novoComponente?expandirGrupos(pagina,[novoComponente]):[];setSelecaoLote(ids.length>1?ids:[]); setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
+    selecionar: (novaSecao, novoComponente) => { setProdutoAlvo(undefined); const ids=pagina&&novoComponente?expandirGrupos(pagina,[novoComponente]):[];setSelecaoLote(ids.length>1?ids:[]); setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
     localizarNaPrevia: (novaSecao,novoComponente)=> {
-      setSelecaoLote([]);setCamada(null);setSecaoId(novaSecao);setComponenteId(novoComponente)
+      setProdutoAlvo(undefined);setSelecaoLote([]);setCamada(null);setSecaoId(novaSecao);setComponenteId(novoComponente)
       requestAnimationFrame(()=>{const el=Array.from(moldura.current?.querySelectorAll<HTMLElement>(novoComponente?'[data-cid]':'[data-sid]')??[]).find(n=>novoComponente?n.dataset.cid===novoComponente:n.dataset.sid===novaSecao);el?.scrollIntoView({block:'center',inline:'nearest'})})
     },
     definirPaginaId,
@@ -1054,10 +1104,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       aoSelecionarCamada={previsualizandoPublicacao ? undefined : selecionarCamada}
       aoSelecionarSecao={previsualizandoPublicacao ? undefined : (id) => edicao.selecionar(id, '')}
       aoSelecionarComponente={previsualizandoPublicacao ? undefined : (idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
+      produtoSelecionado={previsualizandoPublicacao ? undefined : produtoSelecionado}
+      aoSelecionarProduto={previsualizandoPublicacao ? undefined : selecionarProduto}
+      aoAcaoProduto={previsualizandoPublicacao ? undefined : acaoProduto}
       aoEditarTexto={previsualizandoPublicacao ? undefined : editarTexto}
     />
   </>
-  const ferramentasDaEdicao = !previsualizandoPublicacao && <PreviaInterativa
+  const ferramentasDaEdicao = !previsualizandoPublicacao && !produtoSelecionado && <PreviaInterativa
     moldura={moldura}
     site={site}
     paginaId={pagina?.id}
@@ -1168,6 +1221,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
+            {aba !== 'ia' && componente?.tipo === 'cardapio' && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <div className="editor-produtos-cardapio" aria-label="Produtos do elemento selecionado"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></div>}
             {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}
             {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}{!configurarNoCanvas&&site.tipo==='branco'&&site.paginas.every(p=>p.secoes.length===0)&&<PainelDeConteudo somenteModelos edicao={edicao} aoErrar={setErro}/>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/></>}
             {aba === 'aparencia' && <><div className="editor-camadas"><h3>Camadas</h3><TrilhoVisual rotulo="Camadas do site" classe="editor-trilho-secoes"><button type="button" aria-pressed={camada==='fundo'&&!secao} onClick={()=>selecionarCamada('','fundo')}>Fundo do site</button><button type="button" aria-pressed={camada==='particulas'&&!secao} onClick={()=>selecionarCamada('','particulas')}>Partículas do site</button>{secao&&<><button type="button" aria-pressed={camada==='fundo'} onClick={()=>selecionarCamada(secao.id,'fundo')}>Fundo da seção</button><button type="button" aria-pressed={camada==='particulas'} onClick={()=>selecionarCamada(secao.id,'particulas')}>Partículas da seção</button></>}</TrilhoVisual>{camada&&<button type="button" className="inspetor-reset" onClick={()=>setCamada(null)}>Todos os ajustes</button>}</div><PainelDeAparencia edicao={edicao} aoErrar={setErro} camada={camada}/></>}

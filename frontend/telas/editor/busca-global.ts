@@ -9,6 +9,7 @@ export interface DestinoDeBusca {
   paginaId: string
   secaoId?: string
   componenteId?: string
+  produtoId?: string
   camada?: CamadaAlvo
 }
 export type GrupoDeBusca = 'pagina' | 'secao' | 'elemento' | 'camada'
@@ -103,6 +104,11 @@ export function buscarNoSite(site: WebsiteDocument, consulta: string): Resultado
         })
       }
       for (const elemento of todosOsComponentes(secao.componentes)) {
+        for (const produto of elemento.cardapio?.produtos ?? []) {
+          const rotulo = [produto.nome, produto.tamanho].filter(Boolean).join(' ')
+          if (!correspondeBusca(termo, rotulo, produto.descricao, 'produto copo cardápio')) continue
+          achados.push({ chave: 'produto:' + elemento.id + ':' + produto.id, grupo: 'elemento', rotulo, detalhe: 'Produto · ' + nomeDaSecao, forca: forca(rotulo, termo) + 1, destino: { paginaId: pagina.id, secaoId: secao.id, componenteId: elemento.id, produtoId: produto.id } })
+        }
         if (!correspondeBusca(termo, textoDoElemento(elemento))) continue
         const rotulo = nomeDoElemento(elemento)
         achados.push({

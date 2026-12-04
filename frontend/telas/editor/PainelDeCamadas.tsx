@@ -9,10 +9,11 @@ export default function PainelDeCamadas({edicao,aoBloquear}:{edicao:Edicao;aoBlo
  function elemento(c:ComponenteDoSite,sid:string,herdado=false){
   const bloqueado=herdado||c.bloqueadoEdicao===true
   const nome=c.titulo||c.texto?.slice(0,50)||ROTULO_COMPONENTE[c.tipo]
-  const filhos=(c.filhos??[]).map(f=>elemento(f,sid,bloqueado)).filter(Boolean)
+  const produtos=(c.cardapio?.produtos??[]).filter(p=>correspondeBusca(busca,p.nome,p.tamanho,p.descricao,'produto copo cardápio')).map(p=><li key={p.id}><button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&edicao.produtoId===p.id} disabled={bloqueado} onClick={()=>edicao.selecionarProduto?.(sid,c.id,p.id)}>{p.nome} {p.tamanho}<small>Produto do cardápio</small></button></li>)
+  const filhos=[...(c.filhos??[]).map(f=>elemento(f,sid,bloqueado)).filter(Boolean),...produtos]
   if(!correspondeBusca(busca,nome,ROTULO_COMPONENTE[c.tipo])&&!filhos.length)return null
   return <li key={c.id}><div className="camadas-linha">
-   <button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id} onClick={()=>edicao.localizarNaPrevia?.(sid,c.id)}>{nome}<small>{ROTULO_COMPONENTE[c.tipo]}</small></button>
+   <button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&!edicao.produtoId} onClick={()=>edicao.localizarNaPrevia?.(sid,c.id)}>{nome}<small>{ROTULO_COMPONENTE[c.tipo]}</small></button>
    <button type="button" disabled={herdado} aria-label={(c.bloqueadoEdicao?'Desbloquear ':'Bloquear ')+nome} aria-pressed={bloqueado} title={herdado?'Bloqueado pelo elemento pai':bloqueado?'Desbloquear elemento':'Bloquear elemento'} onClick={()=>aoBloquear(c.id)}>{bloqueado?'🔒':'🔓'}</button>
   </div>{filhos.length>0&&<ul>{filhos}</ul>}</li>
  }

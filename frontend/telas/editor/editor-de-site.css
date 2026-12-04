@@ -1301,3 +1301,12 @@
 .editor-arvore-camadas input{width:100%;margin-top:5px;background:var(--campo)}
 .camadas-arvore,.camadas-arvore ul{list-style:none;margin:3px 0;padding:0;display:grid;gap:3px;min-width:0}.camadas-arvore ul{padding-left:10px;border-left:1px solid var(--linha)}
 .camadas-arvore{max-height:220px;overflow:auto;scrollbar-width:thin}.camadas-linha{display:flex;align-items:stretch;gap:3px;min-width:0}.camadas-linha>.camadas-alvo{flex:1}.camadas-alvo{display:flex;flex-direction:column;text-align:left;overflow-wrap:anywhere;gap:2px;width:100%}.camadas-alvo small{opacity:.65;font-size:.65rem}.camadas-alvo[aria-pressed=true]{background:var(--selecionado);border-color:var(--acento)}
+
+/* A seleção de um produto interno não altera o layout publicado. */
+.site-editor .cardapio__produto--selecionado { outline: 2px solid #60a5fa; outline-offset: 3px; }
+.site-editor .cardapio__produto--selecionado { position: relative; }
+.site-editor .cardapio__acoes-editor { position: absolute; top: 5px; left: 5px; right: 5px; z-index: 12; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: #101827; color: #f8fafc; border: 1px solid #4774aa; padding: 5px; border-radius: 8px; width: max-content; max-width: calc(100% - 10px); }
+.site-editor .cardapio__acoes-editor button { color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; font-size: 12px; cursor: pointer; }
+.site-editor .cardapio__acoes-editor button:hover { background: #263e5a; }
+.site-editor .cardapio__acoes-editor button:disabled { opacity: .4; cursor: not-allowed; }
+.editor-produtos-cardapio { min-width: 0; padding: 8px; border: 1px solid var(--ds-linha); border-radius: 8px; margin-bottom: 10px; }

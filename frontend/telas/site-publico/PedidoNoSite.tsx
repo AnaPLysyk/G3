@@ -86,7 +86,7 @@ export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className 
   return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer">{conteudo}</a>
 }
 
-export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, ...extras }: {
+export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, produtoSelecionado, aoSelecionarProduto, aoAcaoProduto, ...extras }: {
   cardapio: ConfigDoCardapio
   titulo: string
   subtitulo?: string
@@ -96,6 +96,9 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   seguro: (endereco: string) => string
   aoClicar: (evento: MouseEvent<HTMLElement>) => void
   editarTitulo?: ReactNode
+  produtoSelecionado?: string
+  aoSelecionarProduto?: (id: string) => void
+  aoAcaoProduto?: (id: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
 } & AtributosExtras) {
   const { pedido, aoMudarPedido } = contexto
   const [categoriaId, definirCategoria] = useState('')
@@ -105,7 +108,8 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   const [pedidoNaTela, definirPedidoNaTela] = useState(false)
 
   const categorias = cardapio.categorias.filter((categoria) => cardapio.produtos.some((produto) => produto.categoriaId === categoria.id && (modoEdicao || produto.visivel)))
-  const categoriaAtual = categorias.find((categoria) => categoria.id === categoriaId) ?? categorias[0]
+  const categoriaDoProduto = modoEdicao ? cardapio.produtos.find(p => p.id === produtoSelecionado)?.categoriaId : undefined
+  const categoriaAtual = categorias.find((categoria) => categoria.id === (categoriaDoProduto ?? categoriaId)) ?? categorias[0]
   const produtos = cardapio.produtos.filter((produto) => produto.categoriaId === categoriaAtual?.id && (modoEdicao || produto.visivel))
   const complementos = cardapio.complementos.filter((complemento) => complemento.disponivel)
   const total = totalDoPedido(cardapio, pedido)
@@ -171,15 +175,25 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
       {categorias.length > 1 && (
         <div className="cardapio__abas" role="group" aria-label="Categoria">
           {categorias.map((categoria) => (
-            <button key={categoria.id} type="button" aria-pressed={categoria.id === categoriaAtual?.id} onClick={(e) => { e.stopPropagation(); definirCategoria(categoria.id) }}>{categoria.nome}</button>
+            <button key={categoria.id} type="button" aria-pressed={categoria.id === categoriaAtual?.id} onClick={(e) => { e.stopPropagation(); definirCategoria(categoria.id); if (modoEdicao) aoSelecionarProduto?.('') }}>{categoria.nome}</button>
           ))}
         </div>
       )}
       <div className="cardapio__grade">
-        {produtos.map((produto) => {
+        {produtos.map((produto, indice) => {
           const imagem = seguro(produto.imagem)
           return (
-            <article key={produto.id} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}`} data-produto={produto.id}>
+            <article key={produto.id} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}${modoEdicao && produtoSelecionado === produto.id ? ' cardapio__produto--selecionado' : ''}`} data-produto={produto.id}
+              tabIndex={modoEdicao && aoSelecionarProduto ? 0 : undefined}
+              onClick={modoEdicao && aoSelecionarProduto ? e => { e.stopPropagation(); aoSelecionarProduto(produto.id) } : undefined}
+              onKeyDown={modoEdicao && aoSelecionarProduto ? e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); aoSelecionarProduto(produto.id) } } : undefined}>
+              {modoEdicao && produtoSelecionado === produto.id && aoAcaoProduto && <div className="cardapio__acoes-editor" role="group" aria-label="Ações do produto" onClick={e => e.stopPropagation()}>
+                <button type="button" title="Editar produto" aria-label="Editar produto" onClick={() => aoAcaoProduto(produto.id, 'editar')}>Editar</button>
+                <button type="button" title="Duplicar produto" aria-label="Duplicar produto" disabled={cardapio.produtos.length >= 200} onClick={() => aoAcaoProduto(produto.id, 'duplicar')}>⧉</button>
+                <button type="button" aria-label="Mover produto para antes" disabled={indice === 0} onClick={() => aoAcaoProduto(produto.id, 'subir')}>↑</button>
+                <button type="button" aria-label="Mover produto para depois" disabled={indice === produtos.length - 1} onClick={() => aoAcaoProduto(produto.id, 'descer')}>↓</button>
+                <button type="button" aria-label="Buscar produtos semelhantes" onClick={() => aoAcaoProduto(produto.id, 'similares')}>Similares</button>
+              </div>}
               <div className="cardapio__texto">
                 <span className="cardapio__tipo">{produto.tamanho ? produto.nome : ''}</span>
                 <h3>{produto.tamanho || produto.nome}</h3>
