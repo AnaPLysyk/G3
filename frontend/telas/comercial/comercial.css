@@ -231,8 +231,8 @@ form.comercial__plano[data-plano='essencial'] { border-top-color: var(--c-visao-
 form.comercial__plano[data-plano='designer'] { border-top-color: var(--c-planos); }
 form.comercial__plano[data-plano='designer-manutencao'] { border-top-color: var(--c-servicos); }
 form.comercial__plano[data-plano='gratuito'] { border-top-color: var(--c-usuarios); }
-.comercial__plano-topo { display: flex; align-items: center; gap: 8px; }
-.comercial__plano-topo h3 { flex: 1; font-size: 1.05rem; }
+.comercial__plano-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.comercial__plano-topo h3 { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
 .comercial__plano-usuarios { white-space: nowrap; padding: 3px 10px; border: 1px solid var(--linha); border-radius: 999px; font-size: 0.74rem; }
 .comercial__selo { padding: 2px 8px; border-radius: 999px; color: var(--erro-texto); background: var(--erro-fundo); font-size: 0.7rem; font-weight: 600; }
 .comercial__plano-preco { margin: 0; display: flex; align-items: baseline; gap: 4px; color: var(--suave); }
@@ -245,3 +245,8 @@ form.comercial__plano[data-plano='gratuito'] { border-top-color: var(--c-usuario
 .comercial__editar > summary { color: var(--acento); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .comercial__editar-campos { display: grid; gap: 10px; padding-top: 10px; }
 .comercial__editar-campos > button { justify-self: start; }
+
+/* Planos sem sobreposição: o card nunca é mais largo que a coluna, o topo quebra de linha e o último card não fica sob a barra da conta. */
+.comercial__planos > * { min-width: 0; }
+form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
+.comercial__corpo { padding-bottom: 88px; }

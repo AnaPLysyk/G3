@@ -3685,8 +3685,8 @@ h1.site-componente--titulo { margin-block: 0; }
 .assistente-do-site { position: fixed; z-index: 60; display: flex; gap: 10px; font-family: inherit; }
 .assistente-do-site--inferior-direita { right: 18px; bottom: 18px; flex-direction: column; align-items: flex-end; }
 .assistente-do-site--inferior-esquerda { left: 18px; bottom: 18px; flex-direction: column; align-items: flex-start; }
-.assistente-do-site--superior-direita { right: 18px; top: 18px; flex-direction: column-reverse; align-items: flex-end; }
-.assistente-do-site--superior-esquerda { left: 18px; top: 18px; flex-direction: column-reverse; align-items: flex-start; }
+.assistente-do-site--superior-direita { right: 18px; top: 88px; flex-direction: column-reverse; align-items: flex-end; }
+.assistente-do-site--superior-esquerda { left: 18px; top: 88px; flex-direction: column-reverse; align-items: flex-start; }
 .assistente-do-site__icone { width: 56px; height: 56px; padding: 0; border: 2px solid rgb(255 255 255 / 70%); border-radius: 50%; overflow: hidden; display: grid; place-items: center; color: #fff; background: #1f56b8; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgb(0 0 0 / 28%); }
 .assistente-do-site__icone img, .assistente-do-site__icone video { width: 100%; height: 100%; object-fit: cover; }
 .assistente-do-site__icone .assistente-robo-3d { position: relative; display: block; width: 100%; height: 100%; }
