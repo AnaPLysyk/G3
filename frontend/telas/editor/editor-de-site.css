@@ -1002,3 +1002,24 @@
 .site-editor .conteudo .estrutura .nome small{font-size:.65rem;white-space:nowrap}
 
 .site-editor .inspetor-mini-identidade{display:grid;gap:5px;text-align:center}.site-editor .inspetor-mini-identidade strong{font-size:19px;line-height:1}.site-editor .inspetor-mini-identidade>span{display:flex;gap:2px;justify-content:center}.site-editor .inspetor-mini-identidade i{display:block;width:12px;height:9px;border:1px solid currentColor;border-radius:2px}.site-editor .inspetor-nota{font-size:.66rem;color:var(--suave)}
+
+/* Controles de composição responsiva compactos, sem cartões de formulário. */
+.site-editor .inspetor-mini[data-forma=bento] .inspetor-mini-layout {grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+.site-editor .inspetor-mini[data-forma=bento] .inspetor-mini-layout i:first-child {grid-column:span 2;background:var(--iv-destaque);opacity:.8}
+.site-editor .inspetor-mini[data-forma=bento] .inspetor-mini-layout i:last-child {grid-column:1/-1}
+.site-editor .formato--bento i{grid-template-columns:2fr 1fr 1fr}
+.site-editor .inspetor-responsivo{border-top:1px solid var(--linha-suave);padding:8px 0 0}
+.site-editor .inspetor-responsivo summary{font-size:.76rem;cursor:pointer;color:var(--texto);font-weight:600;padding:3px 0}
+.site-editor .inspetor-dispositivos{display:flex;gap:4px;padding:8px 0}
+.site-editor .inspetor-dispositivos button{flex:1;border:1px solid var(--linha-suave);background:none;color:var(--suave);padding:5px;font-size:.67rem;border-radius:4px;cursor:pointer}
+.site-editor .inspetor-dispositivos button[aria-pressed=true]{border-color:var(--acento);color:var(--acento)}
+.site-editor .inspetor-dimensoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.site-editor .inspetor-dimensoes label{display:grid;gap:4px;font-size:.7rem;color:var(--suave)}
+.site-editor .inspetor-dimensoes :is(input,select){width:100%;min-width:0;min-height:29px;color:var(--texto);font:inherit;padding:4px 6px;box-sizing:border-box}
+.site-editor .inspetor-reset{border:0;background:none;color:var(--acento);font-size:.7rem;padding:8px 0 2px;cursor:pointer}
+.site-editor .inspetor-visual button:focus-visible,.site-editor .inspetor-visual select:focus-visible,.site-editor .inspetor-visual input:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+.site-editor .inspetor-reset{display:block;text-align:left;min-height:26px;padding:5px 0}
+.site-editor .editor-mini-secao[data-forma="bento-studio"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:2px}
+.site-editor .editor-mini-secao[data-forma="bento-studio"] i:first-child{grid-column:span 3;grid-row:span 2;width:100%;background:var(--acento)}
+.site-editor .editor-mini-secao[data-forma="bento-studio"] i{width:100%}

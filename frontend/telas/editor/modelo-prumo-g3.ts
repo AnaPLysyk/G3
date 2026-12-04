@@ -34,7 +34,7 @@ export function criarSitePrumoG3(): WebsiteDocument {
       s('studio-design','Design',[
         titulo('A liberdade está nos detalhes.'),
         texto('O visual pode mudar de uma seção para outra. Combine fundos, grades, efeitos de movimento e elementos aninhados.'),
-        c('grade',{titulo:'Possibilidades',filhos:[card('Composição','Grades, colunas, containers e seções editoriais.'),card('Identidade','Paletas, fontes, degradês e imagens.'),card('Movimento','Fragmentos metálicos, marca animada e efeitos contínuos.'),card('Responsividade','Prévia em diferentes tamanhos de celular, tablet e computador.')]})
+        c('grade',{titulo:'Possibilidades',formato:'bento',estilo:{estiloDosCards:'plano'},filhos:[{...card('Composição','Grades assimétricas, colunas, containers e seções editoriais.'),estilo:{colunasOcupadas:2,linhasOcupadas:2,estiloDosCards:'vidro'}},{...card('Identidade','Paletas, fontes, degradês e imagens.'),estilo:{colunasOcupadas:2,estiloDosCards:'borda'}},{...card('Movimento','Fragmentos metálicos, marca animada e efeitos contínuos.'),estilo:{colunasOcupadas:2,estiloDosCards:'borda'}},{...card('Responsividade','Prévia e ajustes independentes de largura e texto em celular, tablet e computador.'),estilo:{colunasOcupadas:4,estiloDosCards:'plano'}}]})
       ],{...claro,tipoDeFundo:'degrade-radial',inicioDoDegrade:'#f3f8f6',fimDoDegrade:'#c9e1df',apresentacao:'comum'}),
       s('studio-assistente','Assistente',[
         titulo('Uma conversa faz parte da experiência.'),

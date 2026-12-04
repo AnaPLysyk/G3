@@ -223,6 +223,12 @@ export interface EstiloDoSite {
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
+  larguraTablet?: number
+  larguraCelular?: number
+  textoTablet?: number
+  textoCelular?: number
+  colunasOcupadas?: number
+  linhasOcupadas?: number
   larguraPercentual?: number
   altura?: number
   alinhamento?: 'esquerda' | 'centro' | 'direita'
@@ -272,7 +278,7 @@ export interface ComponenteDoSite {
   alt?: string
   decorativa?: boolean
   exemplo?: boolean
-  formato?: 'grade' | 'lista' | 'destaque' | 'carrossel'
+  formato?: 'grade' | 'lista' | 'destaque' | 'carrossel' | 'bento'
   estilo?: EstiloDoSite
   marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean; rupturaNaRolagem?: boolean; controlesFora?: boolean; malha?: number[]; malhaLargura?: number }
   cardapio?: ConfigDoCardapio

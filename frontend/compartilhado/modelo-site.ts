@@ -94,7 +94,7 @@ export type TipoDeFundo =
   | 'malha' | 'pontos' | 'grade' | 'ondas' | 'papel' | 'granulado' | 'aurora' | 'mesh'
 export type IntensidadeDaSombra = 'nenhuma' | 'suave' | 'forte'
 export type Composicao = 'editorial' | 'centralizada' | 'dividida' | 'panoramica' | 'minimalista' | 'grade'
-export type FormatoDeLista = 'grade' | 'lista' | 'destaque' | 'carrossel'
+export type FormatoDeLista = 'grade' | 'lista' | 'destaque' | 'carrossel' | 'bento'
 export type AnimacaoDeEntrada = 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
 export type EfeitoAoPassar = 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
 export type ChaveDeFonte = 'sans' | 'serif' | 'arredondada' | 'moderna' | 'condensada' | 'mono' | (typeof FONTES_EXTRAS)[number]['chave']
@@ -243,6 +243,12 @@ export interface EstiloDoSite {
   posicaoLivre?: boolean
   deslocamentoX?: number // -800 a 800 px
   deslocamentoY?: number // -800 a 800 px
+  larguraTablet?: number
+  larguraCelular?: number
+  textoTablet?: number
+  textoCelular?: number
+  colunasOcupadas?: number
+  linhasOcupadas?: number
   larguraPercentual?: number // 10 a 100 (% da linha)
   altura?: number // 0 a 900 px; 0 = automática
   // Opções por elemento.

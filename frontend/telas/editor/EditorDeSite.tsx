@@ -795,7 +795,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
-            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
+            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
             {(aba === 'ia' || iaPreaquecida) && (

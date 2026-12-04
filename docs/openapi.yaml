@@ -1499,6 +1499,7 @@ components:
             - lista
             - destaque
             - carrossel
+            - bento
         marca:
           type: object
           description: "Só para marca-animada: sequência de abertura, ruptura e repulsão
@@ -1929,6 +1930,30 @@ components:
               type: number
               minimum: -800
               maximum: 800
+            larguraTablet:
+              type: number
+              minimum: 10
+              maximum: 100
+            larguraCelular:
+              type: number
+              minimum: 10
+              maximum: 100
+            textoTablet:
+              type: number
+              minimum: 50
+              maximum: 250
+            textoCelular:
+              type: number
+              minimum: 50
+              maximum: 250
+            colunasOcupadas:
+              type: integer
+              minimum: 1
+              maximum: 4
+            linhasOcupadas:
+              type: integer
+              minimum: 1
+              maximum: 3
             larguraPercentual:
               type: number
               minimum: 10
@@ -2445,6 +2470,30 @@ components:
                               type: number
                               minimum: -800
                               maximum: 800
+                            larguraTablet:
+                              type: number
+                              minimum: 10
+                              maximum: 100
+                            larguraCelular:
+                              type: number
+                              minimum: 10
+                              maximum: 100
+                            textoTablet:
+                              type: number
+                              minimum: 50
+                              maximum: 250
+                            textoCelular:
+                              type: number
+                              minimum: 50
+                              maximum: 250
+                            colunasOcupadas:
+                              type: integer
+                              minimum: 1
+                              maximum: 4
+                            linhasOcupadas:
+                              type: integer
+                              minimum: 1
+                              maximum: 3
                             larguraPercentual:
                               type: number
                               minimum: 10

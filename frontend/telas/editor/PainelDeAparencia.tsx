@@ -761,7 +761,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
       </Grupo>
 
       {escopo === 'elemento' && componente && TIPOS_COM_FORMATO.has(componente.tipo) && (
-        <p className="dica">O formato do elemento (grade, lista, destaque, carrossel) fica na aba Conteúdo.</p>
+        <p className="dica">Escolha o formato no inspetor visual acima.</p>
       )}
 
       {escopo === 'site' && (

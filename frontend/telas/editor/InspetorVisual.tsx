@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Edicao } from './EditorDeSite'
 import type { EstiloDoSite, FormatoDeLista } from '../../compartilhado/modelo-site'
 import { ROTULO_COMPONENTE, TIPOS_COM_FORMATO } from './catalogo-de-componentes'
-import { acompanharFundo, aplicarEstiloInicial, estilosDoTipo } from '../../compartilhado/modelo-site'
+import { acompanharFundo, aplicarEstiloInicial, estilosDoTipo, caminhoDoComponente } from '../../compartilhado/modelo-site'
 
 type Variante = { id:string; nome:string; forma:string; estilo?:Partial<EstiloDoSite>; formato?:FormatoDeLista }
 const cards: Variante[] = [
@@ -26,6 +26,7 @@ const formatos: Variante[] = [
  {id:'destaque',nome:'Destaque',forma:'destaque',formato:'destaque'},
  {id:'carrossel',nome:'Carrossel',forma:'carrossel',formato:'carrossel'},
 ]
+const bento: Variante = {id:'bento',nome:'Bento',forma:'bento',formato:'bento'}
 const layoutsDeCard: Variante[] = [
  {id:'grade',nome:'Vertical',forma:'lista',formato:'grade'},
  {id:'lista',nome:'Lateral',forma:'duas',formato:'lista'},
@@ -58,8 +59,9 @@ function Mini({v,imagem,amostra}:{v:Variante;imagem?:string;amostra:string}) {
  <span className="inspetor-mini-layout"><i/><i/><i/><i/></span>}
  </span>
 }
-export default function InspetorVisual({edicao,aoAparencia,aoConteudo}:{edicao:Edicao;aoAparencia?:()=>void;aoConteudo?:()=>void}) {
+export default function InspetorVisual({edicao,aoAparencia,aoConteudo,aoDispositivo}:{edicao:Edicao;aoAparencia?:()=>void;aoConteudo?:()=>void;aoDispositivo?:(d:'computador'|'tablet'|'celular')=>void}) {
  const {componente:c,secao:s,site}=edicao
+ const [dispositivo,setDispositivo]=useState<'tablet'|'celular'>('celular')
  if(!s) {
   const estilos=estilosDoTipo(site.tipo==='branco'?'institucional':site.tipo)
   return <section className="inspetor-visual" aria-label="Identidade do site"><div className="inspetor-identidade"><span className="inspetor-tipo">Site</span><strong>{site.nome}</strong><small>Identidade global</small></div><div className="inspetor-grupo"><h3>Experimente um estilo</h3><div className="inspetor-opcoes" role="group" aria-label="Estilos do site">{estilos.map(e=>{const design=aplicarEstiloInicial(site.aparencia,e,true);return <button type="button" key={e.chave} onClick={()=>edicao.atualizarSite(atual=>acompanharFundo({...atual,aparencia:aplicarEstiloInicial(atual.aparencia,e,true)}))}><span className="inspetor-mini" style={{background:design.corDeFundo,color:design.corDoTexto}}><span className="inspetor-mini-identidade"><strong style={{color:design.corDosTitulos}}>Aa</strong><span>{[design.corDeDestaque,design.corDoBotao,design.corDoCard].map((cor,i)=><i key={i} style={{background:cor}}/>)}</span></span></span><span>{e.rotulo}</span></button>})}</div></div><small className="inspetor-nota">Preserva os ajustes próprios das seções e elementos.</small></section>
@@ -75,10 +77,16 @@ export default function InspetorVisual({edicao,aoAparencia,aoConteudo}:{edicao:E
   if(['cartao','produto','projeto','experiencia','depoimento','container','preco','grade','catalogo'].includes(c.tipo))grupos.push({nome:'Acabamento',opcoes:cards,atual:estilo?.estiloDosCards??s.estilo?.estiloDosCards??a.estiloDosCards})
   if(['botao','contato','link'].includes(c.tipo))grupos.push({nome:'Estilo do botão',opcoes:botoes,atual:estilo?.estiloDosBotoes??s.estilo?.estiloDosBotoes??a.estiloDosBotoes})
   if(['cartao','produto','projeto'].includes(c.tipo) && imagem)grupos.push({nome:'Layout do card',opcoes:layoutsDeCard,atual:c.formato})
-  if(TIPOS_COM_FORMATO.has(c.tipo))grupos.push({nome:'Organização dos itens',opcoes:formatos,atual:c.formato??'grade'})
+  if(TIPOS_COM_FORMATO.has(c.tipo))grupos.push({nome:'Organização dos itens',opcoes:c.tipo==='grade'?[...formatos,bento]:formatos,atual:c.formato??'grade'})
   if(['titulo','texto'].includes(c.tipo))grupos.push({nome:'Tipografia expressiva',opcoes:textos,atual:textos.find(v=>Object.entries(v.estilo??{}).every(([k,val])=>estilo?.[k as keyof EstiloDoSite]===val))?.id})
   if(['imagem','gif','galeria','carrossel'].includes(c.tipo)||(['cartao','produto','projeto'].includes(c.tipo)&&imagem))grupos.push({nome:'Proporção da mídia',opcoes:imagens,atual:estilo?.proporcaoDaImagem??'auto'})
  }
+ const caminho = c ? caminhoDoComponente(s.componentes,c.id) : []
+ const pai = caminho.length>1 ? caminho[caminho.length-2] : undefined
+ const dentroDoBento = pai?.tipo==='grade' && pai.formato==='bento'
+ const alterarEstilo = (campo:keyof EstiloDoSite,valor:number|undefined) => { if(c) edicao.atualizarComponente(c.id,atual=>({...atual,estilo:{...atual.estilo,[campo]:valor}})) }
+ const largura = dispositivo==='celular'?'larguraCelular':'larguraTablet'
+ const tamanho = dispositivo==='celular'?'textoCelular':'textoTablet'
  function aplicar(v:Variante) {
   if(c) edicao.atualizarComponente(c.id,atual=>({...atual,...(v.formato?{formato:v.formato}:{}),...(v.estilo?{estilo:{...atual.estilo,...v.estilo}}:{})}))
   else if(s) edicao.atualizarSecao(s.id,atual=>({...atual,estilo:{...atual.estilo,apresentacao:'comum',...v.estilo}}))
@@ -87,6 +95,8 @@ export default function InspetorVisual({edicao,aoAparencia,aoConteudo}:{edicao:E
   <div className="inspetor-caminho"><button type="button" onClick={()=>edicao.selecionar('','')}>Site</button><span>›</span><button type="button" onClick={()=>edicao.selecionar(s.id,'')}>{s.titulo||'Seção'}</button>{c&&<><span>›</span><strong>{nome}</strong></>}</div>
   <div className="inspetor-identidade"><span className="inspetor-tipo">{nome}</span><strong>{c?.titulo||s.titulo||nome}</strong><small>Selecionado na página</small></div>
   {(aoAparencia||aoConteudo)&&<div className="inspetor-atalhos">{aoConteudo&&<button type="button" onClick={aoConteudo}>Editar conteúdo</button>}{aoAparencia&&<button type="button" onClick={aoAparencia}>Ajustar aparência →</button>}</div>}
+  {dentroDoBento && <div className="inspetor-grupo"><h3>Dimensão no Bento</h3><div className="inspetor-dimensoes"><label>Colunas<select aria-label="Colunas ocupadas" value={estilo?.colunasOcupadas??''} onChange={e=>alterarEstilo('colunasOcupadas',e.target.value?Number(e.target.value):undefined)}><option value="">Automático</option>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label>Linhas<select aria-label="Linhas ocupadas" value={estilo?.linhasOcupadas??''} onChange={e=>alterarEstilo('linhasOcupadas',e.target.value?Number(e.target.value):undefined)}><option value="">Automático</option>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label></div></div>}
   {grupos.map(g=><div className="inspetor-grupo" key={g.nome}><h3>{g.nome}</h3><div role="group" aria-label={g.nome} className="inspetor-opcoes" style={vars}>{g.opcoes.map(v=><button type="button" key={v.id} aria-pressed={g.atual===v.id} onClick={()=>aplicar(v)}><Mini v={v} imagem={imagem} amostra={c?.titulo||''}/><span>{v.nome}</span></button>)}</div></div>)}
+  {c && <details className="inspetor-responsivo"><summary>Ajustes por dispositivo</summary><div className="inspetor-dispositivos" role="group" aria-label="Dispositivo para ajustes">{(['tablet','celular'] as const).map(d=><button type="button" key={d} aria-pressed={dispositivo===d} onClick={()=>{setDispositivo(d);aoDispositivo?.(d)}}>{d==='tablet'?'Tablet · 601–1024 px':'Celular · até 600 px'}</button>)}</div><div className="inspetor-dimensoes"><label>Largura (%)<input aria-label={'Largura '+dispositivo} type="number" min={10} max={100} placeholder="Automática" value={estilo?.[largura]??''} onChange={e=>alterarEstilo(largura,e.target.value?Math.min(100,Math.max(10,Number(e.target.value))):undefined)}/></label>{['titulo','texto','botao','link','contato'].includes(c.tipo)&&<label>Texto (%)<input aria-label={'Texto '+dispositivo} type="number" min={50} max={250} placeholder="Herdado" value={estilo?.[tamanho]??''} onChange={e=>alterarEstilo(tamanho,e.target.value?Math.min(250,Math.max(50,Number(e.target.value))):undefined)}/></label>}</div><button className="inspetor-reset" type="button" onClick={()=>edicao.atualizarComponente(c.id,atual=>({...atual,estilo:{...atual.estilo,[largura]:undefined,[tamanho]:undefined}}))}>Restaurar padrão deste dispositivo</button>{aoDispositivo&&<button type="button" className="inspetor-reset" onClick={()=>aoDispositivo('computador')}>Voltar à prévia de computador</button>}</details>}
  </section>
 }

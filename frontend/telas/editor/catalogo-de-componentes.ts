@@ -1,4 +1,4 @@
-import type { EstiloDoSite, TipoDeComponente, TipoDeSite } from '../../compartilhado/modelo-site'
+import type { EstiloDoSite, TipoDeComponente, TipoDeSite, FormatoDeLista } from '../../compartilhado/modelo-site'
 
 // Catálogo declarativo: para acrescentar um elemento novo basta descrevê-lo aqui
 // (categoria, nome e campos). O painel de propriedades monta o formulário sozinho.
@@ -127,16 +127,27 @@ export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<Ca
 }
 
 // Seções prontas: um clique cria a seção inteira com os elementos já organizados (tudo marcado como exemplo).
+export interface ElementoDeSecaoPronta { tipo: TipoDeComponente; titulo: string; texto?: string; subtitulo?: string; itens?: string[]; nota?: number; estilo?: EstiloDoSite; formato?: FormatoDeLista; filhos?: ElementoDeSecaoPronta[] }
+
 export interface SecaoPronta {
   chave: string
   rotulo: string
   descricao: string
   titulo: string
   estilo?: EstiloDoSite
-  componentes: Array<{ tipo: TipoDeComponente; titulo: string; texto?: string; subtitulo?: string; itens?: string[]; nota?: number }>
+  componentes: ElementoDeSecaoPronta[]
 }
 
 export const SECOES_PRONTAS: ReadonlyArray<SecaoPronta> = [
+  { chave:'bento-studio',rotulo:'Bento editorial',descricao:'Grade assimétrica e blocos livres',titulo:'Possibilidades',estilo:{disposicao:'empilhado'},componentes:[
+    {tipo:'titulo',titulo:'Explore as possibilidades'},
+    {tipo:'grade',titulo:'',formato:'bento',estilo:{estiloDosCards:'plano'},filhos:[
+      {tipo:'cartao',titulo:'O principal',texto:'Apresente sua ideia central.',estilo:{colunasOcupadas:3,linhasOcupadas:2,estiloDosCards:'vidro'}},
+      {tipo:'cartao',titulo:'Detalhe',texto:'Um benefício em poucas palavras.',estilo:{colunasOcupadas:1,estiloDosCards:'borda'}},
+      {tipo:'cartao',titulo:'Diferencial',texto:'O que torna seu projeto único.',estilo:{colunasOcupadas:1,estiloDosCards:'sombra'}},
+      {tipo:'cartao',titulo:'Próximo passo',texto:'Convide o visitante a continuar.',estilo:{colunasOcupadas:4,estiloDosCards:'plano'}}
+    ]}
+  ]},
   { chave: 'demonstracao', rotulo: 'Demonstração de produto', descricao: 'Vídeo e chamada', titulo: 'Demonstração', estilo:{disposicao:'duas-colunas'}, componentes:[{tipo:'titulo',titulo:'Veja em funcionamento'},{tipo:'texto',titulo:'',texto:'Apresente seu produto'},{tipo:'video',titulo:'Demonstração'},{tipo:'botao',titulo:'Experimentar'}] },
   { chave: 'comparativo', rotulo: 'Comparativo', descricao: 'Tabela de recursos', titulo: 'Comparação', componentes:[{tipo:'titulo',titulo:'Compare as opções'},{tipo:'tabela',titulo:'Recursos',itens:['Recurso | Opção A | Opção B','Característica | Sim | Não']}] },
   { chave: 'estudo-de-caso', rotulo: 'Estudo de caso', descricao: 'Contexto, solução e resultado', titulo:'Estudo de caso', estilo:{disposicao:'duas-colunas'}, componentes:[{tipo:'titulo',titulo:'O desafio'},{tipo:'imagem',titulo:'Imagem do projeto'},{tipo:'cartao',titulo:'Contexto'},{tipo:'cartao',titulo:'Solução'},{tipo:'cartao',titulo:'Resultado'}] },

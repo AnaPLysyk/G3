@@ -378,6 +378,12 @@ function dadosDeLayoutLivre(estilo: EstiloDoSite | undefined) {
     classes.push('site-largura')
     variaveis['--w'] = String(limitar(estilo.larguraPercentual, 10, 100))
   }
+  if (estilo?.larguraTablet !== undefined) { classes.push('site-largura-tablet'); variaveis['--w-tablet'] = String(limitar(estilo.larguraTablet, 10, 100)) }
+  if (estilo?.larguraCelular !== undefined) { classes.push('site-largura-celular'); variaveis['--w-celular'] = String(limitar(estilo.larguraCelular, 10, 100)) }
+  if (estilo?.textoTablet !== undefined) { classes.push('site-texto-tablet'); variaveis['--tam-tablet'] = String(limitar(estilo.textoTablet, 50, 250) / 100) }
+  if (estilo?.textoCelular !== undefined) { classes.push('site-texto-celular'); variaveis['--tam-celular'] = String(limitar(estilo.textoCelular, 50, 250) / 100) }
+  if (estilo?.colunasOcupadas !== undefined) variaveis['--bento-colunas'] = String(Math.round(limitar(estilo.colunasOcupadas, 1, 4)))
+  if (estilo?.linhasOcupadas !== undefined) variaveis['--bento-linhas'] = String(Math.round(limitar(estilo.linhasOcupadas, 1, 3)))
   if (estilo?.altura) {
     classes.push('site-altura')
     variaveis['--h'] = `${limitar(estilo.altura, 0, 900)}px`

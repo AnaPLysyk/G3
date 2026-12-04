@@ -205,6 +205,7 @@ const FORMATOS: ReadonlyArray<{ valor: FormatoDeLista; rotulo: string }> = [
   { valor: 'lista', rotulo: 'Lista horizontal' },
   { valor: 'destaque', rotulo: 'Destaque editorial' },
   { valor: 'carrossel', rotulo: 'Carrossel' },
+  { valor: 'bento', rotulo: 'Bento assimétrico' },
 ]
 
 // Coloca o novo elemento no fim dos filhos do recipiente (cartão, container, colunas, grade) e o seleciona.
@@ -340,7 +341,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
       {TIPOS_COM_FORMATO.has(componente.tipo) && (
         <fieldset className="formatos">
           <legend>Formato de apresentação</legend>
-          {FORMATOS.map((formato) => (
+          {FORMATOS.filter(f => f.valor !== 'bento' || componente.tipo === 'grade').map((formato) => (
             <button
               key={formato.valor}
               type="button"
@@ -412,7 +413,7 @@ function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp, dentroDe
     Profissional: ["grade-de-competencias","lista-de-projetos","trajetoria-profissional","contato-de-portfolio"],
     Comercial: ["vitrine-de-paineis","cardapio-com-pedido","precos","titulo-e-lista-numerada","contato"],
     Informações: ["destaques","depoimentos","equipe","faq","galeria","numeros"],
-    Avançados: ["demonstracao","comparativo","estudo-de-caso","galeria-editorial","captacao","painel-dados"]
+    Avançados: ["bento-studio","demonstracao","comparativo","estudo-de-caso","galeria-editorial","captacao","painel-dados"]
   }
   const prontas = SECOES_PRONTAS.filter(item => termo ? `${item.rotulo} ${item.descricao}`.toLowerCase().includes(termo) : grupoDeSecoes === "Todas" || gruposDeSecoes[grupoDeSecoes].includes(item.chave))
   return (
@@ -654,19 +655,18 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   }
 
   function adicionarSecaoPronta(pronta: SecaoPronta) {
+    const montar = (item: SecaoPronta['componentes'][number]): ComponenteDoSite => ({
+      ...criarComponente(item.tipo), titulo:item.titulo, texto:item.texto??'', subtitulo:item.subtitulo, nota:item.nota, itens:item.itens??[],
+      ...(item.estilo ? {estilo:structuredClone(item.estilo)} : {}),
+      ...(item.formato ? {formato:item.formato} : {}),
+      ...(item.filhos ? {filhos:item.filhos.map(montar)} : {})
+    })
     const nova: SecaoDoSite = {
       id: idNovo('secao'),
       titulo: pronta.titulo,
       visivel: true,
       estilo: pronta.estilo ? structuredClone(pronta.estilo) : undefined,
-      componentes: pronta.componentes.map((item) => ({
-        ...criarComponente(item.tipo),
-        titulo: item.titulo,
-        texto: item.texto ?? '',
-        subtitulo: item.subtitulo,
-        nota: item.nota,
-        itens: item.itens ?? [],
-      })),
+      componentes: pronta.componentes.map(montar),
     }
     edicao.atualizarPagina((atual) => ({ ...atual, secoes: [...atual.secoes, nova] }))
     edicao.selecionar(nova.id, '')

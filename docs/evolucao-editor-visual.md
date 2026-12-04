@@ -42,3 +42,14 @@ Referências verificadas:
 Implementação: InspetorVisual.tsx usa a mesma seleção da prévia e o mesmo documento editável; as abas mantêm o alvo. Miniaturas usam as cores e, quando disponíveis, as imagens do elemento. O renderizador compartilhado aplica variantes locais de cards, botões e layouts de cards com mídia. Grades aninhadas, equipe e planos recebem os formatos de lista, destaque e carrossel. O catálogo de seções exibe a mídia real quando houver; a aparência global apresenta amostras de estilos existentes. O documento de Studio foi atualizado para corrigir o contraste de cards na seção clara. Sites já gravados não são sobrescritos.
 
 Limites: miniaturas são amostras, não screenshots exatos de cada variante; os controles de detalhe antigos continuam disponíveis. A matriz funcional de todos os tipos, layouts especiais e breakpoints ainda precisa ser completada. Próximas prioridades: grid assimétrico com spans, variantes de componentes reutilizáveis, propriedades por breakpoint, galeria de movimento e biblioteca de estilos por tipo com testes visuais. Nenhuma alteração em monetização.
+
+## Grade Bento e ajustes responsivos por elemento — 04/12/2026
+
+Revisão multidisciplinar do editor: UX/UI (controles contextuais), frontend (grade assimétrica e prévia por resolução), backend (contrato e limites), arquitetura (campos opcionais e renderizador compartilhado), acessibilidade (ordem DOM preservada, foco visível) e QA (edição, publicação e regressão). Revisão feita sob essas perspectivas, sem agentes externos independentes.
+
+- Formato Bento para grades: quatro colunas em desktop, duas entre 601 e 1024 px, uma até 600 px. Filhos permitem ocupação de 1–4 colunas e 1–3 linhas; no celular os blocos voltam ao fluxo linear. Não utiliza grid-auto-flow dense.
+- Largura e escala de texto opcionais por elemento em tablet e celular; o inspetor alterna a prévia para a resolução correspondente e permite restaurar os padrões. A escala de texto é apresentada para títulos, textos, links e botões. O desktop usa os controles existentes.
+- Biblioteca com novo modelo Bento editorial e montagem recursiva de elementos aninhados com IDs novos. Studio usa o novo formato no modelo de demonstração, sem sobrescrever documentos existentes.
+- Contrato OpenAPI atualizado com limites numéricos e formato adicional; não exige migração SQL, pois o documento já é persistido como JSON.
+- Referências: https://help.webflow.com/hc/en-us/articles/33961365794451-Grid ; https://www.framer.com/academy/lessons/making-a-site-responsive-using-agents ; https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Accessibility .
+- Escopo ainda pendente: variantes sincronizadas, editor de animações em linha do tempo, cenas 3D, controles de grade por breakpoint mais completos, cobertura exaustiva por componente e acessibilidade com tecnologia assistiva real. Monetização não alterada.

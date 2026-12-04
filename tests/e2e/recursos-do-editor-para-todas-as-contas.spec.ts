@@ -43,6 +43,15 @@ test('uma conta nova encontra, no editor, os recursos usados no G3: elementos, f
     await expect(biblioteca.getByRole('button', { name: new RegExp(`${elemento}$`) }).first(), `${elemento} na biblioteca`).toBeVisible()
   }
 
+  // Modelo avançado disponível também em uma conta comum.
+  await page.getByRole('button', { name: 'Modelos', exact: true }).click()
+  await biblioteca.getByRole('button', { name: 'Avançados', exact: true }).click()
+  await biblioteca.getByRole('button', { name: /Bento editorial/ }).click()
+  const bento = page.locator('.site-editor__moldura .site-componente--grade.site-formato--bento')
+  await expect(bento).toHaveCount(1)
+  await expect(bento.locator('.site-filhos--grade > .site-componente--cartao')).toHaveCount(4)
+  await expect(bento.locator('.site-filhos--grade > .site-componente--cartao').first()).toHaveCSS('grid-column-start','span 3')
+
   // Aparência do site inteiro: cores, fundo, tipografia, layout, fragmentos e movimento.
   await editor.getByRole('button', { name: /Aparência/ }).click()
   await editor.getByRole('button', { name: 'Site inteiro' }).click()

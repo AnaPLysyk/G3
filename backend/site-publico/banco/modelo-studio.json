@@ -5807,17 +5807,26 @@
               "itens": [],
               "preco": "",
               "exemplo": false,
+              "formato": "bento",
+              "estilo": {
+                "estiloDosCards": "plano"
+              },
               "filhos": [
                 {
                   "id": "studio-elemento-13",
                   "tipo": "cartao",
                   "titulo": "Composição",
-                  "texto": "Grades, colunas, containers e seções editoriais.",
+                  "texto": "Grades assimétricas, colunas, containers e seções editoriais.",
                   "link": "",
                   "midia": "",
                   "itens": [],
                   "preco": "",
-                  "exemplo": false
+                  "exemplo": false,
+                  "estilo": {
+                    "colunasOcupadas": 2,
+                    "linhasOcupadas": 2,
+                    "estiloDosCards": "vidro"
+                  }
                 },
                 {
                   "id": "studio-elemento-14",
@@ -5828,7 +5837,11 @@
                   "midia": "",
                   "itens": [],
                   "preco": "",
-                  "exemplo": false
+                  "exemplo": false,
+                  "estilo": {
+                    "colunasOcupadas": 2,
+                    "estiloDosCards": "borda"
+                  }
                 },
                 {
                   "id": "studio-elemento-15",
@@ -5839,18 +5852,26 @@
                   "midia": "",
                   "itens": [],
                   "preco": "",
-                  "exemplo": false
+                  "exemplo": false,
+                  "estilo": {
+                    "colunasOcupadas": 2,
+                    "estiloDosCards": "borda"
+                  }
                 },
                 {
                   "id": "studio-elemento-16",
                   "tipo": "cartao",
                   "titulo": "Responsividade",
-                  "texto": "Prévia em diferentes tamanhos de celular, tablet e computador.",
+                  "texto": "Prévia e ajustes independentes de largura e texto em celular, tablet e computador.",
                   "link": "",
                   "midia": "",
                   "itens": [],
                   "preco": "",
-                  "exemplo": false
+                  "exemplo": false,
+                  "estilo": {
+                    "colunasOcupadas": 4,
+                    "estiloDosCards": "plano"
+                  }
                 }
               ]
             }
