@@ -438,7 +438,8 @@
     $('aiCarrosselAnteriorV163').addEventListener('click', () => mostrarSlideDoCarrossel(carrosselIndice - 1));
     $('aiCarrosselProximoV163').addEventListener('click', () => mostrarSlideDoCarrossel(carrosselIndice + 1));
     $('aiCarrosselUsarV163').addEventListener('click', () => opcoesDaGaleria()[carrosselIndice]?.click());
-    const carrossel = trilho.closest('.ai-carrossel-v163');
+    // Pausa com o mouse ou o foco em qualquer parte do bloco (slide, setas e botão "Usar"), para o slide não trocar na hora do clique.
+    const carrossel = trilho.closest('.ai-avatar-group-v163') || trilho.closest('.ai-carrossel-v163');
     const pausar = valor => () => { carrosselPausado = valor; };
     ['pointerenter', 'focusin'].forEach(tipo => carrossel.addEventListener(tipo, pausar(true)));
     ['pointerleave', 'focusout'].forEach(tipo => carrossel.addEventListener(tipo, pausar(false)));

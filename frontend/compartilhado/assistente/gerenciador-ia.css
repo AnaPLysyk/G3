@@ -348,6 +348,15 @@ html.ia-isolada .ai-node-body-v163 small,html.ia-isolada .ai-node-body-v163 em{d
 html.ia-isolada .ai-node-body-v163 strong{margin:0;font-size:.88rem}
 html.ia-isolada .ai-flow-node-v163.is-selected{box-shadow:none}
 html.ia-isolada .ai-flow-node-v163.is-selected .ai-node-body-v163{box-shadow:0 0 0 2px var(--cor-bloco,#6ea8ff)}
+/* Rolagem do quadro do Assistente: fina e discreta em vez da barra larga do Windows; as listas abaixo continuam sem barra. */
+html.ia-isolada,html.ia-isolada *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ds-texto) 30%,transparent) transparent}
+html.ia-isolada *::-webkit-scrollbar{width:8px;height:8px}
+html.ia-isolada *::-webkit-scrollbar-button{display:none}
+html.ia-isolada *::-webkit-scrollbar-track,html.ia-isolada *::-webkit-scrollbar-corner{background:transparent}
+html.ia-isolada *::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--ds-texto) 30%,transparent);background-clip:padding-box}
+html.ia-isolada *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--ds-texto) 50%,transparent);background-clip:padding-box}
+html.ia-isolada .editor-studio-body,html.ia-isolada .ai-coluna-config-v163,html.ia-isolada .ai-flow-inspector-v163,html.ia-isolada .ai-flow-list-v163{overscroll-behavior:contain}
+@media(prefers-reduced-motion:no-preference){html.ia-isolada .editor-studio-body,html.ia-isolada .ai-coluna-config-v163{scroll-behavior:smooth}}
 html.ia-isolada .ai-flow-palette-v163,html.ia-isolada .ai-flow-list-v163{scrollbar-width:none}
 html.ia-isolada .ai-flow-palette-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-list-v163::-webkit-scrollbar{display:none}
 /* Painel do bloco: barra de rolagem fina e discreta, visível para mostrar que há mais campos abaixo. */
