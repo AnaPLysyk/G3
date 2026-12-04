@@ -147,7 +147,7 @@ test('MVP Açaí: valores, combos e complementos do cardápio real', () => {
   assert.equal(whatsappMvp.solicitarEndereco, true)
   assert.deepEqual(cardapioMvp.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos, p.precoOriginalCentavos ?? null]), [
     ['Pequeno', '330 ml', 1700, null], ['Médio', '550 ml', 2200, null], ['Grande', '700 ml', 2800, null],
-    ['Sorvete', 'Pequeno · 330 ml', 1500, null], ['Sorvete', 'Médio · 550 ml', 2000, null],
+    ['Copo', '500 ml', 0, null], ['Sorvete', 'Pequeno · 330 ml', 1500, null], ['Sorvete', 'Médio · 550 ml', 2000, null],
     ['Combo', 'Super 01', 3500, 3900], ['Combo', 'Casal', 4000, 4400], ['Combo', 'Família 01', 5499, 6100], ['Combo', 'Super 02', 4700, 5000],
   ])
   assert.deepEqual(cardapioMvp.produtos.slice(0, 3).map((p) => p.complementosInclusos), [2, 3, 4])
@@ -173,6 +173,11 @@ test('complementos inclusos respeitam o limite do tamanho; os pagos entram sempr
   assert.deepEqual(pedido.itens[0].complementoIds.sort(), ['amendoim', 'granola', 'nutella'])
   // 17,00 + Nutella 8,90
   assert.equal(totalDoPedido(cardapioMvp, pedido), 2590)
+})
+
+test('Combo Super 02 usa um copo de 700 ml e um de 500 ml, como no cardápio', () => {
+  const pedido = adicionarAoPedido(PEDIDO_VAZIO, itemMvp('combo-super-02'), 1, cardapioMvp.produtos)
+  assert.deepEqual(pedido.itens[0].copos.map((c) => cardapioMvp.produtos.find((p) => p.id === c.produtoId).tamanho), ['700 ml', '500 ml'])
 })
 
 test('combo mostra cada copo com seu tamanho e complementos próprios, respeitando o limite de cada copo', () => {

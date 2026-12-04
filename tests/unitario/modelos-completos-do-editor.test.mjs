@@ -67,7 +67,7 @@ test('o modelo Açaí nasce com o cardápio MVP e o número do site publicado da
   assert.ok(cardapio, 'o modelo precisa trazer o cardápio')
   assert.ok(whatsapp, 'o modelo precisa trazer o pedido por WhatsApp')
   assert.equal(whatsapp.whatsapp.numero, '555194053059')
-  assert.equal(cardapio.cardapio.produtos.length, 9)
+  assert.equal(cardapio.cardapio.produtos.length, 10)
   assert.ok(cardapio.cardapio.produtos.some((produto) => produto.nome === 'Combo'), 'combos do cardápio real')
   assert.ok(cardapio.cardapio.complementos.some((complemento) => complemento.nome === 'Nutella Original®'))
 })

@@ -26,12 +26,15 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
     copo('acai-330', 'cat-acai', 'Pequeno', '330 ml', '2 complementos', 1700, ACAI_300, { complementosInclusos: 2 }),
     copo('acai-550', 'cat-acai', 'Médio', '550 ml', '3 complementos', 2200, ACAI_500, { complementosInclusos: 3 }),
     copo('acai-700', 'cat-acai', 'Grande', '700 ml', '4 complementos', 2800, ACAI_600, { complementosInclusos: 4 }),
+    // Copo de 500 ml: existe só dentro do Combo Super 02 (não aparece no cardápio). O PDF não informa quantos
+    // complementos ele inclui; usei 3, como o de 550 ml.
+    copo('acai-500', 'cat-acai', 'Copo', '500 ml', '3 complementos', 0, ACAI_500, { complementosInclusos: 3, visivel: false }),
     copo('sorvete-330', 'cat-sorvetes', 'Sorvete', 'Pequeno · 330 ml', 'Napolitano, morango, chocolate ou abacate. Acompanha 1 calda.', 1500, SORVETE_300, { semComplementos: true }),
     copo('sorvete-550', 'cat-sorvetes', 'Sorvete', 'Médio · 550 ml', 'Napolitano, morango, chocolate ou abacate. Acompanha 1 calda.', 2000, SORVETE_500, { semComplementos: true }),
     copo('combo-super-01', 'cat-combos', 'Combo', 'Super 01', '01 Açaí de 550 ml e 01 de 330 ml', 3500, COMBO_SUPER_01, { precoOriginalCentavos: 3900, coposDoCombo: ['acai-550', 'acai-330'] }),
     copo('combo-casal', 'cat-combos', 'Combo', 'Casal', '02 Açaís de 550 ml · 15% OFF', 4000, COMBO_CASAL, { precoOriginalCentavos: 4400, coposDoCombo: ['acai-550', 'acai-550'] }),
     copo('combo-familia-01', 'cat-combos', 'Combo', 'Família 01', '02 Açaís de 550 ml e 01 de 330 ml', 5499, COMBO_FAMILIA_01, { precoOriginalCentavos: 6100, coposDoCombo: ['acai-550', 'acai-550', 'acai-330'] }),
-    copo('combo-super-02', 'cat-combos', 'Combo', 'Super 02', '01 Açaí de 700 ml e 01 de 500 ml', 4700, COMBO_SUPER_02, { precoOriginalCentavos: 5000, coposDoCombo: ['acai-700', 'acai-550'] }),
+    copo('combo-super-02', 'cat-combos', 'Combo', 'Super 02', '01 Açaí de 700 ml e 01 de 500 ml', 4700, COMBO_SUPER_02, { precoOriginalCentavos: 5000, coposDoCombo: ['acai-700', 'acai-500'] }),
   ],
   complementos: [
     incluso('banana', 'Banana', 'Frutas'),
