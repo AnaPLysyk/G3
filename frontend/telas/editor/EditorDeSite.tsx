@@ -26,6 +26,7 @@ import { obterSiteDoPortfolio } from './modelo-portfolio-profissional'
 import PainelDeAparencia from './PainelDeAparencia'
 import EnderecoDoSite from './EnderecoDoSite'
 import { EmuladorDeDispositivos, PERFIS, type PerfilDispositivo } from './EmuladorDeDispositivos'
+import type { DestinoDeBusca } from './busca-global'
 import './editor-de-site.css'
 
 type AbaEditor = 'conteudo' | 'aparencia' | 'ia'
@@ -48,6 +49,8 @@ export interface Edicao {
   selecionar: (secaoId: string, componenteId: string) => void
   localizarNaPrevia?: (secaoId:string,componenteId:string)=>void
   definirPaginaId: (id: string) => void
+  // Ir para um resultado da busca global: troca de página, seleciona e rola até o alvo.
+  irPara: (destino: DestinoDeBusca) => void
 }
 
 interface Props {
@@ -127,6 +130,44 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [componenteId, setComponenteId] = useState('')
   const [camada,setCamada]=useState<'fundo'|'particulas'|null>(null)
   function selecionarCamada(id:string,tipo:'fundo'|'particulas'){setSecaoId(id);setComponenteId('');setCamada(tipo);setLateralRecolhida(false);setAba('aparencia');setConfigurarNoCanvas(false)}
+  // A prévia do iframe troca de página no mesmo commit, mas o quadro pode precisar de um quadro a
+  // mais para o elemento existir; por isso a rolagem tenta algumas vezes antes de desistir.
+  function rolarAteDestino(secaoAlvo:string,componenteAlvo:string) {
+    const achar = () => {
+      const area = moldura.current
+      if (!area) return null
+      const seletor = componenteAlvo ? '[data-cid]' : secaoAlvo ? '[data-sid]' : '.site-renderer'
+      return Array.from(area.querySelectorAll<HTMLElement>(seletor))
+        .find((n) => componenteAlvo ? n.dataset.cid === componenteAlvo : secaoAlvo ? n.dataset.sid === secaoAlvo : true) ?? null
+    }
+    let tentativas = 0
+    const tentar = () => {
+      const alvo = achar()
+      if (alvo) { alvo.scrollIntoView({ block: componenteAlvo || secaoAlvo ? 'center' : 'start', inline: 'nearest' }); return }
+      if (++tentativas > 30) return
+      requestAnimationFrame(tentar)
+    }
+    tentar()
+  }
+  // Resultado da busca global: abre a página certa, seleciona o alvo e mostra o painel correspondente.
+  function irParaDestino(destino:DestinoDeBusca) {
+    if (destino.paginaId && destino.paginaId !== paginaId) definirPaginaId(destino.paginaId)
+    setLateralRecolhida(false)
+    setConfigurarNoCanvas(false)
+    if (destino.camada) {
+      setSecaoId(destino.secaoId ?? '')
+      setComponenteId('')
+      setCamada(destino.camada)
+      setAba('aparencia')
+      rolarAteDestino(destino.secaoId ?? '', '')
+      return
+    }
+    setCamada(null)
+    setSecaoId(destino.secaoId ?? '')
+    setComponenteId(destino.componenteId ?? '')
+    setAba('conteudo')
+    rolarAteDestino(destino.secaoId ?? '', destino.componenteId ?? '')
+  }
   useEffect(()=>setConfigurarNoCanvas(false),[aba,previsualizandoPublicacao])
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -408,6 +449,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       requestAnimationFrame(()=>{const el=Array.from(moldura.current?.querySelectorAll<HTMLElement>(novoComponente?'[data-cid]':'[data-sid]')??[]).find(n=>novoComponente?n.dataset.cid===novoComponente:n.dataset.sid===novaSecao);el?.scrollIntoView({block:'center',inline:'nearest'})})
     },
     definirPaginaId,
+    irPara: irParaDestino,
   }
 
   // Cancelar descarta o que não foi salvo e volta ao último documento salvo, depois de confirmar.
@@ -890,7 +932,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
             {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}
-            {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento} aoCamada={selecionarCamada}/></>}
+            {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}{!configurarNoCanvas&&site.tipo==='branco'&&site.paginas.every(p=>p.secoes.length===0)&&<PainelDeConteudo somenteModelos edicao={edicao} aoErrar={setErro}/>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/></>}
             {aba === 'aparencia' && <><div className="editor-camadas"><h3>Camadas</h3><TrilhoVisual rotulo="Camadas do site" classe="editor-trilho-secoes"><button type="button" aria-pressed={camada==='fundo'&&!secao} onClick={()=>selecionarCamada('','fundo')}>Fundo do site</button><button type="button" aria-pressed={camada==='particulas'&&!secao} onClick={()=>selecionarCamada('','particulas')}>Partículas do site</button>{secao&&<><button type="button" aria-pressed={camada==='fundo'} onClick={()=>selecionarCamada(secao.id,'fundo')}>Fundo da seção</button><button type="button" aria-pressed={camada==='particulas'} onClick={()=>selecionarCamada(secao.id,'particulas')}>Partículas da seção</button></>}</TrilhoVisual>{camada&&<button type="button" className="inspetor-reset" onClick={()=>setCamada(null)}>Todos os ajustes</button>}</div><PainelDeAparencia edicao={edicao} aoErrar={setErro} camada={camada}/></>}
             {(aba === 'ia' || iaPreaquecida) && (
               <div className={`site-editor__ia${aba === 'ia' ? '' : ' site-editor__ia--escondida'}${fluxoAberto && aba === 'ia' ? ' site-editor__ia--tela-cheia' : ''}`}>
