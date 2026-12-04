@@ -115,13 +115,14 @@ export default function MinhaAssinatura() {
               {ofertas.length > 1 && (
                 <label>Plano
                   <select value={ofertaEscolhida.id} disabled={ocupada || temCobrancaAberta} onChange={(evento) => setPlanoId(evento.target.value)}>
-                    {ofertas.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome} · {formatarReais(plano.valorCentavos)}/mês</option>)}
+                    {ofertas.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome} · {formatarReais(plano.valorCentavos)}/{plano.periodicidade === 'anual' ? 'ano' : 'mês'}</option>)}
                   </select>
                 </label>
               )}
               <button type="button" onClick={contratar} disabled={ocupada || !dados.contratacaoDisponivel}>
-                {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Pagar'} ${ofertaEscolhida.nome} · ${formatarReais(ofertaEscolhida.valorCentavos)}/mês`}
+                {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Pagar'} ${ofertaEscolhida.nome} · ${formatarReais(ofertaEscolhida.valorCentavos)}/${ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'}`}
               </button>
+              {ofertaEscolhida.descricao && <p className="minha-assinatura__nota">{ofertaEscolhida.descricao}</p>}
               {(ofertaEscolhida.valorCriacaoCentavos ?? 0) > 0 && (
                 <p className="minha-assinatura__nota">Criação inicial pela equipe G3: {formatarReais(ofertaEscolhida.valorCriacaoCentavos!)} — combinada e cobrada à parte do valor mensal.</p>
               )}

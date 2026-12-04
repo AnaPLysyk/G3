@@ -77,11 +77,12 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
             {ofertas.length > 1 && (
               <label>Plano
                 <select value={escolhido.id} disabled={Boolean(pagamento)} onChange={(evento) => setPlanoId(evento.target.value)}>
-                  {ofertas.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome} · {formatarReais(plano.valorCentavos)}/mês</option>)}
+                  {ofertas.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome} · {formatarReais(plano.valorCentavos)}/{plano.periodicidade === 'anual' ? 'ano' : 'mês'}</option>)}
                 </select>
               </label>
             )}
             <p className="contratacao__preco"><strong>{formatarReais(escolhido.valorCentavos)}</strong> / {periodo}</p>
+            {escolhido.descricao && <p className="contratacao__aviso">{escolhido.descricao}</p>}
             {(escolhido.valorCriacaoCentavos ?? 0) > 0 && (
               <p className="contratacao__aviso">Criação inicial pela equipe G3: {formatarReais(escolhido.valorCriacaoCentavos!)} — combinada e cobrada à parte.</p>
             )}
