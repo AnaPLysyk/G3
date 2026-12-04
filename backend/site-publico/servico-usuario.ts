@@ -300,6 +300,15 @@ export class PortfolioUsuarioService {
       if (await this.assinaturas.contaSuspensa(usuarioId)) throw new ErroPortfolioUsuario('CONTA_SUSPENSA')
       const autorizacao = await this.assinaturas.autorizacaoParaPublicar(usuarioId)
       if (autorizacao.limiteDeSitesPublicados === 0) throw new ErroPortfolioUsuario('ASSINATURA_NECESSARIA')
+      const recursos = await this.assinaturas.recursosParaPublicar(usuarioId, autorizacao.origem)
+      const conferir = (elementos: ComponenteDoSite[]): void => {
+        for (const elemento of elementos) {
+          if (elemento.tipo === 'cardapio' && !recursos.cardapio) throw new ErroPortfolioUsuario('RECURSO_NAO_INCLUSO', 'Seu plano não inclui publicação de cardápio. Salve o rascunho ou solicite a liberação ao Comercial.')
+          if (elemento.tipo === 'whatsapp' && !recursos.whatsapp) throw new ErroPortfolioUsuario('RECURSO_NAO_INCLUSO', 'Seu plano não inclui publicação do componente WhatsApp. Salve o rascunho ou solicite a liberação ao Comercial.')
+          conferir(elemento.filhos ?? [])
+        }
+      }
+      for (const pagina of conteudo.website?.paginas ?? []) for (const secao of pagina.secoes) conferir(secao.componentes)
       limiteDePublicados = autorizacao.limiteDeSitesPublicados ?? undefined
     }
     return this.gravar(usuarioId, revisaoEsperada, conteudo, 'publicar', endereco, limiteDePublicados)

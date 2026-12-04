@@ -400,6 +400,7 @@ export const registerPortfolioUsuarioRoutes = async (
           400: err400,
           401: err401,
           402: { $ref: 'ErrorResponse#' },
+          403: { $ref: 'ErrorResponse#' },
           404: { $ref: 'ErrorResponse#' },
           409: { $ref: 'ErrorResponse#' },
         },
@@ -424,6 +425,9 @@ export const registerPortfolioUsuarioRoutes = async (
         }
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'ASSINATURA_NECESSARIA') {
           return reply.code(402).send({ code: erro.codigo, message: 'Para publicar, contrate um plano ou peça a liberação à administração. Você continua podendo editar e salvar rascunhos.' })
+        }
+        if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'RECURSO_NAO_INCLUSO') {
+          return reply.code(403).send({ code: erro.codigo, message: erro.message })
         }
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'CONTA_SUSPENSA') {
           return reply.code(403).send({ code: erro.codigo, message: 'Sua conta está suspensa pela administração e não pode publicar agora. Você pode continuar editando e salvando rascunhos; fale com a administração para reativar.' })

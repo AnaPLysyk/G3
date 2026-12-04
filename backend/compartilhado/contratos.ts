@@ -182,6 +182,8 @@ export interface Plano {
   servicosInclusos: string[]
   // Permissão explícita; ausente somente em planos legados.
   designDisponivel?: boolean
+  cardapioDisponivel?: boolean
+  whatsappDisponivel?: boolean
   disponivel: boolean
   atualizadoEm: string
 }

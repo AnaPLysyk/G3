@@ -44,6 +44,8 @@ export interface Plano {
   limiteManutencao?: number
   servicosInclusos?: string[]
   designDisponivel?: boolean
+  cardapioDisponivel?: boolean
+  whatsappDisponivel?: boolean
   disponivel: boolean
 }
 

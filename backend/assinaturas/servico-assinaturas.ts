@@ -96,6 +96,8 @@ export interface DadosDoPlano {
   limiteManutencao?: unknown
   servicosInclusos?: unknown
   designDisponivel?: unknown
+  cardapioDisponivel?: unknown
+  whatsappDisponivel?: unknown
   disponivel?: unknown
 }
 
@@ -140,6 +142,14 @@ export class ServicoAssinaturas {
     // Já existia período (vencido): o trial não recomeça.
     if (!iniciou) return autorizacao
     return { origem: 'trial', limiteDeSitesPublicados: 1 }
+  }
+
+  // As permissões comerciais são verificadas na publicação, sem apagar rascunhos nem sites já publicados.
+  async recursosParaPublicar(usuarioId: string, origem: AutorizacaoDePublicacao['origem']) {
+    if (origem !== 'assinatura') return { cardapio: true, whatsapp: true }
+    const assinatura = await this.repositorio.buscarAssinatura(usuarioId)
+    const plano = assinatura && await this.repositorio.buscarPlano(assinatura.planoId)
+    return { cardapio: plano?.cardapioDisponivel !== false, whatsapp: plano?.whatsappDisponivel !== false }
   }
 
   // Portaria de todo acesso público, conferida a cada requisição pela data — não depende de agendador.
@@ -740,6 +750,10 @@ export class ServicoAssinaturas {
     const limiteManutencao = dados.limiteManutencao === undefined ? atual.limiteManutencao : dados.limiteManutencao
     const servicos = dados.servicosInclusos === undefined ? atual.servicosInclusos : dados.servicosInclusos
     const designDisponivel = dados.designDisponivel === undefined ? atual.designDisponivel : dados.designDisponivel
+    const cardapioDisponivel = dados.cardapioDisponivel === undefined ? atual.cardapioDisponivel : dados.cardapioDisponivel
+    const whatsappDisponivel = dados.whatsappDisponivel === undefined ? atual.whatsappDisponivel : dados.whatsappDisponivel
+    if (cardapioDisponivel !== undefined && typeof cardapioDisponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Permissão de cardápio inválida.')
+    if (whatsappDisponivel !== undefined && typeof whatsappDisponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Permissão de WhatsApp inválida.')
     const disponivel = dados.disponivel === undefined ? atual.disponivel : dados.disponivel
     if (nome.length < 2 || nome.length > 60 || descricao.length > 300) throw new ErroAssinatura('PLANO_INVALIDO', 'Nome (2 a 60 caracteres) ou descrição (até 300) inválidos.')
     if (typeof valorCentavos !== 'number' || !Number.isInteger(valorCentavos) || valorCentavos < 0 || valorCentavos > 10_000_000) {
@@ -765,11 +779,11 @@ export class ServicoAssinaturas {
     if (id === 'gratuito' && (valorCriacao !== 0 || limiteManutencao !== 0)) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não tem criação inicial nem manutenção.')
 
     const servicosInclusos = servicos.map((item) => (item as string).trim())
-    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, disponivel, atualizadoEm: this.agora().toISOString() }
+    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, disponivel, atualizadoEm: this.agora().toISOString() }
     await this.repositorio.salvarPlano(novo)
     await this.auditar(administradora.id, 'plano_alterado', id, {
-      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel },
-      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel },
+      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel, cardapioDisponivel: atual.cardapioDisponivel, whatsappDisponivel: atual.whatsappDisponivel },
+      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel },
     })
     return novo
   }

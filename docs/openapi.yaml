@@ -7157,6 +7157,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
         "404":
           description: Formato padrão de erro da API.
           content:
@@ -7568,6 +7574,12 @@ paths:
                     designDisponivel:
                       type: boolean
                       description: Permissão explícita para solicitar criação e design.
+                    cardapioDisponivel:
+                      type: boolean
+                      description: Permite publicar páginas com cardápio interativo.
+                    whatsappDisponivel:
+                      type: boolean
+                      description: Permite publicar páginas com o componente WhatsApp.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9045,6 +9057,12 @@ paths:
                     designDisponivel:
                       type: boolean
                       description: Permissão explícita para solicitar criação e design.
+                    cardapioDisponivel:
+                      type: boolean
+                      description: Permite publicar páginas com cardápio interativo.
+                    whatsappDisponivel:
+                      type: boolean
+                      description: Permite publicar páginas com o componente WhatsApp.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9143,6 +9161,10 @@ paths:
                     maxLength: 60
                 designDisponivel:
                   type: boolean
+                cardapioDisponivel:
+                  type: boolean
+                whatsappDisponivel:
+                  type: boolean
                 disponivel:
                   type: boolean
       parameters:
@@ -9212,6 +9234,12 @@ paths:
                   designDisponivel:
                     type: boolean
                     description: Permissão explícita para solicitar criação e design.
+                  cardapioDisponivel:
+                    type: boolean
+                    description: Permite publicar páginas com cardápio interativo.
+                  whatsappDisponivel:
+                    type: boolean
+                    description: Permite publicar páginas com o componente WhatsApp.
                   disponivel:
                     type: boolean
                     description: Se novas pessoas podem contratar este plano.

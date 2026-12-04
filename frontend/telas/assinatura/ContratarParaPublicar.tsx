@@ -94,6 +94,8 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
             )}
             <ul className="contratacao__beneficios">
               <li>Publicação de {escolhido.limiteSitesPublicados === 1 ? 'um site' : `até ${escolhido.limiteSitesPublicados} sites`}</li>
+              {escolhido.cardapioDisponivel !== false && <li>Cardápio interativo</li>}
+              {escolhido.whatsappDisponivel !== false && <li>WhatsApp integrado</li>}
               {(escolhido.servicosInclusos?.length ? escolhido.servicosInclusos : ['Hospedagem incluída', 'Endereço público exclusivo', 'Editar e republicar quando quiser']).map((servico) => <li key={servico}>{servico}</li>)}
               {(escolhido.limiteManutencao ?? 0) > 0 && <li>Até {escolhido.limiteManutencao} solicitações de manutenção por período</li>}
             </ul>
