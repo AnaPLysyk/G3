@@ -137,7 +137,7 @@
   box-shadow: -26px 0 70px rgba(0, 0, 0, 0.28);
 }
 .site-editor[data-tema='claro'] .site-editor__lateral { background: linear-gradient(#f5f8fc 0%, #eef4fa 100%); box-shadow: -22px 0 56px rgba(45, 70, 108, 0.13); }
-.site-editor--ia .site-editor__lateral { width: 100%; margin-bottom: 0; border-radius: 18px 0 0 18px; }
+.site-editor--ia .site-editor__lateral { width: 100%; margin-bottom: -58px; border-radius: 18px 0 0 18px; }
 /* A configuração da IA tem o próprio Cancelar/Salvar dentro da área; o do site ficaria duplicado. */
 .site-editor--ia .site-editor__rodape { display: none; }
 

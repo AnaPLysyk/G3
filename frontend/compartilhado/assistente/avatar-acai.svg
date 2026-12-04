@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Tigela de açaí sorridente">
+  <defs>
+    <radialGradient id="fundo" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#2e1065"/>
+    </radialGradient>
+    <linearGradient id="acai" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="0.55" stop-color="#5b21b6"/>
+      <stop offset="1" stop-color="#3b0764"/>
+    </linearGradient>
+    <linearGradient id="tigela" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7ed"/>
+      <stop offset="1" stop-color="#fdba74"/>
+    </linearGradient>
+    <clipPath id="recorte"><circle cx="128" cy="128" r="128"/></clipPath>
+  </defs>
+  <g clip-path="url(#recorte)">
+    <rect width="256" height="256" fill="url(#fundo)"/>
+    <!-- brilhos -->
+    <g fill="#fff" opacity="0.85">
+      <path d="M52 56l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+      <path d="M206 48l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+      <circle cx="40" cy="132" r="2.5" opacity="0.6"/>
+      <circle cx="222" cy="112" r="2.5" opacity="0.6"/>
+    </g>
+    <!-- tigela -->
+    <path d="M46 138c0 52 36 78 82 78s82-26 82-78z" fill="url(#tigela)"/>
+    <path d="M60 196c18 14 40 20 68 20s50-6 68-20c-18 8-40 12-68 12s-50-4-68-12z" fill="#fb923c" opacity="0.35"/>
+    <!-- montinho de açaí -->
+    <path d="M52 140c2-44 38-72 76-72s74 28 76 72c-26 14-52 18-76 18s-50-4-76-18z" fill="url(#acai)"/>
+    <path d="M78 104c14-14 34-20 50-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.28"/>
+    <!-- banana -->
+    <g fill="#fde047" stroke="#facc15" stroke-width="2">
+      <ellipse cx="92" cy="96" rx="13" ry="9" transform="rotate(-24 92 96)"/>
+      <ellipse cx="118" cy="82" rx="12" ry="8.5" transform="rotate(-8 118 82)"/>
+    </g>
+    <!-- morango -->
+    <path d="M170 84c-12-4-22 4-20 16 2 12 12 20 20 24 8-4 18-12 20-24 2-12-8-20-20-16z" fill="#ef4444"/>
+    <path d="M162 80l8 6 8-6-4 10h-8z" fill="#22c55e"/>
+    <g fill="#fecaca"><circle cx="164" cy="100" r="1.8"/><circle cx="172" cy="106" r="1.8"/><circle cx="178" cy="98" r="1.8"/></g>
+    <!-- granola e mirtilo -->
+    <g fill="#d97706"><circle cx="106" cy="112" r="3.5"/><circle cx="132" cy="106" r="3"/><circle cx="144" cy="118" r="3.5"/><circle cx="84" cy="122" r="3"/></g>
+    <circle cx="140" cy="88" r="7" fill="#1e3a8a"/>
+    <circle cx="137.5" cy="85.5" r="2" fill="#93c5fd"/>
+    <!-- carinha -->
+    <g fill="#4c1d95">
+      <ellipse cx="106" cy="172" rx="5" ry="6.5"/>
+      <ellipse cx="150" cy="172" rx="5" ry="6.5"/>
+    </g>
+    <g fill="#fff"><circle cx="107.8" cy="169.5" r="1.8"/><circle cx="151.8" cy="169.5" r="1.8"/></g>
+    <path d="M114 186c8 10 20 10 28 0" fill="none" stroke="#4c1d95" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="90" cy="184" rx="8" ry="5" fill="#fb7185" opacity="0.55"/>
+    <ellipse cx="166" cy="184" rx="8" ry="5" fill="#fb7185" opacity="0.55"/>
+    <!-- colher -->
+    <g transform="translate(-18 14) rotate(32 200 70)">
+      <rect x="196" y="40" width="7" height="50" rx="3.5" fill="#f1f5f9"/>
+      <ellipse cx="199.5" cy="36" rx="11" ry="14" fill="#e2e8f0"/>
+    </g>
+  </g>
+</svg>

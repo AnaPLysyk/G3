@@ -632,6 +632,15 @@
       row.append(numero, main, toggle, actions);
       list.appendChild(row);
     });
+    // Última linha da lista: atalho para criar outro fluxo (só sem pesquisa ativa).
+    if (!query) {
+      const novo = document.createElement('button');
+      novo.type = 'button';
+      novo.className = 'ai-flow-adicionar-v163';
+      novo.textContent = '＋ Adicionar fluxo';
+      novo.addEventListener('click', () => $('aiNewFlowV163')?.click());
+      list.appendChild(novo);
+    }
   }
 
   async function createFlow() {

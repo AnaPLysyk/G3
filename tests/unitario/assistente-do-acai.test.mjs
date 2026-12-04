@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { criarPortfolioInicialEmBranco } from '../../backend/site-publico/banco/semente-portfolio.ts'
+import { DADOS_DA_MVP_ACAI } from '../../frontend/telas/editor/modelo-mvp-acai.ts'
+import { formatarReais } from '../../frontend/compartilhado/pedido.ts'
 import { criarFluxosDoAcai, criarIdentidadeDoAcai, formatarTelefone } from '../../backend/site-publico/banco/assistente-do-acai.ts'
 import { answerFromPortfolio, normalizarTexto } from '../../backend/assistente/motor-de-respostas.ts'
 import { publicarAssistente } from '../../backend/assistente/servico-assistente.ts'
@@ -31,7 +33,7 @@ test('os fluxos do açaí são válidos e formam uma lista ampla de assuntos', (
 test('cumprimento mostra o pré-atendimento com as opções do que o assistente sabe', () => {
   const r = resposta('Oi, bom dia')
   assert.equal(r.intent, 'saudacao')
-  for (const assunto of ['cardápio', 'combos', 'complementos', 'entrega', 'pedido']) assert.ok(contem(r.reply, assunto), assunto)
+  for (const assunto of ['copo', 'combos', 'complementos', 'entrega', 'pedir']) assert.ok(contem(r.reply, assunto), assunto)
 })
 
 const casos = [
@@ -64,6 +66,8 @@ const casos = [
   ['Qual tamanho é melhor para a minha família?', ['Combo Família 01', 'R$ 54,99']],
   ['Qual açaí você recomenda?', ['Médio', 'Grande', 'Pequeno']],
   ['Obrigado', ['Por nada']],
+  ['Me sugere um copo montado', ['Médio', 'R$ 22,00', 'banana', 'R$ 30,90']],
+  ['Como economizar?', ['R$ 17,00', 'R$ 4,00', 'R$ 6,01']],
 ]
 for (const [pergunta, trechos] of casos) {
   test(`responde "${pergunta}" com os dados do cardápio`, () => {
@@ -79,4 +83,63 @@ test('assunto de fora não é inventado: o assistente diz que não sabe e passa 
     assert.ok(r.fallbackReason, pergunta)
     assert.ok(contem(r.reply, '(51) 98936-8842'), `a mensagem de "não sei" leva o telefone: ${r.reply}`)
   }
+})
+
+// ---------- Conversas completas entre um cliente e o assistente ----------
+// Cada conversa é uma sequência de mensagens do cliente; conferimos cada resposta contra o cardápio.
+const conversas = [
+  { nome: 'cliente indeciso que acaba escolhendo um combo', mensagens: [
+    ['Oi', ['MVP Açaí']],
+    ['Quanto custa o açaí?', ['R$ 17,00', 'R$ 22,00', 'R$ 28,00']],
+    ['Qual tamanho é melhor para duas pessoas?', ['Combo Casal', 'R$ 40,00']],
+    ['E o combo casal, o que vem?', ['02 Açaís de 550 ml', 'economiza R$ 4,00']],
+    ['Posso pedir sem banana?', ['Observações']],
+    ['A entrega é grátis?', ['entrega é grátis']],
+    ['Como faço o pedido?', ['Abrir WhatsApp']],
+    ['Obrigado', ['Por nada']],
+  ] },
+  { nome: 'cliente que quer incrementar o copo', mensagens: [
+    ['Bom dia', ['MVP Açaí']],
+    ['Quais são os complementos?', ['Granola', 'Nutella']],
+    ['Quantos complementos vem no médio?', ['leva 3']],
+    ['Tem nutella?', ['R$ 8,90']],
+    ['Me sugere um copo montado', ['R$ 30,90']],
+  ] },
+  { nome: 'cliente com problema e pedido fora do assunto', mensagens: [
+    ['Meu pedido veio errado, tenho um problema', ['Sinto muito', '(51) 98936-8842']],
+    ['Vocês vendem pizza?', ['não sei responder', '(51) 98936-8842']],
+    ['Qual é o horário de funcionamento?', ['não tenho cadastradas', '(51) 98936-8842']],
+    ['Quero falar com um atendente', ['(51) 98936-8842']],
+  ] },
+]
+
+for (const conversa of conversas) {
+  test(`conversa: ${conversa.nome}`, () => {
+    for (const [fala, trechos] of conversa.mensagens) {
+      const r = resposta(fala)
+      for (const trecho of trechos) assert.ok(contem(r.reply, trecho), `cliente: "${fala}" -> faltou "${trecho}" em: ${r.reply}`)
+    }
+  })
+}
+
+// Todo valor em reais que o assistente fala precisa existir no cardápio (ou ser uma conta feita com os valores dele).
+test('todos os valores em reais ditos pelo assistente batem com o cardápio', () => {
+  const { produtos, complementos } = DADOS_DA_MVP_ACAI
+  const permitidos = new Set()
+  for (const item of produtos) {
+    permitidos.add(item.precoCentavos)
+    if (item.precoOriginalCentavos) { permitidos.add(item.precoOriginalCentavos); permitidos.add(item.precoOriginalCentavos - item.precoCentavos) }
+  }
+  for (const item of complementos) if (item.precoCentavos) permitidos.add(item.precoCentavos)
+  permitidos.add(2200 + 890) // sugestão: Médio + Nutella
+  const todas = criarFluxosDoAcai(WHATSAPP).flatMap((fluxo) => fluxo.blocks.map((bloco) => bloco.content))
+  const valoresDoCardapio = new Set([...permitidos].map((centavos) => formatarReais(centavos)))
+  for (const texto of todas) {
+    for (const valor of texto.match(/R\$ \d{1,3}(?:\.\d{3})*,\d{2}/g) ?? []) assert.ok(valoresDoCardapio.has(valor), `valor fora do cardápio: ${valor}`)
+  }
+})
+
+test('o assistente não afirma o que o cardápio não diz', () => {
+  const todas = criarFluxosDoAcai(WHATSAPP).flatMap((fluxo) => fluxo.blocks.map((bloco) => normalizarTexto(bloco.content))).join(' ')
+  for (const invencao of ['mais pedido', 'mais vendido', 'vegano', 'sem lactose', 'aberto ate', 'funcionamos']) assert.ok(!todas.includes(invencao), invencao)
 })
