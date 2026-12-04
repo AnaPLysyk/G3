@@ -1,71 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Copo de açaí sorridente">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" role="img" aria-label="Copo de açaí">
   <defs>
-    <radialGradient id="fundo" cx="50%" cy="34%" r="80%">
-      <stop offset="0" stop-color="#8b5cf6"/>
-      <stop offset="1" stop-color="#2e1065"/>
+    <linearGradient id="corpo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2a0b52"/>
+      <stop offset="0.22" stop-color="#5b21b6"/>
+      <stop offset="0.5" stop-color="#7c3aed"/>
+      <stop offset="0.78" stop-color="#4c1d95"/>
+      <stop offset="1" stop-color="#25094a"/>
+    </linearGradient>
+    <linearGradient id="sombra-vertical" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#12002b" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="creme" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9c27a"/>
+      <stop offset="0.5" stop-color="#fff1b8"/>
+      <stop offset="1" stop-color="#cdb36a"/>
+    </linearGradient>
+    <radialGradient id="monte" cx="38%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#b794f6"/>
+      <stop offset="0.45" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#3b0f7a"/>
     </radialGradient>
-    <linearGradient id="acai" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7c3aed"/>
-      <stop offset="0.5" stop-color="#5b21b6"/>
-      <stop offset="1" stop-color="#3b0764"/>
+    <radialGradient id="morango" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#ff8a8a"/>
+      <stop offset="0.6" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#9f1239"/>
+    </radialGradient>
+    <radialGradient id="mirtilo" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#7b8cff"/>
+      <stop offset="1" stop-color="#1e2a78"/>
+    </radialGradient>
+    <linearGradient id="vidro" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.65"/>
+      <stop offset="0.18" stop-color="#fff" stop-opacity="0.08"/>
+      <stop offset="0.8" stop-color="#fff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.35"/>
     </linearGradient>
-    <linearGradient id="copo" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
-      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.12"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0.28"/>
-    </linearGradient>
-    <clipPath id="recorte"><circle cx="128" cy="128" r="128"/></clipPath>
-    <clipPath id="interior"><path d="M78 122H178L160 208Q158 218 148 218H108Q98 218 96 208Z"/></clipPath>
+    <radialGradient id="chao" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2e1065" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#2e1065" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="forma"><path d="M34 98H166L143 230Q141 242 129 242H71Q59 242 57 230Z"/></clipPath>
   </defs>
-  <g clip-path="url(#recorte)">
-    <rect width="256" height="256" fill="url(#fundo)"/>
-    <g fill="#fff" opacity="0.85">
-      <path d="M48 58l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
-      <path d="M212 70l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
-      <circle cx="38" cy="150" r="2.5" opacity="0.6"/>
-      <circle cx="224" cy="132" r="2.5" opacity="0.6"/>
-    </g>
-    <!-- canudo -->
-    <g transform="rotate(14 150 80)">
-      <rect x="146" y="34" width="9" height="92" rx="4.5" fill="#fde047"/>
-      <rect x="146" y="34" width="9" height="14" rx="4.5" fill="#facc15"/>
-    </g>
-    <!-- montinho de açaí acima da borda -->
-    <path d="M76 124C78 88 102 68 128 68S178 88 180 124Z" fill="url(#acai)"/>
-    <path d="M92 108c10-12 24-18 38-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.28"/>
-    <!-- coberturas -->
-    <g fill="#fde047" stroke="#facc15" stroke-width="2">
-      <ellipse cx="102" cy="98" rx="12" ry="8" transform="rotate(-24 102 98)"/>
-      <ellipse cx="124" cy="84" rx="11" ry="7.5" transform="rotate(-8 124 84)"/>
-    </g>
-    <path d="M166 92c-11-4-20 3-18 14 2 11 11 18 18 22 7-4 16-11 18-22 2-11-7-18-18-14z" fill="#ef4444"/>
-    <path d="M158 88l8 6 8-6-4 9h-8z" fill="#22c55e"/>
-    <g fill="#fecaca"><circle cx="161" cy="106" r="1.7"/><circle cx="168" cy="112" r="1.7"/><circle cx="174" cy="104" r="1.7"/></g>
-    <g fill="#d97706"><circle cx="108" cy="114" r="3.3"/><circle cx="136" cy="102" r="3"/><circle cx="146" cy="116" r="3.3"/><circle cx="88" cy="118" r="3"/></g>
-    <circle cx="140" cy="92" r="6.5" fill="#1e3a8a"/>
-    <circle cx="138" cy="90" r="1.9" fill="#93c5fd"/>
-    <!-- copo (trapézio) com açaí visível por dentro -->
-    <path d="M78 122H178L160 208Q158 218 148 218H108Q98 218 96 208Z" fill="url(#acai)"/>
-    <g clip-path="url(#interior)">
-      <path d="M70 140c20-8 40 8 60 0s40-8 60 0v90H70z" fill="#4c1d95" opacity="0.55"/>
-    </g>
-    <path d="M78 122H178L160 208Q158 218 148 218H108Q98 218 96 208Z" fill="url(#copo)"/>
-    <path d="M86 130L100 206" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.4"/>
-    <!-- borda do copo -->
-    <ellipse cx="128" cy="122" rx="51" ry="8" fill="#ede9fe"/>
-    <ellipse cx="128" cy="122" rx="51" ry="8" fill="none" stroke="#c4b5fd" stroke-width="2"/>
-    <!-- rostinho -->
-    <g fill="#fff">
-      <ellipse cx="111" cy="165" rx="6.5" ry="8.5"/>
-      <ellipse cx="145" cy="165" rx="6.5" ry="8.5"/>
-    </g>
-    <g fill="#3b0764">
-      <circle cx="112" cy="167" r="4"/>
-      <circle cx="146" cy="167" r="4"/>
-    </g>
-    <g fill="#fff"><circle cx="113.5" cy="165" r="1.4"/><circle cx="147.5" cy="165" r="1.4"/></g>
-    <path d="M116 181c7 9 17 9 24 0" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
-    <ellipse cx="97" cy="178" rx="7" ry="4.5" fill="#fb7185" opacity="0.6"/>
-    <ellipse cx="159" cy="178" rx="7" ry="4.5" fill="#fb7185" opacity="0.6"/>
+
+  <!-- sombra no chão -->
+  <ellipse cx="100" cy="246" rx="52" ry="8" fill="url(#chao)"/>
+
+  <!-- monte de açaí cremoso acima da borda -->
+  <path d="M38 100C34 78 52 62 72 58C74 44 90 34 104 38C120 34 136 44 136 58C156 62 168 80 162 100Z" fill="url(#monte)"/>
+  <path d="M44 92C60 84 78 82 98 86" fill="none" stroke="#e9d5ff" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+  <path d="M82 60C94 52 112 52 124 60" fill="none" stroke="#e9d5ff" stroke-width="3.5" stroke-linecap="round" opacity="0.35"/>
+
+  <!-- coberturas: banana, morango, mirtilo e granola -->
+  <ellipse cx="62" cy="76" rx="15" ry="9" transform="rotate(-18 62 76)" fill="url(#creme)"/>
+  <ellipse cx="62" cy="76" rx="9" ry="5" transform="rotate(-18 62 76)" fill="none" stroke="#e8cf86" stroke-width="1.2" opacity="0.7"/>
+  <ellipse cx="86" cy="64" rx="13" ry="8" transform="rotate(8 86 64)" fill="url(#creme)"/>
+  <ellipse cx="86" cy="64" rx="7.5" ry="4.5" transform="rotate(8 86 64)" fill="none" stroke="#e8cf86" stroke-width="1.2" opacity="0.7"/>
+  <path d="M132 62C122 58 112 66 114 78C116 90 126 98 134 104C142 98 152 90 154 78C156 66 146 58 136 62Z" fill="url(#morango)"/>
+  <path d="M124 60L134 68L144 60L139 70H129Z" fill="#16a34a"/>
+  <g fill="#fde68a" opacity="0.9"><ellipse cx="128" cy="78" rx="1.5" ry="2.2"/><ellipse cx="138" cy="84" rx="1.5" ry="2.2"/><ellipse cx="144" cy="74" rx="1.5" ry="2.2"/><ellipse cx="132" cy="92" rx="1.5" ry="2.2"/></g>
+  <ellipse cx="128" cy="70" rx="3" ry="5" transform="rotate(25 128 70)" fill="#fff" opacity="0.35"/>
+  <circle cx="104" cy="52" r="8" fill="url(#mirtilo)"/>
+  <circle cx="101.5" cy="49.5" r="2.4" fill="#fff" opacity="0.6"/>
+  <g fill="#c98a3b">
+    <path d="M52 94l7-3 3 6-7 3z"/><path d="M96 78l7 2-2 6-7-2z"/><path d="M108 90l6-3 4 5-6 3z"/><path d="M72 88l6 1-1 6-6-1z"/>
+  </g>
+  <g fill="#e3a857"><path d="M66 98l5-3 3 5-5 3z"/><path d="M118 80l5 1-1 5-5-1z"/><path d="M146 96l5-2 2 5-5 2z"/></g>
+
+  <!-- corpo do copo com açaí visível -->
+  <path d="M34 98H166L143 230Q141 242 129 242H71Q59 242 57 230Z" fill="url(#corpo)"/>
+  <g clip-path="url(#forma)">
+    <!-- camada de banana no meio -->
+    <path d="M30 150c20-9 38 7 58 0s38-9 56 0 36 7 40 0v22c-20 8-38-7-58 0s-38 9-56 0-30-8-40 0z" fill="url(#creme)" opacity="0.92"/>
+    <!-- granola -->
+    <g fill="#c98a3b" opacity="0.95"><circle cx="76" cy="190" r="3.4"/><circle cx="98" cy="202" r="3"/><circle cx="120" cy="188" r="3.4"/><circle cx="88" cy="216" r="3"/><circle cx="112" cy="222" r="3.2"/><circle cx="66" cy="208" r="2.8"/><circle cx="132" cy="206" r="2.8"/></g>
+    <rect x="30" y="98" width="140" height="148" fill="url(#sombra-vertical)"/>
+  </g>
+
+  <!-- brilho do vidro -->
+  <path d="M34 98H166L143 230Q141 242 129 242H71Q59 242 57 230Z" fill="url(#vidro)"/>
+  <path d="M45 112L62 226" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  <path d="M156 112L146 190" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
+
+  <!-- borda do copo -->
+  <ellipse cx="100" cy="98" rx="68" ry="9" fill="#f3e8ff" opacity="0.92"/>
+  <ellipse cx="100" cy="98" rx="68" ry="9" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.9"/>
+  <path d="M40 97C70 104 130 104 160 97" fill="none" stroke="#c4b5fd" stroke-width="2" opacity="0.8"/>
+
+  <!-- brilhos de assistente -->
+  <g fill="#fff">
+    <path d="M178 40l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M22 120l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity="0.85"/>
   </g>
 </svg>

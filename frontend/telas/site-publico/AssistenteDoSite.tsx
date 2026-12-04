@@ -84,6 +84,8 @@ export default function AssistenteDoSite({ endereco, assistente }: { endereco: s
   const nome = identidade.name || 'Assistente'
   const posicaoLivre = Number.isFinite(identidade.positionX) && Number.isFinite(identidade.positionY)
   const avatarEspecial = /^prumo-3d:\d+$/.test(identidade.avatarUrl || '') || identidade.avatarUrl === 'prumo-orbita'
+  // O copo de açaí é só a silhueta do objeto: sem moldura redonda, com brilho em volta para indicar que é o assistente.
+  const iconeEmFormaDeObjeto = /avatar-acai\.svg/.test(identidade.avatarUrl || '')
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -159,7 +161,7 @@ export default function AssistenteDoSite({ endereco, assistente }: { endereco: s
           </form>
         </section>
       )}
-      <button type="button" className={`assistente-do-site__icone${avatarEspecial ? ' assistente-do-site__icone--3d' : ''}`} onClick={() => setAberto((valor) => !valor)} aria-label={aberto ? `Fechar ${nome}` : `Abrir ${nome}`} aria-expanded={aberto}>
+      <button type="button" className={`assistente-do-site__icone${avatarEspecial ? ' assistente-do-site__icone--3d' : ''}${iconeEmFormaDeObjeto ? ' assistente-do-site__icone--objeto' : ''}`} onClick={() => setAberto((valor) => !valor)} aria-label={aberto ? `Fechar ${nome}` : `Abrir ${nome}`} aria-expanded={aberto}>
         <IconeDoAssistente url={identidade.avatarUrl || ''} nome={nome} />
       </button>
     </div>

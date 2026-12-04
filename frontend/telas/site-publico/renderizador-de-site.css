@@ -1882,7 +1882,7 @@ h1.site-componente--titulo { margin-block: 0; }
 }
 .cardapio__total strong { font-size: 1.8rem; font-weight: 400; color: var(--site-accent); font-family: var(--site-heading-font, inherit); }
 .cardapio__doca {
-  position: fixed; z-index: 5; right: clamp(12px, 5%, 64px); bottom: 22px; cursor: pointer; border: 0; border-radius: 100px;
+  position: fixed; z-index: 5; right: 112px; bottom: 26px; cursor: pointer; border: 0; border-radius: 100px;
   background: var(--site-heading); color: var(--site-bg); padding: 12px 22px; font: inherit; font-size: .9rem; font-weight: 650;
   box-shadow: 0 7px 30px rgb(0 0 0 / 40%);
 }
@@ -1917,7 +1917,7 @@ h1.site-componente--titulo { margin-block: 0; }
   .cardapio__grade, .cardapio__pedido-grade { grid-template-columns: 1fr; gap: 16px; }
   .cardapio__produto { min-height: 190px; }
   .cardapio__texto h3 { font-size: 2.3rem; }
-  .cardapio__doca { right: 12px; bottom: 12px; }
+  .cardapio__doca { right: 96px; bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .cardapio__produto { transition: none; } .cardapio__produto:hover { transform: none; } }
 
@@ -3692,6 +3692,12 @@ h1.site-componente--titulo { margin-block: 0; }
 .assistente-do-site__icone .assistente-robo-3d { position: relative; display: block; width: 100%; height: 100%; }
 .assistente-do-site__icone .assistente-robo-3d canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .assistente-do-site__icone--3d { border-color: transparent; background: transparent; box-shadow: none; overflow: visible; }
+.assistente-do-site__icone--objeto { width: 60px; height: 76px; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; position: relative; }
+.assistente-do-site__icone--objeto::before { content: ''; position: absolute; inset: -14px -16px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(196 150 255 / 70%), rgb(139 92 246 / 28%) 55%, transparent 75%); animation: assistente-brilho 2.8s ease-in-out infinite; }
+.assistente-do-site__icone--objeto img { object-fit: contain; filter: drop-shadow(0 0 8px rgb(196 150 255 / 85%)) drop-shadow(0 6px 10px rgb(0 0 0 / 35%)); transition: transform 0.2s ease; }
+.assistente-do-site__icone--objeto:hover img { transform: translateY(-3px) scale(1.06); }
+@keyframes assistente-brilho { 0%, 100% { opacity: 0.65; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .assistente-do-site__icone--objeto::before { animation: none; } }
 .assistente-do-site--livre { left: var(--assistente-x); top: var(--assistente-y); right: auto; bottom: auto; transform: translate(-50%, -50%); }
 .assistente-prumo-orbita { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: visible; }
 .assistente-prumo-orbita img { position: relative; z-index: 2; width: 83.8%; height: auto; object-fit: contain; animation: assistente-prumo-flutua 3.4s ease-in-out infinite; }
