@@ -355,7 +355,6 @@ html.ia-isolada *::-webkit-scrollbar-button{display:none}
 html.ia-isolada *::-webkit-scrollbar-track,html.ia-isolada *::-webkit-scrollbar-corner{background:transparent}
 html.ia-isolada *::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--ds-texto) 30%,transparent);background-clip:padding-box}
 html.ia-isolada *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--ds-texto) 50%,transparent);background-clip:padding-box}
-html.ia-isolada .editor-studio-body,html.ia-isolada .ai-coluna-config-v163,html.ia-isolada .ai-flow-inspector-v163,html.ia-isolada .ai-flow-list-v163{overscroll-behavior:contain}
 @media(prefers-reduced-motion:no-preference){html.ia-isolada .editor-studio-body,html.ia-isolada .ai-coluna-config-v163{scroll-behavior:smooth}}
 html.ia-isolada .ai-flow-palette-v163,html.ia-isolada .ai-flow-list-v163{scrollbar-width:none}
 html.ia-isolada .ai-flow-palette-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-list-v163::-webkit-scrollbar{display:none}
