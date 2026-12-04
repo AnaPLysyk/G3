@@ -64,6 +64,21 @@ function IconeDoAssistente({ url, nome }: { url: string; nome: string }) {
     : <img src={url} alt={nome} />
 }
 
+// Avatar redondo ao lado das mensagens: usa a imagem escolhida; ícones animados (3D/órbita) usam o padrão.
+function AvatarPequeno({ url }: { url: string }) {
+  const simples = url && !/^prumo-3d:\d+$/.test(url) && url !== 'prumo-orbita' && !/^data:video\//.test(url) && !/\.(mp4|webm)(\?|$)/i.test(url)
+  return <span className="assistente-do-site__avatar" aria-hidden="true"><img src={simples ? url : '/portfolio-social.png'} alt="" /></span>
+}
+
+// Transforma endereços http(s) do texto em links clicáveis.
+function comLinks(texto: string) {
+  return texto.split(/(https?:\/\/[^\s]+)/g).map((parte, indice) =>
+    /^https?:\/\//.test(parte)
+      ? <a key={indice} href={parte} target="_blank" rel="noopener noreferrer">{parte}</a>
+      : parte,
+  )
+}
+
 export default function AssistenteDoSite({ endereco, assistente }: { endereco: string; assistente: AssistentePublicado }) {
   const identidade = assistente.identity ?? {}
   const nome = identidade.name || 'Assistente'
@@ -112,11 +127,24 @@ export default function AssistenteDoSite({ endereco, assistente }: { endereco: s
     >
       {aberto && (
         <section className="assistente-do-site__chat" aria-label={`Chat com ${nome}`}>
-          <header><strong>{nome}</strong><button type="button" onClick={() => setAberto(false)} aria-label="Fechar chat">✕</button></header>
+          <header>
+            <AvatarPequeno url={identidade.avatarUrl || ''} />
+            <span className="assistente-do-site__titulo"><strong>{nome}</strong><small>Responde na hora</small></span>
+            <button type="button" onClick={() => setAberto(false)} aria-label="Fechar chat">✕</button>
+          </header>
           <div className="assistente-do-site__mensagens" role="log" aria-live="polite">
             {mensagens.map((mensagem, indice) => (
-              <p key={indice} className={`assistente-do-site__mensagem assistente-do-site__mensagem--${mensagem.de}`}>{mensagem.texto}</p>
+              <div key={indice} className={`assistente-do-site__linha assistente-do-site__linha--${mensagem.de}`}>
+                {mensagem.de === 'assistente' && <AvatarPequeno url={identidade.avatarUrl || ''} />}
+                <p className={`assistente-do-site__mensagem assistente-do-site__mensagem--${mensagem.de}`}>{comLinks(mensagem.texto)}</p>
+              </div>
             ))}
+            {enviando && (
+              <div className="assistente-do-site__linha assistente-do-site__linha--assistente">
+                <AvatarPequeno url={identidade.avatarUrl || ''} />
+                <p className="assistente-do-site__digitando" aria-label="Digitando"><span /><span /><span /></p>
+              </div>
+            )}
           </div>
           {mensagens.length === 1 && Boolean(identidade.suggestions?.length) && (
             <div className="assistente-do-site__sugestoes">

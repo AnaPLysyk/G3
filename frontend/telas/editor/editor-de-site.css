@@ -581,7 +581,7 @@
    quem rola é o próprio conteúdo do quadro. */
 .site-editor--ia .site-editor__corpo-lateral { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
 .site-editor--ia .site-editor__painel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.site-editor--ia .site-editor__ia { flex: 1; height: auto; min-height: 0; padding-top: 8px; }
+.site-editor--ia .site-editor__ia { flex: 1; height: auto; min-height: 0; padding-top: 8px; padding-bottom: 58px; }
 .site-editor--ia .site-editor__ia iframe { min-height: 0; }
 /* Na aba Assistente o cabeçalho fica mais enxuto (marca menor, menos margem) para dar mais altura ao quadro. */
 .site-editor--ia .site-editor__cabecalho { gap: 12px; padding: 8px 18px 7px; }
