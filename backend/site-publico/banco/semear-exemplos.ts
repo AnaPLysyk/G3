@@ -19,6 +19,11 @@
 // Para criar a MVP Açaí (modelo visual do Açaí da Thaís) como um site novo numa conta existente (sem mexer no site principal):
 //
 //   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --acai-na-conta=prumog3@gmail.com [--whatsapp=5551999917265]
+//
+// Para publicar nesse site o assistente de pré-atendimento da loja (fluxos de cardápio, combos, entrega e contato), usando o
+// WhatsApp que o site já tem no botão do pedido (ou o informado em --whatsapp=):
+//
+//   DATABASE_URL_UNPOOLED=<url> npm run seed:exemplos -- --assistente-acai-na-conta=prumog3@gmail.com [--whatsapp=5551999917265]
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { criarHashSenha } from '../../autenticacao/servico-autenticacao.ts'
@@ -34,6 +39,8 @@ import { todosOsComponentes } from '../../../frontend/compartilhado/modelo-site.
 import { LIMITE_DE_SITES_POR_CONTA } from '../servico-usuario.ts'
 import { EXEMPLOS_DE_SITES, type ExemploDeSite } from './exemplos-de-sites.ts'
 import { criarPortfolioInicialEmBranco } from './semente-portfolio.ts'
+import { publicarAssistente } from '../../assistente/servico-assistente.ts'
+import { criarFluxosDoAcai, criarIdentidadeDoAcai } from './assistente-do-acai.ts'
 
 // O G3 usa imagens e marca animada próprias; por isso fica fora dos nove (que são só texto e desenhos de código)
 // e só entra no modo banco.
@@ -224,6 +231,54 @@ export async function criarAcaiNaConta(repositorio: RepositorioPlataforma, email
   return salvo.endereco
 }
 
+// Coloca no site da MVP Açaí da conta o assistente com fluxos de pré-atendimento (cardápio, combos, entrega, contato) e o publica.
+// O WhatsApp usado nas respostas é o informado (--whatsapp=) ou o que o próprio site já tem no botão do pedido: o assistente e o botão
+// sempre falam do mesmo número. Não mexe no restante do site.
+export async function publicarAssistenteDoAcaiNaConta(repositorio: RepositorioPlataforma, email: string, whatsapp?: string) {
+  const usuario = await repositorio.buscarUsuarioPorEmail(email.trim().toLowerCase())
+  if (!usuario) throw new Error(`Não existe conta com o e-mail ${email} neste banco.`)
+  const sites = await repositorio.listarPortfoliosDoUsuario(usuario.id)
+  const site = sites.find((item) => item.endereco.startsWith('acai-da-thais') || item.conteudo.website?.nome === 'MVP Açaí')
+  if (!site) throw new Error('A conta não tem o site da MVP Açaí. Rode antes --acai-na-conta=.')
+  const numeroDoSite = site.conteudo.website?.paginas.flatMap((pagina) => pagina.secoes.flatMap((secao) => todosOsComponentes(secao.componentes))).find((item) => item.tipo === 'whatsapp')?.whatsapp?.numero
+  const numero = (whatsapp ?? numeroDoSite ?? '').replace(/\D/g, '')
+  if (!numero) throw new Error('Informe o WhatsApp da loja com --whatsapp= (o site ainda não tem número no botão do pedido).')
+
+  const identidade = criarIdentidadeDoAcai(numero)
+  const conteudo = structuredClone(site.conteudo)
+  conteudo.assistant = {
+    ...conteudo.assistant,
+    greeting: identidade.welcomeMessage,
+    suggestions: identidade.suggestions,
+    identity: identidade,
+    contexts: [],
+    flows: criarFluxosDoAcai(numero),
+    testCases: [],
+    enabled: true,
+    // Só os fluxos da loja respondem; sem conteúdo de portfólio pessoal misturado.
+    usePortfolioKnowledge: false,
+  }
+  conteudo.assistant.published = publicarAssistente(conteudo)
+  const salvo = await repositorio.salvarPortfolio(usuario.id, site.revisao, conteudo, 'assistente', site.endereco)
+  return { endereco: salvo.endereco, fluxos: conteudo.assistant.flows.length, numero }
+}
+
+async function executarAssistenteDoAcaiNaConta(email: string, whatsapp?: string) {
+  const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
+  if (!urlDoBanco) {
+    console.error('Defina DATABASE_URL_UNPOOLED (ou DATABASE_URL).')
+    process.exit(1)
+  }
+  console.log(`Gravando no banco ${new URL(urlDoBanco).host} ...`)
+  const repositorio = new RepositorioPlataformaPostgres(urlDoBanco)
+  try {
+    const resultado = await publicarAssistenteDoAcaiNaConta(repositorio, email, whatsapp)
+    console.log(`Assistente da MVP Açaí publicado em /p/${resultado.endereco}: ${resultado.fluxos} fluxos, WhatsApp ${resultado.numero}`)
+  } finally {
+    await repositorio.fechar()
+  }
+}
+
 async function executarAcaiNaConta(email: string, whatsapp?: string) {
   const urlDoBanco = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL
   if (!urlDoBanco) {
@@ -276,6 +331,15 @@ async function executarG3NaConta(email: string, substituir: boolean) {
 
 function executarPelaLinhaDeComando() {
   const argumentos = process.argv.slice(2)
+  const contaDoAssistente = argumentos.find((argumento) => argumento.startsWith('--assistente-acai-na-conta='))
+  if (contaDoAssistente) {
+    const numero = argumentos.find((argumento) => argumento.startsWith('--whatsapp='))?.split('=')[1]
+    executarAssistenteDoAcaiNaConta(contaDoAssistente.split('=')[1], numero).catch((erro: unknown) => {
+      console.error(erro instanceof Error ? erro.message : erro)
+      process.exit(1)
+    })
+    return
+  }
   const contaDoAcai = argumentos.find((argumento) => argumento.startsWith('--acai-na-conta='))
   if (contaDoAcai) {
     const numero = argumentos.find((argumento) => argumento.startsWith('--whatsapp='))?.split('=')[1]
