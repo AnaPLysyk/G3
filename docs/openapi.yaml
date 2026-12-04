@@ -7036,14 +7036,14 @@ paths:
                       example: essencial
                     nome:
                       type: string
-                      example: Essencial
+                      example: Site no ar
                     descricao:
                       type: string
                     valorCentavos:
                       type: integer
-                      description: Valor mensal em centavos (2990 = R$ 29,90). Demonstrativo,
-                        editável.
-                      example: 2990
+                      description: Valor mensal em centavos (1990 = R$ 19,90). Editável pela
+                        administração.
+                      example: 1990
                     periodicidade:
                       type: string
                       enum:
@@ -7147,24 +7147,29 @@ paths:
         🔒 **Precisa de login.**
 
 
-        Devolve a solicitação, as instruções Pix e o `brCode` da cobrança:
-        payload EMV com valor e txid exclusivos, Pix Copia e Cola (`copiaECola`)
-        e QR Code PNG (`qrDataUrl`) gerado no servidor. Não realiza cobrança e
-        não ativa a assinatura. Uma nova chamada reutiliza a solicitação ainda
-        aberta do mesmo plano (mesmo txid), evitando duplicidade; trocar de
-        plano com cobrança aberta responde 409. Sem `planoId`, renova o plano já
-        contratado ou usa o Essencial para contas novas.
+        Registra o aceite explícito da proposta e devolve a solicitação, as
+        instruções Pix e o `brCode` da cobrança. Aceitar a assinatura não
+        confirma pagamento e não ativa o plano. Uma nova chamada reutiliza a
+        solicitação ainda aberta do mesmo plano, evitando duplicidade.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required:
+                - aceitouAssinatura
               additionalProperties: false
               properties:
                 planoId:
                   type: string
                   example: essencial
+                aceitouAssinatura:
+                  type: boolean
+                  description: Confirma que a pessoa leu e aceitou a proposta da assinatura antes
+                    de gerar o Pix.
+                  enum:
+                    - true
       security: *a1
       responses:
         "200":
@@ -7247,8 +7252,24 @@ paths:
         🔒 **Precisa de login.**
 
 
-        Muda somente a solicitação da própria conta para "informado". Não ativa
-        a assinatura e não aceita ID pertencente a outra conta.
+        Registra o nome da pessoa que fez o Pix e muda somente a cobrança da
+        própria conta para "informado". Não ativa a assinatura: a administradora
+        ainda precisa conferir o extrato e confirmar manualmente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nomePagador
+              additionalProperties: false
+              properties:
+                nomePagador:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                  example: Maria da Silva
       parameters:
         - schema:
             type: string
@@ -7265,6 +7286,32 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
         "401":
           description: Precisa fazer login ou o token não é mais válido.
           content:
@@ -8409,14 +8456,14 @@ paths:
                       example: essencial
                     nome:
                       type: string
-                      example: Essencial
+                      example: Site no ar
                     descricao:
                       type: string
                     valorCentavos:
                       type: integer
-                      description: Valor mensal em centavos (2990 = R$ 29,90). Demonstrativo,
-                        editável.
-                      example: 2990
+                      description: Valor mensal em centavos (1990 = R$ 19,90). Editável pela
+                        administração.
+                      example: 1990
                     periodicidade:
                       type: string
                       enum:
@@ -8571,14 +8618,14 @@ paths:
                     example: essencial
                   nome:
                     type: string
-                    example: Essencial
+                    example: Site no ar
                   descricao:
                     type: string
                   valorCentavos:
                     type: integer
-                    description: Valor mensal em centavos (2990 = R$ 29,90). Demonstrativo,
-                      editável.
-                    example: 2990
+                    description: Valor mensal em centavos (1990 = R$ 19,90). Editável pela
+                      administração.
+                    example: 1990
                   periodicidade:
                     type: string
                     enum:

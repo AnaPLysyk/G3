@@ -16,6 +16,10 @@ export interface PagamentoDaConta {
   status: 'pendente' | 'informado' | 'pago' | 'falhou' | 'estornado'
   txid?: string
   referenciaBancaria?: string
+  planoId?: string
+  planoNome?: string
+  aceiteAssinaturaEm?: string
+  nomePagador?: string
   // Só em pagamento recusado: o motivo escrito pela administração.
   motivoDaRecusa?: string
   criadoEm: string
@@ -233,8 +237,8 @@ async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Prom
 
 export const buscarMinhaAssinatura = () => chamar<MinhaAssinaturaDados>('/me/assinatura')
 export const cancelarMinhaAssinatura = () => chamar<MinhaAssinaturaDados>('/me/assinatura/cancelar', 'POST')
-export const solicitarPagamento = (planoId?: string) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId })
-export const informarPagamento = (pagamentoId: string) => chamar<PagamentoDaConta>(`/me/assinatura/pagamentos/${pagamentoId}/informar`, 'POST')
+export const solicitarPagamento = (planoId?: string) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId, aceitouAssinatura: true })
+export const informarPagamento = (pagamentoId: string, nomePagador: string) => chamar<PagamentoDaConta>(`/me/assinatura/pagamentos/${pagamentoId}/informar`, 'POST', { nomePagador })
 
 export const buscarVisaoGeral = () => chamar<VisaoGeral>('/admin/comercial/visao-geral')
 export const listarClientesComerciais = () => chamar<ClienteComercial[]>('/admin/comercial/clientes')

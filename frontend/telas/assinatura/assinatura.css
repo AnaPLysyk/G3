@@ -31,6 +31,9 @@
 .minha-assinatura textarea:focus-visible { outline: 2px solid var(--ds-acento); outline-offset: 1px; }
 .minha-assinatura__solicitacoes li { flex-wrap: wrap; }
 .minha-assinatura__resposta { flex-basis: 100%; color: var(--ds-suave); }
+.minha-assinatura__aceite { display: grid !important; grid-template-columns: auto 1fr; align-items: start; gap: 9px; padding: 11px 12px; border: 1px solid var(--ds-linha); border-radius: 10px; background: var(--ds-campo); color: var(--ds-texto); font-weight: 500 !important; line-height: 1.45; }
+.minha-assinatura__aceite input { width: 18px !important; height: 18px; margin-top: 2px; accent-color: var(--ds-acento); }
+.minha-assinatura__aceite a { color: var(--ds-acento); }
 
 .contratacao__fundo {
   position: fixed;

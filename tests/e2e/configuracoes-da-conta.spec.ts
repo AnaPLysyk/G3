@@ -82,15 +82,17 @@ test('a pessoa vê o Pix, copia a chave e informa o pagamento sem ativar a próp
   const dados = () => ({
     plano: { id: 'gratuito', nome: 'Gratuito' }, valorCentavos: 0, periodicidade: 'mensal', situacao: pagamento === 'nenhum' ? 'sem_assinatura' : 'pendente',
     acesso: { origem: 'nenhuma', limiteDeSitesPublicados: 0 }, sitesPublicados: 0, pix, contratacaoDisponivel: true,
-    oferta: { id: 'profissional', nome: 'Profissional', descricao: '', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, disponivel: true },
-    pagamentos: pagamento === 'nenhum' ? [] : [{ id: '11111111-1111-4111-8111-111111111111', valorCentavos: 2990, status: pagamento, criadoEm: new Date().toISOString() }],
+    oferta: { id: 'essencial', nome: 'Site no ar', descricao: '', valorCentavos: 1990, periodicidade: 'mensal', limiteSitesPublicados: 1, disponivel: true },
+    pagamentos: pagamento === 'nenhum' ? [] : [{ id: '11111111-1111-4111-8111-111111111111', valorCentavos: 1990, status: pagamento, aceiteAssinaturaEm: new Date().toISOString(), planoId: 'essencial', criadoEm: new Date().toISOString() }],
   })
   await page.route('**/api/v1/me/assinatura', (rota) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados()) }))
   await page.route('**/api/v1/me/assinatura/pagamentos', (rota) => {
+    expect(rota.request().postDataJSON()).toMatchObject({ aceitouAssinatura: true })
     pagamento = 'pendente'
     return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ pagamento: dados().pagamentos[0], pix }) })
   })
   await page.route('**/api/v1/me/assinatura/pagamentos/*/informar', (rota) => {
+    expect(rota.request().postDataJSON()).toMatchObject({ nomePagador: 'Maria da Silva' })
     pagamento = 'informado'
     return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados().pagamentos[0]) })
   })
@@ -98,11 +100,15 @@ test('a pessoa vê o Pix, copia a chave e informa o pagamento sem ativar a próp
   await page.getByRole('button', { name: 'Minha conta' }).click()
   const painel = page.getByRole('region', { name: 'Minha conta' })
   await painel.getByText('Minha assinatura', { exact: true }).click()
-  await painel.getByRole('button', { name: /Pagar Profissional/ }).click()
+  const contratar = painel.getByRole('button', { name: /Contratar Site no ar/ })
+  await expect(contratar).toBeDisabled()
+  await painel.getByRole('checkbox', { name: /Li e aceito a proposta/ }).check()
+  await contratar.click()
   await expect(painel.getByAltText('QR Code Pix')).toBeVisible()
   await expect(painel.locator('input[readonly]')).toHaveValue('pix@teste.local')
   await painel.getByText('Gerenciar assinatura', { exact: true }).click()
-  await painel.getByRole('button', { name: 'Já fiz o Pix' }).click()
+  await painel.getByLabel('Nome de quem fez o Pix').fill('Maria da Silva')
+  await painel.getByRole('button', { name: 'Informar que paguei' }).click()
   await expect(painel.getByText('Aguardando conferência')).toBeVisible()
   await expect(painel.getByText('Pagamento informado. Aguarde a conferência da administradora.')).toBeVisible()
 })

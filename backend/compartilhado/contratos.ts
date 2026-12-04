@@ -211,6 +211,11 @@ export interface Pagamento {
   moeda: 'BRL'
   status: StatusDoPagamento
   metodo: 'pix_manual'
+  // Proposta aceita pela pessoa quando abriu a cobrança. É um snapshot do plano naquele momento.
+  planoId?: string
+  aceiteAssinaturaEm?: string
+  // Nome informado pela pessoa para localizar o Pix no extrato antes da confirmação manual.
+  nomePagador?: string
   // Mantido para uma futura integração automática, sem mudar o contrato das telas e serviços.
   referenciaExterna?: string
   // Identificador exclusivo da cobrança no BR Code (campo 62/05). Gerado na solicitação, nunca reutilizado.

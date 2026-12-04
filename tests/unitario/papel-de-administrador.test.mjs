@@ -91,13 +91,13 @@ test('administradora não recebe fluxo de pagamento e assinatura; quem não é a
   assert.equal(cliente.statusCode, 200)
   assert.notEqual(cliente.json().acesso.origem, 'administradora')
   assert.ok(cliente.json().ofertas.length > 0)
-  assert.equal((await como(contas.cliente.token, 'POST', '/api/v1/me/assinatura/pagamentos', {})).statusCode, 200)
+  assert.equal((await como(contas.cliente.token, 'POST', '/api/v1/me/assinatura/pagamentos', { aceitouAssinatura: true })).statusCode, 200)
 
   // Administradora: acesso sem limite por ser administradora, e não pode contratar nem gerar cobrança.
   const gestora = await como(contas.gestora.token, 'GET', '/api/v1/me/assinatura')
   assert.equal(gestora.json().acesso.origem, 'administradora')
   assert.equal(gestora.json().acesso.limiteDeSitesPublicados, null)
-  const tentativa = await como(contas.gestora.token, 'POST', '/api/v1/me/assinatura/pagamentos', {})
+  const tentativa = await como(contas.gestora.token, 'POST', '/api/v1/me/assinatura/pagamentos', { aceitouAssinatura: true })
   assert.equal(tentativa.statusCode, 400)
   assert.equal(tentativa.json().code, 'CONTA_NAO_PERMITIDA')
 })
@@ -115,7 +115,7 @@ test('ao desmarcar: perde a área administrativa na hora, volta a ser cliente e 
 
   const assinatura = await como(contas.gestora.token, 'GET', '/api/v1/me/assinatura')
   assert.notEqual(assinatura.json().acesso.origem, 'administradora')
-  assert.equal((await como(contas.gestora.token, 'POST', '/api/v1/me/assinatura/pagamentos', {})).statusCode, 200)
+  assert.equal((await como(contas.gestora.token, 'POST', '/api/v1/me/assinatura/pagamentos', { aceitouAssinatura: true })).statusCode, 200)
   assert.ok((await listaDeUsuarios()).includes(contas.gestora.email), 'volta para a lista de clientes')
   assert.deepEqual((await admin('GET', '/api/v1/admin/administradores')).json().map((item) => item.email), ['admin@teste.local'])
 })
@@ -187,7 +187,7 @@ test('tudo o que a administração configura no Comercial chega a quem não é a
 
   // A cobrança nova de uma cliente sem cobrança aberta usa o valor configurado agora
   // (cobrança já aberta é reaproveitada com o valor de quando foi criada).
-  const cobranca = await como(contas.outra.token, 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial' })
+  const cobranca = await como(contas.outra.token, 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial', aceitouAssinatura: true })
   assert.equal(cobranca.statusCode, 200, cobranca.body)
   assert.equal(cobranca.json().pagamento.valorCentavos, 3990)
 })
@@ -196,8 +196,8 @@ test('a administradora recebe o aviso de Pix informado, e todas as ativas recebe
   const enviados = []
   const original = enviador.enviar
   enviador.enviar = async (mensagem) => { enviados.push(mensagem); return {} }
-  const cobranca = (await como(contas.cliente.token, 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial' })).json()
-  const informado = await como(contas.cliente.token, 'POST', `/api/v1/me/assinatura/pagamentos/${cobranca.pagamento.id}/informar`)
+  const cobranca = (await como(contas.cliente.token, 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial', aceitouAssinatura: true })).json()
+  const informado = await como(contas.cliente.token, 'POST', `/api/v1/me/assinatura/pagamentos/${cobranca.pagamento.id}/informar`, { nomePagador: 'Conta cliente' })
   assert.equal(informado.statusCode, 200, informado.body)
   await new Promise((resolver) => setTimeout(resolver, 50))
   enviador.enviar = original

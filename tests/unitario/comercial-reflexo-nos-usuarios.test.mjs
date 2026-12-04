@@ -37,8 +37,8 @@ async function criarConta(chave) {
 }
 
 async function pagarEConfirmar(chave) {
-  const cobranca = (await como(chave, 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial' })).json()
-  await como(chave, 'POST', `/api/v1/me/assinatura/pagamentos/${cobranca.pagamento.id}/informar`)
+  const cobranca = (await como(chave, 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial', aceitouAssinatura: true })).json()
+  await como(chave, 'POST', `/api/v1/me/assinatura/pagamentos/${cobranca.pagamento.id}/informar`, { nomePagador: `Conta ${chave}` })
   const confirmado = await admin('POST', `/api/v1/admin/comercial/pagamentos/${cobranca.pagamento.id}/confirmar`, { referenciaBancaria: `REF-${chave}-${Math.random().toString(36).slice(2, 8)}` })
   assert.equal(confirmado.statusCode, 200, confirmado.body)
 }
@@ -56,8 +56,8 @@ before(async () => {
 after(async () => app.close())
 
 test('Pix recusado: a pessoa vê o motivo em Minha assinatura e recebe um e-mail com ele', async () => {
-  const cobranca = (await como('recusada', 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial' })).json()
-  await como('recusada', 'POST', `/api/v1/me/assinatura/pagamentos/${cobranca.pagamento.id}/informar`)
+  const cobranca = (await como('recusada', 'POST', '/api/v1/me/assinatura/pagamentos', { planoId: 'essencial', aceitouAssinatura: true })).json()
+  await como('recusada', 'POST', `/api/v1/me/assinatura/pagamentos/${cobranca.pagamento.id}/informar`, { nomePagador: 'Conta recusada' })
   const recusa = await admin('POST', `/api/v1/admin/comercial/pagamentos/${cobranca.pagamento.id}/recusar`, { justificativa: 'Valor recebido é menor que o da cobrança.' })
   assert.equal(recusa.statusCode, 200, recusa.body)
   await new Promise((resolver) => setTimeout(resolver, 30))

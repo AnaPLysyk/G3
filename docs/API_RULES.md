@@ -276,7 +276,7 @@ Nesta fase:
 
 ## 13. Assinatura e pagamento manual
 
-O Pix é apenas instrução de pagamento: o sistema não consulta banco e não movimenta dinheiro. A conta pode criar uma solicitação e marcá-la como informada, mas não pode confirmá-la. A administradora confere o extrato e confirma; o repositório muda pagamento e assinatura na mesma transação.
+O Pix é apenas instrução de pagamento: o sistema não consulta banco e não movimenta dinheiro. A conta precisa aceitar explicitamente a proposta antes de criar a solicitação. Depois do Pix, informa o nome do pagador, mas não pode confirmar o recebimento. A administradora confere o extrato e confirma; o repositório muda pagamento e assinatura na mesma transação. Aceite, aviso de pagamento e ativação são três eventos separados.
 
 Cada confirmação acrescenta um ciclo da periodicidade contratada: 30 dias no plano mensal ou 365 dias no anual. Se ainda há acesso pago vigente, o ciclo é somado ao vencimento atual; se já venceu, começa na confirmação.
 

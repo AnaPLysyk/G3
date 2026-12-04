@@ -154,7 +154,7 @@ O mesmo serviço normaliza texto, calcula a correspondência determinística, va
 
 `backend/assinaturas/controlador-assinaturas.ts` define o contrato HTTP e confere a sessão/papel. `servico-assinaturas.ts` concentra plano, solicitação Pix, cortesia, vencimento e auditoria. O repository guarda planos, configuração Pix, assinaturas, pagamentos e histórico em memória ou PostgreSQL.
 
-A confirmação manual bloqueia pagamento e assinatura na mesma transação, aceita somente o estado `informado`, marca o recebimento e soma um ciclo do plano uma única vez: 30 dias no mensal ou 365 dias no anual. As telas usam um contrato neutro de solicitação e o campo `metodo`; outro meio de pagamento poderá ser adicionado futuramente sem mudar a regra que autoriza publicar.
+A solicitação guarda o plano proposto e a data do aceite. O aviso do Pix guarda separadamente o nome do pagador. A confirmação manual bloqueia pagamento e assinatura na mesma transação, aceita somente o estado `informado`, marca o recebimento e soma um ciclo do plano uma única vez: 30 dias no mensal ou 365 dias no anual. As telas usam um contrato neutro de solicitação e o campo `metodo`; outro meio de pagamento poderá ser adicionado futuramente sem mudar a regra que autoriza publicar.
 
 Em testes locais sem banco:
 

@@ -34,8 +34,8 @@ async function criarConta(chave) {
 }
 
 const minhaAssinatura = async (chave) => (await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(contas[chave].token) })).json()
-const solicitar = async (chave) => app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: {} })
-const informar = async (chave, id) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token) })
+const solicitar = async (chave) => app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: { aceitouAssinatura: true } })
+const informar = async (chave, id) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token), payload: { nomePagador: `Conta ${chave}` } })
 const confirmar = async (id, referenciaBancaria) => app.inject({ method: 'POST', url: `/api/v1/admin/comercial/pagamentos/${id}/confirmar`, headers: auth(tokenAdmin), payload: referenciaBancaria === undefined ? {} : { referenciaBancaria } })
 const meuSite = async (chave) => (await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(contas[chave].token) })).json()
 const visitar = (endereco) => app.inject({ method: 'GET', url: `/api/v1/portfolios/${endereco}` })

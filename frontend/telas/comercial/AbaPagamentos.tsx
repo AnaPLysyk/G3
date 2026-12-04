@@ -59,6 +59,9 @@ export default function AbaPagamentos() {
               <span>{formatarReais(linha.valorCentavos)}</span>
               <span className={`comercial__selo ${linha.status === 'informado' ? 'comercial__selo--pendente' : ''}`}>{STATUS_DO_PAGAMENTO[linha.status]}</span>
               <span>{formatarData(linha.pagoEm ?? linha.informadoEm ?? linha.criadoEm)}</span>
+              <small>Proposta: {linha.planoNome ?? linha.planoId ?? 'Plano não identificado'}</small>
+              <small>Aceite: {linha.aceiteAssinaturaEm ? formatarData(linha.aceiteAssinaturaEm) : 'registro anterior ao aceite separado'}</small>
+              {linha.nomePagador && <small>Pagador informado: <strong>{linha.nomePagador}</strong></small>}
               {linha.txid && <small>Cobrança {linha.txid}</small>}
               {linha.referenciaBancaria && <small>Ref. bancária {linha.referenciaBancaria}</small>}
               {linha.status === 'informado' && (

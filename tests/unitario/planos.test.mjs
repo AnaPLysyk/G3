@@ -29,9 +29,9 @@ async function criarConta(chave) {
 
 const solicitar = (chave, planoId) => app.inject({
   method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token),
-  payload: planoId === undefined ? {} : { planoId },
+  payload: { ...(planoId === undefined ? {} : { planoId }), aceitouAssinatura: true },
 })
-const informar = (chave, id) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token) })
+const informar = (chave, id) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token), payload: { nomePagador: `Conta ${chave}` } })
 const confirmar = (id) => app.inject({ method: 'POST', url: `/api/v1/admin/comercial/pagamentos/${id}/confirmar`, headers: auth(tokenAdmin), payload: { referenciaBancaria: `REF-${id}` } })
 const editarPlano = (id, dados, token = tokenAdmin) => app.inject({ method: 'PUT', url: `/api/v1/admin/comercial/planos/${id}`, headers: auth(token), payload: dados })
 const listarPlanos = (token = tokenAdmin) => app.inject({ method: 'GET', url: '/api/v1/admin/comercial/planos', headers: auth(token) })
@@ -52,6 +52,10 @@ before(async () => {
     payload: { chave: 'pix@teste.local', nomeRecebedor: 'Prumo G3 Teste', cidade: 'Sao Paulo' },
   })
   assert.equal(pix.statusCode, 200, pix.body)
+  for (const id of ['designer', 'designer-manutencao']) {
+    const plano = await repositorio.buscarPlano(id)
+    await repositorio.salvarPlano({ ...plano, disponivel: true })
+  }
   // Assinatura legada no Profissional (plano que saiu da vitrine): a renovação não pode quebrar.
   const instante = new Date().toISOString()
   await repositorio.salvarAssinatura({
@@ -63,12 +67,13 @@ before(async () => {
 
 after(async () => app.close())
 
-test('vitrine semeia os planos da evolução com valores demonstrativos e o legado indisponível', async () => {
+test('vitrine semeia o plano atual de R$ 19,90 e mantém planos legados administráveis', async () => {
   const resposta = await listarPlanos()
   assert.equal(resposta.statusCode, 200, resposta.body)
   const planos = Object.fromEntries(resposta.json().map((plano) => [plano.id, plano]))
   assert.equal(planos.gratuito.valorCentavos, 0)
-  assert.equal(planos.essencial.valorCentavos, 2990)
+  assert.equal(planos.essencial.valorCentavos, 1990)
+  assert.equal(planos.essencial.nome, 'Site no ar')
   assert.equal(planos.designer.valorCentavos, 4990)
   assert.equal(planos['designer-manutencao'].valorCentavos, 9990)
   assert.equal(planos.designer.nome, 'Sob medida')
@@ -77,7 +82,7 @@ test('vitrine semeia os planos da evolução com valores demonstrativos e o lega
   assert.equal(planos.essencial.limiteSitesPublicados, 1)
   assert.equal(planos['designer-manutencao'].limiteManutencao, 4)
   assert.equal(planos.designer.valorCriacaoCentavos, 0)
-  assert.ok(planos.essencial.servicosInclusos.includes('Assistente configurável'))
+  assert.ok(planos.essencial.servicosInclusos.includes('Hospedagem incluída'))
   assert.ok(planos.designer.servicosInclusos.includes('Criação personalizada pela equipe G3'))
   assert.ok(planos['designer-manutencao'].servicosInclusos.includes('Criação personalizada pela equipe G3'))
   assert.deepEqual(planos.gratuito.servicosInclusos, [])
@@ -143,14 +148,14 @@ test('editar o preço do plano não muda a assinatura existente; nova contrataç
   const id = solicitacao.json().pagamento.id
   assert.equal((await informar('preco', id)).statusCode, 200)
   assert.equal((await confirmar(id)).statusCode, 200)
-  assert.equal((await minhaAssinatura('preco')).json().valorCentavos, 2990)
+  assert.equal((await minhaAssinatura('preco')).json().valorCentavos, 1990)
 
   const edicao = await editarPlano('essencial', { valorCentavos: 3990 })
   assert.equal(edicao.statusCode, 200, edicao.body)
   assert.equal(edicao.json().valorCentavos, 3990)
   // Contrato existente preservado: a assinatura guarda a própria cópia do valor.
-  assert.equal((await minhaAssinatura('preco')).json().valorCentavos, 2990)
-  assert.equal((await repositorio.buscarAssinatura(contas.preco.id)).valorCentavos, 2990)
+  assert.equal((await minhaAssinatura('preco')).json().valorCentavos, 1990)
+  assert.equal((await repositorio.buscarAssinatura(contas.preco.id)).valorCentavos, 1990)
   // Nova contratação já usa o preço novo.
   const nova = await solicitar('novo')
   assert.equal(nova.statusCode, 200, nova.body)
@@ -159,9 +164,9 @@ test('editar o preço do plano não muda a assinatura existente; nova contrataç
   const eventos = await historico()
   const evento = eventos.find((item) => item.acao === 'plano_alterado' && item.alvo === 'essencial')
   assert.ok(evento, 'auditoria do plano_alterado')
-  assert.equal(evento.detalhes.antes.valorCentavos, 2990)
+  assert.equal(evento.detalhes.antes.valorCentavos, 1990)
   assert.equal(evento.detalhes.depois.valorCentavos, 3990)
-  assert.equal((await editarPlano('essencial', { valorCentavos: 2990 })).statusCode, 200)
+  assert.equal((await editarPlano('essencial', { valorCentavos: 1990 })).statusCode, 200)
 })
 
 test('admin configura criação inicial, limite de manutenção e serviços inclusos, com auditoria', async () => {

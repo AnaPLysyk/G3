@@ -35,10 +35,10 @@ async function criarConta(chave) {
 }
 
 async function contratar(chave, planoId) {
-  const solicitada = await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: { planoId } })
+  const solicitada = await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: { planoId, aceitouAssinatura: true } })
   assert.equal(solicitada.statusCode, 200, solicitada.body)
   const pagamento = solicitada.json().pagamento
-  assert.equal((await app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${pagamento.id}/informar`, headers: auth(contas[chave].token) })).statusCode, 200)
+  assert.equal((await app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${pagamento.id}/informar`, headers: auth(contas[chave].token), payload: { nomePagador: `Conta ${chave}` } })).statusCode, 200)
   const confirmado = await app.inject({ method: 'POST', url: `/api/v1/admin/comercial/pagamentos/${pagamento.id}/confirmar`, headers: auth(tokenAdmin), payload: { referenciaBancaria: `REF-${pagamento.id}` } })
   assert.equal(confirmado.statusCode, 200, confirmado.body)
 }
@@ -73,11 +73,15 @@ before(async () => {
     payload: { chave: 'pix@teste.local', nomeRecebedor: 'Prumo G3 Teste', cidade: 'Sao Paulo' },
   })
   assert.equal(pix.statusCode, 200, pix.body)
+  for (const id of ['designer', 'designer-manutencao']) {
+    const plano = await repositorio.buscarPlano(id)
+    await repositorio.salvarPlano({ ...plano, disponivel: true })
+  }
   await contratar('designer', 'designer')
   await contratar('completo', 'designer-manutencao')
   await contratar('essencial', 'essencial')
   // Assinatura solicitada mas não paga: não dá direito a serviço.
-  const pendente = await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas.pendente.token), payload: { planoId: 'designer' } })
+  const pendente = await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas.pendente.token), payload: { planoId: 'designer', aceitouAssinatura: true } })
   assert.equal(pendente.statusCode, 200, pendente.body)
   // Assinatura do plano Designer já vencida: os serviços param junto com o acesso.
   const instante = relogio().toISOString()

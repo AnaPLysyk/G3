@@ -21,6 +21,8 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
   const [pix, setPix] = useState<ConfiguracaoPix | null>(null)
   const [brCode, setBrCode] = useState<PixBrCode | null>(null)
   const [pagamento, setPagamento] = useState<PagamentoDaConta | null>(null)
+  const [aceitouAssinatura, setAceitouAssinatura] = useState(false)
+  const [nomePagador, setNomePagador] = useState('')
 
   useEffect(() => {
     buscarMinhaAssinatura()
@@ -37,28 +39,31 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
   }, [])
 
   const escolhido = ofertas.find((plano) => plano.id === planoId) ?? oferta
+  const precisaAceite = !pagamento || (pagamento.status === 'pendente' && !pagamento.aceiteAssinaturaEm)
 
   async function contratar() {
-    if (!escolhido) return
+    if (!escolhido || !aceitouAssinatura) return
     setOcupada(true)
     setErro('')
     try {
-      const solicitacao = await solicitarPagamento(escolhido.id)
+      const solicitacao = await solicitarPagamento(pagamento?.planoId ?? escolhido.id)
       setPagamento(solicitacao.pagamento)
       setPix(solicitacao.pix)
       setBrCode(solicitacao.brCode ?? null)
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível iniciar a contratação.')
+    } finally {
       setOcupada(false)
     }
   }
 
   async function informar() {
     if (!pagamento) return
+    if (nomePagador.trim().length < 2) { setErro('Informe o nome da pessoa que realizou o Pix.'); return }
     setOcupada(true)
     setErro('')
     try {
-      setPagamento(await informarPagamento(pagamento.id))
+      setPagamento(await informarPagamento(pagamento.id, nomePagador))
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível informar o pagamento.')
     } finally {
@@ -96,6 +101,11 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
         ) : !erro && <p>Consultando o plano…</p>}
         {erro && <p className="contratacao__erro" role="alert">{erro}</p>}
         {!contratacaoDisponivel && <p className="contratacao__aviso">O Pix ainda não foi configurado pela administradora.</p>}
+        {precisaAceite && escolhido && (
+          <label className="minha-assinatura__aceite"><input type="checkbox" checked={aceitouAssinatura} onChange={(evento) => setAceitouAssinatura(evento.target.checked)} />
+            <span>Li e aceito a proposta do plano {pagamento?.planoNome ?? escolhido.nome}, no valor de {formatarReais(pagamento?.valorCentavos ?? escolhido.valorCentavos)} por {periodo}, e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span>
+          </label>
+        )}
         {pagamento && pix && (
           <div className="minha-assinatura__pix">
             {brCode
@@ -111,11 +121,12 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
             <label>Chave Pix<input readOnly value={pix.chave} /></label>
             <button type="button" onClick={() => navigator.clipboard.writeText(pix.chave)}>Copiar chave Pix</button>
             <p className="contratacao__aviso">Não há cobrança automática. Após o Pix, informe o pagamento e aguarde a conferência bancária.</p>
+            {pagamento.status === 'pendente' && !precisaAceite && <label>Nome de quem fez o Pix<input value={nomePagador} minLength={2} maxLength={120} onChange={(evento) => setNomePagador(evento.target.value)} placeholder="Nome como aparece no pagamento" /></label>}
           </div>
         )}
         <div className="contratacao__acoes">
-          <button type="button" className="contratacao__principal" onClick={pagamento ? informar : contratar} disabled={!escolhido || ocupada || !contratacaoDisponivel || pagamento?.status === 'informado'}>
-            {ocupada ? 'Aguarde…' : pagamento?.status === 'informado' ? 'Aguardando conferência' : pagamento ? 'Já fiz o Pix' : 'Ver dados do Pix'}
+          <button type="button" className="contratacao__principal" onClick={precisaAceite ? contratar : informar} disabled={!escolhido || ocupada || !contratacaoDisponivel || pagamento?.status === 'informado' || (precisaAceite && !aceitouAssinatura)}>
+            {ocupada ? 'Aguarde…' : pagamento?.status === 'informado' ? 'Aguardando conferência' : precisaAceite ? 'Aceitar e ver dados do Pix' : 'Informar que paguei'}
           </button>
           <button type="button" onClick={aoTentarPublicarNovamente} disabled={publicando}>{publicando ? 'Verificando…' : 'Já contratei — publicar'}</button>
           <button type="button" onClick={aoFechar}>Agora não</button>

@@ -35,8 +35,8 @@ const salvar = async (chave, publicado, site) => {
     payload: { revisaoEsperada: atual.revisao, conteudo: atual.conteudo, publicado },
   })
 }
-const solicitar = (chave, planoId) => app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: planoId ? { planoId } : {} })
-const informar = (chave, id) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token) })
+const solicitar = (chave, planoId) => app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: { ...(planoId ? { planoId } : {}), aceitouAssinatura: true } })
+const informar = (chave, id, nomePagador = `Conta ${chave}`) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token), payload: { nomePagador } })
 const confirmar = (id, token = tokenAdmin) => app.inject({ method: 'POST', url: `/api/v1/admin/comercial/pagamentos/${id}/confirmar`, headers: auth(token), payload: { referenciaBancaria: `REF-${id}` } })
 
 before(async () => {
@@ -92,18 +92,32 @@ test('usuário não configura Pix, não confirma pagamentos e não acessa outra 
 })
 
 test('Pix manual só ativa após aviso e confirmação administrativa, por 30 dias', async () => {
+  const semAceite = await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas.pagante.token), payload: {} })
+  assert.equal(semAceite.statusCode, 400)
+  assert.equal(semAceite.json().code, 'VALIDATION_ERROR')
   const primeira = await solicitar('pagante')
   assert.equal(primeira.statusCode, 200, primeira.body)
   assert.equal(primeira.json().pix.chave, 'pix@teste.local')
   const pagamento = primeira.json().pagamento
   assert.equal(pagamento.status, 'pendente')
+  assert.ok(pagamento.aceiteAssinaturaEm)
   assert.equal((await solicitar('pagante')).json().pagamento.id, pagamento.id, 'reutiliza solicitação aberta')
   // Solicitar pagamento não concede acesso de assinatura (o trial é outro caminho, conferido em periodo-gratuito).
   const antesDoAviso = (await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(contas.pagante.token) })).json()
   assert.equal(antesDoAviso.situacao, 'pendente')
   assert.notEqual(antesDoAviso.acesso.origem, 'assinatura')
   assert.equal((await confirmar(pagamento.id)).statusCode, 409, 'administradora não confirma antes do aviso')
-  assert.equal((await informar('pagante', pagamento.id)).json().status, 'informado')
+  const semNome = await app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${pagamento.id}/informar`, headers: auth(contas.pagante.token), payload: {} })
+  assert.equal(semNome.statusCode, 400)
+  assert.equal(semNome.json().code, 'VALIDATION_ERROR')
+  const nomeEmBranco = await informar('pagante', pagamento.id, '   ')
+  assert.equal(nomeEmBranco.statusCode, 400)
+  assert.equal(nomeEmBranco.json().code, 'NOME_PAGADOR_INVALIDO')
+  assert.equal(pagamento.valorCentavos, 1990)
+  assert.equal(pagamento.planoId, 'essencial')
+  const informado = await informar('pagante', pagamento.id, 'Maria da Silva')
+  assert.equal(informado.json().status, 'informado')
+  assert.equal(informado.json().nomePagador, 'Maria da Silva')
   const depoisDoAviso = (await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(contas.pagante.token) })).json()
   assert.notEqual(depoisDoAviso.acesso.origem, 'assinatura', 'o próprio aviso não aprova')
 

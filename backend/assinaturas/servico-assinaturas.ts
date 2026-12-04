@@ -318,7 +318,11 @@ export class ServicoAssinaturas {
         if (evento.acao === 'pagamento_recusado' && typeof evento.detalhes.justificativa === 'string' && !motivos.has(evento.alvo)) motivos.set(evento.alvo, evento.detalhes.justificativa)
       }
     }
-    const pagamentosComMotivo = pagamentos.map((pagamento) => (motivos.has(pagamento.id) ? { ...pagamento, motivoDaRecusa: motivos.get(pagamento.id) } : pagamento))
+    const pagamentosComMotivo = pagamentos.map((pagamento) => ({
+      ...pagamento,
+      planoNome: planos.find((plano) => plano.id === pagamento.planoId)?.nome,
+      ...(motivos.has(pagamento.id) ? { motivoDaRecusa: motivos.get(pagamento.id) } : {}),
+    }))
     // Vitrine ordenada por preço: a oferta principal é a mais barata; a pessoa pode escolher qualquer uma.
     const ofertas = planos
       .filter((plano) => plano.disponivel && plano.valorCentavos > 0)
@@ -352,7 +356,8 @@ export class ServicoAssinaturas {
 
   // Cria uma solicitação Pix. Informar o pagamento não ativa nada; só a confirmação administrativa ativa.
   // Sem planoId, renova o plano já contratado; para conta nova, usa o plano padrão da vitrine.
-  async solicitarPagamento(usuarioId: string, planoId?: string, agora = this.agora()) {
+  async solicitarPagamento(usuarioId: string, planoId: string | undefined, aceitouAssinatura: boolean, agora = this.agora()) {
+    if (aceitouAssinatura !== true) throw new ErroAssinatura('ACEITE_ASSINATURA_OBRIGATORIO')
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
     if (!usuario || usuario.papel === 'administradora') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
     const existente = await this.repositorio.buscarAssinatura(usuarioId)
@@ -374,6 +379,10 @@ export class ServicoAssinaturas {
         await this.repositorio.definirTxidSeAusente(solicitacaoAberta.id, gerarTxidUnico())
         solicitacaoAberta.txid = (await this.repositorio.buscarPagamento(solicitacaoAberta.id))?.txid
       }
+      if (!solicitacaoAberta.aceiteAssinaturaEm) {
+        await this.repositorio.registrarAceiteDaAssinatura(solicitacaoAberta.id, usuarioId, agora.toISOString())
+        solicitacaoAberta.aceiteAssinaturaEm = (await this.repositorio.buscarPagamento(solicitacaoAberta.id))?.aceiteAssinaturaEm
+      }
       return { pagamento: solicitacaoAberta, pix, brCode: await this.gerarBrCode(solicitacaoAberta, pix) }
     }
 
@@ -393,7 +402,8 @@ export class ServicoAssinaturas {
     await this.repositorio.salvarAssinatura(assinatura)
     const pagamento: Pagamento = {
       id: randomUUID(), assinaturaId: assinatura.id, usuarioId, valorCentavos: plano.valorCentavos,
-      moeda: 'BRL', status: 'pendente', metodo: 'pix_manual', txid: gerarTxidUnico(), criadoEm: instante,
+      moeda: 'BRL', status: 'pendente', metodo: 'pix_manual', planoId: plano.id,
+      aceiteAssinaturaEm: instante, txid: gerarTxidUnico(), criadoEm: instante,
     }
     await this.repositorio.criarPagamento(pagamento)
     return { pagamento, pix, brCode: await this.gerarBrCode(pagamento, pix) }
@@ -418,13 +428,16 @@ export class ServicoAssinaturas {
     }
   }
 
-  async informarPagamento(usuarioId: string, pagamentoId: string, agora = this.agora()) {
+  async informarPagamento(usuarioId: string, pagamentoId: string, nomePagador: unknown, agora = this.agora()) {
     if (!ID_UUID.test(pagamentoId)) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
     const pagamento = await this.repositorio.buscarPagamento(pagamentoId)
     if (!pagamento || pagamento.usuarioId !== usuarioId) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
     if (pagamento.status === 'informado') return pagamento
     if (pagamento.status !== 'pendente') throw new ErroAssinatura('PAGAMENTO_NAO_PENDENTE')
-    await this.repositorio.informarPagamento(pagamentoId, usuarioId, agora.toISOString())
+    if (!pagamento.aceiteAssinaturaEm) throw new ErroAssinatura('ACEITE_ASSINATURA_OBRIGATORIO')
+    const nome = typeof nomePagador === 'string' ? nomePagador.trim().replace(/\s+/g, ' ') : ''
+    if (nome.length < 2 || nome.length > 120) throw new ErroAssinatura('NOME_PAGADOR_INVALIDO')
+    await this.repositorio.informarPagamento(pagamentoId, usuarioId, agora.toISOString(), nome)
     // A administradora fica sabendo na hora; falha no aviso nunca desfaz o "informado".
     void this.avisarAdministracaoDePagamento(pagamento)
     return this.repositorio.buscarPagamento(pagamentoId)
@@ -530,7 +543,10 @@ export class ServicoAssinaturas {
         acesso,
         sitesTotal: contagem[usuario.id]?.total ?? 0,
         sitesPublicados: contagem[usuario.id]?.publicados ?? 0,
-        pagamentos: pagamentos.filter((pagamento) => pagamento.usuarioId === usuario.id),
+        pagamentos: pagamentos.filter((pagamento) => pagamento.usuarioId === usuario.id).map((pagamento) => ({
+          ...pagamento,
+          planoNome: planos.find((plano) => plano.id === pagamento.planoId)?.nome,
+        })),
         // Histórico de cortesias: quem concedeu/revogou e por quê. Sem concedidaPor = cortesia de transição.
         cortesias: historico,
         periodoGratuito: resumoDoPeriodo(periodo, agora),

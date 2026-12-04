@@ -48,8 +48,8 @@ const admin = (metodo, url, payload) => app.inject({ method: metodo, url, header
 const detalhe = async (chave) => (await admin('GET', `/api/v1/admin/usuarios/${contas[chave].id}`)).json()
 
 async function contratarEPagar(chave) {
-  const pagamento = (await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: {} })).json().pagamento
-  await app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${pagamento.id}/informar`, headers: auth(contas[chave].token) })
+  const pagamento = (await app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: { aceitouAssinatura: true } })).json().pagamento
+  await app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${pagamento.id}/informar`, headers: auth(contas[chave].token), payload: { nomePagador: `Conta ${chave}` } })
   const confirmado = await admin('POST', `/api/v1/admin/comercial/pagamentos/${pagamento.id}/confirmar`, { referenciaBancaria: `REF-${pagamento.id}` })
   assert.equal(confirmado.statusCode, 200, confirmado.body)
 }

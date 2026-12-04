@@ -9,9 +9,9 @@ const planoSchema = {
   required: ['id', 'nome', 'descricao', 'valorCentavos', 'periodicidade', 'limiteSitesPublicados', 'valorCriacaoCentavos', 'limiteManutencao', 'servicosInclusos', 'disponivel'],
   properties: {
     id: { type: 'string', examples: ['essencial'] },
-    nome: { type: 'string', examples: ['Essencial'] },
+    nome: { type: 'string', examples: ['Site no ar'] },
     descricao: { type: 'string' },
-    valorCentavos: { type: 'integer', description: 'Valor mensal em centavos (2990 = R$ 29,90). Demonstrativo, editável.', examples: [2990] },
+    valorCentavos: { type: 'integer', description: 'Valor mensal em centavos (1990 = R$ 19,90). Editável pela administração.', examples: [1990] },
     periodicidade: { type: 'string', enum: ['mensal', 'anual'] },
     limiteSitesPublicados: { type: 'integer', description: 'Quantos sites a conta pode ter publicados ao mesmo tempo.', examples: [1] },
     valorCriacaoCentavos: { type: 'integer', description: 'Criação inicial pela equipe G3, combinada e cobrada à parte do valor mensal (0 = sem criação).', examples: [0] },
@@ -24,6 +24,8 @@ const planoSchema = {
 
 const mensagens: Record<string, [number, string]> = {
   PLANO_INDISPONIVEL: [400, 'Este plano não está disponível para contratação.'],
+  ACEITE_ASSINATURA_OBRIGATORIO: [400, 'Aceite a proposta da assinatura antes de abrir a cobrança.'],
+  NOME_PAGADOR_INVALIDO: [400, 'Informe o nome da pessoa que realizou o Pix (2 a 120 caracteres).'],
   SOLICITACAO_ABERTA: [409, 'Já existe uma solicitação de pagamento em aberto para outro plano. Aguarde a conferência ou fale com a administração antes de trocar.'],
   CONTA_NAO_PERMITIDA: [400, 'Esta conta não pode contratar planos.'],
   PAGAMENTO_INDISPONIVEL: [503, 'O Pix ainda não foi configurado pela administradora.'],
@@ -97,16 +99,19 @@ export const registerAssinaturasRoutes = async (
     return assinaturas.minhaAssinatura(sessao.usuarioId)
   })
 
-  app.post<{ Body: { planoId?: string } }>('/api/v1/me/assinatura/pagamentos', {
+  app.post<{ Body: { planoId?: string; aceitouAssinatura: boolean } }>('/api/v1/me/assinatura/pagamentos', {
     schema: {
       tags: ['Assinatura'],
       summary: 'Cria ou reutiliza uma solicitação de pagamento Pix',
-      description: privateDoc('Devolve a solicitação, as instruções Pix e o `brCode` da cobrança: payload EMV com valor e txid exclusivos, Pix Copia e Cola (`copiaECola`) e QR Code PNG (`qrDataUrl`) gerado no servidor. Não realiza cobrança e não ativa a assinatura. Uma nova chamada reutiliza a solicitação ainda aberta do mesmo plano (mesmo txid), evitando duplicidade; trocar de plano com cobrança aberta responde 409. Sem `planoId`, renova o plano já contratado ou usa o Essencial para contas novas.'),
+      description: privateDoc('Registra o aceite explícito da proposta e devolve a solicitação, as instruções Pix e o `brCode` da cobrança. Aceitar a assinatura não confirma pagamento e não ativa o plano. Uma nova chamada reutiliza a solicitação ainda aberta do mesmo plano, evitando duplicidade.'),
       security: secured,
       body: {
         type: 'object',
-        additionalProperties: false,
-        properties: { planoId: { type: 'string', examples: ['essencial', 'designer', 'designer-manutencao'] } },
+        required: ['aceitouAssinatura'], additionalProperties: false,
+        properties: {
+          planoId: { type: 'string', examples: ['essencial'] },
+          aceitouAssinatura: { type: 'boolean', const: true, description: 'Confirma que a pessoa leu e aceitou a proposta da assinatura antes de gerar o Pix.' },
+        },
       },
       response: {
         200: { type: 'object', additionalProperties: true },
@@ -116,22 +121,23 @@ export const registerAssinaturasRoutes = async (
   }, async (request, reply) => {
     const sessao = await request.jwtVerify<DadosSessao>()
     try {
-      return await assinaturas.solicitarPagamento(sessao.usuarioId, request.body?.planoId)
+      return await assinaturas.solicitarPagamento(sessao.usuarioId, request.body?.planoId, request.body?.aceitouAssinatura)
     } catch (erro) {
       return responderErro(erro, reply)
     }
   })
 
-  app.post<{ Params: { id: string } }>('/api/v1/me/assinatura/pagamentos/:id/informar', {
+  app.post<{ Params: { id: string }; Body: { nomePagador: string } }>('/api/v1/me/assinatura/pagamentos/:id/informar', {
     schema: {
       tags: ['Assinatura'], summary: 'Informa que o Pix foi realizado', security: secured,
-      description: privateDoc('Muda somente a solicitação da própria conta para "informado". Não ativa a assinatura e não aceita ID pertencente a outra conta.'),
+      description: privateDoc('Registra o nome da pessoa que fez o Pix e muda somente a cobrança da própria conta para "informado". Não ativa a assinatura: a administradora ainda precisa conferir o extrato e confirmar manualmente.'),
       params: { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },
-      response: { 200: { type: 'object', additionalProperties: true }, 401: err401, 404: { $ref: 'ErrorResponse#' }, 409: { $ref: 'ErrorResponse#' } },
+      body: { type: 'object', required: ['nomePagador'], additionalProperties: false, properties: { nomePagador: { type: 'string', minLength: 2, maxLength: 120, examples: ['Maria da Silva'] } } },
+      response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 404: { $ref: 'ErrorResponse#' }, 409: { $ref: 'ErrorResponse#' } },
     },
   }, async (request, reply) => {
     const sessao = await request.jwtVerify<DadosSessao>()
-    try { return await assinaturas.informarPagamento(sessao.usuarioId, request.params.id) } catch (erro) { return responderErro(erro, reply) }
+    try { return await assinaturas.informarPagamento(sessao.usuarioId, request.params.id, request.body.nomePagador) } catch (erro) { return responderErro(erro, reply) }
   })
 
   app.post('/api/v1/me/assinatura/cancelar', {

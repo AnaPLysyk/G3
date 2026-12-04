@@ -147,12 +147,14 @@ test('Pix semiautomático: administração confirma, plano libera serviço e a r
   const email = `dona-designer-${Date.now()}@teste.local`
   await registrarPelaUi(page, 'Dona Designer', email)
   const token = await tokenDaPagina(page)
-  const cobranca = await api(page, token, 'POST', '/me/assinatura/pagamentos', { planoId: 'designer' })
+  const habilitarDesigner = await api(page, admin, 'PUT', '/admin/comercial/planos/designer', { disponivel: true })
+  expect(habilitarDesigner.status).toBe(200)
+  const cobranca = await api(page, token, 'POST', '/me/assinatura/pagamentos', { planoId: 'designer', aceitouAssinatura: true })
   expect(cobranca.status).toBe(200)
   expect(cobranca.json!.brCode.payload).toContain('br.gov.bcb.pix')
   const pagamentoId = cobranca.json!.pagamento.id as string
   // Fluxo semiautomático real: a dona informa o Pix e só então a administração confere.
-  const informado = await api(page, token, 'POST', `/me/assinatura/pagamentos/${pagamentoId}/informar`)
+  const informado = await api(page, token, 'POST', `/me/assinatura/pagamentos/${pagamentoId}/informar`, { nomePagador: 'Dona Designer' })
   expect(informado.status).toBe(200)
   const confirmacao = await api(page, admin, 'POST', `/admin/comercial/pagamentos/${pagamentoId}/confirmar`, { referenciaBancaria: `E2E-${Date.now()}` })
   expect(confirmacao.status).toBe(200)

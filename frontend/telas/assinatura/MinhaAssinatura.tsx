@@ -20,6 +20,8 @@ export default function MinhaAssinatura() {
   const [planoId, setPlanoId] = useState('')
   const [mensagem, setMensagem] = useState('')
   const [ocupada, setOcupada] = useState(false)
+  const [aceitouAssinatura, setAceitouAssinatura] = useState(false)
+  const [nomePagador, setNomePagador] = useState('')
 
   useEffect(() => {
     buscarMinhaAssinatura()
@@ -33,13 +35,14 @@ export default function MinhaAssinatura() {
   const temCobrancaAberta = Boolean(dados?.pagamentos.some((item) => item.status === 'pendente' || item.status === 'informado'))
 
   async function contratar() {
-    if (!ofertaEscolhida) return
+    if (!ofertaEscolhida || !aceitouAssinatura) return
     setOcupada(true)
     setMensagem('')
     try {
       await solicitarPagamento(ofertaEscolhida.id)
       setDados(await buscarMinhaAssinatura())
       setMensagem('Solicitação criada. Faça o Pix e depois informe o pagamento abaixo.')
+      setAceitouAssinatura(false)
     } catch (falha) {
       setMensagem(falha instanceof Error ? falha.message : 'Não foi possível iniciar a contratação.')
     } finally {
@@ -47,11 +50,27 @@ export default function MinhaAssinatura() {
     }
   }
 
-  async function informar(id: string) {
+  async function aceitarCobrancaAnterior(pagamento: MinhaAssinaturaDados['pagamentos'][number]) {
+    if (!aceitouAssinatura) return
     setOcupada(true)
     setMensagem('')
     try {
-      await informarPagamento(id)
+      await solicitarPagamento(pagamento.planoId ?? dados?.plano.id)
+      setDados(await buscarMinhaAssinatura())
+      setAceitouAssinatura(false)
+    } catch (falha) {
+      setMensagem(falha instanceof Error ? falha.message : 'Não foi possível registrar o aceite.')
+    } finally {
+      setOcupada(false)
+    }
+  }
+
+  async function informar(id: string) {
+    if (nomePagador.trim().length < 2) { setMensagem('Informe o nome da pessoa que realizou o Pix.'); return }
+    setOcupada(true)
+    setMensagem('')
+    try {
+      await informarPagamento(id, nomePagador)
       setDados(await buscarMinhaAssinatura())
       setMensagem('Pagamento informado. Aguarde a conferência da administradora.')
     } catch (falha) {
@@ -120,9 +139,12 @@ export default function MinhaAssinatura() {
                   </select>
                 </label>
               )}
-              <button type="button" onClick={contratar} disabled={ocupada || !dados.contratacaoDisponivel}>
-                {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Pagar'} ${ofertaEscolhida.nome} · ${formatarReais(ofertaEscolhida.valorCentavos)}/${ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'}`}
-              </button>
+              {!temCobrancaAberta && <label className="minha-assinatura__aceite"><input type="checkbox" checked={aceitouAssinatura} onChange={(evento) => setAceitouAssinatura(evento.target.checked)} />
+                <span>Li e aceito a proposta de {formatarReais(ofertaEscolhida.valorCentavos)}/{ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'} e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span>
+              </label>}
+              {!temCobrancaAberta && <button type="button" onClick={contratar} disabled={ocupada || !dados.contratacaoDisponivel || !aceitouAssinatura}>
+                {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Contratar'} ${ofertaEscolhida.nome} · ${formatarReais(ofertaEscolhida.valorCentavos)}/${ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'}`}
+              </button>}
               {ofertaEscolhida.descricao && <p className="minha-assinatura__nota">{ofertaEscolhida.descricao}</p>}
               {incluiCriacaoPersonalizada && (
                 <p className="minha-assinatura__nota">Criação inicial pela equipe G3: {(ofertaEscolhida.valorCriacaoCentavos ?? 0) > 0 ? `${formatarReais(ofertaEscolhida.valorCriacaoCentavos!)} — cobrada à parte do valor do plano.` : 'orçamento combinado e cobrado à parte do valor do plano.'}</p>
@@ -155,9 +177,16 @@ export default function MinhaAssinatura() {
                   {dados.pagamentos.map((pagamento) => (
                     <li key={pagamento.id}>
                       <span>{formatarData(pagamento.pagoEm ?? pagamento.criadoEm)} · {formatarReais(pagamento.valorCentavos)}</span>
+                      {pagamento.planoNome && <small>Proposta: {pagamento.planoNome}</small>}
                       <span>{ROTULO_DO_PAGAMENTO[pagamento.status]}</span>
+                      {pagamento.aceiteAssinaturaEm && <small>Aceite registrado em {formatarData(pagamento.aceiteAssinaturaEm)}</small>}
+                      {pagamento.nomePagador && <small>Pagador: {pagamento.nomePagador}</small>}
                       {pagamento.motivoDaRecusa && <small className="minha-assinatura__nota">Motivo: {pagamento.motivoDaRecusa}</small>}
-                      {pagamento.status === 'pendente' && <button type="button" onClick={() => informar(pagamento.id)} disabled={ocupada}>Já fiz o Pix</button>}
+                      {pagamento.status === 'pendente' && !pagamento.aceiteAssinaturaEm && <>
+                        <label className="minha-assinatura__aceite"><input type="checkbox" checked={aceitouAssinatura} onChange={(evento) => setAceitouAssinatura(evento.target.checked)} /><span>Aceito a proposta desta cobrança de {formatarReais(pagamento.valorCentavos)} e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span></label>
+                        <button type="button" disabled={ocupada || !aceitouAssinatura} onClick={() => aceitarCobrancaAnterior(pagamento)}>Registrar aceite</button>
+                      </>}
+                      {pagamento.status === 'pendente' && pagamento.aceiteAssinaturaEm && <><label>Nome de quem fez o Pix<input value={nomePagador} minLength={2} maxLength={120} onChange={(evento) => setNomePagador(evento.target.value)} placeholder="Nome como aparece no pagamento" /></label><button type="button" onClick={() => informar(pagamento.id)} disabled={ocupada}>Informar que paguei</button></>}
                     </li>
                   ))}
                 </ul>

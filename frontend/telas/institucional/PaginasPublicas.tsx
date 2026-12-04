@@ -92,7 +92,7 @@ export function PaginaDeDocumentacao() {
     <section id="pagamento" className="institucional__bloco-doc">
       <h2>Período gratuito e planos</h2>
       <p>Você pode criar e salvar rascunhos gratuitamente. O período de teste começa na primeira publicação e dura 30 dias. Depois, um plano ativo mantém o site publicado e libera os serviços descritos na oferta escolhida.</p>
-      <p>Hoje o pagamento é feito por Pix. A assinatura só é ativada depois que a equipe confere o recebimento. Criações personalizadas ou serviços cobrados à parte aparecem claramente antes da contratação.</p>
+      <p>Depois do período gratuito, o plano de R$ 19,90 por mês mantém um site no ar. O pagamento é feito por Pix: você aceita a assinatura, informa o nome de quem fez o pagamento e a equipe ativa o plano somente depois de conferir o recebimento.</p>
       <a href="/planos">Consultar planos e valores atuais</a>
     </section>
     <section id="seguranca" className="institucional__bloco-doc">
@@ -165,7 +165,7 @@ export function PaginaDeTermos() {
       <h2>3. Conteúdo publicado</h2>
       <p>O conteúdo dos sites é de responsabilidade de quem o publica. Você declara ter direito de usar textos, imagens e marcas que publicar. Não é permitido publicar conteúdo ilegal, que viole direitos de terceiros, enganoso, de golpe ou que ataque pessoas. Sites que violem estes termos podem ser suspensos.</p>
       <h2>4. Período gratuito, planos e pagamento</h2>
-      <p>O período gratuito dura 30 dias a partir da primeira publicação. Depois dele, manter sites publicados exige um plano pago. O pagamento é feito por Pix e a assinatura é ativada após a confirmação do pagamento pela equipe. Valores, limites e serviços inclusos estão na página de planos e podem mudar para novas contratações; o contrato em vigor não muda no meio do período.</p>
+      <p>O período gratuito dura 30 dias a partir da primeira publicação. Depois dele, o plano de R$ 19,90 por mês mantém um site publicado. O aceite da assinatura e o aviso de pagamento são etapas separadas; a assinatura só é ativada depois que a equipe confere o Pix. Valores e limites atuais ficam na página de planos.</p>
       <h2>5. Cancelamento e suspensão</h2>
       <p>Você pode cancelar a assinatura quando quiser; o acesso segue até o fim do período já pago. Contas com pagamento vencido ou que descumpram estes termos podem ter os sites tirados do ar até a regularização.</p>
       <h2>6. Assistente</h2>

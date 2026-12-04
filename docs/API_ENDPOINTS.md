@@ -73,8 +73,8 @@ Contas: `ativo`, `bloqueado` e `removido`. Bloquear e remover encerram as sessõ
 | Método | Endpoint | Auth | Objetivo |
 |---|---|---:|---|
 | GET | `/me/assinatura` | Sim | Ver plano, situação, vencimento, Pix e o próprio histórico |
-| POST | `/me/assinatura/pagamentos` | Sim | Criar ou reutilizar solicitação Pix sem ativar acesso |
-| POST | `/me/assinatura/pagamentos/:id/informar` | Sim | Informar o próprio pagamento, ainda sem ativar acesso |
+| POST | `/me/assinatura/pagamentos` | Sim | Aceitar a proposta e criar ou reutilizar solicitação Pix sem ativar acesso |
+| POST | `/me/assinatura/pagamentos/:id/informar` | Sim | Informar o pagamento e o nome do pagador, ainda sem ativar acesso |
 | POST | `/me/assinatura/cancelar` | Sim | Cancelar renovação sem apagar rascunhos nem retirar site do ar |
 | GET/PUT | `/admin/comercial/pix` | Administradora | Ler/configurar chave, recebedor e QR Code |
 | GET | `/admin/comercial/clientes` | Administradora | Ver solicitações, pagamentos, vencimentos e cortesias |
@@ -85,7 +85,7 @@ Contas: `ativo`, `bloqueado` e `removido`. Bloquear e remover encerram as sessõ
 | POST | `/admin/comercial/clientes/:id/cortesia/revogar` | Administradora | Revogar cortesia sem despublicar o site |
 | GET | `/admin/comercial/auditoria` | Administradora | Listar ações administrativas comerciais |
 
-O ID do usuário nunca vem do body das rotas `/me`. A confirmação é exclusiva da administradora e só aceita solicitação previamente marcada como `informado`. Pagamento e novo vencimento são gravados na mesma transação com bloqueio de linha, portanto duas confirmações simultâneas não concedem dois períodos.
+O ID do usuário nunca vem do body das rotas `/me`. A criação exige `aceitouAssinatura: true`; o aviso de pagamento exige `nomePagador`. A confirmação é exclusiva da administradora e só aceita solicitação previamente marcada como `informado`. Pagamento e novo vencimento são gravados na mesma transação com bloqueio de linha, portanto duas confirmações simultâneas não concedem dois períodos.
 
 ## Portfólio completo
 

@@ -70,7 +70,7 @@ Um processo parado não se enxerga sozinho. Proposta: um monitor gratuito de ter
 
 ## 8. Pagamento: manual agora, provedor depois
 
-O fluxo ativo continua sendo Pix manual. A plataforma gera a cobrança, a pessoa informa que pagou e a administradora só confirma depois de conferir o recebimento no banco. Não existe consulta bancária, assinatura automática nem webhook ativo. O sistema acrescenta um ciclo conforme a periodicidade contratada: 30 dias no mensal e 365 dias no anual.
+O fluxo ativo continua sendo Pix manual. A pessoa aceita a assinatura, a plataforma gera a cobrança e, depois do Pix, a pessoa informa o nome do pagador. A administradora só confirma depois de conferir o recebimento no banco. Não existe consulta bancária, assinatura automática nem webhook ativo. O sistema acrescenta um ciclo conforme a periodicidade contratada: 30 dias no mensal e 365 dias no anual.
 
 **Evolução proposta, ainda não habilitada:** integrar um provedor que ofereça Pix, cartão, boleto, assinaturas e webhooks. O Asaas é o candidato inicial porque atende esse conjunto em uma única API, mas a escolha só deve ser confirmada depois de testar conta sandbox, tarifas, prazo de liquidação, estornos e suporte.
 

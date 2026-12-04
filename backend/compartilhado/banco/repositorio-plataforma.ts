@@ -132,7 +132,8 @@ export interface RepositorioPlataforma {
    * mudou: é isso que torna eventos duplicados do provedor inofensivos.
    */
   transicionarPagamento(id: string, de: StatusDoPagamento, para: StatusDoPagamento, referenciaExterna?: string, pagoEm?: string): Promise<boolean>
-  informarPagamento(id: string, usuarioId: string, informadoEm: string): Promise<boolean>
+  informarPagamento(id: string, usuarioId: string, informadoEm: string, nomePagador: string): Promise<boolean>
+  registrarAceiteDaAssinatura(id: string, usuarioId: string, aceiteEm: string): Promise<boolean>
   /** Grava o txid da cobrança só se ela ainda não tem um (solicitações abertas criadas antes do txid existir). */
   definirTxidSeAusente(id: string, txid: string): Promise<boolean>
   /**
@@ -220,9 +221,9 @@ const planosIniciais = (): Plano[] => {
   return [
     { id: 'gratuito', nome: 'Gratuito', descricao: 'Criar, editar e salvar rascunhos à vontade. A primeira publicação inaugura 30 dias de período gratuito com 1 site no ar.', valorCentavos: 0, periodicidade: 'mensal', limiteSitesPublicados: 0, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: [], disponivel: true, atualizadoEm: agora },
     { id: 'profissional', nome: 'Profissional', descricao: 'Tudo do Gratuito, mais a publicação de um site com hospedagem e endereço público exclusivo.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: [], disponivel: false, atualizadoEm: agora },
-    { id: 'essencial', nome: 'Essencial', descricao: 'Um site publicado com editor visual, hospedagem, endereço público próprio no Prumo e assistente configurável.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Editor visual completo', 'Hospedagem incluída', 'Endereço público no Prumo', 'Assistente configurável', 'Edições e republicações'], disponivel: true, atualizadoEm: agora },
-    { id: 'designer', nome: 'Sob medida', descricao: 'Tudo do Essencial, mais criação inicial personalizada e identidade visual pela equipe G3. A criação é orçada e cobrada à parte da mensalidade.', valorCentavos: 4990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Tudo do Essencial', 'Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Editor do proprietário'], disponivel: true, atualizadoEm: agora },
-    { id: 'designer-manutencao', nome: 'Sob medida + manutenção', descricao: 'Tudo do Sob medida, mais manutenção de conteúdo com solicitações acompanhadas pela plataforma.', valorCentavos: 9990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 4, servicosInclusos: ['Tudo do Sob medida', 'Criação personalizada pela equipe G3', 'Manutenção de conteúdo', 'Solicitações pela plataforma'], disponivel: true, atualizadoEm: agora },
+    { id: 'essencial', nome: 'Site no ar', descricao: 'Mantenha um site publicado no Prumo e continue editando e republicando quando quiser.', valorCentavos: 1990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Hospedagem incluída', 'Endereço público no Prumo', 'Edições e republicações'], disponivel: true, atualizadoEm: agora },
+    { id: 'designer', nome: 'Sob medida', descricao: 'Tudo do Essencial, mais criação inicial personalizada e identidade visual pela equipe G3. A criação é orçada e cobrada à parte da mensalidade.', valorCentavos: 4990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Tudo do Essencial', 'Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Editor do proprietário'], disponivel: false, atualizadoEm: agora },
+    { id: 'designer-manutencao', nome: 'Sob medida + manutenção', descricao: 'Tudo do Sob medida, mais manutenção de conteúdo com solicitações acompanhadas pela plataforma.', valorCentavos: 9990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 4, servicosInclusos: ['Tudo do Sob medida', 'Criação personalizada pela equipe G3', 'Manutenção de conteúdo', 'Solicitações pela plataforma'], disponivel: false, atualizadoEm: agora },
   ]
 }
 
@@ -772,10 +773,17 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     return true
   }
 
-  async informarPagamento(id: string, usuarioId: string, informadoEm: string) {
+  async informarPagamento(id: string, usuarioId: string, informadoEm: string, nomePagador: string) {
     const pagamento = this.pagamentos.get(id)
     if (!pagamento || pagamento.usuarioId !== usuarioId || pagamento.status !== 'pendente') return false
-    this.pagamentos.set(id, { ...pagamento, status: 'informado', informadoEm })
+    this.pagamentos.set(id, { ...pagamento, status: 'informado', informadoEm, nomePagador })
+    return true
+  }
+
+  async registrarAceiteDaAssinatura(id: string, usuarioId: string, aceiteEm: string) {
+    const pagamento = this.pagamentos.get(id)
+    if (!pagamento || pagamento.usuarioId !== usuarioId || pagamento.status !== 'pendente') return false
+    this.pagamentos.set(id, { ...pagamento, aceiteAssinaturaEm: pagamento.aceiteAssinaturaEm ?? aceiteEm })
     return true
   }
 
@@ -1033,6 +1041,9 @@ const mapearPagamento = (linha: any): Pagamento => ({
   moeda: linha.moeda,
   status: linha.status,
   metodo: linha.metodo,
+  planoId: linha.plano_id ?? undefined,
+  aceiteAssinaturaEm: linha.aceite_assinatura_em ? linha.aceite_assinatura_em.toISOString() : undefined,
+  nomePagador: linha.nome_pagador ?? undefined,
   referenciaExterna: linha.referencia_externa ?? undefined,
   txid: linha.txid ?? undefined,
   referenciaBancaria: linha.referencia_bancaria ?? undefined,
@@ -1878,12 +1889,14 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
   async criarPagamento(pagamento: Pagamento) {
     await this.pool.query(
       `INSERT INTO pagamentos (id, assinatura_id, usuario_id, valor_centavos, moeda, status, metodo, referencia_externa,
-                               criado_em, informado_em, pago_em, confirmado_por, txid, referencia_bancaria)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+                               criado_em, informado_em, pago_em, confirmado_por, txid, referencia_bancaria,
+                               plano_id, aceite_assinatura_em, nome_pagador)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
       [pagamento.id, pagamento.assinaturaId, pagamento.usuarioId, pagamento.valorCentavos, pagamento.moeda,
         pagamento.status, pagamento.metodo, pagamento.referenciaExterna ?? null, pagamento.criadoEm,
         pagamento.informadoEm ?? null, pagamento.pagoEm ?? null, pagamento.confirmadoPor ?? null,
-        pagamento.txid ?? null, pagamento.referenciaBancaria ?? null],
+        pagamento.txid ?? null, pagamento.referenciaBancaria ?? null, pagamento.planoId ?? null,
+        pagamento.aceiteAssinaturaEm ?? null, pagamento.nomePagador ?? null],
     )
   }
 
@@ -1911,11 +1924,20 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     return (result.rowCount ?? 0) > 0
   }
 
-  async informarPagamento(id: string, usuarioId: string, informadoEm: string) {
+  async informarPagamento(id: string, usuarioId: string, informadoEm: string, nomePagador: string) {
     const result = await this.pool.query(
-      `UPDATE pagamentos SET status = 'informado', informado_em = $3
+      `UPDATE pagamentos SET status = 'informado', informado_em = $3, nome_pagador = $4
         WHERE id = $1 AND usuario_id = $2 AND status = 'pendente'`,
-      [id, usuarioId, informadoEm],
+      [id, usuarioId, informadoEm, nomePagador],
+    )
+    return (result.rowCount ?? 0) > 0
+  }
+
+  async registrarAceiteDaAssinatura(id: string, usuarioId: string, aceiteEm: string) {
+    const result = await this.pool.query(
+      `UPDATE pagamentos SET aceite_assinatura_em = COALESCE(aceite_assinatura_em, $3)
+        WHERE id = $1 AND usuario_id = $2 AND status = 'pendente'`,
+      [id, usuarioId, aceiteEm],
     )
     return (result.rowCount ?? 0) > 0
   }
