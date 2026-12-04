@@ -29,3 +29,16 @@ A biblioteca passa a contar com 26 modelos de seção, incluindo seis avançados
 6. Reconstrução integral do Açaí, do portfólio e do G3 a partir do editor de conta comum, com comparação visual e funcional. Não considerar a equivalência comprovada até concluir essa matriz.
 
 Monetização não integra esta entrega.
+
+## Inspetor visual contextual — evolução de 04/12/2026
+
+Referências verificadas:
+- Wix Studio — Inspetor contextual: https://support.wix.com/pt/article/editor-do-wix-studio-usar-o-painel-inspetor
+- Webflow — Variantes de componentes: https://help.webflow.com/hc/en-us/articles/51307110086547-Component-variants
+- Framer — Seleção e edição de camadas: https://www.framer.com/academy/lessons/framer-fundamentals-interacting-with-layers
+- Squarespace — Layouts de seção e responsividade: https://support.squarespace.com/hc/en-us/articles/46489938125965-Style-page-sections
+- Elementor — Conteúdo, estilo e opções avançadas por widget: https://elementor.com/help/widget-settings-deep-dive-finding-and-using-advanced-options/
+
+Implementação: InspetorVisual.tsx usa a mesma seleção da prévia e o mesmo documento editável; as abas mantêm o alvo. Miniaturas usam as cores e, quando disponíveis, as imagens do elemento. O renderizador compartilhado aplica variantes locais de cards, botões e layouts de cards com mídia. Grades aninhadas, equipe e planos recebem os formatos de lista, destaque e carrossel. O catálogo de seções exibe a mídia real quando houver; a aparência global apresenta amostras de estilos existentes. O documento de Studio foi atualizado para corrigir o contraste de cards na seção clara. Sites já gravados não são sobrescritos.
+
+Limites: miniaturas são amostras, não screenshots exatos de cada variante; os controles de detalhe antigos continuam disponíveis. A matriz funcional de todos os tipos, layouts especiais e breakpoints ainda precisa ser completada. Próximas prioridades: grid assimétrico com spans, variantes de componentes reutilizáveis, propriedades por breakpoint, galeria de movimento e biblioteca de estilos por tipo com testes visuais. Nenhuma alteração em monetização.

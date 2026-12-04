@@ -994,7 +994,7 @@ function renderizarComponente({
 
   // Portfólio aprovado: repositórios e trajetória abrem e fecham no site publicado (na edição
   // continuam cartões abertos para escrever). O desenho vem do acabamento da seção, não do id.
-  if (!modoEdicao && componente.tipo === 'projeto' && estiloDaSecao?.apresentacao === 'lista-de-projetos') {
+  if (!modoEdicao && componente.tipo === 'projeto' && estiloDaSecao?.apresentacao === 'lista-de-projetos' && !componente.formato) {
     const partes = partesDaDescricaoDoProjeto(componente.texto)
     const selo = componente.preco.trim() || (link ? 'repositório público' : 'sem repositório vinculado')
     const estado = /públic/i.test(selo) ? 'publico' : link ? 'vinculado' : /privad/i.test(selo) ? 'privado' : 'sem-link'
@@ -1061,7 +1061,8 @@ function renderizarComponente({
   }
 
   // Na vitrine a imagem fica de um lado e todo o texto do outro, num bloco só (que se centraliza na vertical).
-  const emVitrine = estiloDaSecao?.disposicao === 'vitrine' && (componente.tipo === 'produto' || componente.tipo === 'projeto')
+  const formatoIndividual = Boolean(componente.formato && ['cartao','produto','projeto'].includes(componente.tipo))
+  const emVitrine = formatoIndividual || (estiloDaSecao?.disposicao === 'vitrine' && (componente.tipo === 'produto' || componente.tipo === 'projeto'))
   const conteudoDoCartao = (
     <>
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder={componente.tipo === 'projeto' ? 'Nome do projeto' : 'Título'} /></h3>}
@@ -1128,6 +1129,9 @@ function Componente(props: PropsDoComponente) {
   const extra: Record<string, unknown> = {
     className: `${no.props.className ?? ''}${classes.length ? ` ${classes.join(' ')}` : ''}`,
     style: { ...no.props.style, ...variaveis },
+    'data-card-local': props.componente.estilo?.estiloDosCards,
+    'data-card-formato': ['cartao','produto','projeto'].includes(props.componente.tipo) ? props.componente.formato : undefined,
+    'data-botao-local': props.componente.estilo?.estiloDosBotoes,
   }
   if (props.modoEdicao) {
     extra['data-cid'] = props.componente.id

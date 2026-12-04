@@ -1002,7 +1002,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
               <div className="linha">
                 <span className="alca" aria-hidden="true">⠿</span>
                 <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, '')}>
-                  <span className="editor-secao-linha"><span className="editor-mini-secao editor-mini-secao--linha" data-forma={item.estilo?.apresentacao || item.componentes[0]?.tipo || "comum"} aria-hidden="true"><i/><i/><i/></span><span>{item.titulo || 'Sem nome'}</span></span>
+                  <span className="editor-secao-linha"><span className="editor-mini-secao editor-mini-secao--linha" data-forma={item.estilo?.apresentacao || item.componentes[0]?.tipo || "comum"} style={{background:item.estilo?.corDeFundo||site.aparencia.corDeFundo,color:item.estilo?.corDoTexto||site.aparencia.corDoTexto}} aria-hidden="true">{(() => {const imagem=todosOsComponentes(item.componentes).find(c=>c.midia && /^(data:image\/(png|jpeg|webp|gif);|https?:\/\/|\/(?!\/))/i.test(c.midia));return imagem?<img src={imagem.midia} alt=""/>:<><i/><i/><i/></>})()}</span><span>{item.titulo || 'Sem nome'}</span></span>
                   <small>{item.visivel ? `${todosOsComponentes(item.componentes).length} elementos` : 'oculta'}{secoes.filter((outra) => outra.titulo.trim().toLowerCase() === item.titulo.trim().toLowerCase()).length > 1 ? ' · nome repetido no menu' : ''}</small>
                 </button>
                 <span className="acoes-linha">

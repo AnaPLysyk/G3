@@ -15,6 +15,7 @@ import { AssinaturaNecessariaError, buscarMeuPortfolio, ConflitoDeRevisaoError, 
 import { apagarRascunho, guardarRascunho, lerRascunho, type RascunhoLocal } from './rascunho-local'
 import ContratarParaPublicar from '../assinatura/ContratarParaPublicar'
 import PainelDeConteudo from './PainelDeConteudo'
+import InspetorVisual from './InspetorVisual'
 import PreviaInterativa, { type AcaoDoElemento, type AlvoDeImagem } from './PreviaInterativa'
 import { importarImagem } from './importar-imagem'
 import { idNovo, type EstiloDoSite } from '../../compartilhado/modelo-site'
@@ -136,6 +137,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // O servidor tem uma versão mais nova do site; a pessoa escolhe entre a dele e a dela.
   const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
+  const painelLateral = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (aba !== 'ia') painelLateral.current?.scrollTo({top:0}) }, [secaoId, componenteId, aba])
 
   // Avisos informativos somem sozinhos. Erro com "Tentar de novo" e avisos que pedem decisão ficam até serem resolvidos.
   useEffect(() => {
@@ -790,8 +793,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           ))}
         </nav>
 
-        <div className="site-editor__corpo-lateral">
+        <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
+            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
             {(aba === 'ia' || iaPreaquecida) && (

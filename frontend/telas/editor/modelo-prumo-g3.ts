@@ -10,7 +10,7 @@ const card = (name: string, value: string) => c('cartao',{titulo:name,texto:valu
 const link = (name: string, href: string) => c('link',{titulo:name,link:href})
 const fragmentos = {ativo:true,cor:'#9abbbd',quantidade:48,tamanhoMaximo:15,intensidadeMetalica:70,velocidade:17,comportamento:'repulsao' as const,forca:65,raio:140,protegerConteudo:true}
 const escuro = {corDeFundo:'#081416',corDosTitulos:'#eff8f7',corDoTexto:'#b8cece',corDeDestaque:'#8fe0d9'}
-const claro = {corDeFundo:'#e0eeeb',corDosTitulos:'#112e30',corDoTexto:'#325355',corDeDestaque:'#005862'}
+const claro = {corDeFundo:'#e0eeeb',corDosTitulos:'#112e30',corDoTexto:'#325355',corDeDestaque:'#005862',corDoCard:'#edf6f3',corDaBorda:'#9cbab6',corDoLink:'#005862'}
 
 export function criarSitePrumoG3(): WebsiteDocument {
   return {

@@ -5752,7 +5752,10 @@
                 "corDeFundo": "#e0eeeb",
                 "corDosTitulos": "#112e30",
                 "corDoTexto": "#325355",
-                "corDeDestaque": "#005862"
+                "corDeDestaque": "#005862",
+                "corDoCard": "#edf6f3",
+                "corDaBorda": "#9cbab6",
+                "corDoLink": "#005862"
               }
             }
           ],
@@ -5857,6 +5860,9 @@
             "corDosTitulos": "#112e30",
             "corDoTexto": "#325355",
             "corDeDestaque": "#005862",
+            "corDoCard": "#edf6f3",
+            "corDaBorda": "#9cbab6",
+            "corDoLink": "#005862",
             "tipoDeFundo": "degrade-radial",
             "inicioDoDegrade": "#f3f8f6",
             "fimDoDegrade": "#c9e1df",
@@ -6010,6 +6016,9 @@
             "corDosTitulos": "#112e30",
             "corDoTexto": "#325355",
             "corDeDestaque": "#005862",
+            "corDoCard": "#edf6f3",
+            "corDaBorda": "#9cbab6",
+            "corDoLink": "#005862",
             "apresentacao": "titulo-e-lista-numerada",
             "disposicao": "duas-colunas",
             "rotuloNumerado": "03 / PROCESSO"
