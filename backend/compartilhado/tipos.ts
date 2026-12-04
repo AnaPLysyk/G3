@@ -270,6 +270,7 @@ export interface ConfigDeFragmentos {
 }
 
 export interface ComponenteDoSite {
+  vinculo?: string
   id: string
   tipo: TipoDeComponente
   titulo: string

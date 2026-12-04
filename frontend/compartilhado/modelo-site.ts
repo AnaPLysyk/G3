@@ -296,6 +296,7 @@ export interface EstiloDoSite {
 }
 
 export interface ComponenteDoSite {
+  vinculo?: string
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -435,6 +436,7 @@ export function moverComponenteNaArvore(lista: ComponenteDoSite[], id: string, p
 // Cópia com ids novos em toda a árvore (o elemento e todos os filhos), para duplicar sem repetir ids.
 export function copiaDoComponenteComIdsNovos(original: ComponenteDoSite): ComponenteDoSite {
   const copia: ComponenteDoSite = { ...structuredClone(original), id: idNovo('componente') }
+  delete copia.vinculo
   if (original.filhos?.length) copia.filhos = original.filhos.map(copiaDoComponenteComIdsNovos)
   return copia
 }

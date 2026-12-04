@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import { sincronizarVinculos } from '../../compartilhado/componentes-vinculados'
 import type {
   ComponenteDoSite,
   PaginaDoSite,
@@ -293,7 +294,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
   function atualizarSite(alterar: (atual: WebsiteDocument) => WebsiteDocument) {
     setHistorico((estado) => {
-      const proximo = alterar(estado.atual)
+      const proximo = sincronizarVinculos(estado.atual, alterar(estado.atual))
       if (proximo === estado.atual) return estado
       return { anterior: [...estado.anterior.slice(-(LIMITE_DO_HISTORICO - 1)), estado.atual], atual: proximo, futuro: [] }
     })

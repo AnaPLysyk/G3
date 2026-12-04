@@ -1437,6 +1437,10 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        vinculo:
+          type: string
+          minLength: 1
+          maxLength: 100
         tipo:
           type: string
           enum:
