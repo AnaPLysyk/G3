@@ -383,6 +383,76 @@
     });
   }
 
+  // Carrossel de personagens: um slide grande por opção da galeria. As miniaturas continuam sendo a lista de verdade
+  // (escolher = clicar na miniatura); o carrossel só mostra cada personagem em movimento.
+  let carrosselIndice = 0;
+  let carrosselMontado = false;
+  let carrosselUrlSincronizada = '';
+  let carrosselPausado = false;
+
+  const opcoesDaGaleria = () => [...document.querySelectorAll('.ai-avatar-options-v163 [data-avatar-url]')];
+
+  function mostrarSlideDoCarrossel(indice) {
+    const opcoes = opcoesDaGaleria();
+    const trilho = $('aiCarrosselTrilhoV163');
+    if (!trilho || !opcoes.length) return;
+    carrosselIndice = (indice + opcoes.length) % opcoes.length;
+    trilho.style.transform = `translateX(-${carrosselIndice * 100}%)`;
+    [...trilho.children].forEach((slide, i) => slide.setAttribute('aria-hidden', String(i !== carrosselIndice)));
+    const opcao = opcoes[carrosselIndice];
+    const nome = opcao.querySelector('small')?.textContent || '';
+    const emUso = opcao.getAttribute('aria-pressed') === 'true';
+    $('aiCarrosselNomeV163').textContent = `${nome} · ${carrosselIndice + 1} de ${opcoes.length}`;
+    const usar = $('aiCarrosselUsarV163');
+    usar.textContent = emUso ? 'Em uso' : 'Usar este personagem';
+    usar.disabled = emUso;
+    usar.setAttribute('aria-label', emUso ? `${nome} já é o personagem em uso` : `Usar ${nome}`);
+  }
+
+  function montarCarrossel() {
+    const trilho = $('aiCarrosselTrilhoV163');
+    const opcoes = opcoesDaGaleria();
+    if (carrosselMontado || !trilho || !opcoes.length) return;
+    carrosselMontado = true;
+    opcoes.forEach(opcao => {
+      const slide = document.createElement('div');
+      slide.className = 'ai-carrossel-slide-v163';
+      const figura = document.createElement('span');
+      figura.className = 'ai-carrossel-figura-v163';
+      const url = opcao.dataset.avatarUrl;
+      const indice3d = indiceDoRobo3d(url);
+      // Robô 3D no modo "perfil": desenho em ritmo cheio e olhar que segue o mouse dentro do slide.
+      if (indice3d === null || !window.PrumoRobos?.criar?.(figura, indice3d, 'perfil', slide)) renderAvatar(figura, url, slide);
+      slide.appendChild(figura);
+      trilho.appendChild(slide);
+    });
+    $('aiCarrosselAnteriorV163').addEventListener('click', () => mostrarSlideDoCarrossel(carrosselIndice - 1));
+    $('aiCarrosselProximoV163').addEventListener('click', () => mostrarSlideDoCarrossel(carrosselIndice + 1));
+    $('aiCarrosselUsarV163').addEventListener('click', () => opcoesDaGaleria()[carrosselIndice]?.click());
+    const carrossel = trilho.closest('.ai-carrossel-v163');
+    const pausar = valor => () => { carrosselPausado = valor; };
+    ['pointerenter', 'focusin'].forEach(tipo => carrossel.addEventListener(tipo, pausar(true)));
+    ['pointerleave', 'focusout'].forEach(tipo => carrossel.addEventListener(tipo, pausar(false)));
+    // Passa sozinho a cada 4 s, só enquanto está na tela e a pessoa não está com o mouse ou o foco nele.
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      window.setInterval(() => {
+        if (!carrosselPausado && !document.hidden && carrossel.offsetParent) mostrarSlideDoCarrossel(carrosselIndice + 1);
+      }, 4000);
+    }
+  }
+
+  // Ao escolher um personagem (ou abrir a tela), o carrossel vai até ele; outras edições não mexem no slide.
+  function sincronizarCarrossel(url) {
+    montarCarrossel();
+    if (!carrosselMontado) return;
+    if (url !== carrosselUrlSincronizada) {
+      carrosselUrlSincronizada = url;
+      const indice = opcoesDaGaleria().findIndex(opcao => opcao.dataset.avatarUrl === url);
+      if (indice >= 0) carrosselIndice = indice;
+    }
+    mostrarSlideDoCarrossel(carrosselIndice);
+  }
+
   function renderAvatar(host, url, areaOlhar = host) {
     if (!host) return;
     host.replaceChildren();
@@ -445,6 +515,7 @@
     document.querySelectorAll('[data-avatar-url]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.avatarUrl === url));
     });
+    sincronizarCarrossel(url);
   }
 
   function changeIdentity(changes, message) {
