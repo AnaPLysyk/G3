@@ -1180,6 +1180,7 @@ function Componente(props: PropsDoComponente) {
   }
   if (props.modoEdicao) {
     extra['data-cid'] = props.componente.id
+    if(props.componente.bloqueadoEdicao)extra['data-bloqueado-edicao']='true'
     extra['data-sid'] = props.secaoId
     extra['data-tipo-elemento'] = props.componente.tipo
     if (props.componente.exemplo) extra['data-exemplo'] = '1'
@@ -1247,6 +1248,8 @@ export default function RenderizadorDeSite({
   const pedido = cardapioDaPagina ? pedidoValido(cardapioDaPagina, pedidoBruto) : PEDIDO_VAZIO
   const contextoDoPedido: ContextoDoPedido = { cardapio: cardapioDaPagina, pedido, aoMudarPedido: definirPedido, whatsappDoResumo: modoEdicao ? null : whatsappDoResumo }
   // Um elemento da seção e, recursivamente, os que estão dentro dele: todos usam o mesmo desenho e a mesma seleção.
+  const bloqueadosDaPagina=new Set<string>()
+  if(modoEdicao){const visitar=(lista:ComponenteDoSite[],herdado=false)=>{for(const c of lista){const b=herdado||c.bloqueadoEdicao===true;if(b)bloqueadosDaPagina.add(c.id);visitar(c.filhos??[],b)}};for(const s of secoes)visitar(s.componentes)}
   const desenharComponente = (secao: SecaoDoSite, componente: ComponenteDoSite, indice = 0): ReactElement => (
     <Componente
       key={componente.id}
@@ -1262,7 +1265,7 @@ export default function RenderizadorDeSite({
       pedido={contextoDoPedido}
       tituloPrincipal={componente.id === idDoTituloPrincipal}
       primeiro={indice === 0}
-      aoEditar={modoEdicao && aoEditarTexto ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
+      aoEditar={modoEdicao && aoEditarTexto && !bloqueadosDaPagina.has(componente.id) ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
       desenharFilhos={(filhos) => filhos.map((filho) => desenharComponente(secao, filho))}
     />
   )
@@ -1617,7 +1620,7 @@ export default function RenderizadorDeSite({
                     {itensDoCorpo.filter((componente) => componente.tipo !== 'experiencia').map((componente, indice) => desenharComponente(secao, componente, indice))}
                   </>
                 ) : (contatoDoPortfolio ? [] : itensDoCorpo).map((componente, indice) => desenharComponente(secao, componente, indice))}
-                {modoEdicao && itensDaSecao.length === 0 && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
+                {modoEdicao && itensDaSecao.length === 0 && !secao.titulo.trim() && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
               {(() => {
                 const barra = acabamento?.barraInferior ?? ''
@@ -1630,7 +1633,7 @@ export default function RenderizadorDeSite({
             </section>
             )
           })}
-          {modoEdicao && secoes.length === 0 && <p className="site-renderer__vazio">Este site está em branco.</p>}
+          {modoEdicao && secoes.length === 0 && ![site.nome,site.legenda,site.rodape?.esquerda,site.rodape?.direita,site.chamada?.texto].some(t=>t?.trim()) && <p className="site-renderer__vazio site-renderer__vazio-inicial">Este site está em branco.</p>}
         </main>}
         {rolagemLateral && secoes.length > 1 && (
           <nav className="site-renderer__pontos" aria-label="Seções do site">

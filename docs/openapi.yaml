@@ -1445,6 +1445,8 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        bloqueadoEdicao:
+          type: boolean
         tipo:
           type: string
           enum:

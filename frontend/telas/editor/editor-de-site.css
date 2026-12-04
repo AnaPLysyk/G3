@@ -1292,3 +1292,14 @@
 @media(min-width:901px){.site-editor:not(.site-editor--ia) .site-editor__previa,.site-editor:not(.site-editor--ia) .site-editor__lateral{height:100%;margin-block:0;min-height:0}.site-editor:not(.site-editor--ia) .site-editor__moldura{flex:1 1 0;min-height:0}}
 
 .catalogo-particulas{display:grid;gap:5px;min-width:0}.catalogo-particulas>input,.catalogo-particulas>select{width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:5px;border-radius:4px;border:1px solid var(--linha);background:var(--campo);color:inherit}.catalogo-particulas .inspetor-reset{justify-self:start}.catalogo-particulas small{font-size:.7rem}
+
+/* Seleção é uma ferramenta do painel, nunca uma camada sobre o cabeçalho do site. */
+.site-editor__lateral .site-editor__selecao-lote{position:static;inset:auto;z-index:auto;flex:none;max-width:100%;margin:2px 8px;padding:3px 4px;box-shadow:none;background:var(--painel);box-sizing:border-box}
+.site-editor__lateral .site-editor__selecao-lote button[aria-pressed=true]{background:var(--selecionado);color:var(--acento);border-radius:4px}
+.editor-arvore-camadas{margin:4px 8px;min-width:0;font-size:.75rem}
+.editor-arvore-camadas button,.editor-arvore-camadas input{font:inherit;color:inherit;background:transparent;border:1px solid var(--linha);border-radius:4px;padding:5px;min-width:0;box-sizing:border-box}
+.editor-arvore-camadas button{cursor:pointer}.editor-arvore-camadas button:disabled{cursor:default;opacity:.5}
+.editor-arvore-camadas .camadas-abrir{display:flex;width:100%;justify-content:space-between;align-items:center;font-weight:600}
+.editor-arvore-camadas input{width:100%;margin-top:5px;background:var(--campo)}
+.camadas-arvore,.camadas-arvore ul{list-style:none;margin:3px 0;padding:0;display:grid;gap:3px;min-width:0}.camadas-arvore ul{padding-left:10px;border-left:1px solid var(--linha)}
+.camadas-arvore{max-height:220px;overflow:auto;scrollbar-width:thin}.camadas-linha{display:flex;align-items:stretch;gap:3px;min-width:0}.camadas-linha>.camadas-alvo{flex:1}.camadas-alvo{display:flex;flex-direction:column;text-align:left;overflow-wrap:anywhere;gap:2px;width:100%}.camadas-alvo small{opacity:.65;font-size:.65rem}.camadas-alvo[aria-pressed=true]{background:var(--selecionado);border-color:var(--acento)}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import PainelDeCamadas from './PainelDeCamadas'
+import {elementoBloqueado,contemBloqueio,preservaBloqueios} from './bloqueio-de-camadas'
 import {alinharElementos,type AcaoDeAlinhamento} from './alinhamento-de-elementos'
 import {copiarSelecao,colarSelecao,moverSelecao,selecionadosDaPagina,deslocarSelecao,expandirGrupos,alterarGrupo,cruzaRetangulo} from './selecao-em-lote'
 import TrilhoVisual from './TrilhoVisual'
@@ -374,7 +376,12 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     setCamada(null);setSecaoId(destino);setComponenteId(resultado.ids[0]);setSelecaoLote(resultado.ids)
     setMensagem(resultado.ids.length+' elemento(s) colado(s).')
   }
+  const selecaoBloqueada=selecionados.some(({componente:c})=>elementoBloqueado(site,c.id)||contemBloqueio(c))
+  function alternarBloqueio(id:string){
+    atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>({...p,secoes:p.secoes.map(s=>({...s,componentes:alterarComponenteNaArvore(s.componentes,id,c=>({...c,bloqueadoEdicao:!c.bloqueadoEdicao}))}))}))}),id)
+  }
   function alinharLote(acao:AcaoDeAlinhamento){
+    if(selecaoBloqueada)return
     if(!pagina||dispositivo!=='computador')return
     const raiz=moldura.current
     if(!raiz)return
@@ -392,6 +399,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     setMensagem('Seleção alinhada.')
   }
   function deslocarLote(dx:number,dy:number){
+    if(selecaoBloqueada)return
     if(!pagina||selecionados.length<2||dispositivo!=='computador')return
     const nova=deslocarSelecao(pagina,idsAtuais,dx,dy)
     if(nova!==pagina)atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?nova:p)}))
@@ -527,10 +535,10 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const modelo = MODELOS_DE_SITE[site.tipo]
   const rotuloDoSegmento = modelo.segmentos.find((item) => item.valor === site.segmento)?.rotulo ?? site.segmento
 
-  function atualizarSite(alterar: (atual: WebsiteDocument) => WebsiteDocument) {
+  function atualizarSite(alterar: (atual: WebsiteDocument) => WebsiteDocument, alternandoBloqueio?:string) {
     setHistorico((estado) => {
       const proximo = sincronizarVinculos(estado.atual, alterar(estado.atual))
-      if (proximo === estado.atual) return estado
+      if (proximo === estado.atual || !preservaBloqueios(estado.atual,proximo,alternandoBloqueio)) return estado
       return { anterior: [...estado.anterior.slice(-(LIMITE_DO_HISTORICO - 1)), estado.atual], atual: proximo, futuro: [] }
     })
     setMensagem('')
@@ -701,6 +709,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
   // ---------- ações feitas direto na prévia: mover, ajustar, trocar imagem e botões da barra contextual ----------
   function moverComponente(origem: { secaoId: string; componenteId: string }, destino: { secaoId: string; indice: number }) {
+    if(elementoBloqueado(site,origem.componenteId)||selecaoBloqueada)return
     if(pagina&&selecaoLote.length>1&&selecaoLote.includes(origem.componenteId)){
       const ids=selecionadosDaPagina(pagina,selecaoLote).map(x=>x.componente.id)
       const nova=moverSelecao(pagina,ids,destino.secaoId,destino.indice)
@@ -1055,7 +1064,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     componenteId={componenteId}
     aoSelecionar={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
     selecaoLote={selecionados.length>1?selecionados.map(x=>x.componente.id):[]}
-    aoDeslocarLote={dispositivo==='computador'?deslocarLote:undefined}
+    bloqueado={selecaoBloqueada}
+    aoDeslocarLote={dispositivo==='computador'&&!selecaoBloqueada?deslocarLote:undefined}
     aoMover={moverComponente}
     aoAjustarEstilo={ajustarEstilo}
     aoAcao={acaoDoElemento}
@@ -1073,17 +1083,6 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {ferramentasDaEdicao}
           </>}
           {configurarNoCanvas && !previsualizandoPublicacao && <div ref={dialogoCanvas} className="site-editor__config-canvas" role="dialog" aria-label="Configurações no site" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setConfigurarNoCanvas(false)}}}><header><strong>{configurarSiteInteiro?'Site e páginas':componente?.titulo || secao?.titulo || "Configurações do site"}</strong><button type="button" aria-label="Fechar configurações" onClick={()=>setConfigurarNoCanvas(false)}>×</button></header><PainelDeConteudo edicao={configurarSiteInteiro?{...edicao,componente:undefined,selecionar:(sid,cid)=>{if(cid)setConfigurarSiteInteiro(false);edicao.selecionar(sid,cid)},localizarNaPrevia:(sid,cid)=>{if(cid)setConfigurarSiteInteiro(false);(edicao.localizarNaPrevia??edicao.selecionar)(sid,cid)}}:edicao} aoErrar={setErro}/></div>}
-          {!previsualizandoPublicacao&&<div className="site-editor__selecao-lote" role="group" aria-label="Operações de seleção">
-            <button type="button" title="Selecionar todos os elementos (Ctrl+A)" aria-label="Selecionar todos os elementos" onClick={()=>{selecionarTudo();moldura.current?.focus({preventScroll:true})}}>□</button>
-            <button type="button" aria-label="Copiar seleção" title="Copiar seleção (Ctrl+C)" disabled={!selecionados.length} onClick={()=>copiarLote()}>▣</button>
-            <button type="button" aria-label="Colar seleção" title="Colar seleção (Ctrl+V)" disabled={!copiaLote.length} onClick={()=>colarLote()}>▤</button>
-            <button type="button" aria-label="Seleção por retângulo" title="Arraste um retângulo sobre os elementos" aria-pressed={modoRetangulo} onClick={()=>setModoRetangulo(v=>!v)}>▧</button>
-            {selecionados.length>1&&<button type="button" aria-label="Agrupar seleção" onClick={()=>agruparOuSeparar()}>Agrupar</button>}
-            {selecionados.some(x=>x.componente.grupoEdicao)&&<button type="button" aria-label="Desagrupar seleção" onClick={()=>agruparOuSeparar(true)}>Desagrupar</button>}
-            {selecaoLote.length>0&&<><span role="status">{selecionados.length} selecionado(s)</span><button type="button" aria-label="Limpar seleção" onClick={()=>{setSelecaoLote([]);setComponenteId('');setSecaoId('')}}>×</button></>}
-            {selecionados.length>1&&dispositivo==='computador'&&new Set(selecionados.map(s=>s.secaoId)).size===1&&<select aria-label="Alinhar e distribuir seleção" value="" onChange={e=>{if(e.target.value)alinharLote(e.target.value as AcaoDeAlinhamento)}}><option value="">Alinhar…</option><option value="esquerda">À esquerda</option><option value="centro-x">Centro horizontal</option><option value="direita">À direita</option><option value="topo">Ao topo</option><option value="centro-y">Centro vertical</option><option value="base">À base</option>{selecionados.length>2&&<><option value="distribuir-x">Distribuir horizontal</option><option value="distribuir-y">Distribuir vertical</option></>}</select>}
-            {selecaoLote.length>1&&<select aria-label="Mover seleção para seção" value="" onChange={e=>{if(e.target.value)moverComponente({secaoId,componenteId},{secaoId:e.target.value,indice:pagina?.secoes.find(s=>s.id===e.target.value)?.componentes.length??0})}}><option value="">Mover para…</option>{pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>}
-          </div>}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">
             {!previsualizandoPublicacao && <button type="button" className="site-editor__alternar-lateral" aria-label={lateralRecolhida ? "Expandir painel" : "Recolher painel"} aria-expanded={!lateralRecolhida} onClick={recolherLateral} title={lateralRecolhida?"Expandir painel":"Recolher painel"}>{lateralRecolhida?"‹":"›"}</button>}
             {!previsualizandoPublicacao && <button type="button" aria-label="Configurações do site e páginas" title="Configurações do site e páginas" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>⚙</button>}
@@ -1152,6 +1151,20 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </nav>
         {aba==='aparencia'&&<button type="button" className="editor-busca-global" aria-label="Buscar ou criar recurso" onClick={()=>{setCamada(null);setAba('conteudo');requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('busca-universal-editor')?.focus()))}}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Buscar ou criar</button>}
 
+        {aba!=='ia'&&!previsualizandoPublicacao&&<>
+          {!previsualizandoPublicacao&&<div className="site-editor__selecao-lote" role="group" aria-label="Operações de seleção">
+            <button type="button" title="Selecionar todos os elementos (Ctrl+A)" aria-label="Selecionar todos os elementos" onClick={()=>{selecionarTudo();moldura.current?.focus({preventScroll:true})}}>□</button>
+            <button type="button" aria-label="Copiar seleção" title="Copiar seleção (Ctrl+C)" disabled={!selecionados.length} onClick={()=>copiarLote()}>▣</button>
+            <button type="button" aria-label="Colar seleção" title="Colar seleção (Ctrl+V)" disabled={!copiaLote.length} onClick={()=>colarLote()}>▤</button>
+            <button type="button" aria-label="Seleção por retângulo" title="Arraste um retângulo sobre os elementos" aria-pressed={modoRetangulo} onClick={()=>setModoRetangulo(v=>!v)}>▧</button>
+            {selecionados.length>1&&!selecaoBloqueada&&<button type="button" aria-label="Agrupar seleção" onClick={()=>agruparOuSeparar()}>Agrupar</button>}
+            {!selecaoBloqueada&&selecionados.some(x=>x.componente.grupoEdicao)&&<button type="button" aria-label="Desagrupar seleção" onClick={()=>agruparOuSeparar(true)}>Desagrupar</button>}
+            {selecaoLote.length>0&&<><span role="status">{selecionados.length} selecionado(s)</span><button type="button" aria-label="Limpar seleção" onClick={()=>{setSelecaoLote([]);setComponenteId('');setSecaoId('')}}>×</button></>}
+            {!selecaoBloqueada&&selecionados.length>1&&dispositivo==='computador'&&new Set(selecionados.map(s=>s.secaoId)).size===1&&<select aria-label="Alinhar e distribuir seleção" value="" onChange={e=>{if(e.target.value)alinharLote(e.target.value as AcaoDeAlinhamento)}}><option value="">Alinhar…</option><option value="esquerda">À esquerda</option><option value="centro-x">Centro horizontal</option><option value="direita">À direita</option><option value="topo">Ao topo</option><option value="centro-y">Centro vertical</option><option value="base">À base</option>{selecionados.length>2&&<><option value="distribuir-x">Distribuir horizontal</option><option value="distribuir-y">Distribuir vertical</option></>}</select>}
+            {!selecaoBloqueada&&selecaoLote.length>1&&<select aria-label="Mover seleção para seção" value="" onChange={e=>{if(e.target.value)moverComponente({secaoId,componenteId},{secaoId:e.target.value,indice:pagina?.secoes.find(s=>s.id===e.target.value)?.componentes.length??0})}}><option value="">Mover para…</option>{pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>}
+          </div>}
+          <PainelDeCamadas edicao={edicao} aoBloquear={alternarBloqueio}/>
+        </>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
             {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}

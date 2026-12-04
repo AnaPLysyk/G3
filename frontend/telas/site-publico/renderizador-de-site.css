@@ -3853,3 +3853,7 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-renderer .site-missoes__lista button strong,.site-renderer .site-missoes__edicao>span:last-child {flex:none;font-size:.85em}
 .site-renderer .site-missoes__conquista {padding:12px;border:1px solid currentColor;border-radius:6px;text-align:center;font-weight:600}
 .site-renderer .site-missoes__reiniciar {justify-self:start;background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:8px 0}
+
+/* O aviso é apenas orientação do editor: desaparece já durante a digitação. */
+.site-renderer:has(.site-editavel[data-placeholder="Nome do seu site"]:not(:empty),.site-editavel[data-placeholder="Legenda da marca"]:not(:empty),.site-editavel[data-placeholder="Texto esquerdo do rodapé"]:not(:empty),.site-editavel[data-placeholder="Texto direito do rodapé"]:not(:empty)) .site-renderer__vazio-inicial{display:none}
+.site-renderer [data-bloqueado-edicao="true"]{outline:1px dashed #8a98a6;outline-offset:2px}

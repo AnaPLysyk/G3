@@ -299,6 +299,7 @@ export interface EstiloDoSite {
 export interface ComponenteDoSite {
   vinculo?: string
   grupoEdicao?: string
+  bloqueadoEdicao?: boolean
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -440,6 +441,7 @@ export function copiaDoComponenteComIdsNovos(original: ComponenteDoSite): Compon
   const copia: ComponenteDoSite = { ...structuredClone(original), id: idNovo('componente') }
   delete copia.vinculo
   delete copia.grupoEdicao
+  delete copia.bloqueadoEdicao
   if (original.filhos?.length) copia.filhos = original.filhos.map(copiaDoComponenteComIdsNovos)
   return copia
 }

@@ -899,6 +899,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     id: { type: 'string', minLength: 1, maxLength: 100 },
     vinculo: { type: 'string', minLength: 1, maxLength: 100 },
     grupoEdicao: { type: 'string', minLength: 1, maxLength: 100 },
+    bloqueadoEdicao: { type: 'boolean' },
     tipo: {
       type: 'string',
       enum: ['titulo', 'texto', 'imagem', 'gif', 'video', 'botao', 'link', 'icone', 'forma', 'cartao', 'container', 'colunas', 'grade', 'galeria', 'carrossel', 'tabela', 'grafico', 'lista', 'divisor', 'formulario', 'produto', 'preco', 'catalogo', 'projeto', 'experiencia', 'linha-do-tempo', 'contato', 'depoimento', 'equipe', 'mapa', 'cta-fixo', 'planos', 'faq', 'indicadores', 'marca-animada', 'cardapio', 'whatsapp', 'fluxo', 'missoes'],
