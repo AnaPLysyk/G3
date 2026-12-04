@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Trocar de site no editor não pode "piscar" nem voltar a tela para o começo: a aba (Conteúdo, Aparência, IA)
-// e o dispositivo escolhidos continuam, o painel lateral não some nem muda de tamanho, e a barra da conta fica parada.
+// A troca de projeto deve preservar as preferências de cada site, sem herdar as do anterior.
+// O painel e a barra da conta continuam estáveis durante a transição.
 // A medição é quadro a quadro durante a troca. Evidências em test-results/troca-de-sites/.
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -18,7 +18,7 @@ async function api(page: Page, token: string | null, metodo: string, caminho: st
   }, { token, metodo, caminho, corpo })
 }
 
-test('trocar entre dois sites mantém aba e dispositivo e não faz o painel oscilar', async ({ page }) => {
+test('trocar entre dois sites mantém preferências independentes e não faz o painel oscilar', async ({ page }) => {
   await page.goto('/')
   const email = `troca.${Date.now()}@teste.local`
   await api(page, null, 'POST', '/auth/register', { nome: 'Dona da Troca', email, password: 'senha-segura-123' })
@@ -30,7 +30,7 @@ test('trocar entre dois sites mantém aba e dispositivo e não faz o painel osci
   await page.reload()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 
-  // Escolhe Aparência e o modo celular: é isso que não pode ser perdido na troca.
+  // Escolhe Aparência e celular para o primeiro projeto.
   await page.getByRole('button', { name: /Aparência/ }).click()
   await page.getByRole('button', { name: 'Celular' }).click()
   await expect(page.getByRole('button', { name: 'Celular' })).toHaveAttribute('aria-pressed', 'true')
@@ -68,7 +68,13 @@ test('trocar entre dois sites mantém aba e dispositivo e não faz o painel osci
   expect(medicao.larguras.length, 'o painel lateral não muda de largura').toBe(1)
   expect(medicao.barraY.length, 'a barra da conta não se mexe').toBe(1)
 
-  // Continua em Aparência e em modo celular, no site novo.
+  // O segundo projeto inicia com suas próprias preferências padrão.
+  await expect(page.getByRole('button', { name: 'Computador' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('searchbox', { name: 'Buscar ou criar no editor' })).toBeVisible()
+  // Ao voltar ao primeiro, as preferências anteriores devem ser restauradas.
+  await page.getByRole('button', { name: /Meus sites/ }).click()
+  await lista.locator('li:not(.barra-site-atual)').first().getByRole('button', { name: 'Editar' }).click()
+  await expect(lista).toBeHidden()
   await expect(page.getByRole('region', { name: 'Aparência' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Celular' })).toHaveAttribute('aria-pressed', 'true')
   await page.screenshot({ path: 'test-results/troca-de-sites/depois-da-troca.png' })
