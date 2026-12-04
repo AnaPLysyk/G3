@@ -6,7 +6,7 @@ import {
   type AutorizacaoEdicao, type Plano, type SolicitacaoServico, type StatusSolicitacaoServico, type VisaoGeral,
 } from '../assinatura/assinatura'
 import AbaInfraestrutura from './AbaInfraestrutura'
-import AbaPagamentos from './AbaPagamentos'
+import AbaPagamentos, { usePagamentosComerciais } from './AbaPagamentos'
 import AbaSites from './AbaSites'
 import AbaUsuarios from './AbaUsuarios'
 import { ACOES, dataEHora, mensagemDe } from './rotulos'
@@ -27,6 +27,8 @@ const ABAS: Array<{ id: Aba; rotulo: string }> = [
 
 export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
   const [aba, setAba] = useState<Aba>('visao-geral')
+  const pagamentos = usePagamentosComerciais()
+  const pendentes = pagamentos.clientes?.filter(p => p.status === 'informado' || p.status === 'pendente').length ?? 0
   // Vindo da aba Planos, abre Usuários já filtrado pelo plano escolhido.
   const [planoDosUsuarios, setPlanoDosUsuarios] = useState<string | undefined>()
   const tema = (() => { try { return localStorage.getItem('prumo-tema') === 'claro' ? 'claro' : 'escuro' } catch { return 'escuro' } })()
@@ -37,7 +39,7 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         <h2>Comercial</h2>
         <div className="comercial__abas" role="tablist" aria-label="Seções do comercial">
           {ABAS.map((item) => (
-            <button key={item.id} type="button" role="tab" data-aba={item.id} aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setAba(item.id) }}>{item.rotulo}</button>
+            <button key={item.id} type="button" role="tab" data-aba={item.id} aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setAba(item.id) }}>{item.rotulo}{item.id === 'pagamentos' && pendentes > 0 && <span className="comercial__contador" title={`${pendentes} cobranças em aberto`}>{pendentes}</span>}</button>
           ))}
         </div>
         <button type="button" className="comercial__fechar" onClick={aoFechar} aria-label="Fechar comercial">×</button>
@@ -57,7 +59,7 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         {aba === 'planos' && <AbaPlanos aoVerUsuarios={(plano) => { setPlanoDosUsuarios(plano); setAba('usuarios') }} />}
         {aba === 'pagamentos' && (
           <>
-            <AbaPagamentos />
+            <AbaPagamentos {...pagamentos} />
             <h3 className="comercial__secao">Configuração do Pix</h3>
             <AbaPix />
           </>
@@ -85,7 +87,7 @@ function AbaVisaoGeral() {
   ]
   const plural = (quantidade: number, singular: string, pluralDoTexto: string) => `${quantidade} ${quantidade === 1 ? singular : pluralDoTexto}`
   const atencao = [
-    visao.pagamentosPendentes > 0 && `${plural(visao.pagamentosPendentes, 'pagamento aguardando conferência', 'pagamentos aguardando conferência')}`,
+    visao.pagamentosPendentes > 0 && `${plural(visao.pagamentosPendentes, 'cobrança em aberto', 'cobranças em aberto')}`,
     visao.assinaturasVencidas > 0 && `${plural(visao.assinaturasVencidas, 'assinatura vencida', 'assinaturas vencidas')}`,
     visao.trialsVencendoEm7Dias > 0 && `${plural(visao.trialsVencendoEm7Dias, 'período gratuito vence', 'períodos gratuitos vencem')} em 7 dias`,
     visao.contasSuspensas > 0 && `${plural(visao.contasSuspensas, 'conta suspensa', 'contas suspensas')}`,
@@ -119,7 +121,7 @@ function AbaPlanos({ aoVerUsuarios }: { aoVerUsuarios: (plano: string) => void }
   if (!planos) return <p>Carregando…</p>
   return (
     <div className="comercial__planos">
-      <p className="comercial__nota">Mudar um plano vale só para novas contratações: assinaturas existentes mantêm o valor, a periodicidade e o limite contratados. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p>
+      <p className="comercial__nota">Assinaturas existentes mantêm o valor, a periodicidade e o limite de sites contratados. As permissões de design e manutenção seguem a configuração atual do plano. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p>
       {planos.map((plano) => <FormularioDoPlano key={plano.id} plano={plano} usuarios={contagem[plano.id] ?? 0} aoVerUsuarios={() => aoVerUsuarios(plano.id)} />)}
     </div>
   )
@@ -133,7 +135,10 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   const [periodicidade, setPeriodicidade] = useState(plano.periodicidade)
   const [limite, setLimite] = useState(plano.limiteSitesPublicados)
   const [manutencao, setManutencao] = useState(plano.limiteManutencao ?? 0)
-  const [servicos, setServicos] = useState((plano.servicosInclusos ?? []).join(', '))
+  const ehCriacao = (item: string) => item.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes('criacao')
+  const [design, setDesign] = useState(plano.designDisponivel ?? ((plano.valorCriacaoCentavos ?? 0) > 0 || (plano.servicosInclusos ?? []).some(ehCriacao)))
+  const servicos = (plano.servicosInclusos ?? []).filter(item => !ehCriacao(item))
+  const listaDeServicos = design ? [...servicos, (plano.servicosInclusos ?? []).find(ehCriacao) ?? 'Criação personalizada pela equipe G3'] : servicos
   const [disponivel, setDisponivel] = useState(plano.disponivel)
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -150,7 +155,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
       await salvarPlano(plano.id, {
         nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, disponivel,
         valorCriacaoCentavos: criacaoCentavos, limiteManutencao: manutencao,
-        servicosInclusos: servicos.split(',').map((item) => item.trim()).filter(Boolean),
+        designDisponivel: design,
       })
       setMensagem('Plano salvo.')
     } catch (falha) {
@@ -161,7 +166,6 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   }
 
   const reais = (centavos: number) => (Number.isFinite(centavos) ? (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—')
-  const listaDeServicos = servicos.split(',').map((item) => item.trim()).filter(Boolean)
   const plural = (quantidade: number, singular: string, pluralDe: string) => `${quantidade} ${quantidade === 1 ? singular : pluralDe}`
 
   return (
@@ -181,7 +185,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
       <ul className="comercial__chips" aria-label="O que o plano inclui">
         <li>{plural(limite, 'site publicado', 'sites publicados')}</li>
         <li>{plural(manutencao, 'solicitação de manutenção', 'solicitações de manutenção')}</li>
-        {criacaoCentavos > 0 && <li>Criação inicial {reais(criacaoCentavos)}</li>}
+        {design && criacaoCentavos > 0 && <li>Criação inicial {reais(criacaoCentavos)}</li>}
         {listaDeServicos.map((servico) => <li key={servico} className="comercial__chips-servico">{servico}</li>)}
       </ul>
       <details className="comercial__editar">
@@ -194,8 +198,8 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         <small>{Number.isFinite(valorCentavos) ? `${valorCentavos} centavos` : 'Valor inválido'}</small>
       </label>
       <label>Valor de criação inicial (R$)
-        <input type="number" min={0} step="0.01" value={criacao} disabled={gratuito} onChange={(evento) => setCriacao(evento.target.value)} required />
-        <small>Cobrada à parte do valor mensal; 0 = plano sem criação personalizada.</small>
+        <input type="number" min={0} step="0.01" value={criacao} disabled={gratuito || !design} onChange={(evento) => setCriacao(evento.target.value)} required />
+        <small>Cobrada à parte do valor mensal; a permissão de design é configurada abaixo.</small>
       </label>
       <label>Periodicidade
         <select value={periodicidade} onChange={(evento) => setPeriodicidade(evento.target.value as 'mensal' | 'anual')}>
@@ -203,9 +207,15 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
           <option value="anual">Anual</option>
         </select>
       </label>
-      <label>Limite de sites publicados<input type="number" min={0} max={5} value={limite} onChange={(evento) => setLimite(Number(evento.target.value))} required /></label>
-      <label>Limite de solicitações de manutenção<input type="number" min={0} max={50} value={manutencao} disabled={gratuito} onChange={(evento) => setManutencao(Number(evento.target.value))} required /></label>
-      <label>Serviços inclusos (separados por vírgula)<input type="text" value={servicos} maxLength={500} onChange={(evento) => setServicos(evento.target.value)} /></label>
+      <fieldset className="comercial__permissoes">
+        <legend>Permissões do plano</legend>
+        <label className="comercial__marcar"><input type="checkbox" checked={limite > 0} onChange={e => setLimite(e.target.checked ? Math.max(1, limite) : 0)} />Publicar sites</label>
+        {limite > 0 && <label>Limite de sites publicados<input type="number" min={1} max={5} value={limite} onChange={e => setLimite(Number(e.target.value))} required /></label>}
+        <label className="comercial__marcar"><input type="checkbox" checked={design} disabled={gratuito} onChange={e => setDesign(e.target.checked)} />Solicitar criação e design pela equipe</label>
+        <label className="comercial__marcar"><input type="checkbox" checked={manutencao > 0} disabled={gratuito} onChange={e => setManutencao(e.target.checked ? Math.max(1, manutencao) : 0)} />Solicitar manutenção</label>
+        {manutencao > 0 && <label>Limite de solicitações de manutenção<input type="number" min={1} max={50} value={manutencao} onChange={e => setManutencao(Number(e.target.value))} required /></label>}
+        <small>Publicação segue o limite contratado. Serviços dependem da assinatura vigente e da configuração do plano. Rascunhos e acesso administrativo seguem regras próprias.</small>
+      </fieldset>
       <label className="comercial__marcar"><input type="checkbox" checked={disponivel} onChange={(evento) => setDisponivel(evento.target.checked)} />Disponível para contratação</label>
         <button type="submit" disabled={salvando || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
         </div>

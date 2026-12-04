@@ -1,24 +1,45 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  confirmarPagamento, formatarData, formatarReais, listarClientesComerciais, recusarPagamento,
-  type ClienteComercial, type PagamentoDaConta,
+  confirmarPagamento, formatarData, formatarReais, listarPagamentosComerciais, recusarPagamento,
+  type PagamentoComercial,
 } from '../assinatura/assinatura'
 import { mensagemDe, STATUS_DO_PAGAMENTO } from './rotulos'
 
-type Linha = PagamentoDaConta & { cliente: ClienteComercial }
+type Linha = PagamentoComercial
+const prioridade = (status: Linha['status']) => status === 'informado' ? 0 : status === 'pendente' ? 1 : 2
 const FILTROS = [['', 'Todos'], ['informado', 'Aguardando conferência'], ['pendente', 'Aguardando aviso'], ['pago', 'Confirmados'], ['falhou', 'Recusados'], ['estornado', 'Estornados']] as const
 
 // Todas as cobranças num lugar só. Confirmar exige a referência bancária conferida no extrato:
 // o clique da pessoa ou um comprovante nunca confirmam pagamento.
-export default function AbaPagamentos() {
-  const [clientes, setClientes] = useState<ClienteComercial[] | null>(null)
-  const [filtro, setFiltro] = useState('informado')
+export function usePagamentosComerciais() {
+  const [clientes, setClientes] = useState<Linha[] | null>(null)
+  const [erro, setErro] = useState('')
+  const sequencia = useRef(0)
+  const carregar = useCallback(async () => {
+    const atual = ++sequencia.current
+    try {
+      const lista = await listarPagamentosComerciais()
+      if (atual === sequencia.current) { setClientes(lista); setErro('') }
+    } catch (falha) {
+      if (atual === sequencia.current) setErro(mensagemDe(falha, 'Não foi possível atualizar os pagamentos.'))
+    }
+  }, [])
+  useEffect(() => {
+    void carregar()
+    const aoRetomar = () => { if (!document.hidden) void carregar() }
+    const intervalo = window.setInterval(aoRetomar, 15000)
+    window.addEventListener('focus', aoRetomar)
+    document.addEventListener('visibilitychange', aoRetomar)
+    return () => { ++sequencia.current; window.clearInterval(intervalo); window.removeEventListener('focus', aoRetomar); document.removeEventListener('visibilitychange', aoRetomar) }
+  }, [carregar])
+  return { clientes, erro, carregar }
+}
+
+export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<typeof usePagamentosComerciais>) {
+  const [filtro, setFiltro] = useState('')
+  const [busca, setBusca] = useState('')
   const [mensagem, setMensagem] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const carregar = useCallback(() => {
-    listarClientesComerciais().then(setClientes).catch((falha) => setMensagem(mensagemDe(falha, 'Não foi possível carregar os pagamentos.')))
-  }, [])
-  useEffect(carregar, [carregar])
 
   async function decidir(id: string, confirmar: boolean) {
     setMensagem('')
@@ -29,7 +50,7 @@ export default function AbaPagamentos() {
     try {
       if (confirmar) await confirmarPagamento(id, resposta)
       else await recusarPagamento(id, resposta)
-      carregar()
+      await carregar()
     } catch (falha) {
       setMensagem(mensagemDe(falha, 'Não foi possível concluir.'))
     } finally {
@@ -37,40 +58,47 @@ export default function AbaPagamentos() {
     }
   }
 
-  if (!clientes) return <p>{mensagem || 'Carregando…'}</p>
-  const linhas: Linha[] = clientes.flatMap((cliente) => cliente.pagamentos.map((pagamento) => ({ ...pagamento, cliente })))
-    .filter((linha) => !filtro || linha.status === filtro)
-    .sort((a, b) => (b.pagoEm ?? b.informadoEm ?? b.criadoEm).localeCompare(a.pagoEm ?? a.informadoEm ?? a.criadoEm))
+  if (!clientes) return <div><p>{erro || 'Carregando…'}</p>{erro && <button type="button" onClick={() => void carregar()}>Tentar novamente</button>}</div>
+  const linhas: Linha[] = clientes
+    .filter((linha) => (!filtro || linha.status === filtro) && [linha.cliente.nome, linha.cliente.email, linha.planoNome, linha.txid].some(valor => (valor ?? '').toLowerCase().includes(busca.trim().toLowerCase())))
+    .sort((a, b) => prioridade(a.status) - prioridade(b.status) || (b.pagoEm ?? b.informadoEm ?? b.criadoEm).localeCompare(a.pagoEm ?? a.informadoEm ?? a.criadoEm))
   return (
     <div className="comercial__usuarios">
       <form className="comercial__filtros" aria-label="Filtrar pagamentos" onSubmit={(evento) => evento.preventDefault()}>
         <label>Situação
           <select value={filtro} onChange={(evento) => setFiltro(evento.target.value)}>
-            {FILTROS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+            {FILTROS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo} ({clientes.filter(l => !valor || l.status === valor).length})</option>)}
           </select>
         </label>
+        <label>Buscar pagamento<input type="search" value={busca} onChange={evento => setBusca(evento.target.value)} placeholder="Nome, e-mail, plano ou cobrança" /></label>
+        <button type="button" onClick={carregar}>Atualizar</button>
       </form>
+      <p className="comercial__nota" aria-live="polite">{linhas.length} cobranças exibidas · {clientes.filter(l => l.status === 'informado').length} aguardando conferência · {clientes.filter(l => l.status === 'pendente').length} aguardando aviso.</p>
+      {erro && <p className="comercial__erro" role="alert">{erro} Os últimos registros carregados continuam visíveis.</p>}
       {mensagem && <p className="comercial__erro" role="alert">{mensagem}</p>}
       {linhas.length === 0 ? <p>Nenhum pagamento nesta situação.</p> : (
         <ul className="comercial__clientes" aria-label="Pagamentos">
           {linhas.map((linha) => (
-            <li className="comercial__plano comercial__linha-pagamento" key={linha.id}>
-              <span><strong>{linha.cliente.nome}</strong><small> {linha.cliente.email}</small></span>
+            <li key={linha.id}><details className="comercial__cliente comercial__pagamento"><summary>
+              <span className="comercial__cliente-nome"><strong>{linha.cliente.nome}</strong><small>{linha.cliente.email}</small></span>
               <span>{formatarReais(linha.valorCentavos)}</span>
               <span className={`comercial__selo ${linha.status === 'informado' ? 'comercial__selo--pendente' : ''}`}>{STATUS_DO_PAGAMENTO[linha.status]}</span>
               <span>{formatarData(linha.pagoEm ?? linha.informadoEm ?? linha.criadoEm)}</span>
+              </summary><div className="comercial__detalhe comercial__pagamento-detalhe">
               <small>Proposta: {linha.planoNome ?? linha.planoId ?? 'Plano não identificado'}</small>
               <small>Aceite: {linha.aceiteAssinaturaEm ? formatarData(linha.aceiteAssinaturaEm) : 'registro anterior ao aceite separado'}</small>
               {linha.nomePagador && <small>Pagador informado: <strong>{linha.nomePagador}</strong></small>}
               {linha.txid && <small>Cobrança {linha.txid}</small>}
               {linha.referenciaBancaria && <small>Ref. bancária {linha.referenciaBancaria}</small>}
+              {linha.status === 'pendente' && <p className="comercial__nota">Aguardando o aviso do cliente. Nenhum recebimento foi confirmado.</p>}
+              {linha.cliente.papel === 'administradora' && <p className="comercial__nota">Conta administrativa: a cobrança anterior permanece no histórico.</p>}
               {linha.status === 'informado' && (
                 <span className="comercial__acoes">
                   <button type="button" disabled={ocupado} onClick={() => decidir(linha.id, true)}>Confirmar recebimento</button>
                   <button type="button" disabled={ocupado} onClick={() => decidir(linha.id, false)}>Recusar</button>
                 </span>
               )}
-            </li>
+            </div></details></li>
           ))}
         </ul>
       )}

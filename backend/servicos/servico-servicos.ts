@@ -50,7 +50,7 @@ export class ServicoServicos {
     if (!plano) return vazio
     const mencionaCriacao = plano.servicosInclusos.some((item) => semAcentos(item).includes('criacao'))
     return {
-      design: plano.valorCriacaoCentavos > 0 || mencionaCriacao,
+      design: plano.designDisponivel ?? (plano.valorCriacaoCentavos > 0 || mencionaCriacao),
       manutencao: plano.limiteManutencao > 0,
       limiteManutencao: plano.limiteManutencao,
     }

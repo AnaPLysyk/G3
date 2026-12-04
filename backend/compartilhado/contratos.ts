@@ -180,6 +180,8 @@ export interface Plano {
   limiteManutencao: number
   // Serviços inclusos, editáveis pela administração.
   servicosInclusos: string[]
+  // Permissão explícita; ausente somente em planos legados.
+  designDisponivel?: boolean
   disponivel: boolean
   atualizadoEm: string
 }

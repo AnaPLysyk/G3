@@ -94,6 +94,49 @@ before(async () => {
 
 after(async () => app.close())
 
+test('permissao explicita de design prevalece sobre texto e preco, sem mudar o contrato', async () => {
+  const original = await repositorio.buscarPlano('designer')
+  try {
+    const bloquear = await app.inject({ method: 'PUT', url: '/api/v1/admin/comercial/planos/designer', headers: auth(tokenAdmin), payload: { designDisponivel: false } })
+    assert.equal(bloquear.statusCode, 200, bloquear.body)
+    assert.equal(bloquear.json().designDisponivel, false)
+    assert.equal((await meusServicos('designer')).designDisponivel, false)
+    assert.equal((await pedir('designer', { tipo: 'design', descricao: DESCRICAO })).statusCode, 403)
+    const liberar = await app.inject({ method: 'PUT', url: '/api/v1/admin/comercial/planos/designer', headers: auth(tokenAdmin), payload: { designDisponivel: true, servicosInclusos: [] } })
+    assert.equal(liberar.statusCode, 200, liberar.body)
+    assert.equal((await meusServicos('designer')).designDisponivel, true)
+    assert.equal((await meusServicos('pendente')).designDisponivel, false)
+    assert.equal((await meusServicos('vencida')).designDisponivel, false)
+    assert.equal((await repositorio.buscarAssinatura(contas.designer.id)).valorCentavos, original.valorCentavos)
+  } finally {
+    await repositorio.salvarPlano(original)
+  }
+})
+
+test('historico financeiro independente da lista de clientes, com autorizacao administrativa', async () => {
+  const rota = '/api/v1/admin/comercial/pagamentos'
+  const listar = () => app.inject({ method: 'GET', url: rota, headers: auth(tokenAdmin) })
+  assert.equal((await app.inject({ method: 'GET', url: rota, headers: auth(contas.designer.token) })).statusCode, 403)
+  assert.equal((await app.inject({ method: 'GET', url: rota })).statusCode, 401)
+  const antes = await listar()
+  assert.equal(antes.statusCode, 200, antes.body)
+  const paga = antes.json().find(p => p.usuarioId === contas.designer.id)
+  const aberta = antes.json().find(p => p.usuarioId === contas.pendente.id)
+  assert.equal(paga.status, 'pago')
+  assert.equal(aberta.status, 'pendente')
+  assert.equal(aberta.cliente.email, contas.pendente.email)
+  await repositorio.atualizarPapelUsuario(contas.pendente.id, 'administradora')
+  try {
+    const depois = await listar()
+    assert.equal(depois.statusCode, 200, depois.body)
+    const preservada = depois.json().find(p => p.id === aberta.id)
+    assert.equal(preservada.cliente.papel, 'administradora')
+    assert.equal(preservada.status, 'pendente')
+  } finally {
+    await repositorio.atualizarPapelUsuario(contas.pendente.id, 'usuario')
+  }
+})
+
 test('os serviços seguem o plano contratado: designer, designer+manutenção, essencial, trial, pendente e vencida', async () => {
   assert.deepEqual(await meusServicos('designer').then(({ designDisponivel, manutencaoDisponivel, limiteManutencao }) => ({ designDisponivel, manutencaoDisponivel, limiteManutencao })), { designDisponivel: true, manutencaoDisponivel: false, limiteManutencao: 0 })
   assert.deepEqual(await meusServicos('completo').then(({ designDisponivel, manutencaoDisponivel, limiteManutencao }) => ({ designDisponivel, manutencaoDisponivel, limiteManutencao })), { designDisponivel: true, manutencaoDisponivel: true, limiteManutencao: 4 })

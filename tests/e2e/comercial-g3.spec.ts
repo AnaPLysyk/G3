@@ -73,7 +73,7 @@ async function entrarComoAdminPelaUi(page: Page) {
   await page.getByLabel('Senha').fill(SENHA_ADMIN)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   // A administradora edita o portfólio 'ana' no quadro legado: a barra da conta é o sinal de entrada.
-  await expect(page.getByRole('button', { name: 'Comercial' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toBeVisible({ timeout: 20_000 })
 }
 
 async function abrirMinhaConta(page: Page) {
@@ -154,10 +154,40 @@ test('Pix semiautomático: administração confirma, plano libera serviço e a r
   expect(cobranca.json!.brCode.payload).toContain('br.gov.bcb.pix')
   const pagamentoId = cobranca.json!.pagamento.id as string
   // Fluxo semiautomático real: a dona informa o Pix e só então a administração confere.
+  await entrarComoAdminPelaUi(page)
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
+  const pagamentos = page.getByRole('region', { name: 'Comercial' })
+  await pagamentos.getByRole('tab', { name: 'Pagamentos' }).click()
+  await expect(pagamentos.getByLabel('Situação')).toHaveValue('')
+  const cobrancaVisivel = pagamentos.locator('details.comercial__pagamento').filter({ hasText: email })
+  await cobrancaVisivel.locator('summary').click()
+  await expect(cobrancaVisivel.getByText('Aguardando aviso', { exact: true })).toBeVisible()
+  await expect(cobrancaVisivel.getByRole('button', { name: 'Confirmar recebimento' })).toHaveCount(0)
   const informado = await api(page, token, 'POST', `/me/assinatura/pagamentos/${pagamentoId}/informar`, { nomePagador: 'Dona Designer' })
   expect(informado.status).toBe(200)
-  const confirmacao = await api(page, admin, 'POST', `/admin/comercial/pagamentos/${pagamentoId}/confirmar`, { referenciaBancaria: `E2E-${Date.now()}` })
-  expect(confirmacao.status).toBe(200)
+  await expect(cobrancaVisivel.getByRole('button', { name: 'Confirmar recebimento' })).toBeVisible({ timeout: 25_000 })
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await pagamentos.locator('.comercial__corpo').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  }
+  page.once('dialog', dialogo => { void dialogo.accept('E2E-' + Date.now()) })
+  await cobrancaVisivel.getByRole('button', { name: 'Confirmar recebimento' }).click()
+  await expect(cobrancaVisivel.getByText('Confirmado', { exact: true })).toBeVisible()
+  await pagamentos.getByRole('tab', { name: 'Planos' }).click()
+  const plano = pagamentos.locator('form[data-plano="designer"]')
+  await plano.getByText('Editar plano', { exact: true }).click()
+  const design = plano.getByLabel('Solicitar criação e design pela equipe')
+  await expect(design).toBeChecked()
+  await design.uncheck()
+  await plano.getByRole('button', { name: 'Salvar plano' }).click()
+  await expect(plano.getByRole('status')).toHaveText('Plano salvo.')
+  expect((await api(page, token, 'GET', '/me/servicos')).json!.designDisponivel).toBe(false)
+  await design.check()
+  await plano.getByRole('button', { name: 'Salvar plano' }).click()
+  await expect.poll(async () => (await api(page, token, 'GET', '/me/servicos')).json!.designDisponivel).toBe(true)
+  await page.goto('/')
+  await page.evaluate((valor) => sessionStorage.setItem('portfolio_access_token', valor), token!)
+  await page.reload()
   const assinatura = await api(page, token, 'GET', '/me/assinatura')
   expect(assinatura.json!.situacao).toBe('ativa')
   expect(assinatura.json!.acesso.origem).toBe('assinatura')
@@ -175,7 +205,7 @@ test('Pix semiautomático: administração confirma, plano libera serviço e a r
 
   // Administração responde na aba Serviços do Comercial.
   await entrarComoAdminPelaUi(page)
-  await page.getByRole('button', { name: 'Comercial' }).click()
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const comercial = page.getByRole('region', { name: 'Comercial' })
   await comercial.getByRole('tab', { name: 'Serviços' }).click()
   const linha = comercial.locator('details.comercial__cliente').filter({ hasText: 'Dona Designer' }).first()
@@ -212,7 +242,7 @@ test('Comercial: aba Autorizações permite editar só o site autorizado, com ev
   expect(grant.status).toBe(201)
 
   await entrarComoAdminPelaUi(page)
-  await page.getByRole('button', { name: 'Comercial' }).click()
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const comercial = page.getByRole('region', { name: 'Comercial' })
   await comercial.getByRole('tab', { name: 'Sites' }).click()
   const linha = comercial.getByRole('region', { name: 'Autorizações de edição' }).locator('details.comercial__cliente').filter({ hasText: 'Dona Autorizada' }).first()
@@ -232,7 +262,7 @@ test('Comercial: aba Autorizações permite editar só o site autorizado, com ev
   expect(siteDona.status).toBe(200)
 
   await aplicarTema(page, 'claro')
-  await page.getByRole('button', { name: 'Comercial' }).click()
+  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const comercialClaro = page.getByRole('region', { name: 'Comercial' })
   await comercialClaro.getByRole('tab', { name: 'Sites' }).click()
   await capturar(page, 'comercial-autorizacoes-claro')

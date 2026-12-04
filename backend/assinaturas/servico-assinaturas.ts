@@ -95,6 +95,7 @@ export interface DadosDoPlano {
   valorCriacaoCentavos?: unknown
   limiteManutencao?: unknown
   servicosInclusos?: unknown
+  designDisponivel?: unknown
   disponivel?: unknown
 }
 
@@ -495,7 +496,7 @@ export class ServicoAssinaturas {
         .reduce((soma, pagamento) => soma + pagamento.valorCentavos, 0),
       receitaRecorrenteCentavos: ativas.reduce((soma, assinatura) => soma + valorMensal(assinatura.valorCentavos, assinatura.periodicidade), 0),
       assinaturasAtivas: ativas.length,
-      pagamentosPendentes: pagamentos.filter((pagamento) => pagamento.status === 'pendente').length,
+      pagamentosPendentes: pagamentos.filter((pagamento) => pagamento.status === 'informado' || pagamento.status === 'pendente').length,
       assinaturasVencidas: assinaturas.filter((assinatura) => situacaoDaAssinatura(assinatura, agora) === 'vencida').length,
       sitesPublicados: Object.values(contagem).reduce((soma: number, item: ContagemDeSites) => soma + item.publicados, 0),
       trialsAtivos: periodos.filter((periodo) => new Date(periodo.venceEm) > agora).length,
@@ -505,6 +506,18 @@ export class ServicoAssinaturas {
       }).length,
       contasSuspensas: suspensoes.filter((suspensao) => !suspensao.reativadaEm).length,
     }
+  }
+
+  async listarPagamentosComerciais() {
+    const [pagamentos, usuarios, planos] = await Promise.all([
+      this.repositorio.listarPagamentos(), this.repositorio.listarUsuarios(), this.repositorio.listarPlanos(),
+    ])
+    const porUsuario = new Map(usuarios.map(u => [u.id, u]))
+    return pagamentos.map(pagamento => {
+      const usuario = porUsuario.get(pagamento.usuarioId)
+      return { ...pagamento, planoNome: planos.find(p => p.id === pagamento.planoId)?.nome,
+        cliente: { id: pagamento.usuarioId, nome: usuario?.nome ?? 'Conta indisponível', email: usuario?.email ?? '', papel: usuario?.papel, status: usuario?.status } }
+    })
   }
 
   async listarClientes(agora = this.agora()) {
@@ -726,6 +739,7 @@ export class ServicoAssinaturas {
     const valorCriacao = dados.valorCriacaoCentavos === undefined ? atual.valorCriacaoCentavos : dados.valorCriacaoCentavos
     const limiteManutencao = dados.limiteManutencao === undefined ? atual.limiteManutencao : dados.limiteManutencao
     const servicos = dados.servicosInclusos === undefined ? atual.servicosInclusos : dados.servicosInclusos
+    const designDisponivel = dados.designDisponivel === undefined ? atual.designDisponivel : dados.designDisponivel
     const disponivel = dados.disponivel === undefined ? atual.disponivel : dados.disponivel
     if (nome.length < 2 || nome.length > 60 || descricao.length > 300) throw new ErroAssinatura('PLANO_INVALIDO', 'Nome (2 a 60 caracteres) ou descrição (até 300) inválidos.')
     if (typeof valorCentavos !== 'number' || !Number.isInteger(valorCentavos) || valorCentavos < 0 || valorCentavos > 10_000_000) {
@@ -744,16 +758,18 @@ export class ServicoAssinaturas {
     if (!Array.isArray(servicos) || servicos.length > 8 || servicos.some((item) => typeof item !== 'string' || item.trim().length < 2 || item.trim().length > 60)) {
       throw new ErroAssinatura('PLANO_INVALIDO', 'Serviços inclusos: até 8 itens de 2 a 60 caracteres.')
     }
+    if (designDisponivel !== undefined && typeof designDisponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Permissão de design deve ser verdadeira ou falsa.')
+    if (id === 'gratuito' && designDisponivel === true) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não inclui design.')
     if (typeof disponivel !== 'boolean') throw new ErroAssinatura('PLANO_INVALIDO', 'Disponibilidade deve ser verdadeiro ou falso.')
     if (id === 'gratuito' && valorCentavos !== 0) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não pode ter valor.')
     if (id === 'gratuito' && (valorCriacao !== 0 || limiteManutencao !== 0)) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não tem criação inicial nem manutenção.')
 
     const servicosInclusos = servicos.map((item) => (item as string).trim())
-    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, disponivel, atualizadoEm: this.agora().toISOString() }
+    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, disponivel, atualizadoEm: this.agora().toISOString() }
     await this.repositorio.salvarPlano(novo)
     await this.auditar(administradora.id, 'plano_alterado', id, {
-      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos },
-      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos },
+      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel },
+      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel },
     })
     return novo
   }

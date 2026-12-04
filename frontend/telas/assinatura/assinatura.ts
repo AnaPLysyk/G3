@@ -43,6 +43,7 @@ export interface Plano {
   valorCriacaoCentavos?: number
   limiteManutencao?: number
   servicosInclusos?: string[]
+  designDisponivel?: boolean
   disponivel: boolean
 }
 
@@ -242,6 +243,8 @@ export const informarPagamento = (pagamentoId: string, nomePagador: string) => c
 
 export const buscarVisaoGeral = () => chamar<VisaoGeral>('/admin/comercial/visao-geral')
 export const listarClientesComerciais = () => chamar<ClienteComercial[]>('/admin/comercial/clientes')
+export type PagamentoComercial = PagamentoDaConta & { cliente: { id: string; nome: string; email: string; papel?: string; status?: string } }
+export const listarPagamentosComerciais = () => chamar<PagamentoComercial[]>('/admin/comercial/pagamentos')
 export const listarPlanosComerciais = () => chamar<Plano[]>('/admin/comercial/planos')
 export const salvarPlano = (id: string, dados: Partial<Omit<Plano, 'id'>>) => chamar<Plano>(`/admin/comercial/planos/${encodeURIComponent(id)}`, 'PUT', dados)
 export const buscarConfiguracaoPix = () => chamar<ConfiguracaoPix>('/admin/comercial/pix')

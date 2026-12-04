@@ -1016,6 +1016,7 @@ const mapearPlano = (linha: any): Plano => ({
   valorCriacaoCentavos: linha.valor_criacao_centavos ?? 0,
   limiteManutencao: linha.limite_manutencao ?? 0,
   servicosInclusos: linha.servicos_inclusos ?? [],
+  designDisponivel: linha.design_disponivel ?? undefined,
   disponivel: linha.disponivel,
   atualizadoEm: linha.atualizado_em.toISOString(),
 })
@@ -1853,11 +1854,11 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     await this.pool.query(
       `UPDATE planos SET nome = $2, descricao = $3, valor_centavos = $4, periodicidade = $5,
               limite_sites_publicados = $6, disponivel = $7, atualizado_em = $8,
-              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11
+              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12
         WHERE id = $1`,
       [plano.id, plano.nome, plano.descricao, plano.valorCentavos, plano.periodicidade,
         plano.limiteSitesPublicados, plano.disponivel, plano.atualizadoEm,
-        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos],
+        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null],
     )
   }
 

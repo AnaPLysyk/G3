@@ -17,6 +17,7 @@ const planoSchema = {
     valorCriacaoCentavos: { type: 'integer', description: 'Criação inicial pela equipe G3, combinada e cobrada à parte do valor mensal (0 = sem criação).', examples: [0] },
     limiteManutencao: { type: 'integer', description: 'Limite de solicitações de manutenção por período de assinatura (0 = sem manutenção).', examples: [4] },
     servicosInclusos: { type: 'array', items: { type: 'string' }, description: 'Serviços inclusos no plano, editáveis pela administração.' },
+    designDisponivel: { type: 'boolean', description: 'Permissão explícita para solicitar criação e design.' },
     disponivel: { type: 'boolean', description: 'Se novas pessoas podem contratar este plano.' },
     atualizadoEm: { type: 'string', format: 'date-time' },
   },
@@ -184,6 +185,19 @@ export const registerAssinaturasRoutes = async (
   }, async (request, reply) => {
     if (!(await exigirAdministradora(request, reply))) return
     return assinaturas.listarClientes()
+  })
+
+  app.get('/api/v1/admin/comercial/pagamentos', {
+    schema: {
+      tags: ['Comercial'],
+      summary: 'Lista todas as cobranças e avisos de pagamento',
+      description: privateDoc('Somente administradora. Inclui o histórico financeiro de contas promovidas ou removidas, sem confirmar cobranças automaticamente.'),
+      security: secured,
+      response: { 200: { type: 'array', items: { type: 'object', additionalProperties: true } }, 401: err401, 403: err403 },
+    },
+  }, async (request, reply) => {
+    if (!(await exigirAdministradora(request, reply))) return
+    return assinaturas.listarPagamentosComerciais()
   })
 
   const paramConta = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const
@@ -366,7 +380,7 @@ export const registerAssinaturasRoutes = async (
     schema: {
       tags: ['Comercial'],
       summary: 'Altera um plano',
-      description: privateDoc('Somente administradora. Todos os campos são opcionais. A mudança vale só para novas contratações: assinaturas existentes mantêm o valor, a periodicidade e o limite contratados. A alteração fica registrada na auditoria comercial. O plano Gratuito não pode ter valor, criação inicial nem manutenção.'),
+      description: privateDoc('Somente administradora. Todos os campos são opcionais. Assinaturas existentes mantêm o valor, a periodicidade e o limite de sites contratados. Design e manutenção seguem as permissões atuais do plano. A alteração fica registrada na auditoria comercial. O plano Gratuito não pode ter valor, criação inicial nem manutenção.'),
       security: secured,
       params: { type: 'object', required: ['id'], properties: { id: { type: 'string', examples: ['essencial'] } } },
       body: {
@@ -380,6 +394,7 @@ export const registerAssinaturasRoutes = async (
           valorCriacaoCentavos: { type: 'integer', minimum: 0, description: 'Criação inicial cobrada à parte, em centavos.' },
           limiteManutencao: { type: 'integer', minimum: 0, maximum: 50, description: 'Solicitações de manutenção por período (0 = sem manutenção).' },
           servicosInclusos: { type: 'array', maxItems: 8, items: { type: 'string', minLength: 2, maxLength: 60 } },
+          designDisponivel: { type: 'boolean' },
           disponivel: { type: 'boolean' },
         },
       },

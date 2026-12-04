@@ -40,7 +40,7 @@
 .comercial__cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .comercial__cabecalho h2 { margin: 0; flex: 1; font-size: 1.05rem; font-weight: 600; color: var(--titulo); }
 .comercial__fechar { order: 2; }
-.comercial__abas { order: 3; flex: 1 0 100%; display: flex; gap: 18px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid var(--linha); scrollbar-width: none; }
+.comercial__abas { order: 3; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--linha); }
 .comercial__abas::-webkit-scrollbar { display: none; }
 
 /* Botões pequenos e discretos; a cor de acento só marca o envio de um formulário. */
@@ -73,7 +73,7 @@
 .comercial button[role='tab']:hover:not(:disabled) { background: none; color: var(--texto); }
 .comercial button[role='tab'][aria-selected='true'] { color: var(--titulo); border-bottom-color: var(--acento); }
 
-.comercial__corpo { flex: 1; min-height: 0; padding-top: 12px; overflow: auto; }
+.comercial__corpo { flex: 1; min-height: 0; min-width: 0; padding-top: 12px; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
 .comercial__erro { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--erro-fundo); color: var(--erro-texto); }
 .comercial__nota { margin: 0; color: var(--suave); font-size: 0.85rem; }
 .comercial__secao { margin: 26px 0 8px; color: var(--titulo); font-size: 0.95rem; font-weight: 600; }
@@ -154,14 +154,23 @@
 .comercial__paginacao { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--suave); }
 
 /* Planos e linhas de pagamento: blocos com filete, sem cartão. */
-.comercial__planos { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: stretch; }
+.comercial__planos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; align-items: stretch; }
 .comercial__planos > .comercial__nota { grid-column: 1 / -1; }
 .comercial__planos .comercial__nota { margin-bottom: 4px; }
 .comercial__plano { padding: 14px 0; border-bottom: 1px solid var(--linha); }
 .comercial__plano h3 { margin: 0; color: var(--titulo); font-size: 0.95rem; font-weight: 600; }
-form.comercial__plano { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
+form.comercial__plano { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); align-items: start; }
 form.comercial__plano > :is(h3, p, button, .comercial__nota, .comercial__qr) { grid-column: 1 / -1; justify-self: start; }
-.comercial__linha-pagamento { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: center; padding: 8px 0; }
+.comercial__linha-pagamento { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); align-items: center; padding: 8px 0; }
+.comercial__pagamento, .comercial__pagamento-detalhe, .comercial__usuarios, .comercial__clientes > li, .comercial__filtros > * { min-width: 0; max-width: 100%; }
+.comercial__pagamento-detalhe { padding: 12px; background: var(--campo); }
+.comercial__contador { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; color: var(--titulo); background: var(--hover); border: 1px solid var(--linha); font-size: .7rem; font-weight: 650; }
+.comercial__pagamento-detalhe small { overflow-wrap: anywhere; }
+.comercial__corpo :is(input, select, textarea, fieldset, form, details) { min-width: 0; max-width: 100%; }
+.comercial__permissoes { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--linha); border-radius: 8px; margin: 0; }
+.comercial__permissoes legend { color: var(--titulo); font-weight: 600; }
+.comercial__permissoes .comercial__marcar { color: var(--texto); }
+.comercial__corpo { scrollbar-width: thin; }
 
 @media (max-width: 760px) {
   .comercial { padding: 10px 14px 76px; }

@@ -7557,6 +7557,9 @@ paths:
                       items:
                         type: string
                       description: Serviços inclusos no plano, editáveis pela administração.
+                    designDisponivel:
+                      type: boolean
+                      description: Permissão explícita para solicitar criação e design.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -7967,6 +7970,60 @@ paths:
         (quem concedeu/revogou e a justificativa), o `periodoGratuito` com dias
         restantes e o flag `suspenso`. Cortesia sem `concedidaPor` é a de
         transição criada para sites que já estavam publicados.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/admin/comercial/pagamentos:
+    get:
+      summary: Lista todas as cobranças e avisos de pagamento
+      tags:
+        - Comercial
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Somente administradora. Inclui o histórico financeiro de contas
+        promovidas ou removidas, sem confirmar cobranças automaticamente.
       security: *a1
       responses:
         "200":
@@ -8977,6 +9034,9 @@ paths:
                       items:
                         type: string
                       description: Serviços inclusos no plano, editáveis pela administração.
+                    designDisponivel:
+                      type: boolean
+                      description: Permissão explícita para solicitar criação e design.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9024,11 +9084,11 @@ paths:
         🔒 **Precisa de login.**
 
 
-        Somente administradora. Todos os campos são opcionais. A mudança vale só
-        para novas contratações: assinaturas existentes mantêm o valor, a
-        periodicidade e o limite contratados. A alteração fica registrada na
-        auditoria comercial. O plano Gratuito não pode ter valor, criação
-        inicial nem manutenção.
+        Somente administradora. Todos os campos são opcionais. Assinaturas
+        existentes mantêm o valor, a periodicidade e o limite de sites
+        contratados. Design e manutenção seguem as permissões atuais do plano. A
+        alteração fica registrada na auditoria comercial. O plano Gratuito não
+        pode ter valor, criação inicial nem manutenção.
       requestBody:
         required: true
         content:
@@ -9073,6 +9133,8 @@ paths:
                     type: string
                     minLength: 2
                     maxLength: 60
+                designDisponivel:
+                  type: boolean
                 disponivel:
                   type: boolean
       parameters:
@@ -9139,6 +9201,9 @@ paths:
                     items:
                       type: string
                     description: Serviços inclusos no plano, editáveis pela administração.
+                  designDisponivel:
+                    type: boolean
+                    description: Permissão explícita para solicitar criação e design.
                   disponivel:
                     type: boolean
                     description: Se novas pessoas podem contratar este plano.
