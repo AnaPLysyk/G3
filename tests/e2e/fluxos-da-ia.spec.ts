@@ -63,10 +63,6 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
   // As cores vêm do sistema de design: o texto precisa contrastar com o fundo do painel nos dois temas.
   const brilho = (rgb: string) => (rgb.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((soma, parte) => soma + parte, 0)
   const fundo = brilho(await ia.locator('#editorStudio').evaluate((el) => getComputedStyle(el).backgroundColor))
-  for (const texto of ['Usar informações do portfólio']) {
-    const cor = brilho(await ia.getByText(texto, { exact: true }).evaluate((el) => getComputedStyle(el).color))
-    expect(Math.abs(cor - fundo)).toBeGreaterThan(300)
-  }
   const titulo = brilho(await ia.getByRole('heading', { name: 'Assistente: Fluxos' }).evaluate((el) => getComputedStyle(el).color))
   expect(Math.abs(titulo - fundo)).toBeGreaterThan(300)
   await page.screenshot({ path: `${pasta}/ia-vazia.png` })
@@ -82,7 +78,6 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
     await expect(ia.getByRole('button', { name: `Abrir fluxo ${nome}` })).toBeVisible()
   }
   await expect(ia.getByRole('listitem')).toHaveCount(3)
-  await expect(ia.locator('#aiFlowSummaryV163')).toContainText('3')
   await page.screenshot({ path: `${pasta}/ia-com-3-fluxos.png` })
 
   // Persistência: depois de recarregar, os 3 fluxos continuam na lista.
@@ -120,7 +115,7 @@ test('renomeia e exclui um fluxo em janelas integradas ao editor', async ({ page
   await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible()
 })
 
-test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o visitante conversa no site', async ({ page, browser }) => {
+test('a dona configura ícone e personalidade, publica 3 fluxos e o visitante conversa no site', async ({ page, browser }) => {
   const ia = await abrirAbaIA(page)
   await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible({ timeout: 20_000 })
 
@@ -137,13 +132,6 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
   await expect(ia.locator('#aiIconPreviewV163 img')).toBeVisible()
   await usarPersonagem(ia, 'Playwright')
   await expect(ia.locator('#aiIconPreviewV163 canvas')).toBeVisible()
-  const areaPosicao = (await ia.locator('#aiPositionEditorV163').boundingBox())!
-  const roboPosicao = (await ia.locator('#aiPositionAvatarV163').boundingBox())!
-  await page.mouse.move(roboPosicao.x + roboPosicao.width / 2, roboPosicao.y + roboPosicao.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(areaPosicao.x + areaPosicao.width * .25, areaPosicao.y + areaPosicao.height * .7, { steps: 6 })
-  await page.mouse.up()
-  await expect.poll(() => ia.locator('#aiPositionAvatarV163').evaluate((elemento) => parseFloat((elemento as HTMLElement).style.left))).toBeCloseTo(25, 0)
 
   // 3 fluxos com pergunta e resposta de verdade.
   const respostas = [
@@ -176,7 +164,7 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
     return (await resposta.json()).endereco as string
   })
 
-  // Visitante (sem sessão): vê o ícone no canto escolhido e recebe a resposta no tom acolhedor.
+  // Visitante (sem sessão): vê o ícone no canto padrão e recebe a resposta no tom acolhedor.
   const visitante = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const publica = await visitante.newPage()
   await publica.goto(`/p/${endereco}`)
@@ -186,8 +174,8 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
   await expect(icone).toBeVisible({ timeout: 20_000 })
   await expect(icone.locator('canvas')).toBeVisible()
   const caixa = (await icone.boundingBox())!
-  expect(caixa.x).toBeGreaterThan(220)
-  expect(caixa.x).toBeLessThan(380)
+  // Sem posição escolhida, o ícone fica no canto inferior direito.
+  expect(caixa.x).toBeGreaterThan(900)
   expect(caixa.y).toBeGreaterThan(480)
   await icone.click()
   await site.getByLabel('Sua pergunta').fill('Quais formas de pagamento vocês têm?')

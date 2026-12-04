@@ -35,12 +35,9 @@ test('public prototype: IA manager, expanded flow editor and scripts compile',as
   assert.match(gerenciadorIa,/while \(flow\.blocks\.some\(block => Math\.abs\(block\.x - x\) < 190 && Math\.abs\(block\.y - y\) < 100\)\)/);
   assert.match(gerenciadorIa,/document\.querySelectorAll\('\.ai-flow-palette-v163 \[data-block-type\]'\)\.forEach\(button => \{/);
   assert.match(html,/id=["']aiEnabledV163["'][^>]*role=["']switch["']/);
-  assert.match(html,/id=["']aiUsePortfolioKnowledgeV163["'][^>]*role=["']switch["']/);
   assert.match(html,/id=["']aiFlowSearchV163["'][^>]*type=["']search["']/);
   assert.match(html,/id=["']aiNewFlowV163["']/);
   assert.match(html,/id=["']aiFlowListV163["']/);
-  assert.match(html,/id=["']aiFlowSummaryV163["']/);
-  assert.match(html,/id=["']aiKnowledgeSummaryV163["']/);
   assert.doesNotMatch(pageSource,/data-assistant-area(?:-button)?=/);
   assert.doesNotMatch(pageSource,/assistantNameV158|assistantBlockKnowledgeV158|assistantFlowCanvasV158/);
 

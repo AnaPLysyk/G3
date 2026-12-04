@@ -1864,6 +1864,8 @@
   const systemThemeQueryV100 = window.matchMedia?.('(prefers-color-scheme: light)');
 
   function resolvedViewerThemeV100() {
+    // No quadro do Assistente (modo=ia) o tema é o do editor, o mesmo que o sistema de design usa (data-tema no <html>).
+    if (document.documentElement.classList.contains('ia-isolada')) return document.documentElement.getAttribute('data-tema') === 'claro' ? 'light' : 'dark';
     let stored = null;
     try { stored = localStorage.getItem(VIEWER_THEME_KEY_V100); } catch {}
     if (stored === 'light' || stored === 'dark') return stored;

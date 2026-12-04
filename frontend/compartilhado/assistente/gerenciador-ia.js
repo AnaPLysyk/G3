@@ -161,6 +161,9 @@
     if (!target) return;
     target.textContent = message || '';
     target.dataset.state = isError ? 'error' : 'success';
+    // Aviso em balão: some sozinho (sucesso em 4 s, erro em 8 s) e só o último aviso conta.
+    window.clearTimeout(target._temporizadorDoAviso);
+    if (message) target._temporizadorDoAviso = window.setTimeout(() => { target.textContent = ''; }, isError ? 8000 : 4000);
   }
 
   async function ensureLoaded() {
@@ -346,7 +349,6 @@
 
   function renderManager() {
     const enabled = $('aiEnabledV163');
-    const knowledge = $('aiUsePortfolioKnowledgeV163');
     // "Ativada" vale só quando o assistente está ligado E aparece no site (identity.visible).
     if (enabled) enabled.checked = draft.enabled && draft.identity?.visible !== false;
     if (enabled) {
@@ -355,14 +357,6 @@
       enabled.setAttribute('aria-label', 'Assistente no portfólio'); // nome fixo: o estado vem do próprio interruptor
       $('aiEnabledLabelV163')?.setAttribute('title', dica);
     }
-    if (knowledge) knowledge.checked = draft.usePortfolioKnowledge;
-    const active = draft.flows.filter(flow => flow.enabled).length;
-    $('aiFlowSummaryV163').textContent = active
-      ? `${active} fluxo${active === 1 ? '' : 's'} ativo${active === 1 ? '' : 's'}`
-      : 'Nenhum fluxo ativo';
-    $('aiKnowledgeSummaryV163').textContent = draft.usePortfolioKnowledge
-      ? 'Conhecimento do portfólio ativo'
-      : 'Conhecimento do portfólio inativo';
     renderIdentity();
     renderFlows();
   }
@@ -496,25 +490,6 @@
     host.appendChild(media);
   }
 
-  function posicaoDaIdentidade(identity) {
-    const canto = identity.position || 'inferior-direita';
-    return {
-      x:Number.isFinite(identity.positionX) ? identity.positionX : canto.includes('esquerda') ? 15 : 85,
-      y:Number.isFinite(identity.positionY) ? identity.positionY : canto.includes('superior') ? 22 : 78,
-    };
-  }
-
-  const cantoDaPosicao = (x, y) => `${y < 50 ? 'superior' : 'inferior'}-${x < 50 ? 'esquerda' : 'direita'}`;
-
-  function renderPositionEditor(identity, url) {
-    const avatar = $('aiPositionAvatarV163');
-    if (!avatar) return;
-    const posicao = posicaoDaIdentidade(identity);
-    avatar.style.left = `${posicao.x}%`;
-    avatar.style.top = `${posicao.y}%`;
-    renderAvatar(avatar, url, avatar);
-  }
-
   function renderIdentity() {
     const identity = draft.identity || {};
     const set = (id, value) => { const node = $(id); if (node && document.activeElement !== node) node.value = value; };
@@ -526,7 +501,6 @@
     const url = identity.avatarUrl || avatarPadrao;
     preview.classList.toggle('is-3d', indiceDoRobo3d(url) !== null);
     renderAvatar(preview, url, preview);
-    renderPositionEditor(identity, url);
     renderRobosDaGaleria();
     document.querySelectorAll('[data-avatar-url]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.avatarUrl === url));
@@ -1313,60 +1287,6 @@
     window.dispatchEvent(new CustomEvent('portfolio:assistant-state'));
   }
 
-  function bindPositionEditor() {
-    const avatar = $('aiPositionAvatarV163');
-    const area = $('aiPositionEditorV163');
-    if (!avatar || !area) return;
-    let arrastando = null;
-    const limitar = valor => Math.max(4, Math.min(96, valor));
-    const pelaCoordenada = event => {
-      const retangulo = area.getBoundingClientRect();
-      return {
-        x:limitar(((event.clientX - retangulo.left) / retangulo.width) * 100),
-        y:limitar(((event.clientY - retangulo.top) / retangulo.height) * 100),
-      };
-    };
-    const mostrar = posicao => {
-      avatar.style.left = `${posicao.x}%`;
-      avatar.style.top = `${posicao.y}%`;
-    };
-    const salvar = posicao => changeIdentity({
-      positionX:Number(posicao.x.toFixed(2)),
-      positionY:Number(posicao.y.toFixed(2)),
-      position:cantoDaPosicao(posicao.x, posicao.y),
-    }, 'Posição do assistente salva.');
-
-    avatar.addEventListener('pointerdown', event => {
-      arrastando = {pointerId:event.pointerId, posicao:pelaCoordenada(event)};
-      mostrar(arrastando.posicao);
-      avatar.setPointerCapture?.(event.pointerId);
-      event.preventDefault();
-    });
-    avatar.addEventListener('pointermove', event => {
-      if (!arrastando || event.pointerId !== arrastando.pointerId) return;
-      arrastando.posicao = pelaCoordenada(event);
-      mostrar(arrastando.posicao);
-    });
-    const terminar = event => {
-      if (!arrastando || event.pointerId !== arrastando.pointerId) return;
-      const posicao = arrastando.posicao;
-      arrastando = null;
-      avatar.releasePointerCapture?.(event.pointerId);
-      salvar(posicao);
-    };
-    avatar.addEventListener('pointerup', terminar);
-    avatar.addEventListener('pointercancel', terminar);
-    avatar.addEventListener('keydown', event => {
-      const movimentos = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
-      const movimento = movimentos[event.key];
-      if (!movimento) return;
-      event.preventDefault();
-      const atual = posicaoDaIdentidade(draft.identity || {});
-      const passo = event.shiftKey ? 5 : 2;
-      salvar({x:limitar(atual.x + movimento[0] * passo), y:limitar(atual.y + movimento[1] * passo)});
-    });
-  }
-
   function bindEvents() {
     $('aiNewFlowV163')?.addEventListener('click', () => createFlow().catch(error => showStatus(error.message)));
     $('aiFlowSearchV163')?.addEventListener('input', renderFlows);
@@ -1381,16 +1301,9 @@
     $('aiNameV163')?.addEventListener('change', event => changeIdentity({name:event.target.value.trim()}, 'Nome salvo.'));
     $('aiToneV163')?.addEventListener('change', event => changeIdentity({tone:event.target.value}, 'Personalidade salva.'));
     $('aiWelcomeV163')?.addEventListener('change', event => changeIdentity({welcomeMessage:event.target.value.trim()}, 'Boas-vindas salvas.'));
-    bindPositionEditor();
     $('aiEnabledV163')?.addEventListener('change', event => {
       draft.enabled = event.target.checked;
       changeIdentity({visible:event.target.checked}, event.target.checked ? 'Assistente ativado.' : 'Assistente desativado.');
-    });
-    $('aiUsePortfolioKnowledgeV163')?.addEventListener('change', event => {
-      draft.usePortfolioKnowledge = event.target.checked;
-      dirty = true;
-      renderManager();
-      void queuePersist(false, 'Preferência de conhecimento salva.').catch(() => {});
     });
 
     $('aiFlowListV163')?.addEventListener('click', async event => {
