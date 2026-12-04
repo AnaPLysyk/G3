@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
+import { PaginaDePlanos, PaginaDePrivacidade, PaginaDeTermos } from '../telas/institucional/PaginasPublicas'
 import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
 import SolicitacoesDeServico from '../telas/assinatura/SolicitacoesDeServico'
 import AutorizacoesDeEdicao from '../telas/assinatura/AutorizacoesDeEdicao'
@@ -665,7 +666,11 @@ export default function App() {
   const [logada, setLogada] = useState(temSessao())
   const endereco = window.location.pathname.match(/^\/p\/([^/]+)/)?.[1]
 
-  if (window.location.pathname.replace(/\/$/, '') === '/exemplos') return <ExemplosDeSites />
+  const caminho = window.location.pathname.replace(/\/$/, '')
+  if (caminho === '/exemplos') return <ExemplosDeSites />
+  if (caminho === '/planos') return <PaginaDePlanos />
+  if (caminho === '/termos') return <PaginaDeTermos />
+  if (caminho === '/privacidade') return <PaginaDePrivacidade />
   if (endereco) return <PortfolioPublico endereco={decodeURIComponent(endereco)} />
   if (!logada) return <TelaInicial aoEntrar={() => setLogada(true)} />
   return <AreaDoUsuario aoSair={() => setLogada(false)} />

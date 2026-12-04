@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { DadosSessao } from '../compartilhado/contratos.js'
-import { err400, err401, privateDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
+import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 import { ErroAssinatura, type ServicoAssinaturas } from './servico-assinaturas.js'
 
 const err403 = { $ref: 'ErrorResponse#' }
@@ -67,6 +67,20 @@ export const registerAssinaturasRoutes = async (
     }
     return sessao
   }
+
+  // ---- Pública ----
+
+  app.get('/api/v1/planos', {
+    schema: {
+      tags: ['Assinatura'],
+      summary: 'Lista os planos pagos disponíveis para contratação',
+      description: publicDoc('Alimenta a página pública /planos. Mostra só planos pagos que estão disponíveis; valores em centavos. Não traz dados de nenhuma conta.'),
+      response: { 200: { type: 'array', items: planoSchema } },
+    },
+  }, async () => {
+    const planos = await assinaturas.listarPlanos()
+    return planos.filter((plano) => plano.disponivel && plano.valorCentavos > 0)
+  })
 
   // ---- Conta autenticada ----
 

@@ -176,6 +176,7 @@ Frontend organizado por telas, dentro de `frontend/telas/`:
 - `frontend/telas/login/` — tela inicial, Entrar/Criar conta e sessão (`TelaInicial.tsx`, `sessao.ts`);
 - `frontend/telas/exemplos/` — página pública "Exemplos de sites" (`ExemplosDeSites.tsx`), com sites publicados por padrão e opção de ocultar;
 - `frontend/telas/editor/` — CSS e JS do editor de páginas;
+- `frontend/telas/institucional/` — páginas públicas Planos, Termos de uso e Política de privacidade (`PaginasPublicas.tsx`);
 - `frontend/telas/site-publico/` — CSS e JS do portfólio publicado;
 - `frontend/compartilhado/` — o que é usado por mais de uma tela: `App.tsx`, identidade visual, base, ponte com a API (`ponte-api.js`), `autenticacao/` (cadeado/login do protótipo), `refinamentos/` e `assistente/` (chat conversacional, gerenciador de IA e conhecimento, usados pelo editor e pelo site publicado);
 - `frontend/prototipo.html` — protótipo visual aprovado (página + editor), carregado em um iframe.
@@ -200,6 +201,7 @@ Onde procurar cada problema:
 | Site publicado | `frontend/telas/site-publico/` |
 | Exemplos de sites (lista e opção "Em exemplos") | `frontend/telas/exemplos/` e `backend/site-publico/` |
 | Publicação | `backend/site-publico/` |
+| Planos públicos, Termos e Privacidade | `frontend/telas/institucional/` e `GET /api/v1/planos` em `backend/assinaturas/` |
 | Respostas da IA | `backend/assistente/` |
 | Identidade visual | `frontend/compartilhado/` |
 | Cores, raios, tamanhos e estados das telas do editor, do Comercial e do pagamento (sistema de design) | `frontend/compartilhado/sistema-de-design.css` |

@@ -1,0 +1,21 @@
+/* Páginas públicas /planos, /termos e /privacidade. Usa as cores do sistema de design. */
+.institucional { min-height: 100dvh; color: var(--ds-texto); background: var(--ds-fundo); font-family: inherit; }
+.institucional__topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 960px; margin: 0 auto; padding: 18px 16px; }
+.institucional__marca { color: var(--ds-titulo); font-size: 1.2rem; font-weight: 800; text-decoration: none; }
+.institucional__topo nav { display: flex; gap: 16px; flex-wrap: wrap; }
+.institucional a { color: var(--ds-acento); }
+.institucional__conteudo { max-width: 960px; margin: 0 auto; padding: 8px 16px 48px; }
+.institucional h1 { margin: 8px 0 6px; color: var(--ds-titulo); font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.institucional h2 { margin: 28px 0 8px; color: var(--ds-titulo); font-size: 1.15rem; }
+.institucional p, .institucional li { line-height: 1.6; }
+.institucional__sub { margin: 0 0 20px; color: var(--ds-suave); }
+.institucional__planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 24px 0; }
+.institucional__plano { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--ds-linha); border-radius: 14px; background: var(--ds-painel); }
+.institucional__plano h2 { margin: 0; }
+.institucional__plano p { margin: 0; color: var(--ds-suave); }
+.institucional__preco { color: var(--ds-titulo) !important; font-size: 1.7rem; font-weight: 800; }
+.institucional__preco small { font-size: 0.85rem; font-weight: 500; color: var(--ds-suave); }
+.institucional__plano ul { margin: 0; padding-left: 18px; flex: 1; }
+.institucional__botao { display: inline-block; padding: 10px 16px; border-radius: 10px; color: var(--ds-acento-texto) !important; background: var(--ds-acento); font-weight: 700; text-align: center; text-decoration: none; }
+.institucional__aviso { padding: 12px 14px; border: 1px solid var(--ds-linha); border-radius: 10px; color: var(--ds-suave); background: var(--ds-campo); }
+.institucional__rodape { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; padding: 20px 16px 32px; color: var(--ds-suave); font-size: 0.85rem; }

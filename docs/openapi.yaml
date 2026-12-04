@@ -6892,6 +6892,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+  /api/v1/planos:
+    get:
+      summary: Lista os planos pagos disponíveis para contratação
+      tags:
+        - Assinatura
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Alimenta a página pública /planos. Mostra só planos pagos que estão
+        disponíveis; valores em centavos. Não traz dados de nenhuma conta.
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - nome
+                    - descricao
+                    - valorCentavos
+                    - periodicidade
+                    - limiteSitesPublicados
+                    - valorCriacaoCentavos
+                    - limiteManutencao
+                    - servicosInclusos
+                    - disponivel
+                  properties:
+                    id:
+                      type: string
+                      example: essencial
+                    nome:
+                      type: string
+                      example: Essencial
+                    descricao:
+                      type: string
+                    valorCentavos:
+                      type: integer
+                      description: Valor mensal em centavos (2990 = R$ 29,90). Demonstrativo,
+                        editável.
+                      example: 2990
+                    periodicidade:
+                      type: string
+                      enum:
+                        - mensal
+                        - anual
+                    limiteSitesPublicados:
+                      type: integer
+                      description: Quantos sites a conta pode ter publicados ao mesmo tempo.
+                      example: 1
+                    valorCriacaoCentavos:
+                      type: integer
+                      description: Criação inicial pela equipe G3, combinada e cobrada à parte do
+                        valor mensal (0 = sem criação).
+                      example: 0
+                    limiteManutencao:
+                      type: integer
+                      description: Limite de solicitações de manutenção por período de assinatura (0 =
+                        sem manutenção).
+                      example: 4
+                    servicosInclusos:
+                      type: array
+                      items:
+                        type: string
+                      description: Serviços inclusos no plano, editáveis pela administração.
+                    disponivel:
+                      type: boolean
+                      description: Se novas pessoas podem contratar este plano.
+                    atualizadoEm:
+                      type: string
+                      format: date-time
   /api/v1/me/assinatura:
     get:
       summary: Mostra o plano, a situação e os pagamentos da própria conta
