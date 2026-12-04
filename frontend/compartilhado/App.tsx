@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
 import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
@@ -185,6 +185,9 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [meu, setMeu] = useState<MeuPortfolio | null>(null)
   const [aviso, setAviso] = useState('')
   const [painelSeguranca, setPainelSeguranca] = useState(false)
+  // O painel "Minha conta" abre encostado no ícone da conta (que fica no fim da barra), não no canto esquerdo da tela.
+  const botaoDaConta = useRef<HTMLButtonElement>(null)
+  const [direitaDoPainelDaConta, setDireitaDoPainelDaConta] = useState<number | undefined>(undefined)
   const [sessoes, setSessoes] = useState<SessaoAtiva[]>([])
   const [senhaAtual, setSenhaAtual] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
@@ -207,6 +210,16 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [indisponivel, setIndisponivel] = useState(false)
   const [tentativaDeConexao, setTentativaDeConexao] = useState(0)
   const temporizador = useRef<number | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!painelSeguranca) return
+    const alinharAoIcone = () => {
+      const caixa = botaoDaConta.current?.getBoundingClientRect()
+      if (caixa) setDireitaDoPainelDaConta(Math.max(16, Math.round(window.innerWidth - caixa.right)))
+    }
+    alinharAoIcone()
+    window.addEventListener('resize', alinharAoIcone)
+    return () => window.removeEventListener('resize', alinharAoIcone)
+  }, [painelSeguranca])
   const editorComAlteracoes = useRef(false)
 
   useEffect(() => {
@@ -515,7 +528,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             Comercial
           </button>
         )}
-        <button type="button" className="barra-icone" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca} aria-label="Minha conta" title="Minha conta">
+        <button type="button" ref={botaoDaConta} className="barra-icone" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca} aria-label="Minha conta" title="Minha conta">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
         </button>
       </nav>
@@ -552,7 +565,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         </section>
       )}
       {painelSeguranca && (
-        <section className="barra-conta-seguranca barra-leve" aria-label="Minha conta">
+        <section className="barra-conta-seguranca barra-leve" aria-label="Minha conta" style={direitaDoPainelDaConta === undefined ? undefined : { left: 'auto', right: direitaDoPainelDaConta }}>
           <div className="barra-seguranca-cabecalho">
             <h2>Minha conta</h2>
             <button type="button" onClick={() => setPainelSeguranca(false)} aria-label="Fechar configurações da conta">×</button>
