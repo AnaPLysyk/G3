@@ -1019,6 +1019,9 @@ const mapearPlano = (linha: any): Plano => ({
   designDisponivel: linha.design_disponivel ?? undefined,
   cardapioDisponivel: linha.cardapio_disponivel ?? undefined,
   whatsappDisponivel: linha.whatsapp_disponivel ?? undefined,
+  gamificacaoDisponivel: linha.gamificacao_disponivel ?? undefined,
+  cena3dDisponivel: linha.cena3d_disponivel ?? undefined,
+  efeitosDisponiveis: linha.efeitos_disponiveis ?? undefined,
   disponivel: linha.disponivel,
   atualizadoEm: linha.atualizado_em.toISOString(),
 })
@@ -1856,11 +1859,11 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     await this.pool.query(
       `UPDATE planos SET nome = $2, descricao = $3, valor_centavos = $4, periodicidade = $5,
               limite_sites_publicados = $6, disponivel = $7, atualizado_em = $8,
-              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12, cardapio_disponivel = $13, whatsapp_disponivel = $14
+              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12, cardapio_disponivel = $13, whatsapp_disponivel = $14, gamificacao_disponivel = $15, cena3d_disponivel = $16, efeitos_disponiveis = $17
         WHERE id = $1`,
       [plano.id, plano.nome, plano.descricao, plano.valorCentavos, plano.periodicidade,
         plano.limiteSitesPublicados, plano.disponivel, plano.atualizadoEm,
-        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null, plano.cardapioDisponivel ?? null, plano.whatsappDisponivel ?? null],
+        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null, plano.cardapioDisponivel ?? null, plano.whatsappDisponivel ?? null, plano.gamificacaoDisponivel ?? null, plano.cena3dDisponivel ?? null, plano.efeitosDisponiveis ?? null],
     )
   }
 

@@ -96,6 +96,9 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
               <li>Publicação de {escolhido.limiteSitesPublicados === 1 ? 'um site' : `até ${escolhido.limiteSitesPublicados} sites`}</li>
               {escolhido.cardapioDisponivel !== false && <li>Cardápio interativo</li>}
               {escolhido.whatsappDisponivel !== false && <li>WhatsApp integrado</li>}
+              {escolhido.gamificacaoDisponivel !== false && <li>Missões e gamificação</li>}
+              {escolhido.cena3dDisponivel !== false && <li>Cenas 3D</li>}
+              {escolhido.efeitosDisponiveis !== false && <li>Cascatas, marcas animadas e partículas</li>}
               {(escolhido.servicosInclusos?.length ? escolhido.servicosInclusos : ['Hospedagem incluída', 'Endereço público exclusivo', 'Editar e republicar quando quiser']).map((servico) => <li key={servico}>{servico}</li>)}
               {(escolhido.limiteManutencao ?? 0) > 0 && <li>Até {escolhido.limiteManutencao} solicitações de manutenção por período</li>}
             </ul>

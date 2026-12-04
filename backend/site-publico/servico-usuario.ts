@@ -301,14 +301,19 @@ export class PortfolioUsuarioService {
       const autorizacao = await this.assinaturas.autorizacaoParaPublicar(usuarioId)
       if (autorizacao.limiteDeSitesPublicados === 0) throw new ErroPortfolioUsuario('ASSINATURA_NECESSARIA')
       const recursos = await this.assinaturas.recursosParaPublicar(usuarioId, autorizacao.origem)
+      const bloquear = (recurso: string): never => { throw new ErroPortfolioUsuario('RECURSO_NAO_INCLUSO', 'Seu plano não inclui publicação de '+recurso+'. Salve o rascunho ou solicite a liberação ao Comercial.') }
+      if (!recursos.efeitos && conteudo.website?.aparencia.fragmentos?.ativo) bloquear('partículas')
       const conferir = (elementos: ComponenteDoSite[]): void => {
         for (const elemento of elementos) {
           if (elemento.tipo === 'cardapio' && !recursos.cardapio) throw new ErroPortfolioUsuario('RECURSO_NAO_INCLUSO', 'Seu plano não inclui publicação de cardápio. Salve o rascunho ou solicite a liberação ao Comercial.')
           if (elemento.tipo === 'whatsapp' && !recursos.whatsapp) throw new ErroPortfolioUsuario('RECURSO_NAO_INCLUSO', 'Seu plano não inclui publicação do componente WhatsApp. Salve o rascunho ou solicite a liberação ao Comercial.')
+          if (elemento.tipo === 'missoes' && !recursos.gamificacao) bloquear('gamificação')
+          if (elemento.tipo === 'cena-3d' && !recursos.cena3d) bloquear('cenas 3D')
+          if (!recursos.efeitos && (elemento.tipo === 'fluxo' || elemento.tipo === 'marca-animada' || elemento.estilo?.fragmentos?.ativo)) bloquear('efeitos avançados')
           conferir(elemento.filhos ?? [])
         }
       }
-      for (const pagina of conteudo.website?.paginas ?? []) for (const secao of pagina.secoes) conferir(secao.componentes)
+      for (const pagina of conteudo.website?.paginas ?? []) for (const secao of pagina.secoes) { if (!recursos.efeitos && secao.estilo?.fragmentos?.ativo) bloquear('partículas'); conferir(secao.componentes) }
       limiteDePublicados = autorizacao.limiteDeSitesPublicados ?? undefined
     }
     return this.gravar(usuarioId, revisaoEsperada, conteudo, 'publicar', endereco, limiteDePublicados)

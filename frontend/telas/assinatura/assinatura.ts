@@ -46,6 +46,9 @@ export interface Plano {
   designDisponivel?: boolean
   cardapioDisponivel?: boolean
   whatsappDisponivel?: boolean
+  gamificacaoDisponivel?: boolean
+  cena3dDisponivel?: boolean
+  efeitosDisponiveis?: boolean
   disponivel: boolean
 }
 

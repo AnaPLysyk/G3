@@ -7580,6 +7580,15 @@ paths:
                     whatsappDisponivel:
                       type: boolean
                       description: Permite publicar páginas com o componente WhatsApp.
+                    gamificacaoDisponivel:
+                      type: boolean
+                      description: Permite publicar missões.
+                    cena3dDisponivel:
+                      type: boolean
+                      description: Permite publicar cenas 3D.
+                    efeitosDisponiveis:
+                      type: boolean
+                      description: Permite publicar cascatas, marcas animadas e partículas.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9063,6 +9072,15 @@ paths:
                     whatsappDisponivel:
                       type: boolean
                       description: Permite publicar páginas com o componente WhatsApp.
+                    gamificacaoDisponivel:
+                      type: boolean
+                      description: Permite publicar missões.
+                    cena3dDisponivel:
+                      type: boolean
+                      description: Permite publicar cenas 3D.
+                    efeitosDisponiveis:
+                      type: boolean
+                      description: Permite publicar cascatas, marcas animadas e partículas.
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
@@ -9165,6 +9183,12 @@ paths:
                   type: boolean
                 whatsappDisponivel:
                   type: boolean
+                gamificacaoDisponivel:
+                  type: boolean
+                cena3dDisponivel:
+                  type: boolean
+                efeitosDisponiveis:
+                  type: boolean
                 disponivel:
                   type: boolean
       parameters:
@@ -9240,6 +9264,15 @@ paths:
                   whatsappDisponivel:
                     type: boolean
                     description: Permite publicar páginas com o componente WhatsApp.
+                  gamificacaoDisponivel:
+                    type: boolean
+                    description: Permite publicar missões.
+                  cena3dDisponivel:
+                    type: boolean
+                    description: Permite publicar cenas 3D.
+                  efeitosDisponiveis:
+                    type: boolean
+                    description: Permite publicar cascatas, marcas animadas e partículas.
                   disponivel:
                     type: boolean
                     description: Se novas pessoas podem contratar este plano.

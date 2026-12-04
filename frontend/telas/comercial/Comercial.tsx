@@ -141,6 +141,9 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   const listaDeServicos = design ? [...servicos, (plano.servicosInclusos ?? []).find(ehCriacao) ?? 'Criação personalizada pela equipe G3'] : servicos
   const [cardapio, setCardapio] = useState(plano.cardapioDisponivel !== false)
   const [whatsapp, setWhatsapp] = useState(plano.whatsappDisponivel !== false)
+  const [gamificacao,setGamificacao] = useState(plano.gamificacaoDisponivel !== false)
+  const [cena3d,setCena3d] = useState(plano.cena3dDisponivel !== false)
+  const [efeitos,setEfeitos] = useState(plano.efeitosDisponiveis !== false)
   const [disponivel, setDisponivel] = useState(plano.disponivel)
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -157,7 +160,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
       await salvarPlano(plano.id, {
         nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, disponivel,
         valorCriacaoCentavos: criacaoCentavos, limiteManutencao: manutencao,
-        designDisponivel: design, cardapioDisponivel: cardapio, whatsappDisponivel: whatsapp,
+        designDisponivel: design, cardapioDisponivel: cardapio, whatsappDisponivel: whatsapp, gamificacaoDisponivel: gamificacao, cena3dDisponivel: cena3d, efeitosDisponiveis: efeitos,
       })
       setMensagem('Plano salvo.')
     } catch (falha) {
@@ -190,6 +193,9 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         {design && criacaoCentavos > 0 && <li>Criação inicial {reais(criacaoCentavos)}</li>}
         {cardapio && <li>Cardápio interativo</li>}
         {whatsapp && <li>WhatsApp integrado</li>}
+        {gamificacao && <li>Missões e gamificação</li>}
+        {cena3d && <li>Cenas 3D</li>}
+        {efeitos && <li>Cascatas, marcas animadas e partículas</li>}
         {listaDeServicos.map((servico) => <li key={servico} className="comercial__chips-servico">{servico}</li>)}
       </ul>
       <details className="comercial__editar">
@@ -215,7 +221,10 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         <legend>Permissões do plano</legend>
         <label className="comercial__marcar"><input type="checkbox" checked={cardapio} onChange={e => setCardapio(e.target.checked)} />Publicar cardápio interativo</label>
         <label className="comercial__marcar"><input type="checkbox" checked={whatsapp} onChange={e => setWhatsapp(e.target.checked)} />Publicar componente WhatsApp</label>
-        <small>Essas duas permissões são conferidas ao publicar ou republicar. Não apagam rascunhos nem retiram sites existentes do ar.</small>
+        <label className="comercial__marcar"><input type="checkbox" checked={gamificacao} onChange={e=>setGamificacao(e.target.checked)}/>Publicar missões e gamificação</label>
+        <label className="comercial__marcar"><input type="checkbox" checked={cena3d} onChange={e=>setCena3d(e.target.checked)}/>Publicar cenas 3D</label>
+        <label className="comercial__marcar"><input type="checkbox" checked={efeitos} onChange={e=>setEfeitos(e.target.checked)}/>Publicar cascatas, marcas animadas e partículas</label>
+        <small>Essas permissões são conferidas ao publicar ou republicar. Não apagam rascunhos nem retiram sites existentes do ar.</small>
         <label className="comercial__marcar"><input type="checkbox" checked={limite > 0} onChange={e => setLimite(e.target.checked ? Math.max(1, limite) : 0)} />Publicar sites</label>
         {limite > 0 && <label>Limite de sites publicados<input type="number" min={1} max={5} value={limite} onChange={e => setLimite(Number(e.target.value))} required /></label>}
         <label className="comercial__marcar"><input type="checkbox" checked={design} disabled={gratuito} onChange={e => setDesign(e.target.checked)} />Solicitar criação e design pela equipe</label>

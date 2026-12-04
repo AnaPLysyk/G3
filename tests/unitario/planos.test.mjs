@@ -266,6 +266,32 @@ test('permissões de cardápio e WhatsApp bloqueiam publicação no servidor, se
     const liberada=await salvar(await get(),true)
     assert.equal(liberada.statusCode,200,liberada.body)
     assert.equal(liberada.json().alteracoesNaoPublicadas,false)
+    const {criarComponente}=await import('../../frontend/compartilhado/modelo-site.ts')
+    for (const [tipo,campo,rotulo] of [['missoes','gamificacaoDisponivel','gamificação'],['cena-3d','cena3dDisponivel','cenas 3D'],['fluxo','efeitosDisponiveis','efeitos avançados']]) {
+      const atual=await get()
+      const elemento=criarComponente(tipo)
+      const container=criarComponente('container')
+      container.filhos=[elemento]
+      atual.conteudo.website.paginas[0].secoes[0].componentes.push(container)
+      assert.equal((await editarPlano('essencial',{[campo]:false})).statusCode,200)
+      const r=await salvar(atual,false)
+      assert.equal(r.statusCode,200,r.body)
+      const bloqueado=await salvar(r.json(),true)
+      assert.equal(bloqueado.statusCode,403,bloqueado.body)
+      assert.equal(bloqueado.json().code,'RECURSO_NAO_INCLUSO')
+      assert.ok(bloqueado.json().message.includes(rotulo),bloqueado.body)
+      assert.equal((await editarPlano('essencial',{[campo]:true})).statusCode,200)
+      const publicado=await salvar(await get(),true)
+      assert.equal(publicado.statusCode,200,publicado.body)
+    }
+    const particulas=await get()
+    particulas.conteudo.website.aparencia.fragmentos={ativo:true}
+    assert.equal((await editarPlano('essencial',{efeitosDisponiveis:false})).statusCode,200)
+    const negadaParticulas=await salvar(particulas,true)
+    assert.equal(negadaParticulas.statusCode,403,negadaParticulas.body)
+    assert.ok(negadaParticulas.json().message.includes('partículas'))
+    assert.equal((await editarPlano('essencial',{efeitosDisponiveis:true})).statusCode,200)
+    assert.equal((await salvar(particulas,true)).statusCode,200)
     const eventos=await historico()
     assert.ok(eventos.some(e=>e.acao==='plano_alterado'&&e.detalhes.depois.cardapioDisponivel===false&&e.detalhes.depois.whatsappDisponivel===false))
   }finally{await repositorio.salvarPlano(planoOriginal)}
