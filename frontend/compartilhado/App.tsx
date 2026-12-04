@@ -312,9 +312,12 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     setPainelSites(false)
   }
 
-  async function criarSite() {
+  async function criarSite(studio = false) {
+    if (editorComAlteracoes.current && !window.confirm('Há alterações não salvas. Criar outro site mesmo assim?')) return
     try {
-      await abrirSite(await criarMeuSite())
+      const endereco = await criarMeuSite(studio)
+      editorComAlteracoes.current = false
+      await abrirSite(endereco)
     } catch (falha) {
       mostrarAviso(falha instanceof Error ? falha.message : 'Não foi possível criar o site.')
     }
@@ -560,9 +563,10 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
               )
             })}
           </ul>
-          <button type="button" className="barra-site-novo" onClick={criarSite} disabled={!ehAdministradora && sites.length >= 5}>
+          <button type="button" className="barra-site-novo" onClick={() => criarSite()} disabled={!ehAdministradora && sites.length >= 5}>
             {!ehAdministradora && sites.length >= 5 ?'Limite de 5 sites' : '+ Novo site'}
           </button>
+          {ehAdministradora && <button type="button" className="barra-site-novo" onClick={() => criarSite(true)}>+ Prumo G3 Studio (demonstração)</button>}
         </section>
       )}
       {painelSeguranca && (

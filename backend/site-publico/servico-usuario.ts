@@ -4,6 +4,9 @@ import type { ComponenteDoSite, PortfolioDocument } from '../compartilhado/tipos
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicialEmBranco } from './banco/semente-portfolio.js'
+import modeloStudio from './banco/modelo-studio.json' with { type: 'json' }
+import { criarFluxosPrumoG3, criarIdentidadePrumoG3 } from './banco/assistente-prumo-g3.js'
+import { publicarAssistente } from '../assistente/servico-assistente.js'
 import { sanitizarEstadoVisual } from './sanitizar-estado-visual.js'
 import { normalizarEndereco, problemaDoEndereco } from './endereco-publico.js'
 import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
@@ -247,10 +250,18 @@ export class PortfolioUsuarioService {
   }
 
   // Todo site novo nasce em branco e como rascunho; o dono escolhe o tipo e o nome no editor.
-  async criarSite(usuarioId: string) {
+  async criarSite(usuarioId: string, studio = false) {
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
     if (!usuario) throw new ErroPortfolioUsuario('SITE_NAO_PERMITIDO')
-    const portfolio = criarPortfolioInicial(usuarioId, `site-${randomUUID().slice(0, 8)}`, criarPortfolioInicialEmBranco())
+    if (studio && usuario.papel !== 'administradora') throw new ErroPortfolioUsuario('SITE_NAO_PERMITIDO')
+    const conteudo = criarPortfolioInicialEmBranco()
+    if (studio) {
+      conteudo.website = structuredClone(modeloStudio) as PortfolioDocument['website']
+      const identidade = criarIdentidadePrumoG3()
+      conteudo.assistant = { ...conteudo.assistant, greeting: identidade.welcomeMessage, suggestions: identidade.suggestions, identity: identidade, contexts: [], flows: criarFluxosPrumoG3(), testCases: [], enabled: true, usePortfolioKnowledge: false }
+      conteudo.assistant.published = publicarAssistente(conteudo)
+    }
+    const portfolio = criarPortfolioInicial(usuarioId, `${studio ? 'prumo-g3-studio' : 'site'}-${randomUUID().slice(0, 8)}`, conteudo)
     // A administradora cria sites livremente, sem o limite das contas comuns.
     const limite = usuario.papel === 'administradora' ? Number.POSITIVE_INFINITY : LIMITE_DE_SITES_POR_CONTA
     try {

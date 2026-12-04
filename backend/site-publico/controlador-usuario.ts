@@ -191,12 +191,13 @@ export const registerPortfolioUsuarioRoutes = async (
     },
   )
 
-  app.post(
+  app.post<{ Querystring: { modelo?: 'studio' } }>(
     '/api/v1/me/portfolios',
     {
       schema: {
         tags: ['Portfolio'],
-        summary: 'Cria um novo site em branco na conta',
+        summary: 'Cria um novo site na conta',
+        querystring: { type: 'object', properties: { modelo: { type: 'string', enum: ['studio'], description: 'Modelo demonstrativo exclusivo da administradora' } }, additionalProperties: false },
         description: privateDoc(`Cria um rascunho novo e devolve o site completo (use o "endereco" retornado em ?endereco= nas demais rotas). Limite de ${LIMITE_DE_SITES_POR_CONTA} sites por conta comum. A conta da administradora cria sites sem limite.`),
         security: secured,
         response: {
@@ -210,7 +211,7 @@ export const registerPortfolioUsuarioRoutes = async (
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
       try {
-        return reply.code(201).send(await portfolios.criarSite(sessao.usuarioId))
+        return reply.code(201).send(await portfolios.criarSite(sessao.usuarioId, request.query.modelo === 'studio'))
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'LIMITE_DE_SITES') {
           return reply.code(409).send({ code: erro.codigo, message: `Cada conta pode ter até ${LIMITE_DE_SITES_POR_CONTA} sites.` })

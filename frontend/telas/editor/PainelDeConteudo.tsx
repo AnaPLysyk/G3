@@ -411,7 +411,8 @@ function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp, dentroDe
     Abertura: ["hero","abertura-de-portfolio","abertura-com-marca","abertura-de-loja","fechamento-em-faixa"],
     Profissional: ["grade-de-competencias","lista-de-projetos","trajetoria-profissional","contato-de-portfolio"],
     Comercial: ["vitrine-de-paineis","cardapio-com-pedido","precos","titulo-e-lista-numerada","contato"],
-    Informações: ["destaques","depoimentos","equipe","faq","galeria","numeros"]
+    Informações: ["destaques","depoimentos","equipe","faq","galeria","numeros"],
+    Avançados: ["demonstracao","comparativo","estudo-de-caso","galeria-editorial","captacao","painel-dados"]
   }
   const prontas = SECOES_PRONTAS.filter(item => termo ? `${item.rotulo} ${item.descricao}`.toLowerCase().includes(termo) : grupoDeSecoes === "Todas" || gruposDeSecoes[grupoDeSecoes].includes(item.chave))
   return (

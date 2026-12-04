@@ -510,8 +510,8 @@ export async function listarMeusSites(): Promise<ResumoDeSite[]> {
 }
 
 // Cria um site em branco (rascunho) e devolve o endereço dele.
-export async function criarMeuSite(): Promise<string> {
-  const resposta = await fetch(api('/me/portfolios'), { method: 'POST', headers: cabecalho() })
+export async function criarMeuSite(studio = false): Promise<string> {
+  const resposta = await fetch(api(studio ? '/me/portfolios?modelo=studio' : '/me/portfolios'), { method: 'POST', headers: cabecalho() })
   if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
   return (await resposta.json()).endereco
 }

@@ -990,6 +990,18 @@ test('uma conta tem vários sites: cada um com rascunho e publicação próprios
   for (const site of restantes.slice(1)) assert.equal((await chamar('DELETE', `/me/portfolios/${site.endereco}`)).statusCode, 204)
   assert.equal((await chamar('DELETE', `/me/portfolios/${principal.endereco}`)).statusCode, 409)
 
+  // O Studio é um rascunho independente e apenas a administradora pode criá-lo.
+  assert.equal((await chamar('POST', '/me/portfolios?modelo=studio')).statusCode, 403)
+  const studioResp = await chamar('POST', '/me/portfolios?modelo=studio', undefined, tokenAdmin)
+  assert.equal(studioResp.statusCode, 201, studioResp.body)
+  const studio = studioResp.json()
+  assert.equal(studio.publicado, false)
+  assert.equal(studio.conteudo.website.nome, 'Prumo G3 | Studio')
+  assert.equal(studio.conteudo.assistant.published.flows.length, 15)
+  assert.equal((await chamar('GET', '/me/portfolio?endereco='+studio.endereco)).statusCode, 404)
+  const publicacaoStudio = await chamar('PUT', '/me/portfolio?endereco='+studio.endereco, {revisaoEsperada: studio.revisao, conteudo:studio.conteudo, publicado:true}, tokenAdmin)
+  assert.equal(publicacaoStudio.statusCode, 200, publicacaoStudio.body)
+  assert.equal((await app.inject({method:'GET',url:'/api/v1/portfolios/'+studio.endereco})).statusCode,200)
   // A administradora cria sites livremente, sem o limite das contas comuns.
   const sitesDaAdmin = (await chamar('GET', '/me/portfolios', undefined, tokenAdmin)).json().length
   for (let i = 0; i < 6; i += 1) assert.equal((await chamar('POST', '/me/portfolios', undefined, tokenAdmin)).statusCode, 201)

@@ -6357,7 +6357,7 @@ paths:
                 code: UNAUTHORIZED
                 message: Autenticação obrigatória ou token inválido.
     post:
-      summary: Cria um novo site em branco na conta
+      summary: Cria um novo site na conta
       tags:
         - Portfolio
       description: >-
@@ -6367,6 +6367,15 @@ paths:
         Cria um rascunho novo e devolve o site completo (use o "endereco"
         retornado em ?endereco= nas demais rotas). Limite de 5 sites por conta
         comum. A conta da administradora cria sites sem limite.
+      parameters:
+        - schema:
+            type: string
+            enum:
+              - studio
+          in: query
+          name: modelo
+          required: false
+          description: Modelo demonstrativo exclusivo da administradora
       security: *a1
       responses:
         "201":
