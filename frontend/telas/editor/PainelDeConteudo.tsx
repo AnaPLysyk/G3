@@ -1,4 +1,6 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import TrilhoVisual from './TrilhoVisual'
+import './modelos-na-biblioteca.css'
 import type {
   ComponenteDoSite,
   EstiloDoSite,
@@ -469,7 +471,7 @@ function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp, dentroDe
 
 // ---------- Painel principal ----------
 
-export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; aoErrar: (mensagem: string) => void }) {
+export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false }: { edicao: Edicao; aoErrar: (mensagem: string) => void; somenteModelos?: boolean }) {
   const { site, pagina, secao, componente } = edicao
   const segmentos = MODELOS_DE_SITE[site.tipo].segmentos
   const segmentoConhecido = segmentos.some((item) => item.valor === site.segmento)
@@ -859,7 +861,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   )
 
   // ----- elemento selecionado: só as propriedades dele -----
-  if (secao && componente) {
+  if (!somenteModelos && secao && componente) {
     return (
       <>
         <PropriedadesDoElemento key={componente.id} edicao={edicao} componente={componente} aoErrar={aoErrar} />
@@ -868,13 +870,13 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   }
 
   return (
-    <div className="conteudo">
+    <div className={somenteModelos?"conteudo biblioteca-modelos":"conteudo"}>
 
       {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
         <section className="bloco modelos" aria-label="Modelos completos">
           <h2>Modelos completos</h2>
           <p className="dica">Sites demonstrativos prontos, feitos com os mesmos recursos disponíveis no editor.</p>
-          <ul>
+          <TrilhoVisual lista rotulo="Modelos completos" classe="modelos-trilho">
             <li>
               <button type="button" onClick={aplicarModeloPortfolioProfissional}>
                 <span className="modelo__miniatura modelo__miniatura--portfolio" aria-hidden="true" style={{ ['--m1' as string]: '#4f8fe8', ['--m2' as string]: '#10233f', ['--m3' as string]: '#edf5ff' }}><i /><i /><i /><i /></span>
@@ -896,14 +898,14 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
               </button>
               <span className="modelo__estilos">Cardápio, pedido e movimento contínuo</span>
             </li>
-          </ul>
+          </TrilhoVisual>
         </section>
       )}
       {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
         <section className="bloco modelos" aria-label="Modelos prontos">
           <h2>Comece por um modelo pronto</h2>
           <p className="dica">Escolha um tipo: o site já nasce com seções, textos e cores de exemplo. Depois é só trocar pelos seus dados.</p>
-          <ul>
+          <TrilhoVisual lista rotulo="Modelos prontos" classe="modelos-trilho">
             {TIPOS_DE_SITE.filter((tipo) => tipo !== 'branco').map((tipo) => {
               const paleta = paletaDoSegmento(tipo, MODELOS_DE_SITE[tipo].segmentos[0]?.valor ?? '')
               return (
@@ -928,10 +930,11 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
                 </li>
               )
             })}
-          </ul>
+          </TrilhoVisual>
         </section>
       )}
 
+      {!somenteModelos && <>
       {avisoDeExemplos}
       {blocoDoSite(false)}
 
@@ -1066,6 +1069,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
           ))}
         </ol>
       </section>
+      </>}
     </div>
   )
 }

@@ -1,0 +1,11 @@
+/* Modelos iniciais da biblioteca: miniaturas abertas, sem formulários. */
+.site-editor .biblioteca-modelos{min-width:0;max-width:100%}
+.site-editor .biblioteca-modelos .bloco{padding:6px 0;background:none;border:0}
+.site-editor .biblioteca-modelos h2{font-size:.76rem;margin:0 0 6px}
+.site-editor .biblioteca-modelos .dica,.site-editor .biblioteca-modelos .modelo__estilos:not([role=group]){display:none}
+.site-editor .modelos-trilho{display:flex;flex:1 1 0;width:0;min-width:0;overflow-x:auto;scrollbar-width:none;list-style:none;margin:0;padding:3px;gap:6px}
+.site-editor .modelos-trilho::-webkit-scrollbar{display:none}
+.site-editor .modelos-trilho>li{flex:0 0 112px;width:112px;min-width:0}
+.site-editor .modelos-trilho>li>button{font-size:.7rem;padding:4px;min-width:0;width:100%}
+.site-editor .modelos-trilho .modelo__estilos{display:flex;flex-wrap:wrap;gap:3px}
+.site-editor .modelos-trilho .modelo__estilos button{font-size:.64rem;padding:3px}

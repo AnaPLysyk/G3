@@ -29,8 +29,8 @@ test('os três sites completos estão disponíveis no editor e o portfólio func
   }
 
   await page.getByRole('button', { name: /Aparência/ }).click()
-  await page.getByText('Layout', { exact: true }).click()
-  const estrutura = page.getByRole('group', { name: 'Estrutura do cabeçalho e do rodapé' })
+  const estrutura = page.locator('.aparencia-trilho').filter({ has: page.getByRole('button', { name: 'Portfólio profissional', exact: true }) })
+  await expect(estrutura).toBeVisible()
   await expect(estrutura.getByRole('button', { name: 'Portfólio profissional' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.setViewportSize({ width: 1440, height: 900 })

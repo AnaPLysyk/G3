@@ -51,7 +51,8 @@ for (let posicao = 0; posicao < QUANTIDADE_DE_MODELOS; posicao += 1) {
     const dono = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
     const pagina = await dono.newPage()
     await criarConta(pagina, `Fidelidade ${posicao}`)
-    const botoes = pagina.getByRole('region', { name: 'Modelos prontos' }).getByRole('button')
+    const botoes = pagina.getByRole('region', { name: 'Modelos prontos' }).locator('.modelos-trilho > li > button')
+    await expect(botoes).toHaveCount(9)
     const modelo = ((await botoes.nth(posicao).innerText()).split('\n')[0] ?? `modelo-${posicao}`).trim()
     await botoes.nth(posicao).click()
     // Texto de exemplo não editado não vai para o site publicado. Para comparar o site inteiro, a pessoa
