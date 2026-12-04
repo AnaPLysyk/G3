@@ -30,6 +30,9 @@ export interface ProdutoDoCardapio {
   complementosInclusos?: number
   // Combos e itens fechados: o visitante não escolhe complementos.
   semComplementos?: boolean
+  // Combo: ids dos produtos-copo que o compõem (um por copo, repetidos se preciso). Cada copo mostra seu
+  // tamanho e tem os próprios complementos, limitados pelo `complementosInclusos` do produto-copo.
+  coposDoCombo?: string[]
 }
 
 export interface ConfigDoCardapio {
@@ -57,12 +60,17 @@ export interface ConfigDoWhatsapp {
   ativo: boolean
 }
 
-// Um copo do pedido: o mesmo produto pode aparecer várias vezes, cada um com seus complementos.
+// Um copo de dentro de um combo: qual produto-copo é (define o tamanho) e o que o visitante escolheu nele.
+export interface CopoDoCombo { produtoId: string; complementoIds: string[] }
+
+// Um item do pedido: o mesmo produto pode aparecer várias vezes, cada um com seus complementos.
+// Em combos, os complementos ficam em `copos` (um grupo por copo) e `complementoIds` fica vazio.
 export interface ItemDoPedido {
   id: number
   produtoId: string
   quantidade: number
   complementoIds: string[]
+  copos?: CopoDoCombo[]
 }
 
 export interface Pedido {
@@ -98,10 +106,15 @@ export function achar<T extends { id: string }>(lista: T[], id: string) {
   return lista.find((item) => item.id === id)
 }
 
+// Todos os complementos escolhidos no item, somando os de cada copo quando é combo.
+export function complementosDoItem(item: ItemDoPedido) {
+  return [...item.complementoIds, ...(item.copos ?? []).flatMap((copo) => copo.complementoIds)]
+}
+
 export function precoDoCopo(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
   const produto = achar(cardapio.produtos, item.produtoId)
   if (!produto) return 0
-  const extras = item.complementoIds.reduce((soma, id) => soma + (achar(cardapio.complementos, id)?.precoCentavos ?? 0), 0)
+  const extras = complementosDoItem(item).reduce((soma, id) => soma + (achar(cardapio.complementos, id)?.precoCentavos ?? 0), 0)
   return produto.precoCentavos + extras
 }
 
@@ -114,9 +127,10 @@ export function totalDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido) {
 }
 
 // Operações do pedido. Cada uma devolve um pedido novo; o original nunca é alterado.
-export function adicionarAoPedido(pedido: Pedido, produto: ProdutoDoCardapio, proximoId: number): Pedido {
+export function adicionarAoPedido(pedido: Pedido, produto: ProdutoDoCardapio, proximoId: number, produtosDoCardapio: ProdutoDoCardapio[] = [produto]): Pedido {
   if (!produto.disponivel || !produto.visivel) return pedido
-  return { ...pedido, itens: [...pedido.itens, { id: proximoId, produtoId: produto.id, quantidade: 1, complementoIds: [] }] }
+  const copos = (produto.coposDoCombo ?? []).filter((id) => achar(produtosDoCardapio, id)).map((id) => ({ produtoId: id, complementoIds: [] }))
+  return { ...pedido, itens: [...pedido.itens, { id: proximoId, produtoId: produto.id, quantidade: 1, complementoIds: [], ...(copos.length ? { copos } : {}) }] }
 }
 
 export function removerDoPedido(pedido: Pedido, itemId: number): Pedido {
@@ -134,28 +148,39 @@ export function mudarQuantidade(pedido: Pedido, cardapio: ConfigDoCardapio, item
   }
 }
 
-// Complementos incluídos (preço zero) são limitados pelo produto; os pagos entram sempre.
-export function podeMarcarComplemento(cardapio: ConfigDoCardapio, item: ItemDoPedido, complementoId: string) {
-  const produto = achar(cardapio.produtos, item.produtoId)
+// Os complementos de um item avulso ficam no item; os de um combo ficam em cada copo (indiceDoCopo).
+function copoEscolhido(cardapio: ConfigDoCardapio, item: ItemDoPedido, indiceDoCopo?: number) {
+  if (indiceDoCopo === undefined) return { produto: achar(cardapio.produtos, item.produtoId), complementoIds: item.complementoIds }
+  const copo = item.copos?.[indiceDoCopo]
+  return { produto: copo && achar(cardapio.produtos, copo.produtoId), complementoIds: copo?.complementoIds ?? [] }
+}
+
+// Complementos incluídos (preço zero) são limitados pelo copo; os pagos entram sempre.
+export function podeMarcarComplemento(cardapio: ConfigDoCardapio, item: ItemDoPedido, complementoId: string, indiceDoCopo?: number) {
+  const { produto, complementoIds } = copoEscolhido(cardapio, item, indiceDoCopo)
   const complemento = achar(cardapio.complementos, complementoId)
   if (!produto || !complemento || produto.semComplementos || !complemento.disponivel) return false
-  if (item.complementoIds.includes(complementoId)) return true
+  if (complementoIds.includes(complementoId)) return true
   if (complemento.precoCentavos > 0 || produto.complementosInclusos === undefined) return true
-  return incluidosEscolhidos(cardapio, item) < produto.complementosInclusos
+  return incluidosEscolhidos(cardapio, item, indiceDoCopo) < produto.complementosInclusos
 }
 
-export function incluidosEscolhidos(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
-  return item.complementoIds.filter((id) => achar(cardapio.complementos, id)?.precoCentavos === 0).length
+export function incluidosEscolhidos(cardapio: ConfigDoCardapio, item: ItemDoPedido, indiceDoCopo?: number) {
+  return copoEscolhido(cardapio, item, indiceDoCopo).complementoIds.filter((id) => achar(cardapio.complementos, id)?.precoCentavos === 0).length
 }
 
-export function alternarComplemento(pedido: Pedido, cardapio: ConfigDoCardapio, itemId: string | number, complementoId: string, marcado: boolean): Pedido {
+export function alternarComplemento(pedido: Pedido, cardapio: ConfigDoCardapio, itemId: string | number, complementoId: string, marcado: boolean, indiceDoCopo?: number): Pedido {
   return {
     ...pedido,
     itens: pedido.itens.map((item) => {
       if (item.id !== itemId) return item
-      if (marcado && !podeMarcarComplemento(cardapio, item, complementoId)) return item
-      const semEste = item.complementoIds.filter((id) => id !== complementoId)
-      return { ...item, complementoIds: marcado ? [...semEste, complementoId] : semEste }
+      if (marcado && !podeMarcarComplemento(cardapio, item, complementoId, indiceDoCopo)) return item
+      const alternar = (ids: string[]) => {
+        const semEste = ids.filter((id) => id !== complementoId)
+        return marcado ? [...semEste, complementoId] : semEste
+      }
+      if (indiceDoCopo === undefined) return { ...item, complementoIds: alternar(item.complementoIds) }
+      return { ...item, copos: item.copos?.map((copo, indice) => (indice === indiceDoCopo ? { ...copo, complementoIds: alternar(copo.complementoIds) } : copo)) }
     }),
   }
 }
@@ -165,7 +190,11 @@ export function pedidoValido(cardapio: ConfigDoCardapio, pedido: Pedido): Pedido
   const itens = pedido.itens.filter((item) => {
     const produto = achar(cardapio.produtos, item.produtoId)
     return produto && produto.disponivel && produto.visivel
-  }).map((item) => ({ ...item, complementoIds: achar(cardapio.produtos, item.produtoId)?.semComplementos ? [] : item.complementoIds.filter((id) => achar(cardapio.complementos, id)?.disponivel) }))
+  }).map((item) => {
+    const disponiveis = (ids: string[]) => ids.filter((id) => achar(cardapio.complementos, id)?.disponivel)
+    const copos = item.copos?.map((copo) => ({ ...copo, complementoIds: achar(cardapio.produtos, copo.produtoId)?.semComplementos ? [] : disponiveis(copo.complementoIds) }))
+    return { ...item, complementoIds: achar(cardapio.produtos, item.produtoId)?.semComplementos ? [] : disponiveis(item.complementoIds), ...(copos ? { copos } : {}) }
+  })
   return { ...pedido, itens }
 }
 
@@ -209,8 +238,12 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
       const linhas = [`${indice + 1}) ${[produto?.nome, produto?.tamanho].filter(Boolean).join(' ')}`]
       if (config.incluirQuantidades) linhas.push(`Quantidade: ${item.quantidade}`)
       if (config.incluirComplementos) {
-        const nomes = item.complementoIds.map((id) => achar(cardapio.complementos, id)?.nome).filter(Boolean)
-        linhas.push(`Adicionais por copo: ${nomes.length ? nomes.join(', ') : 'Nenhum'}`)
+        const nomesDe = (ids: string[]) => ids.map((id) => achar(cardapio.complementos, id)?.nome).filter(Boolean).join(', ') || 'Nenhum'
+        if (item.copos?.length) {
+          item.copos.forEach((copo, i) => linhas.push(`Copo ${i + 1} (${achar(cardapio.produtos, copo.produtoId)?.tamanho ?? ''}): ${nomesDe(copo.complementoIds)}`))
+        } else {
+          linhas.push(`Adicionais por copo: ${nomesDe(item.complementoIds)}`)
+        }
       }
       if (config.incluirSubtotais) linhas.push(`Subtotal: ${formatarReais(subtotalDoItem(cardapio, item))}`)
       return linhas.join('\n')

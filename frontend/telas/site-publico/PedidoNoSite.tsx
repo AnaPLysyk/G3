@@ -14,6 +14,7 @@ import {
   validarNumeroWhatsapp,
   type ConfigDoCardapio,
   type ConfigDoWhatsapp,
+  type ItemDoPedido,
   type Pedido,
 } from '../../compartilhado/pedido'
 
@@ -123,9 +124,38 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
     evento.stopPropagation()
     const produto = achar(cardapio.produtos, id)
     if (!produto) return
-    aoMudarPedido(adicionarAoPedido(pedido, produto, proximoId.current++))
+    aoMudarPedido(adicionarAoPedido(pedido, produto, proximoId.current++, cardapio.produtos))
     definirAdicionado(id)
     window.setTimeout(() => definirAdicionado(''), 850)
+  }
+
+  // Lista de complementos de um item avulso ou de um copo de combo (indiceDoCopo).
+  function escolhaDeComplementos(item: ItemDoPedido, indiceDoCopo?: number) {
+    if (complementos.length === 0) return null
+    const produtoDoCopo = achar(cardapio.produtos, indiceDoCopo === undefined ? item.produtoId : item.copos?.[indiceDoCopo]?.produtoId ?? '')
+    const marcados = indiceDoCopo === undefined ? item.complementoIds : item.copos?.[indiceDoCopo]?.complementoIds ?? []
+    return (
+      <div className="cardapio__complementos">
+        {produtoDoCopo?.complementosInclusos !== undefined && (
+          <p className="cardapio__limite" aria-live="polite">Complementos inclusos: {incluidosEscolhidos(cardapio, item, indiceDoCopo)} de {produtoDoCopo.complementosInclusos}</p>
+        )}
+        {complementos.map((complemento, indice) => (
+          <div key={complemento.id} className="cardapio__complemento-bloco">
+            {complemento.grupo && complemento.grupo !== complementos[indice - 1]?.grupo && <strong className="cardapio__grupo">{complemento.grupo}</strong>}
+            <label className="cardapio__complemento">
+              <input
+                type="checkbox"
+                checked={marcados.includes(complemento.id)}
+                disabled={!podeMarcarComplemento(cardapio, item, complemento.id, indiceDoCopo)}
+                onChange={(e) => aoMudarPedido(alternarComplemento(pedido, cardapio, item.id, complemento.id, e.target.checked, indiceDoCopo))}
+              />
+              <span>{complemento.nome}</span>
+              <span>{complemento.precoCentavos === 0 ? 'incluso' : `+ ${formatarReais(complemento.precoCentavos)}`}</span>
+            </label>
+          </div>
+        ))}
+      </div>
+    )
   }
 
   const botaoWhatsapp = contexto.whatsappDoResumo && (
@@ -190,28 +220,17 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                       <button type="button" aria-label={`Aumentar quantidade de ${produto?.nome ?? 'item'} ${produto?.tamanho ?? ''}`.trim()} onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, 1))}>+</button>
                       <small>copos iguais</small>
                     </div>
-                    {complementos.length > 0 && !produto?.semComplementos && (
-                      <div className="cardapio__complementos">
-                        {produto?.complementosInclusos !== undefined && (
-                          <p className="cardapio__limite" aria-live="polite">Complementos inclusos: {incluidosEscolhidos(cardapio, item)} de {produto.complementosInclusos}</p>
-                        )}
-                        {complementos.map((complemento, indice) => (
-                          <div key={complemento.id} className="cardapio__complemento-bloco">
-                            {complemento.grupo && complemento.grupo !== complementos[indice - 1]?.grupo && <strong className="cardapio__grupo">{complemento.grupo}</strong>}
-                            <label className="cardapio__complemento">
-                              <input
-                                type="checkbox"
-                                checked={item.complementoIds.includes(complemento.id)}
-                                disabled={!podeMarcarComplemento(cardapio, item, complemento.id)}
-                                onChange={(e) => aoMudarPedido(alternarComplemento(pedido, cardapio, item.id, complemento.id, e.target.checked))}
-                              />
-                              <span>{complemento.nome}</span>
-                              <span>{complemento.precoCentavos === 0 ? 'incluso' : `+ ${formatarReais(complemento.precoCentavos)}`}</span>
-                            </label>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {item.copos?.length
+                      ? item.copos.map((copo, indice) => {
+                          const copoProduto = achar(cardapio.produtos, copo.produtoId)
+                          return (
+                            <div key={indice} className="cardapio__copo-do-combo">
+                              <strong className="cardapio__grupo">Copo {indice + 1} · {copoProduto?.tamanho || copoProduto?.nome}</strong>
+                              {escolhaDeComplementos(item, indice)}
+                            </div>
+                          )
+                        })
+                      : !produto?.semComplementos && escolhaDeComplementos(item)}
                   </div>
                 )
               })}
@@ -258,9 +277,10 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
               <div className="cardapio__resumo" aria-live="polite">
                 {pedido.itens.map((item) => {
                   const produto = achar(cardapio.produtos, item.produtoId)
-                  const nomes = item.complementoIds.map((id) => achar(cardapio.complementos, id)?.nome).filter(Boolean)
+                  const nomesDe = (ids: string[]) => ids.map((id) => achar(cardapio.complementos, id)?.nome).filter(Boolean).join(', ')
+                  const nomes = nomesDe(item.complementoIds)
                   return (
-                    <p key={item.id}>{item.quantidade} × {produto?.nome} {produto?.tamanho}{nomes.length ? <><br /><span>{nomes.join(', ')}</span></> : null}<br /><em>{formatarReais(subtotalDoItem(cardapio, item))}</em></p>
+                    <p key={item.id}>{item.quantidade} × {produto?.nome} {produto?.tamanho}{nomes ? <><br /><span>{nomes}</span></> : null}{item.copos?.map((copo, i) => <span key={i}><br />Copo {i + 1} ({achar(cardapio.produtos, copo.produtoId)?.tamanho}): {nomesDe(copo.complementoIds) || 'sem complementos'}</span>)}<br /><em>{formatarReais(subtotalDoItem(cardapio, item))}</em></p>
                   )
                 })}
               </div>

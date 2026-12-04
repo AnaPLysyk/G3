@@ -943,6 +943,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
               precoOriginalCentavos: { type: 'integer', minimum: 0, maximum: 100000000, description: 'Preço antigo, mostrado riscado.' },
               complementosInclusos: { type: 'integer', minimum: 0, maximum: 50, description: 'Quantos complementos de preço zero cada copo leva; ausente = sem limite.' },
               semComplementos: { type: 'boolean', description: 'Combo ou item fechado: sem escolha de complementos.' },
+              coposDoCombo: { type: 'array', maxItems: 10, items: { type: 'string', maxLength: 100 }, description: 'Combo: ids dos produtos-copo que o compõem; cada copo tem tamanho e complementos próprios.' },
             },
           },
         },

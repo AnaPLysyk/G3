@@ -298,6 +298,7 @@ export interface ConfigDoCardapio {
     precoOriginalCentavos?: number
     complementosInclusos?: number
     semComplementos?: boolean
+    coposDoCombo?: string[]
   }>
   complementos: Array<{ id: string; nome: string; precoCentavos: number; disponivel: boolean; grupo?: string }>
 }

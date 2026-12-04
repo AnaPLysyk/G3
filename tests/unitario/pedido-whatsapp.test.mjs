@@ -175,13 +175,18 @@ test('complementos inclusos respeitam o limite do tamanho; os pagos entram sempr
   assert.equal(totalDoPedido(cardapioMvp, pedido), 2590)
 })
 
-test('combo é fechado: não aceita complementos e a mensagem usa o nome do combo', () => {
-  let pedido = adicionarAoPedido(PEDIDO_VAZIO, itemMvp('combo-casal'), 1)
-  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'nutella', true)
-  assert.deepEqual(pedido.itens[0].complementoIds, [])
-  assert.equal(totalDoPedido(cardapioMvp, pedido), 4000)
+test('combo mostra cada copo com seu tamanho e complementos próprios, respeitando o limite de cada copo', () => {
+  let pedido = adicionarAoPedido(PEDIDO_VAZIO, itemMvp('combo-super-01'), 1, cardapioMvp.produtos) // 550 ml (3) + 330 ml (2)
+  assert.deepEqual(pedido.itens[0].copos.map((c) => c.produtoId), ['acai-550', 'acai-330'])
+  for (const id of ['banana', 'morango', 'abacaxi']) pedido = alternarComplemento(pedido, cardapioMvp, 1, id, true, 0)
+  for (const id of ['banana', 'morango', 'abacaxi']) pedido = alternarComplemento(pedido, cardapioMvp, 1, id, true, 1)
+  assert.equal(pedido.itens[0].copos[0].complementoIds.length, 3)
+  assert.equal(pedido.itens[0].copos[1].complementoIds.length, 2) // o copo de 330 ml só leva 2 inclusos
+  pedido = alternarComplemento(pedido, cardapioMvp, 1, 'nutella', true, 1)
+  // 35,00 + Nutella 8,90 = 43,90
+  assert.equal(totalDoPedido(cardapioMvp, pedido), 4390)
   const mensagem = montarMensagem(configDoWhatsappPadrao('5551999917265'), cardapioMvp, pedido)
-  for (const linha of ['1) Combo Casal', 'Quantidade: 1', 'Adicionais por copo: Nenhum', 'Subtotal: R$ 40,00']) assert.ok(mensagem.includes(linha), linha)
+  for (const linha of ['1) Combo Super 01', 'Copo 1 (550 ml): Banana, Morango, Abacaxi', 'Copo 2 (330 ml): Banana, Morango, Nutella Original®']) assert.ok(mensagem.includes(linha), linha)
 })
 
 test('entrega: sem endereço o WhatsApp não abre; com endereço ou retirada a mensagem diz como receber', () => {
