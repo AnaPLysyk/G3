@@ -215,6 +215,18 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
                 <input type="number" min={0} max={50} placeholder="sem limite" value={produto.complementosInclusos ?? ''} disabled={produto.semComplementos} onChange={(e) => mudarProduto(produto.id, { complementosInclusos: e.target.value === '' ? undefined : Math.max(0, Math.min(50, Math.round(Number(e.target.value)) || 0)) })} />
               </label>
             </div>
+            <div className="campo">Copos do combo (opcional)
+              {(produto.coposDoCombo ?? []).map((copoId, posicao) => (
+                <div key={posicao} className="numericos">
+                  <select aria-label={`Copo ${posicao + 1} do combo`} value={copoId} onChange={(e) => mudarProduto(produto.id, { coposDoCombo: (produto.coposDoCombo ?? []).map((id, i) => (i === posicao ? e.target.value : id)), semComplementos: undefined })}>
+                    {cardapio.produtos.filter((p) => p.id !== produto.id).map((p) => <option key={p.id} value={p.id}>{p.nome} {p.tamanho}</option>)}
+                  </select>
+                  <button type="button" onClick={() => { const restantes = (produto.coposDoCombo ?? []).filter((_, i) => i !== posicao); mudarProduto(produto.id, { coposDoCombo: restantes.length ? restantes : undefined }) }}>Remover copo</button>
+                </div>
+              ))}
+              <button type="button" onClick={() => { const primeiro = cardapio.produtos.find((p) => p.id !== produto.id); if (primeiro) mudarProduto(produto.id, { coposDoCombo: [...(produto.coposDoCombo ?? []), primeiro.id], semComplementos: undefined }) }}>+ Copo do combo</button>
+              <small>Cada copo mostra o tamanho e a lista de complementos para o cliente escolher.</small>
+            </div>
             <label className="marcar"><input type="checkbox" checked={Boolean(produto.semComplementos)} onChange={(e) => mudarProduto(produto.id, { semComplementos: e.target.checked || undefined })} /> Combo fechado (sem escolha de complementos)</label>
             <label className="campo">Descrição (opcional)
               <textarea rows={2} maxLength={500} value={produto.descricao} onChange={(e) => mudarProduto(produto.id, { descricao: e.target.value })} />
