@@ -896,7 +896,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     vinculo: { type: 'string', minLength: 1, maxLength: 100 },
     tipo: {
       type: 'string',
-      enum: ['titulo', 'texto', 'imagem', 'gif', 'video', 'botao', 'link', 'icone', 'forma', 'cartao', 'container', 'colunas', 'grade', 'galeria', 'carrossel', 'tabela', 'grafico', 'lista', 'divisor', 'formulario', 'produto', 'preco', 'catalogo', 'projeto', 'experiencia', 'linha-do-tempo', 'contato', 'depoimento', 'equipe', 'mapa', 'cta-fixo', 'planos', 'faq', 'indicadores', 'marca-animada', 'cardapio', 'whatsapp', 'fluxo'],
+      enum: ['titulo', 'texto', 'imagem', 'gif', 'video', 'botao', 'link', 'icone', 'forma', 'cartao', 'container', 'colunas', 'grade', 'galeria', 'carrossel', 'tabela', 'grafico', 'lista', 'divisor', 'formulario', 'produto', 'preco', 'catalogo', 'projeto', 'experiencia', 'linha-do-tempo', 'contato', 'depoimento', 'equipe', 'mapa', 'cta-fixo', 'planos', 'faq', 'indicadores', 'marca-animada', 'cardapio', 'whatsapp', 'fluxo', 'missoes'],
     },
     titulo: { type: 'string', maxLength: 160 },
     texto: { type: 'string', maxLength: 10000 },

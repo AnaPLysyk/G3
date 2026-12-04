@@ -3836,3 +3836,19 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
   .site-renderer--anima:not(.site-renderer--sem-movimento) .site-revelar[data-gatilho="rolagem"]:focus-within {animation:none;opacity:1;transform:none}
  }
 }
+
+/* Gamificação nativa: jornada autocontida, sem dependência de motor de jogos. */
+.site-renderer .site-componente--missoes {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.site-renderer .site-missoes {display:grid;gap:12px;min-width:0;margin-block:12px}
+.site-renderer .site-missoes__resumo {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.site-renderer .site-missoes__resumo strong {font-size:1.3em;font-variant-numeric:tabular-nums}
+.site-renderer .site-missoes progress {width:100%;height:12px;accent-color:var(--site-acento,currentColor)}
+.site-renderer .site-missoes__lista {list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+.site-renderer .site-missoes__lista li {min-width:0}
+.site-renderer .site-missoes__lista button,.site-renderer .site-missoes__edicao {display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-width:0;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left}
+.site-renderer .site-missoes__lista button {cursor:pointer;min-height:44px}
+.site-renderer .site-missoes__lista button:disabled {cursor:default;opacity:.8}
+.site-renderer .site-missoes__lista button:focus-visible,.site-renderer .site-missoes__reiniciar:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.site-renderer .site-missoes__lista button strong,.site-renderer .site-missoes__edicao>span:last-child {flex:none;font-size:.85em}
+.site-renderer .site-missoes__conquista {padding:12px;border:1px solid currentColor;border-radius:6px;text-align:center;font-weight:600}
+.site-renderer .site-missoes__reiniciar {justify-self:start;background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:8px 0}
