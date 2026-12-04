@@ -53,6 +53,23 @@ for (const largura of [320, 375, 390, 768, 1024, 1366, 1440, 1920]) {
     await page.getByRole('button', { name: /G3 Institucional/ }).click()
     await page.setViewportSize({ width: largura, height: 900 })
     await page.waitForTimeout(600)
+    // Header contents must fit the actual canvas, even with the side panel open.
+    const cabecalho = page.locator('.site-renderer__topo')
+    const geometria = await cabecalho.evaluate((el) => {
+      const marca = el.querySelector('.site-renderer__marca')!
+      const nome = marca.querySelector(':scope > .site-editavel')!
+      const legenda = marca.querySelector('.site-renderer__legenda')!
+      const nav = el.querySelector('nav')!
+      const m = marca.getBoundingClientRect(), n = nav.getBoundingClientRect(), c = el.getBoundingClientRect()
+      const caixas = [nome, legenda].map(item => item.getBoundingClientRect())
+      return {
+        cabe: m.left >= c.left - 1 && m.right <= c.right + 1 && n.right <= c.right + 1,
+        separado: m.right <= n.left + 1 || m.bottom <= n.top + 1 || n.right <= m.left + 1 || n.bottom <= m.top + 1,
+        textos: caixas.every(r => r.width >= 30 && r.height > 0),
+      }
+    })
+    expect(geometria).toEqual({ cabe: true, separado: true, textos: true })
+
     // Modo edição: a marca (imagem parada) não pode passar da coluna.
     const marca = page.locator('.site-componente--marca-animada img').first()
     await expect(marca).toBeVisible()

@@ -3866,3 +3866,61 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-desafio{display:grid;gap:8px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:8px;padding:12px;min-width:0}.site-desafio form,.site-desafio fieldset{display:grid;gap:8px;min-width:0}.site-desafio fieldset{border:0;padding:0;margin:0}.site-desafio label{display:flex;gap:8px;align-items:center}.site-desafio input:not([type=radio]){font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:8px;width:100%;box-sizing:border-box}.site-missoes__edicao:has(.site-desafio){flex-wrap:wrap}.site-missoes__edicao .site-desafio{flex-basis:100%}
 
 .site-componente--cena-3d{min-width:0;margin:0;width:100%;overflow:hidden}.site-cena-3d{position:relative;width:100%;height:clamp(180px,30vw,360px);min-width:0;overflow:hidden;display:grid;place-items:center}.site-cena-3d canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.site-cena-3d__alternativa{font-size:clamp(70px,18vw,180px);line-height:1;text-shadow:5px 8px 20px #0003}.site-cena-3d:focus-visible{outline:2px solid currentColor;outline-offset:-3px}.site-componente--cena-3d figcaption{text-align:center;font-weight:600}
+
+/* G3: adapt the header to the actual canvas, not the browser viewport. */
+.site-renderer[data-estrutura='institucional-em-colunas'] { container: g3-institucional / inline-size; }
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__topo {
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__marca {
+  flex: 0 1 auto;
+  min-width: min(100%, 240px);
+  max-width: min(100%, 340px);
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__marca img,
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__logo-vazio { flex: none; }
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__marca > .site-editavel,
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__legenda {
+  min-width: min-content;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__legenda { margin-left: 0; }
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__topo nav {
+  display: flex;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px clamp(10px, 2vw, 28px);
+}
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__topo nav a { white-space: normal; }
+.site-renderer--edicao[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__topo nav a:nth-child(4) { display: inline-block; }
+@container g3-institucional (max-width: 760px) {
+  .site-renderer[data-estrutura='institucional-em-colunas']:not(#a)[data-cabecalho='transparente'] .site-renderer__topo {
+    position: relative;
+    inset: auto;
+    height: auto;
+    min-height: 67px;
+    padding: 12px 16px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__marca {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__marca > :not(img) { display: inline-block; }
+  .site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__topo nav {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  .site-renderer[data-estrutura='institucional-em-colunas']:not(#a) .site-renderer__topo nav a:nth-child(4) { display: inline-block; }
+}
