@@ -643,10 +643,33 @@ html.ia-isolada .ai-carrossel-figura-v163{--ai-tamanho-personagem:min(150px,calc
 html.ia-isolada .ai-carrossel-rodape-v163{flex:none}
 
 html.ia-isolada .ai-coluna-fluxos-v163{overflow:hidden}
-html.ia-isolada .ai-flow-list-v163{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 10px 8px;border:1px solid var(--ds-linha-suave);border-radius:18px;background:color-mix(in srgb,var(--ds-texto) 3%,transparent)}
-html.ia-isolada .ai-flow-row-v163{margin:0 -6px}
-html.ia-isolada .ai-flow-adicionar-v163{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:11px;border:1px dashed var(--ds-linha);border-radius:12px;background:transparent;color:var(--ds-acento);font:650 .85rem/1 Inter,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
-html.ia-isolada .ai-flow-adicionar-v163:hover{border-color:var(--ds-acento);background:var(--ds-hover)}
+/* Lista tabular: sem cartões, linhas fixas para paginação adaptável à altura. */
+.ai-flow-toolbar-v163{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+html.ia-isolada .ai-manager-head-v163{align-items:center}
+html.ia-isolada .ai-manager-head-v163 h3{font-size:.88rem;font-weight:650;letter-spacing:0;white-space:nowrap}
+html.ia-isolada .ai-flow-search-v163{flex:1;max-width:320px;min-width:0;padding:0 8px;border-radius:6px;min-height:28px;box-sizing:border-box;background:transparent;gap:6px}
+html.ia-isolada .ai-flow-search-v163 input{padding:5px 0;font-size:.78rem}
+html.ia-isolada .ai-flow-search-v163 svg{width:13px;height:13px;flex:none}
+html.ia-isolada .ai-coluna-fluxos-v163{gap:0;mask-image:none;-webkit-mask-image:none;min-width:0}
+.ai-flow-columns-v163,.ai-flow-row-v163{grid-template-columns:24px minmax(0,1fr) 44px 48px 60px;gap:6px;align-items:center}
+.ai-flow-columns-v163{display:grid;flex:none;height:27px;box-sizing:border-box;padding:0 4px;color:var(--ds-suave,#8296b4);font:600 .68rem/1 Inter,sans-serif;border-bottom:1px solid var(--ds-linha-suave);text-align:center}
+.ai-flow-columns-v163>span:nth-child(2){text-align:left}
+.ai-flow-list-v163,html.ia-isolada .ai-flow-list-v163{flex:1 1 0;min-height:36px;overflow:hidden;padding:0;border:0;border-radius:0;background:transparent;gap:0}
+.ai-flow-row-v163,html.ia-isolada .ai-flow-row-v163{grid-template-columns:24px minmax(0,1fr) 44px 48px 60px;flex:0 0 36px;height:36px;box-sizing:border-box;gap:6px;margin:0;padding:0 4px;border:0;border-bottom:1px solid var(--ds-linha-suave);border-radius:0;background:transparent}
+html.ia-isolada .ai-flow-row-v163:last-child{border-bottom-color:var(--ds-linha-suave)}
+html.ia-isolada .ai-flow-numero-v163,.ai-flow-numero-v163{width:auto;height:auto;background:none!important;border-radius:0;color:var(--ds-suave);font:500 .72rem/1 Inter,sans-serif;text-align:center}
+html.ia-isolada .ai-flow-main-v163 strong{font-size:.8rem;font-weight:550}
+.ai-flow-count-v163{font:500 .75rem/1 Inter,sans-serif;color:var(--ds-suave,#8296b4);text-align:center;font-variant-numeric:tabular-nums}
+.ai-flow-row-v163 .ai-flow-toggle-v163{justify-self:center}
+.ai-flow-row-v163 .ai-flow-actions-v163{justify-content:center;gap:2px}
+html.ia-isolada .ai-flow-row-v163 .ai-icon-button-v163{width:28px;height:28px;border-radius:5px}
+.ai-flow-pagination-v163{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;height:32px;color:var(--ds-suave,#8296b4);font:500 .72rem/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.ai-flow-pagination-v163>span:first-child{margin-right:auto}
+.ai-flow-pagination-v163 button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:1px solid var(--ds-linha);border-radius:5px;background:transparent;color:var(--ds-texto);font-size:1rem;cursor:pointer}
+.ai-flow-pagination-v163 button:disabled{opacity:.35;cursor:default}
+.ai-flow-pagination-v163 button:hover:not(:disabled){background:var(--ds-hover)}
+html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{row-gap:6px;padding-top:8px}
+@media(max-width:760px){html.ia-isolada .ai-manager-head-v163{flex-wrap:wrap}html.ia-isolada .ai-coluna-fluxos-v163{flex:1 1 220px;min-height:135px}}
 html.ia-isolada .ai-flow-list-v163 .ai-empty-v163{margin:auto}
 @media(max-height:520px){
   html.ia-isolada .ai-coluna-config-v163{overflow:auto;mask-image:none;-webkit-mask-image:none}

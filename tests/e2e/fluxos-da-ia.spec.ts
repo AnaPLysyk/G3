@@ -63,7 +63,7 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
   // As cores vêm do sistema de design: o texto precisa contrastar com o fundo do painel nos dois temas.
   const brilho = (rgb: string) => (rgb.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((soma, parte) => soma + parte, 0)
   const fundo = brilho(await ia.locator('#editorStudio').evaluate((el) => getComputedStyle(el).backgroundColor))
-  const titulo = brilho(await ia.getByRole('heading', { name: 'Assistente: Fluxos' }).evaluate((el) => getComputedStyle(el).color))
+  const titulo = brilho(await ia.getByRole('heading', { name: 'Fluxos' }).evaluate((el) => getComputedStyle(el).color))
   expect(Math.abs(titulo - fundo)).toBeGreaterThan(300)
   await page.screenshot({ path: `${pasta}/ia-vazia.png` })
 
@@ -85,6 +85,41 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
   await page.getByRole('button', { name: 'Assistente', exact: true }).click()
   const depois = page.frameLocator('iframe[title="Configurações do Assistente do site"]')
   for (const nome of nomes) await expect(depois.getByRole('button', { name: `Abrir fluxo ${nome}` })).toBeVisible({ timeout: 20_000 })
+})
+
+test('lista de fluxos compacta pagina sem cortar linhas e pesquisa em todas as páginas', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 740 })
+  const ia = await abrirAbaIA(page)
+  for (let i = 1; i <= 12; i++) {
+    await ia.getByRole('button', { name: 'Novo fluxo', exact: true }).click()
+    await ia.getByRole('textbox', { name: 'Título do fluxo' }).fill('Fluxo teste ' + String(i).padStart(2, '0'))
+    await ia.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await ia.getByRole('button', { name: 'Voltar para a lista de fluxos' }).click()
+  }
+  const lista = ia.locator('#aiFlowListV163')
+  const proxima = ia.getByRole('button', { name: 'Próxima página' })
+  const anterior = ia.getByRole('button', { name: 'Página anterior' })
+  const vistos = new Set<string>()
+  await expect(proxima).toBeEnabled()
+  for (let pagina = 0; pagina < 12; pagina++) {
+    const medidas = await lista.evaluate(el => ({ visivel: el.clientHeight, conteudo: el.scrollHeight, largura: el.clientWidth, larguraConteudo: el.scrollWidth }))
+    expect(medidas.conteudo).toBeLessThanOrEqual(medidas.visivel + 1)
+    expect(medidas.larguraConteudo).toBeLessThanOrEqual(medidas.largura + 1)
+    for (const nome of await lista.locator('.ai-flow-main-v163 strong').allTextContents()) vistos.add(nome)
+    if (await proxima.isDisabled()) break
+    await proxima.click()
+  }
+  expect(vistos.size).toBe(12)
+  await expect(anterior).toBeEnabled()
+  await anterior.click()
+  await ia.getByRole('searchbox', { name: 'Pesquisar fluxos por título' }).fill('Fluxo teste 01')
+  await expect(lista.getByRole('listitem')).toHaveCount(1)
+  await expect(lista.getByRole('button', { name: 'Abrir fluxo Fluxo teste 01' })).toBeVisible()
+  await expect(anterior).toBeDisabled()
+  await expect(proxima).toBeDisabled()
+  await ia.getByRole('searchbox', { name: 'Pesquisar fluxos por título' }).fill('')
+  await expect(proxima).toBeEnabled()
+  await page.screenshot({ path: `${pasta}/fluxos-tabela-1366.png` })
 })
 
 test('os 14 personagens cabem inteiros no carrossel, inclusive em janela baixa', async ({ page }) => {

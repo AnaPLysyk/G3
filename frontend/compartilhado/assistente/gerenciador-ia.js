@@ -547,12 +547,33 @@
     );
   }
 
+  let paginaFluxos = 0;
+  let capacidadeFluxos = 8;
+  function atualizarCapacidadeFluxos() {
+    const list = $('aiFlowListV163');
+    if (!list || list.clientHeight <= 0) return;
+    const capacidade = Math.max(1, Math.floor(list.clientHeight / 36));
+    if (capacidade === capacidadeFluxos) return;
+    const primeiraLinha = paginaFluxos * capacidadeFluxos;
+    capacidadeFluxos = capacidade;
+    paginaFluxos = Math.floor(primeiraLinha / capacidadeFluxos);
+    renderFlows();
+  }
+
   function renderFlows() {
     const list = $('aiFlowListV163');
     if (!list) return;
     list.replaceChildren();
     const query = String($('aiFlowSearchV163')?.value || '').trim().toLocaleLowerCase('pt-BR');
     const flows = draft.flows.filter(flow => !query || String(flow.name || '').toLocaleLowerCase('pt-BR').includes(query));
+    const paginas = Math.max(1, Math.ceil(flows.length / capacidadeFluxos));
+    paginaFluxos = Math.max(0, Math.min(paginaFluxos, paginas - 1));
+    const inicio = paginaFluxos * capacidadeFluxos;
+    const fim = Math.min(inicio + capacidadeFluxos, flows.length);
+    $('aiFlowRangeV163').textContent = flows.length ? `${inicio + 1}–${fim} de ${flows.length}` : '0 fluxos';
+    $('aiFlowPageV163').textContent = `${paginaFluxos + 1}/${paginas}`;
+    $('aiFlowPrevV163').disabled = paginaFluxos === 0;
+    $('aiFlowNextV163').disabled = paginaFluxos >= paginas - 1;
     if (!flows.length) {
       const empty = document.createElement('div');
       empty.className = 'ai-empty-v163';
@@ -577,7 +598,7 @@
       return;
     }
 
-    flows.forEach((flow, posicao) => {
+    flows.slice(inicio, fim).forEach((flow, posicao) => {
       const row = document.createElement('div');
       row.className = 'ai-flow-row-v163';
       row.classList.toggle('is-inativo', !flow.enabled);
@@ -591,10 +612,12 @@
       main.setAttribute('aria-label', `Abrir fluxo ${flow.name}`);
       const title = document.createElement('strong');
       title.textContent = flow.name;
-      const detail = document.createElement('small');
-      const count = flow.blocks.length;
-      detail.textContent = `${count} bloco${count === 1 ? '' : 's'} · ${flow.enabled ? 'Ativo' : 'Inativo'}`;
-      main.append(title, detail);
+      main.title = flow.name;
+      const detail = document.createElement('span');
+      detail.className = 'ai-flow-count-v163';
+      detail.textContent = String(flow.blocks.length);
+      detail.setAttribute('aria-label', `${flow.blocks.length} blocos`);
+      main.append(title);
 
       const toggle = document.createElement('input');
       toggle.type = 'checkbox';
@@ -628,19 +651,11 @@
       const numero = document.createElement('span');
       numero.className = 'ai-flow-numero-v163';
       numero.setAttribute('aria-hidden', 'true');
-      numero.textContent = String(posicao + 1);
-      row.append(numero, main, toggle, actions);
+      numero.textContent = String(inicio + posicao + 1);
+      row.append(numero, main, detail, toggle, actions);
       list.appendChild(row);
     });
-    // Última linha da lista: atalho para criar outro fluxo (só sem pesquisa ativa).
-    if (!query) {
-      const novo = document.createElement('button');
-      novo.type = 'button';
-      novo.className = 'ai-flow-adicionar-v163';
-      novo.textContent = '＋ Adicionar fluxo';
-      novo.addEventListener('click', () => $('aiNewFlowV163')?.click());
-      list.appendChild(novo);
-    }
+
   }
 
   async function createFlow() {
@@ -1415,7 +1430,11 @@
 
   function bindEvents() {
     $('aiNewFlowV163')?.addEventListener('click', () => createFlow().catch(error => showStatus(error.message)));
-    $('aiFlowSearchV163')?.addEventListener('input', renderFlows);
+    $('aiFlowSearchV163')?.addEventListener('input', () => { paginaFluxos = 0; renderFlows(); });
+    $('aiFlowPrevV163')?.addEventListener('click', () => { paginaFluxos--; renderFlows(); });
+    $('aiFlowNextV163')?.addEventListener('click', () => { paginaFluxos++; renderFlows(); });
+    const listaFluxos = $('aiFlowListV163');
+    if (listaFluxos && window.ResizeObserver) new ResizeObserver(atualizarCapacidadeFluxos).observe(listaFluxos);
     $('aiPublishManagerV163')?.addEventListener('click', () => { publishDraft().catch(() => {}); });
     $('aiIconFileV163')?.addEventListener('change', event => { readIconFile(event.target.files?.[0]); event.target.value = ''; });
     document.querySelectorAll('[data-avatar-url]').forEach(button => {
