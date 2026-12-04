@@ -751,7 +751,7 @@ function renderizarComponente({
     return (
       <div className={classe} style={estilo} aria-label={titulo || 'Galeria de imagens'} onClick={selecionar}>
         {fotos.map((foto, index) => (
-          <figure key={`${index}-${foto.url.slice(-24)}`}>
+          <figure key={`${index}-${foto.url.slice(-24)}`} data-item-edicao={modoEdicao ? foto.indice : undefined}>
             <div className="site-foto-quadro"><img src={foto.url} alt={componente.decorativa ? '' : `${componente.alt || titulo || 'Imagem'} ${index + 1}`} loading="lazy" /></div>
             {modoEdicao && (
               <span className="site-foto-acoes">
@@ -780,7 +780,7 @@ function renderizarComponente({
           <tbody>{linhas.length === 0
             ? modoEdicao ? <tr><td>Use “Itens” no painel para adicionar linhas</td></tr> : null
             : linhas.map((linha) => (
-              <tr key={linha.indice}>
+              <tr key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}>
                 {linha.texto.split('|').map((celula, coluna) => (
                   <td key={coluna}><Editavel valor={celula.trim()} aoConfirmar={editarCelula(linha.indice, coluna)} placeholder="—" semBarra /></td>
                 ))}
@@ -801,7 +801,7 @@ function renderizarComponente({
           {(produtos.length ? produtos : modoEdicao ? [{ indice: -1, partes: ['Produto', 'Preço', 'Descrição'] }] : []).map((produto, posicao) => {
             const editavel = produto.indice >= 0
             return (
-              <article key={`${posicao}-${produto.indice}`}>
+              <article key={`${posicao}-${produto.indice}`} data-item-edicao={modoEdicao && produto.indice >= 0 ? produto.indice : undefined}>
                 <div className="site-foto" aria-hidden="true" data-variante={posicao % 4}><span>{emoji}</span></div>
                 <h4><Editavel valor={produto.partes[0] ?? ''} aoConfirmar={editavel ? editarCelula(produto.indice, 0) : undefined} placeholder="Nome" semBarra /></h4>
                 {(produto.partes[1] || editavel) && <strong><Editavel valor={produto.partes[1] ?? ''} aoConfirmar={editavel ? editarCelula(produto.indice, 1) : undefined} placeholder="Preço" semBarra /></strong>}
@@ -818,10 +818,10 @@ function renderizarComponente({
     return (
       <figure className={`${classe} site-grafico`} style={estilo} aria-label={titulo || 'Gráfico'} onClick={selecionar}>
         {titulo && <figcaption>{titulo}</figcaption>}
-        {(itens.length ? itens : modoEdicao ? ['Exemplo | 50'] : []).map((linha, index) => {
+        {(linhas.filter(l=>l.texto.trim()).length ? linhas.filter(l=>l.texto.trim()) : modoEdicao ? [{texto:'Exemplo | 50',indice:-1}] : []).map(({texto:linha,indice}) => {
           const [rotulo, valorTexto] = linha.split('|').map((parte) => parte.trim())
           const valor = Math.max(0, Math.min(100, Number(valorTexto) || 0))
-          return <div className="site-grafico__linha" key={`${index}-${rotulo}`}>
+          return <div className="site-grafico__linha" key={`${indice}-${rotulo}`} data-item-edicao={modoEdicao && indice>=0?indice:undefined}>
             <span>{rotulo || 'Item'}</span><meter min="0" max="100" value={valor}>{valor}%</meter><output>{valor}%</output>
           </div>
         })}
@@ -834,7 +834,7 @@ function renderizarComponente({
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
       <ol className="site-timeline">{linhas.length === 0
         ? modoEdicao ? <li>Use “Itens” no painel para adicionar marcos</li> : null
-        : linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Marco" /></li>)}</ol>
+        : linhas.map((linha) => <li key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Marco" /></li>)}</ol>
     </div>
   }
   if (componente.tipo === 'lista' || componente.tipo === 'grade' || componente.tipo === 'colunas') {
@@ -844,8 +844,8 @@ function renderizarComponente({
       <div className={classe} style={estilo} onClick={selecionar}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título" /></h3>}
         {linhas.length === 0 ? modoEdicao && !blocoDeFilhos ? vazio : null : componente.tipo === 'lista'
-          ? <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>
-          : <div className="site-grade" style={colunasParaItens(linhas.length)}>{linhas.map((linha) => <article key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
+          ? <ul>{linhas.map((linha) => <li key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>
+          : <div className="site-grade" style={colunasParaItens(linhas.length)}>{linhas.map((linha) => <article key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></article>)}</div>}
         {blocoDeFilhos}
       </div>
     )
@@ -860,7 +860,8 @@ function renderizarComponente({
     )
   }
   if (componente.tipo === 'formulario') {
-    const campos = itens.length ? itens : ['Nome', 'E-mail', 'Mensagem']
+    const campos = linhas.filter(l=>l.texto.trim()).length ? linhas.filter(l=>l.texto.trim()) : ['Nome', 'E-mail', 'Mensagem'].map((texto,indice)=>({texto,indice:-1-indice}))
+    const nomeDoCampo = (campo:string,indice:number)=>campos.filter(c=>c.texto===campo).length>1?campo+'-'+indice:campo
     if (!modoEdicao && !link.toLowerCase().startsWith('mailto:')) {
       return <div className={classe} style={estilo} role="status">
         <h3>{titulo || 'Formulário de contato'}</h3>
@@ -872,18 +873,18 @@ function renderizarComponente({
       evento.preventDefault()
       if (!link.toLowerCase().startsWith('mailto:')) return
       const dados = new FormData(evento.currentTarget)
-      const corpo = campos.map((campo) => `${campo}: ${String(dados.get(campo) ?? '')}`).join('\n')
+      const corpo = campos.map(({texto:campo,indice}) => `${campo}: ${String(dados.get(nomeDoCampo(campo,indice)) ?? '')}`).join('\n')
       const separador = link.includes('?') ? '&' : '?'
       window.location.href = `${link}${separador}subject=${encodeURIComponent(titulo || 'Contato pelo site')}&body=${encodeURIComponent(corpo)}`
     }
     return (
       <form className={`${classe} site-formulario`} style={estilo} onClick={selecionar} onSubmit={enviarFormulario}>
         {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do formulário" /></h3>}
-        {campos.map((campo) => <label key={campo}>{campo}
+        {campos.map(({texto:campo,indice}) => <label key={indice} data-item-edicao={modoEdicao&&indice>=0?indice:undefined}>{campo}
           {campo.toLowerCase().includes('mensagem')
-            ? <textarea name={campo} required readOnly={modoEdicao} />
+            ? <textarea name={nomeDoCampo(campo,indice)} required readOnly={modoEdicao} />
             : <input
-              name={campo}
+              name={nomeDoCampo(campo,indice)}
               type={campo.toLowerCase().replace(/[-\s]/g, '').includes('email') ? 'email' : 'text'}
               required
               readOnly={modoEdicao}
@@ -921,7 +922,7 @@ function renderizarComponente({
             const fotoSegura = /^https:\/\//i.test(foto) ? urlSegura(foto) : ''
             const perfil = urlSegura(endereco)
             return (
-              <li key={linha.indice}>
+              <li key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}>
                 {fotoSegura ? <img src={fotoSegura} alt={`Foto de ${nome}`} loading="lazy" /> : <span className="site-avatar" aria-hidden="true">{iniciais(nome)}</span>}
                 <strong><Editavel valor={nome} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="Nome" /></strong>
                 <span><Editavel valor={funcao} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Função" /></span>
@@ -971,7 +972,7 @@ function renderizarComponente({
             const [nome = '', valor = '', detalhes = ''] = linha.texto.replace(/^\s*\*\s*/, '').split('|').map((parte) => parte.trim())
             const marca = destaque ? '* ' : ''
             return (
-              <article key={linha.indice} className={destaque ? 'is-destaque' : undefined}>
+              <article key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined} className={destaque ? 'is-destaque' : undefined}>
                 {destaque && <span className="site-planos__selo">Mais escolhido</span>}
                 <h4><Editavel valor={nome} aoConfirmar={aoEditar ? (v) => aoEditar('item', marca + trocarCelula(linha.texto.replace(/^\s*\*\s*/, ''), 0, v), linha.indice) : undefined} placeholder="Plano" /></h4>
                 <strong><Editavel valor={valor} aoConfirmar={aoEditar ? (v) => aoEditar('item', marca + trocarCelula(linha.texto.replace(/^\s*\*\s*/, ''), 1, v), linha.indice) : undefined} placeholder="R$ 0" /></strong>
@@ -995,7 +996,7 @@ function renderizarComponente({
         {(texto || modoEdicao) && <p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Instruções" multilinha /></p>}
         {modoEdicao ? <ul className="site-missoes__lista">{linhas.map(l=>{
           const [nome='',pontos='',pergunta='',resposta='',...opcoes]=l.texto.split('|').map(p=>p.trim())
-          return <li key={l.indice} className="site-missoes__edicao"><span><Editavel valor={nome} aoConfirmar={editarCelula(l.indice,0)} placeholder="Missão" /></span><span><Editavel valor={pontos} aoConfirmar={editarCelula(l.indice,1)} placeholder="100" /> XP</span>{pergunta&&<div className="site-desafio"><Editavel valor={pergunta} aoConfirmar={editarCelula(l.indice,2)} placeholder="Pergunta"/><Editavel valor={resposta} aoConfirmar={editarCelula(l.indice,3)} placeholder="Resposta correta"/>{opcoes.map((o,i)=><Editavel key={i} valor={o} aoConfirmar={editarCelula(l.indice,i+4)} placeholder="Outra opção"/>)}</div>}</li>
+          return <li key={l.indice} data-item-edicao={l.indice} className="site-missoes__edicao"><span><Editavel valor={nome} aoConfirmar={editarCelula(l.indice,0)} placeholder="Missão" /></span><span><Editavel valor={pontos} aoConfirmar={editarCelula(l.indice,1)} placeholder="100" /> XP</span>{pergunta&&<div className="site-desafio"><Editavel valor={pergunta} aoConfirmar={editarCelula(l.indice,2)} placeholder="Pergunta"/><Editavel valor={resposta} aoConfirmar={editarCelula(l.indice,3)} placeholder="Resposta correta"/>{opcoes.map((o,i)=><Editavel key={i} valor={o} aoConfirmar={editarCelula(l.indice,i+4)} placeholder="Outra opção"/>)}</div>}</li>
         })}</ul> : <JornadaDeMissoes key={JSON.stringify([enderecoPublico,componente.id,componente.itens])} itens={componente.itens} endereco={enderecoPublico} componenteId={componente.id}/>}
       </div>
     )
@@ -1010,7 +1011,7 @@ function renderizarComponente({
             const [pergunta = '', resposta = ''] = linha.texto.split('|').map((parte) => parte.trim())
             // Na edição tudo fica aberto para poder escrever; no site publicado abre e fecha.
             return modoEdicao
-              ? <div key={linha.indice} className="site-faq__item"><strong><Editavel valor={pergunta} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="Pergunta" /></strong><p><Editavel valor={resposta} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Resposta" multilinha bloco /></p></div>
+              ? <div key={linha.indice} data-item-edicao={linha.indice} className="site-faq__item"><strong><Editavel valor={pergunta} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="Pergunta" /></strong><p><Editavel valor={resposta} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Resposta" multilinha bloco /></p></div>
               : <details key={linha.indice} className="site-faq__item"><summary>{pergunta}</summary><p>{resposta}</p></details>
           })}
         </div>
@@ -1025,7 +1026,7 @@ function renderizarComponente({
         <ul className="site-indicadores">
           {linhas.map((linha) => {
             const [numero = '', rotulo = ''] = linha.texto.split('|').map((parte) => parte.trim())
-            return <li key={linha.indice}><strong><Editavel valor={numero} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="0" /></strong><span><Editavel valor={rotulo} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Descrição" /></span></li>
+            return <li key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}><strong><Editavel valor={numero} aoConfirmar={editarCelula(linha.indice, 0)} placeholder="0" /></strong><span><Editavel valor={rotulo} aoConfirmar={editarCelula(linha.indice, 1)} placeholder="Descrição" /></span></li>
           })}
         </ul>
       </div>
@@ -1133,7 +1134,7 @@ function renderizarComponente({
       {modoEdicao && componente.tipo === 'projeto'
         ? <SituacaoDoProjeto valor={componente.preco} aoConfirmar={editar('preco')} />
         : (componente.preco || (modoEdicao && componente.tipo === 'produto')) && <strong><Editavel valor={componente.preco} aoConfirmar={editar('preco')} placeholder="R$ 0,00" /></strong>}
-      {linhas.length > 0 && <ul>{linhas.map((linha) => <li key={linha.indice}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>}
+      {linhas.length > 0 && <ul>{linhas.map((linha) => <li key={linha.indice} data-item-edicao={modoEdicao ? linha.indice : undefined}><Editavel valor={linha.texto} aoConfirmar={editar('item', linha.indice)} placeholder="Item" /></li>)}</ul>}
       {link && <a href={modoEdicao ? undefined : link} onClick={selecionar}>Ver mais</a>}
     </>
   )

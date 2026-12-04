@@ -34,6 +34,7 @@ interface Props {
   aoConfigurar?:()=>void
   selecaoLote?:string[]
   bloqueado?:boolean
+  ocultarBarra?:boolean
   aoDeslocarLote?:(dx:number,dy:number)=>void
 }
 
@@ -496,7 +497,7 @@ export default function PreviaInterativa(props: Props) {
       <input ref={entradaDeArquivo} className="pi-arquivo" type="file" accept={TIPOS_DE_IMAGEM} tabIndex={-1} aria-hidden="true"
         onChange={(evento) => { const arquivos = Array.from(evento.target.files ?? []); evento.target.value = ''; void aoEscolherArquivos(arquivos) }} />
 
-      {estiloDaBarra && secao && (
+      {!props.ocultarBarra && estiloDaBarra && secao && (
         <div ref={barra} className="pi-barra" role="toolbar" aria-label={componente ? 'Ações do elemento selecionado' : 'Ações da seção selecionada'} style={estiloDaBarra}>
           {props.aoConfigurar&&botao("Configurar elemento ou seção","⚙",props.aoConfigurar)}
           {componente && props.bloqueado ? <span>Elemento bloqueado · desbloqueie em Camadas</span> : componente ? (
@@ -525,7 +526,7 @@ export default function PreviaInterativa(props: Props) {
         </div>
       )}
 
-      {alvo && componente && !props.bloqueado && limites && alvo.top + alvo.height > limites.top && alvo.top < limites.top + limites.height && (
+      {!props.ocultarBarra && alvo && componente && !props.bloqueado && limites && alvo.top + alvo.height > limites.top && alvo.top < limites.top + limites.height && (
         <button
           type="button"
           className="pi-alca-mover"
@@ -536,7 +537,7 @@ export default function PreviaInterativa(props: Props) {
         >⠿</button>
       )}
 
-      {alvo && componente && !props.bloqueado && redimensionavel && limites && alvo.top + alvo.height > limites.top + 4 && alvo.top < limites.top + limites.height - RESERVA_INFERIOR && (() => {
+      {!props.ocultarBarra && alvo && componente && !props.bloqueado && redimensionavel && limites && alvo.top + alvo.height > limites.top + 4 && alvo.top < limites.top + limites.height - RESERVA_INFERIOR && (() => {
         // As alças ficam sempre dentro da área visível: se o elemento passa da borda, elas encostam na borda.
         const base = Math.min(alvo.top + alvo.height, limites.top + limites.height - 20)
         const direita = Math.min(alvo.left + alvo.width, limites.left + limites.width - 4)

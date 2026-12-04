@@ -10,6 +10,7 @@ export interface DestinoDeBusca {
   secaoId?: string
   componenteId?: string
   produtoId?: string
+  itemIndice?: number
   camada?: CamadaAlvo
 }
 export type GrupoDeBusca = 'pagina' | 'secao' | 'elemento' | 'camada'
@@ -106,8 +107,13 @@ export function buscarNoSite(site: WebsiteDocument, consulta: string): Resultado
       for (const elemento of todosOsComponentes(secao.componentes)) {
         for (const produto of elemento.cardapio?.produtos ?? []) {
           const rotulo = [produto.nome, produto.tamanho].filter(Boolean).join(' ')
-          if (!correspondeBusca(termo, rotulo, produto.descricao, 'produto copo cardápio')) continue
+          if (!correspondeBusca(termo, rotulo, produto.descricao, 'copo')) continue
           achados.push({ chave: 'produto:' + elemento.id + ':' + produto.id, grupo: 'elemento', rotulo, detalhe: 'Produto · ' + nomeDaSecao, forca: forca(rotulo, termo) + 1, destino: { paginaId: pagina.id, secaoId: secao.id, componenteId: elemento.id, produtoId: produto.id } })
+        }
+        for (const [indice,valor] of (elemento.itens??[]).entries()) {
+          if (!valor.trim() || ['galeria','carrossel'].includes(elemento.tipo) || !correspondeBusca(termo, valor)) continue
+          const rotulo = valor.slice(0,100)
+          achados.push({chave:'item:'+elemento.id+':'+indice,grupo:'elemento',rotulo,detalhe:'Item · '+nomeDaSecao,forca:forca(rotulo,termo)+1,destino:{paginaId:pagina.id,secaoId:secao.id,componenteId:elemento.id,itemIndice:indice}})
         }
         if (!correspondeBusca(termo, textoDoElemento(elemento))) continue
         const rotulo = nomeDoElemento(elemento)

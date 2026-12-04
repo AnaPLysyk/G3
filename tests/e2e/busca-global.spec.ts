@@ -37,7 +37,7 @@ test('a busca acha um item de outra página, troca a página, seleciona e rola a
   await buscar(page,'calabresa')
   const item=page.locator('.biblioteca-categoria[data-grupo="elemento"] .busca-editor-item').first()
   // Achei o cardápio da OUTRA página pelo texto de um item dele.
-  await expect(item).toContainText('Pizza salgada')
+  await expect(item).toContainText('Calabresa')
   await expect(item).toContainText('Pizzas')
   await item.click()
   await expect(paginaAtual).toHaveValue('p2')
@@ -53,6 +53,7 @@ test('a busca acha um item de outra página, troca a página, seleciona e rola a
   await expect(inspetor.getByRole('button',{name:'Pizzas'})).toBeVisible()
   await expect(inspetor.locator('strong').filter({hasText:'Cardápio com pedido'})).toBeVisible()
   await expect(alvo).toHaveClass(/is-selecionado/)
+  await expect(alvo.locator('[data-produto="pr1"]')).toHaveClass(/cardapio__produto--selecionado/)
   await expect(page.locator('#busca-universal-editor')).toHaveValue('')
   await page.screenshot({path:'test-results/evidencias/busca-global-outra-pagina.png'})
 })

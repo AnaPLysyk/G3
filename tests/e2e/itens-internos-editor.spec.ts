@@ -1,0 +1,42 @@
+import {expect,test} from '@playwright/test'
+import {criarSite,criarComponente} from '../../frontend/compartilhado/modelo-site'
+test.use({viewport:{width:1440,height:900}})
+test('itens de lista e galeria: seleção individual, duplicação, ordem e prévia',async({page})=>{
+  const website=criarSite('branco')
+  const lista={...criarComponente('lista'),id:'lista-qa',titulo:'Lista QA',itens:['Primeiro item','Segundo item'],exemplo:false}
+  const imagem='/favicon.ico'
+  const galeria={...criarComponente('galeria'),id:'galeria-qa',titulo:'Galeria QA',midia:imagem,itens:[imagem+'?b'],exemplo:false}
+  website.paginas[0].secoes=[{id:'secao-qa',titulo:'Seção QA',visivel:true,componentes:[lista,galeria]}]
+  await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'qa-itens',publicado:false,revisao:1,conteudo:{website,profile:{name:''}}})}))
+  await page.goto('/')
+  await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
+  await page.reload()
+  const canvas=page.locator('.site-editor__moldura')
+  const linhas=canvas.locator('[data-cid="lista-qa"] [data-item-edicao]')
+  await expect(linhas).toHaveCount(2)
+  await linhas.nth(1).click()
+  const painel=page.getByRole('region',{name:'Itens do elemento selecionado'})
+  const segundo=painel.locator('[data-item-editor="1"]')
+  await expect(segundo).toHaveAttribute('open','')
+  await segundo.getByRole('button',{name:'Duplicar item'}).click()
+  await expect(linhas).toHaveCount(3)
+  const copia=painel.locator('[data-item-editor="2"]')
+  await expect(copia).toHaveAttribute('open','')
+  await copia.getByLabel('Conteúdo do item').fill('Terceiro QA')
+  await copia.getByRole('button',{name:'Subir item'}).click()
+  await expect(linhas.nth(1)).toHaveText('Terceiro QA')
+  await expect(linhas.nth(2)).toHaveText('Segundo item')
+  const fotos=canvas.locator('[data-cid="galeria-qa"] figure[data-item-edicao]')
+  await expect(fotos).toHaveCount(2)
+  await fotos.first().locator('img').click()
+  const foto=painel.locator('[data-item-editor="-1"]')
+  await expect(foto).toHaveAttribute('open','')
+  await foto.getByRole('button',{name:'Duplicar item'}).click()
+  await expect(fotos).toHaveCount(3)
+  await painel.locator('[data-item-editor="0"]').getByRole('button',{name:'Descer item'}).click()
+  await expect(fotos.nth(1).locator('img')).toHaveAttribute('src',imagem+'?b')
+  await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+  await expect(canvas.locator('.site-componente--lista li')).toHaveCount(3)
+  await expect(canvas.locator('.site-componente--galeria figure')).toHaveCount(3)
+  await expect(canvas.locator('[data-item-edicao]')).toHaveCount(0)
+})

@@ -185,6 +185,10 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
             <span>
               <button type="button" aria-label={`Subir categoria ${categoria.nome}`} disabled={indice === 0} onClick={() => mudar((c) => ({ ...c, categorias: mover(c.categorias, indice, indice - 1) }))}>↑</button>
               <button type="button" aria-label={`Descer categoria ${categoria.nome}`} disabled={indice === cardapio.categorias.length - 1} onClick={() => mudar((c) => ({ ...c, categorias: mover(c.categorias, indice, indice + 1) }))}>↓</button>
+              <button type="button" aria-label={`Duplicar categoria ${categoria.nome}`} disabled={cardapio.categorias.length>=20 || cardapio.produtos.length+cardapio.produtos.filter(p=>p.categoriaId===categoria.id).length>200} onClick={()=>{
+                const id=idDoCardapio('cat');const mapa=new Map(cardapio.produtos.filter(p=>p.categoriaId===categoria.id).map(p=>[p.id,idDoCardapio('prod')]))
+                mudar(c=>({...c,categorias:[...c.categorias,{id,nome:categoria.nome.slice(0,70)+' (cópia)'}],produtos:[...c.produtos,...c.produtos.filter(p=>mapa.has(p.id)).map(p=>({...p,id:mapa.get(p.id)!,categoriaId:id,coposDoCombo:p.coposDoCombo?.map(x=>mapa.get(x)??x)}))]}));definirCategoria(id);selecionar('')
+              }}>Duplicar</button>
               <button type="button" aria-label={`Excluir categoria ${categoria.nome}`} onClick={() => {
                 const total = cardapio.produtos.filter((p) => p.categoriaId === categoria.id).length
                 if (total && !window.confirm(`Excluir "${categoria.nome}" e os ${total} produtos dela?`)) return
@@ -286,6 +290,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
             <span>
               <button type="button" aria-label={`Subir complemento ${complemento.nome}`} disabled={indice === 0} onClick={() => mudar((c) => ({ ...c, complementos: mover(c.complementos, indice, indice - 1) }))}>↑</button>
               <button type="button" aria-label={`Descer complemento ${complemento.nome}`} disabled={indice === cardapio.complementos.length - 1} onClick={() => mudar((c) => ({ ...c, complementos: mover(c.complementos, indice, indice + 1) }))}>↓</button>
+              <button type="button" aria-label={`Duplicar complemento ${complemento.nome}`} disabled={cardapio.complementos.length>=100} onClick={()=>mudar(c=>({...c,complementos:[...c.complementos.slice(0,indice+1),{...complemento,id:idDoCardapio('comp'),nome:complemento.nome.slice(0,70)+' (cópia)'},...c.complementos.slice(indice+1)]}))}>Duplicar</button>
               <button type="button" aria-label={`Excluir complemento ${complemento.nome}`} onClick={() => mudar((c) => ({ ...c, complementos: c.complementos.filter((x) => x.id !== complemento.id) }))}>✕</button>
             </span>
           </div>

@@ -1310,3 +1310,7 @@
 .site-editor .cardapio__acoes-editor button:hover { background: #263e5a; }
 .site-editor .cardapio__acoes-editor button:disabled { opacity: .4; cursor: not-allowed; }
 .editor-produtos-cardapio { min-width: 0; padding: 8px; border: 1px solid var(--ds-linha); border-radius: 8px; margin-bottom: 10px; }
+
+.site-editor .item-editor-selecionado { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.editor-itens-acoes { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px; }
+.editor-itens summary { overflow-wrap:anywhere; }

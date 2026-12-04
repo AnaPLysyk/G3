@@ -16,7 +16,7 @@ test('configured cascade uses the same renderer while editing and previewing', a
   await expect(renderer.locator('.site-componente--fluxo.site-midia-vazia')).toHaveCount(0)
 })
 
-test('produto individual: selecionar duplicar mover localizar e preservar na previa', async ({ page }) => {
+test('produto individual: selecionar duplicar mover localizar e preservar na previa', async ({ page, browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await criarConta(page)
   await page.getByRole('region', { name: 'Modelos completos' }).getByRole('button', { name: /A.a. da Tha.s/ }).click()
@@ -45,6 +45,31 @@ test('produto individual: selecionar duplicar mover localizar e preservar na pre
   await page.getByRole('button', { name: /Ver pr.via da publica..o/ }).click()
   await expect(renderer.locator('article[data-produto="' + copiaId + '"]')).toContainText('Copo QA exclusivo')
   await expect(renderer.locator('.cardapio__acoes-editor')).toHaveCount(0)
+  await page.getByRole('button',{name:'Voltar à edição'}).click()
+  await page.getByRole('button',{name:'Salvar rascunho'}).click()
+  await expect(page.locator('[data-estado-salvamento="salvo"]')).toBeVisible({timeout:20_000})
+  await page.reload()
+  await expect(renderer.locator('article[data-produto="'+copiaId+'"]')).toContainText('Copo QA exclusivo')
+  const caminho=await page.evaluate(async()=>{const token=sessionStorage.getItem('portfolio_access_token');const r=await fetch('/api/v1/me/portfolio',{headers:{Authorization:'Bearer '+token}});return '/p/'+(await r.json()).endereco})
+  await page.getByRole('button',{name:'Publicar',exact:true}).click()
+  await expect(page.getByRole('status').filter({hasText:'salvas e publicadas'})).toBeVisible({timeout:20_000})
+  const visitante=await browser.newPage({baseURL:test.info().project.use.baseURL})
+  try {
+    await visitante.goto(caminho)
+    const publicado=visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+    await expect(publicado.locator('article[data-produto="'+copiaId+'"]')).toContainText('Copo QA exclusivo',{timeout:20_000})
+    await expect(publicado.locator('.cardapio__acoes-editor')).toHaveCount(0)
+    await renderer.locator('article[data-produto="'+copiaId+'"]').locator('h3').click()
+    await page.locator('[data-produto-editor="'+copiaId+'"]').getByLabel('Nome',{exact:true}).fill('Copo QA republicado')
+    await page.getByRole('button',{name:'Salvar rascunho'}).click()
+    await expect(page.locator('[data-estado-salvamento="salvo"]')).toBeVisible()
+    await visitante.reload()
+    await expect(publicado.locator('article[data-produto="'+copiaId+'"]')).toContainText('Copo QA exclusivo')
+    await page.getByRole('button',{name:'Publicar',exact:true}).click()
+    await expect(page.getByRole('status').filter({hasText:'salvas e publicadas'})).toBeVisible()
+    await visitante.reload()
+    await expect(publicado.locator('article[data-produto="'+copiaId+'"]')).toContainText('Copo QA republicado')
+  } finally { await visitante.close() }
 })
 
 async function criarConta(page: Page) {

@@ -28,6 +28,7 @@ test('procura em todas as páginas e devolve a página onde o alvo está',()=>{
   const r=achar('calabresa',x=>x.grupo==='elemento')
   assert.equal(r.destino.paginaId,'p2','o item do cardápio mora em outra página')
   assert.equal(r.destino.secaoId,'s2')
+  assert.equal(r.destino.produtoId,'pr1','a busca resolve o produto individual')
   assert.ok(r.detalhe.includes('Pizzas'),'o resultado diz em qual seção está')
 })
 
