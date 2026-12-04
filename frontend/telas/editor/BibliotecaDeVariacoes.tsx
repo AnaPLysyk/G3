@@ -1,4 +1,4 @@
-import { useMemo,useState,type CSSProperties } from 'react'
+import { useEffect,useMemo,useRef,useState } from 'react'
 import type {Edicao} from './EditorDeSite'
 import {acompanharFundo,type AparenciaDoSite,type ComponenteDoSite,type SecaoDoSite,type EstiloDoSite,type FormatoDeLista} from '../../compartilhado/modelo-site'
 import {listarMeusSites,buscarMeuPortfolio} from '../login/sessao'
@@ -6,9 +6,9 @@ import {obterSiteDoPortfolio} from './modelo-portfolio-profissional'
 import {inventariarFontes,receitaDeAparencia,estiloReutilizavel,type FonteDeBiblioteca} from './inventario-da-biblioteca'
 import {VARIANTES_ADICIONAIS,BLOCOS_ADICIONAIS,APARENCIAS_ADICIONAIS} from './variacoes-de-catalogo'
 import {inserirReceitasEmLote,type ReceitaDeInsercao} from './insercao-da-biblioteca'
-import {CATEGORIAS_DE_COMPONENTES,SIMBOLO_COMPONENTE,ROTULO_COMPONENTE} from './catalogo-de-componentes'
+import {CATEGORIAS_DE_COMPONENTES} from './catalogo-de-componentes'
 import {correspondeBusca,APELIDOS} from './busca-do-editor'
-import TrilhoVisual from './TrilhoVisual'
+import MiniaturaDeComponente,{MiniaturaDeSecao} from './MiniaturaDeComponente'
 import dados from './receitas-dos-modelos.json'
 import './biblioteca-de-variacoes.css'
 
@@ -29,11 +29,7 @@ const visuais:Visual[]=[
  ...APARENCIAS_ADICIONAIS.map(m=>({...m,fonte:'Novas variações',termos:m.rotulo+' '+m.categoria}))
 ]
 function Miniatura({item}:{item:Conteudo}){
- const c=item.tipo==='elemento'?item.receita:undefined
- const s=item.receita.estilo
- const cor=s?.corDeDestaque??s?.corDoTexto??'currentColor'
- const estilo:CSSProperties={color:cor,background:s?.corDeFundo??'transparent',borderRadius:Math.min(10,s?.raioDaBorda??4)}
- return <span className="bv-mini" style={estilo} aria-hidden="true">{c?<><b>{SIMBOLO_COMPONENTE[c.tipo]}</b><i style={{width:c.tipo==='titulo'?'85%':'55%'}}/></>:item.tipo==='secao'?<span className="bv-mini-bloco">{item.receita.componentes.slice(0,5).map((el,i)=><i key={i} title={ROTULO_COMPONENTE[el.tipo]}>{SIMBOLO_COMPONENTE[el.tipo]}</i>)}</span>:null}</span>
+ return item.tipo==='elemento'?<MiniaturaDeComponente c={item.receita}/>:<MiniaturaDeSecao secao={item.receita}/>
 }
 export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExterna=''}:{edicao:Edicao;modo?:'conteudo'|'aparencia';buscaExterna?:string}){
  const [busca,setBusca]=useState('')
@@ -44,7 +40,13 @@ export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExter
  const [carregando,setCarregando]=useState(false)
  const [mensagem,setMensagem]=useState('')
  const [aberta,setAberta]=useState(false)
+ const [ampliada,setAmpliada]=useState(false)
+ const dialogo=useRef<HTMLDialogElement>(null)
+ const ampliar=useRef<HTMLButtonElement>(null)
+ useEffect(()=>{if(ampliada&&!dialogo.current?.open)dialogo.current?.showModal()},[ampliada])
+ function fecharGaleria(){dialogo.current?.close();setAmpliada(false);requestAnimationFrame(()=>ampliar.current?.focus())}
  const [destino,setDestino]=useState('')
+ const [limites,setLimites]=useState<Record<string,number>>({})
  const propria=useMemo(()=>[{id:'atual',nome:'Este site',site:edicao.site},...fontes],[edicao.site,fontes])
  const pessoais=useMemo<Conteudo[]>(()=>inventariarFontes(propria).flatMap((i):Conteudo[]=>{
   const b={chave:'proprio-'+i.chave,rotulo:i.nome,categoria:i.elemento?categoria(i.elemento):'Seções · '+i.fonte,fonte:i.fonte,termos:[i.pagina,i.secao,i.fonte,i.elemento?.tipo??'',i.elemento?.texto??'',i.elemento?APELIDOS[i.elemento.tipo]??'':'',...(i.elemento?.itens??[]).filter(v=>!v.startsWith('data:')).map(v=>v.slice(0,500))].join(' ')}
@@ -84,52 +86,57 @@ export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExter
  function escolher(item:Conteudo,delta:number){
   setSelecionados(ant=>{const q=(ant[item.chave]?.q??0)+delta;const novo={...ant};if(q<=0)delete novo[item.chave];else if(q<=300)novo[item.chave]={item,q};return novo})
  }
- function inserir(){
+ function inserir(direto?:Conteudo){
   if(!edicao.pagina)return
-  const resultado=inserirReceitasEmLote(edicao.pagina,destino||edicao.secao?.id,Object.values(selecionados).map(v=>({item:v.item,quantidade:v.q})))
+  const resultado=inserirReceitasEmLote(edicao.pagina,destino||edicao.secao?.id,direto?[{item:direto,quantidade:1}]:Object.values(selecionados).map(v=>({item:v.item,quantidade:v.q})))
   if('erro' in resultado){setMensagem(resultado.erro);return}
   edicao.atualizarPagina(()=>resultado.pagina)
   ;(edicao.localizarNaPrevia??edicao.selecionar)(resultado.secaoId,resultado.componenteId)
-  setSelecionados({});setMensagem(resultado.quantidade+' itens inseridos. Desfaça em uma única operação se necessário.')
+  if(ampliada)fecharGaleria()
+  if(!direto)setSelecionados({});setMensagem(resultado.quantidade+' itens inseridos. Desfaça em uma única operação se necessário.')
  }
  function aplicar(item:Visual){
   if(item.estiloLocal&&edicao.componente){
     edicao.atualizarComponente(edicao.componente.id,c=>({...c,estilo:{...c.estilo,...item.estiloLocal},...(item.formatoLocal?{formato:item.formatoLocal}:{})}))
+    if(ampliada)fecharGaleria()
     setMensagem('Estilo aplicado ao elemento. O conteúdo foi preservado.')
     return
   }
   if(item.estiloLocal&&edicao.secao){
     edicao.atualizarSecao(edicao.secao.id,s=>({...s,estilo:{...s.estilo,...item.estiloLocal}}))
+    if(ampliada)fecharGaleria()
     setMensagem('Estilo aplicado à seção. O conteúdo foi preservado.')
     return
   }
   const {imagemDeFundo,fragmentos,...receita}=item.receita
   edicao.atualizarSite(atual=>acompanharFundo({...atual,aparencia:{...atual.aparencia,...receita,...(fragmentos?{fragmentos}:{}),imagemDeFundo:atual.aparencia.imagemDeFundo}}))
+  if(ampliada)fecharGaleria()
   setMensagem('Aparência aplicada ao site: '+item.rotulo+'. O conteúdo foi preservado.')
  }
  if(!aberta&&!buscaExterna)return <button type="button" className="bv-abrir" onClick={()=>setAberta(true)}> {modo==='conteudo'?'Biblioteca ampliada de modelos':'Biblioteca de estilos e temas'} <small>{itens.length} opções</small></button>
- return <section className="bv" aria-label={modo==='conteudo'?'Biblioteca ampliada de modelos':'Biblioteca de estilos e temas'}>
-  <header><strong>{modo==='conteudo'?'Modelos e variações':'Estilos e temas'}</strong><button type="button" aria-label="Recolher biblioteca ampliada" onClick={()=>setAberta(false)}>−</button></header>
+ const galeria=<section className="bv" aria-label={modo==='conteudo'?'Biblioteca ampliada de modelos':'Biblioteca de estilos e temas'}>
+  <header><strong>{modo==='conteudo'?'Modelos e variações':'Estilos e temas'}</strong><div className="bv-acoes-topo">{ampliada?<button type="button" onClick={fecharGaleria} aria-label="Voltar ao painel">Voltar ao painel</button>:<><button ref={ampliar} type="button" onClick={()=>setAmpliada(true)}>Ampliar galeria</button><button type="button" aria-label="Recolher biblioteca ampliada" onClick={()=>setAberta(false)}>−</button></>}</div></header>
   <input type="search" aria-label="Filtrar biblioteca ampliada" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar modelo, estilo ou projeto"/>
-  <div className="bv-filtros"><select aria-label="Origem dos modelos" value={fonte} onChange={e=>{setFonte(e.target.value);setFiltro('')}}><option value="">Todas as origens</option>{origens.map(o=><option key={o}>{o}</option>)}</select>
+  <details className="bv-opcoes"><summary>Filtros e meus projetos</summary><div className="bv-filtros"><select aria-label="Origem dos modelos" value={fonte} onChange={e=>{setFonte(e.target.value);setFiltro('')}}><option value="">Todas as origens</option>{origens.map(o=><option key={o}>{o}</option>)}</select>
   <select aria-label="Categoria dos modelos" value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todas as categorias</option>{categorias.map(c=><option key={c}>{c}</option>)}</select></div>
-  <button type="button" onClick={carregar} disabled={carregando}>{carregando?'Carregando...':'Buscar nos meus sites salvos'}</button>
+  <button type="button" onClick={carregar} disabled={carregando}>{carregando?'Carregando...':'Buscar nos meus sites salvos'}</button></details>
   <small>{filtrados.length} opções · {modo==='conteudo'?'Escolha vários itens e quantidades.':'Cada escolha aplica propriedades ao '+(escopo==='elemento'?'elemento':escopo==='secao'?'seção':'site')+'.'}</small>
   {modo==='conteudo'&&<div className="bv-lote">
    <select aria-label="Destino dos modelos" value={destino} onChange={e=>setDestino(e.target.value)}><option value="">Seção selecionada / nova seção</option>{edicao.pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>
-   <button type="button" disabled={!quantidade||!edicao.pagina} onClick={inserir}>Inserir selecionados ({quantidade})</button>
+   <button type="button" disabled={!quantidade||!edicao.pagina} onClick={()=>inserir()}>Inserir selecionados ({quantidade})</button>
    {quantidade>0&&<button type="button" onClick={()=>setSelecionados({})}>Limpar seleção da biblioteca</button>}
   </div>}
-  {grupos.map(g=><section key={g} className="biblioteca-categoria"><h3>{g}</h3><TrilhoVisual rotulo={'Modelos: '+g} classe="bv-trilho">
-  {filtrados.filter(i=>i.categoria===g).map(i=>modo==='conteudo'?(()=>{
+  {grupos.map(g=><section key={g} className="biblioteca-categoria"><h3>{g}</h3><div className="bv-grid" role="group" aria-label={'Modelos: '+g}>
+  {filtrados.filter(i=>i.categoria===g).slice(0,consulta||filtro?undefined:limites[g]??6).map(i=>modo==='conteudo'?(()=>{
     const c=i as Conteudo,q=selecionados[c.chave]?.q??0
-    return <div key={c.chave} className="bv-card" data-selecionado={q>0}><button type="button" aria-label={'Adicionar à seleção: '+c.rotulo} onClick={()=>escolher(c,1)}><Miniatura item={c}/><small>{c.rotulo}</small><span className="bv-origem">{c.fonte}</span></button><div className="bv-q"><button type="button" aria-label={'Diminuir quantidade: '+c.rotulo} disabled={!q} onClick={()=>escolher(c,-1)}>−</button><span>{q}</span><button type="button" aria-label={'Aumentar quantidade: '+c.rotulo} onClick={()=>escolher(c,1)}>+</button></div></div>
+    return <div key={c.chave} className="bv-card" data-selecionado={q>0}><button type="button" aria-label={'Adicionar à seleção: '+c.rotulo} onClick={()=>escolher(c,1)}><Miniatura item={c}/><small>{c.rotulo}</small><span className="bv-origem">{c.fonte}</span></button><button type="button" className="bv-inserir-direto" aria-label={'Inserir modelo: '+c.rotulo} disabled={!edicao.pagina} onClick={()=>inserir(c)}>Inserir +</button><div className="bv-q"><button type="button" aria-label={'Diminuir quantidade: '+c.rotulo} disabled={!q} onClick={()=>escolher(c,-1)}>−</button><span>{q}</span><button type="button" aria-label={'Aumentar quantidade: '+c.rotulo} onClick={()=>escolher(c,1)}>+</button></div></div>
   })():(()=>{
    const v=i as Visual,a={...v.receita,...v.estiloLocal}
-   return <button key={v.chave} type="button" className="bv-card bv-tema" aria-label={'Aplicar estilo: '+v.rotulo} onClick={()=>aplicar(v)}><span className="bv-mini" style={{background:a.tipoDeFundo==='degrade'?'linear-gradient(135deg,'+a.inicioDoDegrade+','+a.fimDoDegrade+')':a.corDeFundo??'transparent',color:a.corDosTitulos??'currentColor'}}><b>Aa</b><span style={{background:a.corDeDestaque??'currentColor',width:24,height:5,borderRadius:3}}/></span><small>{v.rotulo}</small><span className="bv-origem">{v.fonte}</span></button>
+   return <button key={v.chave} type="button" className="bv-card bv-tema" aria-label={'Aplicar estilo: '+v.rotulo} onClick={()=>aplicar(v)}>{v.estiloLocal&&edicao.componente?<MiniaturaDeComponente c={{...edicao.componente,estilo:{...edicao.componente.estilo,...v.estiloLocal},formato:v.formatoLocal??edicao.componente.formato}}/>:v.estiloLocal&&edicao.secao?<MiniaturaDeSecao secao={{...edicao.secao,estilo:{...edicao.secao.estilo,...v.estiloLocal}}}/>:<span className="bv-mini bv-mini-tema" aria-hidden="true" style={{background:a.tipoDeFundo==='degrade'?'linear-gradient(135deg,'+a.inicioDoDegrade+','+a.fimDoDegrade+')':a.corDeFundo??'transparent',color:a.corDosTitulos??'currentColor'}}><b>Aa</b><span className="bv-amostra-texto">Título e texto</span><span className="bv-amostra-botao" style={{background:a.corDeDestaque??'#086570'}}>Botão</span><span className="bv-amostra-paleta">{[a.corDeFundo,a.corDosTitulos,a.corDeDestaque].map((cor,j)=><i key={j} style={{background:cor??['#fff','#1c2932','#086570'][j]}}/>)}</span></span>}<small>{v.rotulo}</small><span className="bv-origem">{v.fonte}</span></button>
   })())}
-  </TrilhoVisual></section>)}
+  </div>{!consulta&&!filtro&&filtrados.filter(i=>i.categoria===g).length>(limites[g]??6)&&<button type="button" className="bv-mais" onClick={()=>setLimites(a=>({...a,[g]:(a[g]??6)+12}))}>Ver mais em {g}</button>}</section>)}
   {!filtrados.length&&<small>Nenhum modelo corresponde aos filtros.</small>}
   {mensagem&&<small role="status">{mensagem}</small>}
  </section>
+ return ampliada?<dialog ref={dialogo} className="bv-dialogo" aria-label="Galeria visual ampliada" onClose={()=>{setAmpliada(false);requestAnimationFrame(()=>ampliar.current?.focus())}}>{galeria}</dialog>:galeria
 }

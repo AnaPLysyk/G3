@@ -38,6 +38,7 @@ test('reutilização entre sites da própria conta preserva origem e rejeita con
  await expect(canvas.getByText('Conteúdo do destino',{exact:true})).toBeVisible()
  await page.getByRole('button',{name:/Biblioteca ampliada de modelos/}).click()
  const biblioteca=page.getByRole('region',{name:'Biblioteca ampliada de modelos'})
+ await biblioteca.getByText('Filtros e meus projetos',{exact:true}).click()
  await biblioteca.getByRole('button',{name:'Buscar nos meus sites salvos'}).click()
  await expect(biblioteca.getByText(/2 projetos carregados/)).toBeVisible()
  await biblioteca.getByRole('searchbox',{name:'Filtrar biblioteca ampliada'}).fill('Título exclusivo da origem')
