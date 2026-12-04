@@ -33,6 +33,7 @@ import { importarImagem } from './importar-imagem'
 import { idNovo, type EstiloDoSite } from '../../compartilhado/modelo-site'
 import { obterSiteDoPortfolio } from './modelo-portfolio-profissional'
 import PainelDeAparencia from './PainelDeAparencia'
+import AparenciaDoProduto from './AparenciaDoProduto'
 import EnderecoDoSite from './EnderecoDoSite'
 import { EmuladorDeDispositivos, PERFIS, type PerfilDispositivo } from './EmuladorDeDispositivos'
 import type { DestinoDeBusca } from './busca-global'
@@ -1246,6 +1247,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
+            {aba === 'aparencia' && !camada && !configurarNoCanvas && !previsualizandoPublicacao && componente?.tipo==='cardapio' && !elementoBloqueado(site,componente.id) && componente.cardapio?.produtos.filter(p=>p.id===edicao.produtoId).map(p=><AparenciaDoProduto key={p.id} edicao={edicao} produto={p}/>)}
             {aba !== 'ia' && !previsualizandoPublicacao && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && <FluxoComercialDoSite key={paginaId} edicao={edicao}/>}
             {aba !== 'ia' && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <div className="editor-produtos-cardapio" aria-label="Produtos do elemento selecionado"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></div>}
             {aba !== 'ia' && componente && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <PainelDeItens key={componente.id} edicao={edicao} aoErrar={setErro}/>}

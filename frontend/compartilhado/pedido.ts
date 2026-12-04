@@ -12,7 +12,22 @@ export interface ComplementoDoCardapio {
   grupo?: string
 }
 
+export interface AparenciaDoProduto {
+  fundo?: string
+  texto?: string
+  destaque?: string
+  borda?: string
+  raio?: number
+  altura?: number
+  tamanhoTitulo?: number
+  fonte?: 'herdada' | 'serifada' | 'sem-serifa'
+  foto?: 'lateral' | 'topo' | 'fundo'
+  enquadramento?: 'cover' | 'contain'
+  efeito?: 'nenhum' | 'brilho' | 'sombra'
+}
+
 export interface ProdutoDoCardapio {
+  aparencia?: AparenciaDoProduto
   id: string
   categoriaId: string
   nome: string

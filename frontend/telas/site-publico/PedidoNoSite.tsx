@@ -16,10 +16,18 @@ import {
   taxaPendente,
   validarNumeroWhatsapp,
   type ConfigDoCardapio,
+  type AparenciaDoProduto,
   type ConfigDoWhatsapp,
   type ItemDoPedido,
   type Pedido,
 } from '../../compartilhado/pedido'
+
+export function estiloDoProduto(a?:AparenciaDoProduto):CSSProperties|undefined{
+  if(!a)return undefined
+  const cor=(v?:string)=>v&&/^#[0-9a-f]{6}$/i.test(v)?v:undefined
+  const px=(v:number|undefined,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v))+'px':undefined
+  return {'--produto-fundo':cor(a.fundo),'--produto-texto':cor(a.texto),'--produto-destaque':cor(a.destaque),'--produto-borda':cor(a.borda),'--produto-raio':px(a.raio,0,40),'--produto-altura':px(a.altura,160,520),'--produto-titulo':px(a.tamanhoTitulo,16,48),'--produto-fonte':a.fonte==='serifada'?'Georgia, serif':a.fonte==='sem-serifa'?'system-ui, sans-serif':undefined,'--produto-fit':a.enquadramento==='contain'?'contain':undefined} as CSSProperties
+}
 
 // O pedido é do visitante: vive só neste navegador, nesta página. Nada do que ele escolhe é enviado ao servidor
 // nem altera o conteúdo do proprietário.
@@ -190,7 +198,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
         {produtos.map((produto, indice) => {
           const imagem = seguro(produto.imagem)
           return (
-            <article key={produto.id} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}${modoEdicao && produtoSelecionado === produto.id ? ' cardapio__produto--selecionado' : ''}`} data-produto={produto.id}
+            <article key={produto.id} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}${modoEdicao && produtoSelecionado === produto.id ? ' cardapio__produto--selecionado' : ''}`} data-produto={produto.id} data-produto-estilo={produto.aparencia?'personalizado':undefined} data-produto-foto={produto.aparencia?.foto} data-produto-efeito={produto.aparencia?.efeito} style={estiloDoProduto(produto.aparencia)}
               tabIndex={modoEdicao && aoSelecionarProduto ? 0 : undefined}
               onClick={modoEdicao && aoSelecionarProduto ? e => { e.stopPropagation(); aoSelecionarProduto(produto.id) } : undefined}
               onKeyDown={modoEdicao && aoSelecionarProduto ? e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); aoSelecionarProduto(produto.id) } } : undefined}>

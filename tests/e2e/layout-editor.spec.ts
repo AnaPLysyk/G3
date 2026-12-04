@@ -130,7 +130,7 @@ test('painel redimensionável, canvas livre e carrossel de inserção contextual
   await expect(painel).toBeVisible()
   const shelf=page.getByRole('region',{name:'Inserção rápida'})
   await expect(shelf).toBeVisible()
-  await page.getByRole('group',{name:'Básicos',exact:true}).getByRole('button',{name:'Inserir Título',exact:true}).click()
+  await shelf.getByRole('group',{name:'Elementos mais usados',exact:true}).getByRole('button',{name:'Inserir Título',exact:true}).click()
   await expect(canvas.locator('.site-componente--titulo')).toHaveCount(2)
   const inspetor=page.getByRole('region',{name:'Inspetor visual'})
   await expect(inspetor.getByRole('group',{name:'Tipografia expressiva'})).toBeVisible()

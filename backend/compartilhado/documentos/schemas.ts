@@ -955,6 +955,11 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
               complementosInclusos: { type: 'integer', minimum: 0, maximum: 50, description: 'Quantos complementos de preço zero cada copo leva; ausente = sem limite.' },
               semComplementos: { type: 'boolean', description: 'Combo ou item fechado: sem escolha de complementos.' },
               coposDoCombo: { type: 'array', maxItems: 10, items: { type: 'string', maxLength: 100 }, description: 'Combo: ids dos produtos-copo que o compõem; cada copo tem tamanho e complementos próprios.' },
+              aparencia: { type: 'object', additionalProperties: false, properties: {
+                fundo: {type:'string',pattern:'^#[0-9a-fA-F]{6}$'}, texto: {type:'string',pattern:'^#[0-9a-fA-F]{6}$'}, destaque: {type:'string',pattern:'^#[0-9a-fA-F]{6}$'}, borda: {type:'string',pattern:'^#[0-9a-fA-F]{6}$'},
+                raio:{type:'integer',minimum:0,maximum:40}, altura:{type:'integer',minimum:160,maximum:520}, tamanhoTitulo:{type:'integer',minimum:16,maximum:48},
+                fonte:{type:'string',enum:['herdada','serifada','sem-serifa']},foto:{type:'string',enum:['lateral','topo','fundo']},enquadramento:{type:'string',enum:['cover','contain']},efeito:{type:'string',enum:['nenhum','brilho','sombra']}
+              } },
             },
           },
         },

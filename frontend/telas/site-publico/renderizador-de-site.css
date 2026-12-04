@@ -3946,3 +3946,18 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 
 .cardapio__frete { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; font-size:.85rem; padding-top:12px; border-top:1px solid var(--site-border); }
 .cardapio__frete strong { text-align:right; color:var(--site-accent); }
+
+/* Personalização opcional por produto: o mesmo cartão é usado no editor e no site publicado. */
+.cardapio__produto[data-produto-estilo=personalizado]{background:var(--produto-fundo,color-mix(in srgb,var(--site-card) 92%,transparent));color:var(--produto-texto,inherit);border-color:var(--produto-borda,color-mix(in srgb,var(--site-border) 70%,transparent));border-radius:var(--produto-raio,15px);min-height:var(--produto-altura,210px);font-family:var(--produto-fonte,inherit)}
+.cardapio__produto[data-produto-estilo=personalizado] h3{color:var(--produto-texto,var(--site-heading));font-family:var(--produto-fonte,var(--site-heading-font,inherit));font-size:var(--produto-titulo,clamp(1.8rem,1.2rem + 1.4vw,2.9rem));white-space:normal;overflow-wrap:anywhere}
+.cardapio__produto[data-produto-estilo=personalizado] .cardapio__preco{color:var(--produto-destaque,var(--site-accent))}
+.cardapio__produto[data-produto-estilo=personalizado] .cardapio__adicionar{border-color:var(--produto-destaque,var(--site-accent));background:var(--produto-fundo,color-mix(in srgb,var(--site-card) 80%,transparent));color:var(--produto-texto,inherit)}
+.cardapio__produto[data-produto-estilo=personalizado]>img{object-fit:var(--produto-fit,cover)}
+.cardapio__produto[data-produto-foto=topo]{flex-direction:column;align-items:stretch}
+.cardapio__produto[data-produto-foto=topo] .cardapio__texto{width:auto;order:2}
+.cardapio__produto[data-produto-foto=topo]>img{position:relative;inset:auto;order:1;width:100%;height:150px;mask-image:none;-webkit-mask-image:none}
+.cardapio__produto[data-produto-foto=fundo]>img{width:100%;mask-image:linear-gradient(90deg,transparent 0,#000 95%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 95%);opacity:.65}
+.cardapio__produto[data-produto-foto=fundo] .cardapio__texto{width:100%;text-shadow:0 1px 3px #0006}
+.cardapio__produto[data-produto-efeito=sombra]{box-shadow:0 8px 20px #0004}
+.cardapio__produto[data-produto-efeito=brilho]{box-shadow:0 0 14px color-mix(in srgb,var(--produto-destaque,var(--site-accent)) 40%,transparent)}
+@media(max-width:600px){.cardapio__produto[data-produto-estilo=personalizado] h3{font-size:min(var(--produto-titulo,2.3rem),9vw)}}

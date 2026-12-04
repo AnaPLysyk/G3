@@ -1385,3 +1385,28 @@
 .camadas-espaco{width:24px;flex:none}
 .camadas-arvore .camadas-bloqueio{flex:0 0 28px;display:grid;place-items:center;border-color:transparent;color:var(--suave);padding:3px}
 .camadas-arvore .camadas-bloqueio[aria-pressed=true]{color:var(--acento);background:var(--selecionado)}
+
+.editor-aparencia-produto{display:grid;gap:9px;min-width:0;padding:10px;margin:8px;border:1px solid var(--linha);border-radius:9px;background:var(--campo)}
+.editor-aparencia-produto header{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.editor-aparencia-produto header h3{font-size:.95rem;margin:3px 0;overflow-wrap:anywhere}
+.editor-aparencia-produto header small{color:var(--suave);font-size:.7rem}
+.editor-aparencia-produto h4{font-size:.75rem;margin:4px 0 0}
+.editor-aparencia-produto .mini-preview{height:110px}
+.produto-paletas,.produto-composicoes,.produto-cores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+.produto-paletas,.produto-cores{grid-template-columns:repeat(2,minmax(0,1fr))}
+.editor-aparencia-produto button{color:inherit;background:var(--painel);border:1px solid var(--linha);padding:5px;border-radius:6px;cursor:pointer;font-size:.7rem;min-width:0}
+.editor-aparencia-produto button[aria-pressed=true]{border-color:var(--acento);background:var(--selecionado)}
+.editor-aparencia-produto button:disabled{opacity:.5;cursor:not-allowed}
+.produto-paletas button,.produto-composicoes button{display:grid;gap:4px;text-align:left}
+.produto-paletas button>span,.produto-composicoes button>span{height:42px;border:1px solid var(--linha);border-radius:4px;display:flex;align-items:center;justify-content:space-around;position:relative;overflow:hidden;font-size:18px;background:#dbe4e5;color:#24333b}
+.produto-paletas i{width:16px;height:16px;border-radius:50%}
+.produto-composicoes i{background:linear-gradient(135deg,#ba6c85,#592541);width:46%;height:100%;position:absolute;right:0}
+.produto-composicoes b{position:relative;font-size:12px;margin-right:40%}
+.produto-composicoes [data-layout=topo] i{inset:0 0 auto;width:100%;height:55%}
+.produto-composicoes [data-layout=topo] b{margin:20px 0 0}
+.produto-composicoes [data-layout=fundo] i{inset:0;width:100%;opacity:.8}
+.produto-composicoes [data-layout=fundo] b{color:white;margin:0}
+.produto-composicoes [data-efeito=sombra] b{padding:4px;box-shadow:0 4px 7px #0007;background:#fff;margin:0}
+.produto-composicoes [data-efeito=brilho] b{padding:4px;box-shadow:0 0 9px #25a6a6;background:#fff;margin:0}
+.produto-slider span{font-size:.7rem;color:var(--suave)}
+.produto-cores input{width:100%;min-height:28px}

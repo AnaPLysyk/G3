@@ -330,6 +330,7 @@ export interface ConfigDoCardapio {
     complementosInclusos?: number
     semComplementos?: boolean
     coposDoCombo?: string[]
+    aparencia?: { fundo?:string; texto?:string; destaque?:string; borda?:string; raio?:number; altura?:number; tamanhoTitulo?:number; fonte?:'herdada'|'serifada'|'sem-serifa'; foto?:'lateral'|'topo'|'fundo'; enquadramento?:'cover'|'contain'; efeito?:'nenhum'|'brilho'|'sombra' }
   }>
   complementos: Array<{ id: string; nome: string; precoCentavos: number; disponivel: boolean; grupo?: string }>
 }
