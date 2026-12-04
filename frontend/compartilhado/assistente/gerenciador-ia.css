@@ -171,7 +171,14 @@ html.ia-isolada .ai-primary-v163{background:var(--ds-principal-fundo)!important;
 html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!important}
 .ai-secondary-v163{border:1px solid var(--ds-linha);border-radius:9px;background:transparent;color:var(--ds-texto);padding:8px 11px;font:600 .66rem/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .ai-secondary-v163:hover{background:var(--ds-hover)}
-.ai-head-actions-v163{display:flex;gap:8px;flex-shrink:0}
+.ai-head-actions-v163{display:flex;align-items:center;gap:8px;flex-shrink:0}
+/* Liga/desliga o assistente: ícone pequeno ao lado de Publicar (o input continua sendo o interruptor, só que invisível). */
+.ai-ativar-v163{position:relative;display:inline-grid;flex:0 0 auto;place-items:center;width:32px;height:32px;border:1px solid var(--ds-linha,rgba(143,166,205,.24));border-radius:50%;color:var(--ds-texto,#c9d7ea);opacity:.6;cursor:pointer;transition:opacity .15s,background .15s,color .15s}
+.ai-ativar-v163 input{position:absolute!important;inset:0!important;width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer;appearance:none}
+.ai-ativar-v163 svg{position:absolute;inset:0;width:15px;height:15px;margin:auto;pointer-events:none}
+.ai-ativar-v163:hover{opacity:1}
+.ai-ativar-v163:has(input:checked){opacity:1;border-color:transparent;background:var(--ds-acento,#2f6fd5);color:#fff}
+.ai-ativar-v163:has(input:focus-visible){outline:2px solid var(--ds-foco,#5d98ef);outline-offset:2px}
 /* Aparência do assistente: sem moldura, campos em grade simples. */
 .ai-identity-v163{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:12px 0;border-bottom:1px solid var(--ds-linha-suave)}
 .ai-icon-picker-v163{grid-column:1/-1;display:flex;align-items:center;gap:14px}

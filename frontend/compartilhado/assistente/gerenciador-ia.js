@@ -349,6 +349,12 @@
     const knowledge = $('aiUsePortfolioKnowledgeV163');
     // "Ativada" vale só quando o assistente está ligado E aparece no site (identity.visible).
     if (enabled) enabled.checked = draft.enabled && draft.identity?.visible !== false;
+    if (enabled) {
+      // Ícone de ligar/desligar ao lado de Publicar: a dica diz o estado e o que o clique faz.
+      const dica = enabled.checked ? 'Assistente ativado em todo o portfólio. Clique para desativar.' : 'Assistente desativado. Clique para ativar em todo o portfólio.';
+      enabled.setAttribute('aria-label', dica);
+      $('aiEnabledLabelV163')?.setAttribute('title', dica);
+    }
     if (knowledge) knowledge.checked = draft.usePortfolioKnowledge;
     const active = draft.flows.filter(flow => flow.enabled).length;
     $('aiFlowSummaryV163').textContent = active
@@ -402,7 +408,10 @@
     const opcao = opcoes[carrosselIndice];
     const nome = opcao.querySelector('small')?.textContent || '';
     const emUso = opcao.getAttribute('aria-pressed') === 'true';
-    $('aiCarrosselNomeV163').textContent = `${nome} · ${carrosselIndice + 1} de ${opcoes.length}`;
+    // Na tela só aparece "5 de 13"; o nome fica no atributo (para os testes) e no rótulo do botão (para leitores de tela).
+    const posicao = $('aiCarrosselNomeV163');
+    posicao.textContent = `${carrosselIndice + 1} de ${opcoes.length}`;
+    posicao.dataset.personagem = nome;
     const usar = $('aiCarrosselUsarV163');
     usar.textContent = emUso ? 'Em uso' : 'Usar este personagem';
     usar.disabled = emUso;

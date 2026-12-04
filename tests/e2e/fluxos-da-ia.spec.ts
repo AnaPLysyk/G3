@@ -15,9 +15,9 @@ async function api(page: Page, metodo: string, caminho: string, corpo?: unknown)
   }, { metodo, caminho, corpo })
 }
 
-// O personagem se escolhe pelo carrossel: passa até o nome aparecer e clica em "Usar este personagem".
+// O personagem se escolhe pelo carrossel: passa até o personagem aparecer e clica em "Usar este personagem".
 async function usarPersonagem(ia: FrameLocator, nome: string) {
-  for (let i = 0; i < 13 && !(await ia.locator('#aiCarrosselNomeV163').innerText()).startsWith(`${nome} ·`); i++) await ia.locator('#aiCarrosselProximoV163').click()
+  for (let i = 0; i < 13 && (await ia.locator('#aiCarrosselNomeV163').getAttribute('data-personagem')) !== nome; i++) await ia.locator('#aiCarrosselProximoV163').click()
   await ia.locator('#aiCarrosselUsarV163').click()
 }
 const personagemEmUso = (ia: FrameLocator, url: string) => ia.locator(`[data-avatar-url="${url}"]`)
@@ -63,7 +63,7 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
   // As cores vêm do sistema de design: o texto precisa contrastar com o fundo do painel nos dois temas.
   const brilho = (rgb: string) => (rgb.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((soma, parte) => soma + parte, 0)
   const fundo = brilho(await ia.locator('#editorStudio').evaluate((el) => getComputedStyle(el).backgroundColor))
-  for (const texto of ['Ativada', 'Usar informações do portfólio']) {
+  for (const texto of ['Usar informações do portfólio']) {
     const cor = brilho(await ia.getByText(texto, { exact: true }).evaluate((el) => getComputedStyle(el).color))
     expect(Math.abs(cor - fundo)).toBeGreaterThan(300)
   }
@@ -124,9 +124,9 @@ test('a dona configura ícone, personalidade e posição, publica 3 fluxos e o v
   const ia = await abrirAbaIA(page)
   await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible({ timeout: 20_000 })
 
-  // Conta nova começa com o assistente desligado: ligar o interruptor "Ativada" o mostra no site.
-  await expect(ia.getByRole('switch', { name: /Ativada/ })).not.toBeChecked()
-  await ia.getByRole('switch', { name: /Ativada/ }).check()
+  // Conta nova começa com o assistente desligado: ligar o ícone de liga/desliga ao lado de Publicar o mostra no site.
+  await expect(ia.locator('#aiEnabledV163')).not.toBeChecked()
+  await ia.locator('#aiEnabledV163').check({ force: true })
 
   // Aparência do assistente: nome, personalidade acolhedora, posição e ícone (imagem pequena).
   await ia.getByLabel('Nome do assistente').fill('Duda')
