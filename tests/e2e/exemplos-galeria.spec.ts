@@ -120,6 +120,7 @@ test('cada exemplo abre no editor da dona e pode ser editado', async ({ browser 
     await expect(page.locator('.site-renderer')).toBeVisible()
     await expect(page.locator('.site-renderer')).toContainText(exemplo.documento().nome)
     // A estrutura do exemplo aparece na lista de seções do editor.
+    await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
     await expect(page.locator('.estrutura > li').first()).toBeVisible()
     expect(await page.locator('.estrutura > li').count()).toBe(exemplo.documento().paginas[0].secoes.length)
     await contexto.close()
