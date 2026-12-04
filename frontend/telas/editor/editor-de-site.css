@@ -856,11 +856,10 @@
 .site-editor__abas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 @media (max-width: 420px) { .site-editor__abas button { flex-direction: column; gap: 3px; font-size: 0.78rem; min-height: 52px; } .site-editor__abas .site-editor__aba-numero { display: none; } }
 
-/* Dispositivos: dimensões CSS reais dentro do iframe, escala somente para caber no editor. */
+/* Dispositivos: dimensões CSS reais dentro do iframe, escala somente para preencher a área. */
 .site-editor__emulador{flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:hidden;background:var(--fundo2)}
 .site-editor__emulador-superficie{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--linha);border-radius:5px}
 .site-editor__emulador iframe{position:absolute;inset:0;border:0;transform-origin:top left;display:block;background:#fff}
-.site-editor--previsualizacao:has(.site-editor__emulador) .site-editor__previa{padding-bottom:62px}
 .site-editor__ferramentas .site-editor__dispositivo{position:relative;display:flex;align-items:center}
 .site-editor__perfis{position:absolute;bottom:100%;right:0;width:220px;display:grid;gap:2px;padding:5px;border:1px solid var(--linha);background:var(--painel);border-radius:10px;box-shadow:0 8px 24px #0003}
 .site-editor__ferramentas .site-editor__perfis button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:auto;min-height:34px;padding:7px 8px;border-radius:5px;text-align:left;font-size:.76rem}
@@ -1136,8 +1135,7 @@
 .site-editor .biblioteca-rapida-secoes>button>span.editor-mini-secao{display:grid;place-items:stretch;grid-template-rows:repeat(3,minmax(0,1fr));width:74px;height:36px;padding:5px;gap:2px}
 .site-editor .biblioteca-rapida-secoes>button>span.editor-mini-secao[data-forma=bento-studio]{grid-template-rows:repeat(2,minmax(0,1fr))}
 
-.site-editor:not(.site-editor--ia):not(.site-editor--previsualizacao){padding-bottom:var(--altura-barra-conta,52px)}
-@media(max-width:900px){.site-editor:not(.site-editor--ia):not(.site-editor--previsualizacao){padding-bottom:var(--altura-barra-conta,110px)}}
+/* As barras flutuam sobre o canvas: nada aqui reserva faixa inferior (ver bloco "Canvas integral"). */
 
 /* Linha do tempo compacta: trilhas alinhadas a uma régua comum. */
 .site-editor .inspetor-cena{border-top:1px solid var(--linha-suave);padding-top:6px}

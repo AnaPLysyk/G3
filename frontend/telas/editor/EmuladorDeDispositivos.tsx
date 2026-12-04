@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { caixaDoQuadro, escalaDoQuadro } from './escala-do-quadro'
 
 export type CategoriaDispositivo = 'computador' | 'tablet' | 'celular'
 export interface PerfilDispositivo { id: string; nome: string; largura: number; altura: number }
@@ -25,7 +26,8 @@ export const PERFIS: Record<CategoriaDispositivo, PerfilDispositivo[]> = {
 }
 
 // O iframe tem viewport real. A escala altera apenas a apresentação na área do editor,
-// não as media queries, unidades vw/vh ou o layout calculado dentro do quadro.
+// não as media queries, unidades vw/vh ou o layout calculado dentro do quadro. Ela preenche
+// o eixo que couber, inclusive passando de 1, para não sobrar faixa vazia embaixo do site.
 export function EmuladorDeDispositivos({ perfil, moldura, children }: {
   perfil: PerfilDispositivo
   moldura: RefObject<HTMLDivElement | null>
@@ -38,7 +40,7 @@ export function EmuladorDeDispositivos({ perfil, moldura, children }: {
   useLayoutEffect(() => {
     const el = area.current
     if (!el) return
-    const medir = () => setEscala(Math.min(1, Math.max(0.05, el.clientWidth / perfil.largura), Math.max(0.05, el.clientHeight / perfil.altura)))
+    const medir = () => setEscala(escalaDoQuadro(el.clientWidth, el.clientHeight, perfil.largura, perfil.altura))
     medir()
     const obs = new ResizeObserver(medir)
     obs.observe(el)
@@ -64,7 +66,7 @@ export function EmuladorDeDispositivos({ perfil, moldura, children }: {
     return () => { if (moldura.current === destino) moldura.current = null }
   }, [destino, moldura])
   return <div className="site-editor__emulador" ref={area}>
-    <div className="site-editor__emulador-superficie" style={{ width: perfil.largura * escala, height: perfil.altura * escala }}>
+    <div className="site-editor__emulador-superficie" style={caixaDoQuadro(escala, perfil.largura, perfil.altura)}>
       <iframe ref={quadro} title="Prévia responsiva do site" srcDoc="<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'></head><body></body></html>" onLoad={preparar} style={{ width: perfil.largura, height: perfil.altura, transform: `scale(${escala})` }} />
     </div>
     {destino && createPortal(children, destino)}
