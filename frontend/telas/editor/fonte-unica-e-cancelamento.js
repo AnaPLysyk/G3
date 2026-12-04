@@ -11,8 +11,8 @@
   let sessionBaseline=null;
   let restoring=false;
 
-  function storageGet(k){try{return localStorage.getItem(k)}catch{return null}}
-  function storagePut(k,v){try{if(v===null||v===undefined)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}
+  function storageGet(k){try{return (window.__portfolioStorage || localStorage).getItem(k)}catch{return null}}
+  function storagePut(k,v){try{if(v===null||v===undefined)(window.__portfolioStorage || localStorage).removeItem(k);else (window.__portfolioStorage || localStorage).setItem(k,v)}catch{}}
 
   /* O nome é editado em um único lugar: no formulário do editor. */
   const nameInput=$('#editorIdentityNameV86');

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { buscarComponente, caminhoDoComponente, type ComponenteDoSite, type EstiloDoSite, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { TIPOS_QUE_ACEITAM_IMAGEM } from '../site-publico/RenderizadorDeSite'
 import './previa-interativa.css'
+import {selecionadosDaPagina,limitarDeslocamentoSelecao} from './selecao-em-lote'
 
 // Camada de edição por cima da prévia: barra contextual, alça de arrastar, alças de tamanho, troca de
 // imagem e atalhos de teclado. O site em si (RenderizadorDeSite) só marca os elementos com data-*.
@@ -30,6 +31,8 @@ interface Props {
   aoAcao: (acao: AcaoDoElemento, secaoId: string, componenteId: string | null) => void
   aoImagem: (alvo: AlvoDeImagem, arquivo: File | null) => void
   aoConfigurar?:()=>void
+  selecaoLote?:string[]
+  aoDeslocarLote?:(dx:number,dy:number)=>void
 }
 
 interface Caixa { left: number; top: number; width: number; height: number }
@@ -336,6 +339,38 @@ export default function PreviaInterativa(props: Props) {
     let ny = dy0
     const cid = componente.id
     const sid = secao.id
+    const paginaAtual=props.site.paginas.find(p=>p.id===props.paginaId)
+    const ids=props.selecaoLote??[]
+    const raiz=moldura.current
+    if(paginaAtual&&raiz&&props.aoDeslocarLote&&ids.length>1&&ids.includes(cid)){
+      const grupo=selecionadosDaPagina(paginaAtual,ids).flatMap(({componente:c})=>{
+        const el=raiz.querySelector<HTMLElement>('[data-cid="'+CSS.escape(c.id)+'"]')
+        return el?[{el,c,classe:el.classList.contains('site-livre'),x:el.style.getPropertyValue('--dx'),y:el.style.getPropertyValue('--dy')}]:[]
+      })
+      let delta={dx:0,dy:0}
+      const moverGrupo=(e:PointerEvent)=>{
+        delta=limitarDeslocamentoSelecao(paginaAtual,ids,e.clientX-inicioX,e.clientY-inicioY)
+        for(const {el,c} of grupo){
+          el.classList.add('site-livre')
+          el.style.setProperty('--dx',((c.estilo?.posicaoLivre?c.estilo.deslocamentoX??0:0)+delta.dx)+'px')
+          el.style.setProperty('--dy',((c.estilo?.posicaoLivre?c.estilo.deslocamentoY??0:0)+delta.dy)+'px')
+        }
+        definirAlvo(caixaDe(elemento))
+      }
+      const soltarGrupo=(e:PointerEvent)=>{
+        alca.removeEventListener('pointermove',moverGrupo)
+        alca.removeEventListener('pointerup',soltarGrupo)
+        alca.removeEventListener('pointercancel',soltarGrupo)
+        for(const {el,classe,x,y} of grupo){el.classList.toggle('site-livre',classe);if(x)el.style.setProperty('--dx',x);else el.style.removeProperty('--dx');if(y)el.style.setProperty('--dy',y);else el.style.removeProperty('--dy')}
+        arrastando.current=false
+        if(e.type==='pointerup')props.aoDeslocarLote?.(delta.dx,delta.dy)
+        window.setTimeout(medir,60)
+      }
+      alca.addEventListener('pointermove',moverGrupo)
+      alca.addEventListener('pointerup',soltarGrupo)
+      alca.addEventListener('pointercancel',soltarGrupo)
+      return
+    }
     const modoLivre = Boolean(componente.estilo?.posicaoLivre)
 
     const mover = (e: PointerEvent) => {

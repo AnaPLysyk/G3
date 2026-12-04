@@ -11,8 +11,8 @@
   let baseline=null;
   let toastTimer=null;
 
-  function safeGet(key){try{return localStorage.getItem(key)}catch{return null}}
-  function safeSet(key,val){try{localStorage.setItem(key,val)}catch{}}
+  function safeGet(key){try{return (window.__portfolioStorage || localStorage).getItem(key)}catch{return null}}
+  function safeSet(key,val){try{(window.__portfolioStorage || localStorage).setItem(key,val)}catch{}}
 
   /* CTA: distância sutil maior que a v145 */
   function placeHintV146(){
@@ -65,7 +65,7 @@
     document.body.classList.forEach(c=>{if(/^portfolio-layout-|^portfolio-density-/.test(c))document.body.classList.remove(c)}); (s.bodyClasses||[]).forEach(c=>document.body.classList.add(c));
     const footer=$('#portfolioFooter'); if(footer&&s.footerClass) footer.className=s.footerClass;
     if(s.accent){document.documentElement.style.setProperty('--editor-accent',s.accent);document.documentElement.style.setProperty('--accent',s.accent);document.documentElement.style.setProperty('--about-accent',s.accent)}
-    if(s.ai===null){try{localStorage.removeItem(AI_STORE)}catch{}}else safeSet(AI_STORE,s.ai);
+    if(s.ai===null){try{(window.__portfolioStorage || localStorage).removeItem(AI_STORE)}catch{}}else safeSet(AI_STORE,s.ai);
     const img=$('#editorIdentityPhotoV86'); if(img&&s.photo)img.src=s.photo;
     window.__portfolioRenderModuleListV146?.(); window.__portfolioRenderModuleListV144?.();
     window.__portfolioEditorDirtyV146=false;

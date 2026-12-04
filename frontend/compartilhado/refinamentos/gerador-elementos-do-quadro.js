@@ -74,7 +74,7 @@
 
   function read(){
     try{
-      const value=JSON.parse(localStorage.getItem(STORE)||'null');
+      const value=JSON.parse((window.__portfolioStorage || localStorage).getItem(STORE)||'null');
       if(Array.isArray(value)) return value;
     }catch{}
 
@@ -98,7 +98,7 @@
   let working={...defaults};
 
   function persist(){
-    try{localStorage.setItem(STORE,JSON.stringify(saved));}catch{}
+    try{(window.__portfolioStorage || localStorage).setItem(STORE,JSON.stringify(saved));}catch{}
   }
 
   function dirty(message){

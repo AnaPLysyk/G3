@@ -91,7 +91,7 @@
   function setWidth(value,persist){
     const next=clampWidth(value);
     document.documentElement.style.setProperty('--editor-panel-width-v93',next+'px');
-    if(persist){try{localStorage.setItem(WIDTH_KEY,String(next))}catch{}}
+    if(persist){try{(window.__portfolioStorage || localStorage).setItem(WIDTH_KEY,String(next))}catch{}}
   }
 
   function bindResize(edge){
@@ -128,7 +128,7 @@
   bindResize(contextPanel?.querySelector('.context-resize-edge-v150'));
 
   /* Reaplica a largura salva e mantém os painéis dentro do viewport. */
-  try{const saved=Number(localStorage.getItem(WIDTH_KEY));if(saved)setWidth(saved,false)}catch{}
+  try{const saved=Number((window.__portfolioStorage || localStorage).getItem(WIDTH_KEY));if(saved)setWidth(saved,false)}catch{}
   window.addEventListener('resize',()=>{
     const current=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--editor-panel-width-v93'))||460;
     setWidth(current,false);

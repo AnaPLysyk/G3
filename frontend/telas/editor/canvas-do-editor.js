@@ -8,8 +8,8 @@
   let panX=0,panY=0,dragging=false,pointerId=null,startX=0,startY=0,startPanX=0,startPanY=0,raf=0;
   let customBaseline=null,selectedColumn=null,draggedElement=null;
 
-  function safeGet(k){try{return localStorage.getItem(k)}catch{return null}}
-  function safeSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+  function safeGet(k){try{return (window.__portfolioStorage || localStorage).getItem(k)}catch{return null}}
+  function safeSet(k,v){try{(window.__portfolioStorage || localStorage).setItem(k,v)}catch{}}
   function applyPan(){document.documentElement.style.setProperty('--canvas-x-v156',panX+'px');document.documentElement.style.setProperty('--canvas-y-v156',panY+'px')}
   function resetPan(){panX=0;panY=0;applyPan()}
 

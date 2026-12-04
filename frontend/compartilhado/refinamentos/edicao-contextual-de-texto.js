@@ -210,7 +210,7 @@
 
   const BLOCK_STORE='ana_portfolio_block_styles_v182';
   let savedBlocks={};
-  try{savedBlocks=JSON.parse(localStorage.getItem(BLOCK_STORE)||'{}')||{};}catch{}
+  try{savedBlocks=JSON.parse((window.__portfolioStorage || localStorage).getItem(BLOCK_STORE)||'{}')||{};}catch{}
   let draftBlocks=JSON.parse(JSON.stringify(savedBlocks));
 
   let active=null;
@@ -506,7 +506,7 @@
 
   confirmSave?.addEventListener('click',()=>{
     savedBlocks=JSON.parse(JSON.stringify(draftBlocks));
-    try{localStorage.setItem(BLOCK_STORE,JSON.stringify(savedBlocks));}catch{}
+    try{(window.__portfolioStorage || localStorage).setItem(BLOCK_STORE,JSON.stringify(savedBlocks));}catch{}
   },true);
 
   function restoreBlocks(){

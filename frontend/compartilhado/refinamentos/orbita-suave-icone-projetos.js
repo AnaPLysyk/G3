@@ -169,7 +169,7 @@
 
   function readSaved(){
     try {
-      return { ...defaultSettings, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+      return { ...defaultSettings, ...JSON.parse((window.__portfolioStorage || localStorage).getItem(STORAGE_KEY) || "{}") };
     } catch {
       return { ...defaultSettings };
     }
@@ -287,7 +287,7 @@
 
   confirmSave?.addEventListener("click",()=>{
     savedSettings = { ...draftSettings };
-    try { localStorage.setItem(STORAGE_KEY,JSON.stringify(savedSettings)); } catch {}
+    try { (window.__portfolioStorage || localStorage).setItem(STORAGE_KEY,JSON.stringify(savedSettings)); } catch {}
   },true);
 
   function restoreSaved(){

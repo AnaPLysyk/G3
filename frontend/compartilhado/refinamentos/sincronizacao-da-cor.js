@@ -39,7 +39,7 @@
 
   function savedAccent(){
     try{
-      const value=JSON.parse(localStorage.getItem(STORE)||'{}');
+      const value=JSON.parse((window.__portfolioStorage || localStorage).getItem(STORE)||'{}');
       if(validHex(value?.accent)) return value.accent;
     }catch{}
     return '';
@@ -68,7 +68,7 @@
     if(!validHex(color)) return;
 
     const appearance=(()=>{
-      try{return JSON.parse(localStorage.getItem(STORE)||'{}')||{};}catch{return {};}
+      try{return JSON.parse((window.__portfolioStorage || localStorage).getItem(STORE)||'{}')||{};}catch{return {};}
     })();
     const intensity=clamp(Number(appearance.intensity||72),35,100);
     const strength=(intensity-35)/65;

@@ -125,16 +125,16 @@
 
   const safeStore = {
     get(key) {
-      try { return localStorage.getItem(key); }
+      try { return (window.__portfolioStorage || localStorage).getItem(key); }
       catch { return memoryStore.has(key) ? memoryStore.get(key) : null; }
     },
     set(key, value) {
       memoryStore.set(key, value);
-      try { localStorage.setItem(key, value); } catch {}
+      try { (window.__portfolioStorage || localStorage).setItem(key, value); } catch {}
     },
     remove(key) {
       memoryStore.delete(key);
-      try { localStorage.removeItem(key); } catch {}
+      try { (window.__portfolioStorage || localStorage).removeItem(key); } catch {}
     }
   };
 
@@ -795,14 +795,14 @@
     document.documentElement.style.setProperty('--editor-panel-width-v93', `${next}px`);
 
     if (persist) {
-      try { localStorage.setItem(EDITOR_WIDTH_KEY_V93, String(next)); } catch {}
+      try { (window.__portfolioStorage || localStorage).setItem(EDITOR_WIDTH_KEY_V93, String(next)); } catch {}
     }
   }
 
   function restoreEditorWidth() {
     let saved = DEFAULT_EDITOR_WIDTH_V93;
     try {
-      const raw = localStorage.getItem(EDITOR_WIDTH_KEY_V93);
+      const raw = (window.__portfolioStorage || localStorage).getItem(EDITOR_WIDTH_KEY_V93);
       if (raw) saved = Number(raw) || DEFAULT_EDITOR_WIDTH_V93;
     } catch {}
     applyEditorWidth(saved, false);
@@ -1867,7 +1867,7 @@
     // No quadro do Assistente (modo=ia) o tema é o do editor, o mesmo que o sistema de design usa (data-tema no <html>).
     if (document.documentElement.classList.contains('ia-isolada')) return document.documentElement.getAttribute('data-tema') === 'claro' ? 'light' : 'dark';
     let stored = null;
-    try { stored = localStorage.getItem(VIEWER_THEME_KEY_V100); } catch {}
+    try { stored = (window.__portfolioStorage || localStorage).getItem(VIEWER_THEME_KEY_V100); } catch {}
     if (stored === 'light' || stored === 'dark') return stored;
     return systemThemeQueryV100?.matches ? 'light' : 'dark';
   }
@@ -1881,7 +1881,7 @@
     document.documentElement.style.colorScheme = resolved;
 
     if (persist) {
-      try { localStorage.setItem(VIEWER_THEME_KEY_V100, resolved); } catch {}
+      try { (window.__portfolioStorage || localStorage).setItem(VIEWER_THEME_KEY_V100, resolved); } catch {}
     }
 
     if (viewerThemeToggle) {
@@ -1909,7 +1909,7 @@
 
   systemThemeQueryV100?.addEventListener?.('change', event => {
     let stored = null;
-    try { stored = localStorage.getItem(VIEWER_THEME_KEY_V100); } catch {}
+    try { stored = (window.__portfolioStorage || localStorage).getItem(VIEWER_THEME_KEY_V100); } catch {}
     if (stored !== 'light' && stored !== 'dark') {
       applyViewerThemeV100(event.matches ? 'light' : 'dark', false);
     }

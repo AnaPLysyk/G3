@@ -33,7 +33,7 @@
 
   let currentDevice='desktop-1440';
   try{
-    const saved=localStorage.getItem(DEVICE_KEY);
+    const saved=(window.__portfolioStorage || localStorage).getItem(DEVICE_KEY);
     if(devices.some(d=>d.id===saved)) currentDevice=saved;
   }catch{}
 
@@ -58,12 +58,12 @@
   function setWidth(value,persist=true){
     const next=clampWidth(value);
     document.documentElement.style.setProperty('--editor-panel-width-v93',next+'px');
-    if(persist){try{localStorage.setItem(WIDTH_KEY,String(next))}catch{}}
+    if(persist){try{(window.__portfolioStorage || localStorage).setItem(WIDTH_KEY,String(next))}catch{}}
   }
 
   let storedWidth=460;
   try{
-    const raw=Number(localStorage.getItem(WIDTH_KEY));
+    const raw=Number((window.__portfolioStorage || localStorage).getItem(WIDTH_KEY));
     if(raw) storedWidth=raw;
   }catch{}
   setWidth(storedWidth,false);
@@ -204,7 +204,7 @@
     button.dataset.deviceLabelV199=d.name+' · '+d.w+' × '+d.h;
     button.setAttribute('aria-label','Prévia '+d.name+', '+d.w+' por '+d.h+'. Clique para próximo aparelho.');
 
-    try{localStorage.setItem(DEVICE_KEY,id)}catch{}
+    try{(window.__portfolioStorage || localStorage).setItem(DEVICE_KEY,id)}catch{}
 
     requestAnimationFrame(()=>{
       window.__portfolioFreeIconsV184?.render?.();

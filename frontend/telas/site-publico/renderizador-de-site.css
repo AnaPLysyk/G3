@@ -3836,3 +3836,5 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
   .site-renderer--anima:not(.site-renderer--sem-movimento) .site-revelar[data-gatilho="rolagem"]:focus-within {animation:none;opacity:1;transform:none}
  }
 }
+
+.site-renderer [data-selecao-lote="true"]{outline:2px solid #328bdc!important;outline-offset:2px}

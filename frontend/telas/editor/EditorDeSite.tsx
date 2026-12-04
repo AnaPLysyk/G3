@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import {copiarSelecao,colarSelecao,moverSelecao,selecionadosDaPagina,deslocarSelecao} from './selecao-em-lote'
 import TrilhoVisual from './TrilhoVisual'
 import { sincronizarVinculos } from '../../compartilhado/componentes-vinculados'
 import type {
@@ -9,7 +10,7 @@ import type {
   WebsiteDocument,
 } from '../../compartilhado/modelo-site'
 import {
-  MODELOS_DE_SITE, acompanharFundo, alterarComponenteNaArvore, atualizarConteudoDoComponente, buscarComponente, copiaDoComponenteComIdsNovos,
+  MODELOS_DE_SITE, criarComponente, acompanharFundo, alterarComponenteNaArvore, atualizarConteudoDoComponente, buscarComponente, copiaDoComponenteComIdsNovos,
   inserirComponenteNaArvore, localizarComponente, moverComponenteNaArvore, removerComponenteDaArvore, todosOsComponentes,
 } from '../../compartilhado/modelo-site'
 import MarcaPrumo from '../../compartilhado/MarcaPrumo'
@@ -32,9 +33,17 @@ import './editor-de-site.css'
 type AbaEditor = 'conteudo' | 'aparencia' | 'ia'
 type Dispositivo = 'computador' | 'tablet' | 'celular'
 
-// O editor é recriado a cada troca de site (a seleção e o rascunho são de um site só). A aba e o dispositivo
-// são preferência da pessoa, não do site: ficam aqui, fora do componente, e a tela nova nasce como a anterior.
-const preferenciasDaTela: { aba: AbaEditor; dispositivo: Dispositivo; perfil: PerfilDispositivo | null } = { aba: 'conteudo', dispositivo: 'computador', perfil: null }
+// Preferências de interface independentes por projeto; o conteúdo continua no documento.
+function lerPreferenciasDoProjeto(endereco:string) {
+  const chave='prumo-editor-preferencias:'+encodeURIComponent(endereco)
+  try {
+    const v=JSON.parse(localStorage.getItem(chave)||'{}')
+    const aba:AbaEditor=['conteudo','aparencia','ia'].includes(v.aba)?v.aba:'conteudo'
+    const dispositivo:Dispositivo=['computador','tablet','celular'].includes(v.dispositivo)?v.dispositivo:'computador'
+    const perfil=PERFIS[dispositivo].find(p=>p.id===v.perfilId)??(dispositivo==='computador'?null:PERFIS[dispositivo][0])
+    return {chave,aba,dispositivo,perfil,largura:Number(v.largura)>=300&&Number(v.largura)<=720?Number(v.largura):360,recolhida:v.recolhida===true}
+  } catch {return {chave,aba:'conteudo' as AbaEditor,dispositivo:'computador' as Dispositivo,perfil:null,largura:360,recolhida:false}}
+}
 
 // Tudo o que os painéis precisam para ler e alterar o site em edição.
 export interface Edicao {
@@ -105,31 +114,35 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     futuro: [],
   }))
   const site = historico.atual
+  const [preferenciasDaTela]=useState(()=>lerPreferenciasDoProjeto(portfolio.endereco))
   const [aba, setAbaAtual] = useState<AbaEditor>(preferenciasDaTela.aba)
-  const setAba = (nova: AbaEditor) => { preferenciasDaTela.aba = nova; setAbaAtual(nova) }
+  const setAba = (nova: AbaEditor) => { setAbaAtual(nova) }
   const [tema] = useState<'claro' | 'escuro'>(temaInicial)
   const [dispositivo, setDispositivoAtual] = useState<Dispositivo>(preferenciasDaTela.dispositivo)
   const [perfil, setPerfil] = useState<PerfilDispositivo | null>(preferenciasDaTela.perfil)
   const [menuDispositivo, setMenuDispositivo] = useState<Dispositivo | null>(null)
   const setDispositivo = (novo: Dispositivo, escolhido: PerfilDispositivo | null = novo === 'computador' ? null : PERFIS[novo][novo === 'celular' ? 1 : 0]) => {
-    preferenciasDaTela.dispositivo = novo; preferenciasDaTela.perfil = escolhido
     setDispositivoAtual(novo); setPerfil(escolhido); setMenuDispositivo(null)
   }
   const [previsualizandoPublicacao, setPrevisualizandoPublicacao] = useState(false)
-  const [larguraLateral,setLarguraLateral]=useState(()=>{try{const valor=Number(localStorage.getItem('prumo-editor-largura'));return valor>=300&&valor<=720?valor:360}catch{return 360}})
-  const [lateralRecolhida,setLateralRecolhida]=useState(false)
+  const [larguraLateral,setLarguraLateral]=useState(preferenciasDaTela.largura)
+  const [lateralRecolhida,setLateralRecolhida]=useState(preferenciasDaTela.recolhida)
   const [configurarNoCanvas,setConfigurarNoCanvas]=useState(false)
   const [configurarSiteInteiro,setConfigurarSiteInteiro]=useState(false)
   const arrasteLateral=useRef<{x:number;largura:number}|null>(null)
   const limitarLateral=(valor:number)=>Math.max(300,Math.min(720,window.innerWidth-380,valor))
   const ajustarLateral=(valor:number)=>setLarguraLateral(limitarLateral(valor))
-  useEffect(()=>{try{localStorage.setItem('prumo-editor-largura',String(larguraLateral))}catch{/* preferências locais opcionais */}},[larguraLateral])
+  useEffect(()=>{try{localStorage.setItem(preferenciasDaTela.chave,JSON.stringify({aba,dispositivo,perfilId:perfil?.id,largura:larguraLateral,recolhida:lateralRecolhida}))}catch{/* preferências opcionais */}},[preferenciasDaTela.chave,aba,dispositivo,perfil,larguraLateral,lateralRecolhida])
   const recolherLateral=()=>setLateralRecolhida(v=>!v)
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
   const [componenteId, setComponenteId] = useState('')
+  const [selecaoLote,setSelecaoLote]=useState<string[]>([])
+  const [copiaLote,setCopiaLote]=useState<ComponenteDoSite[]>([])
+  const marcadorCopia=useRef('')
+  useEffect(()=>setSelecaoLote([]),[paginaId,previsualizandoPublicacao,aba])
   const [camada,setCamada]=useState<'fundo'|'particulas'|null>(null)
-  function selecionarCamada(id:string,tipo:'fundo'|'particulas'){setSecaoId(id);setComponenteId('');setCamada(tipo);setLateralRecolhida(false);setAba('aparencia');setConfigurarNoCanvas(false)}
+  function selecionarCamada(id:string,tipo:'fundo'|'particulas'){setSelecaoLote([]);setSecaoId(id);setComponenteId('');setCamada(tipo);setLateralRecolhida(false);setAba('aparencia');setConfigurarNoCanvas(false)}
   // A prévia do iframe troca de página no mesmo commit, mas o quadro pode precisar de um quadro a
   // mais para o elemento existir; por isso a rolagem tenta algumas vezes antes de desistir.
   function rolarAteDestino(secaoAlvo:string,componenteAlvo:string) {
@@ -151,6 +164,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   }
   // Resultado da busca global: abre a página certa, seleciona o alvo e mostra o painel correspondente.
   function irParaDestino(destino:DestinoDeBusca) {
+    setSelecaoLote([])
     if (destino.paginaId && destino.paginaId !== paginaId) definirPaginaId(destino.paginaId)
     setLateralRecolhida(false)
     setConfigurarNoCanvas(false)
@@ -317,6 +331,99 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const pagina = site.paginas.find((item) => item.id === paginaId) ?? site.paginas[0]
   const secao = pagina?.secoes.find((item) => item.id === secaoId)
   const componente = secao ? buscarComponente(secao.componentes, componenteId) : undefined
+  const idsAtuais=selecaoLote.length?selecaoLote:componenteId?[componenteId]:[]
+  const selecionados=pagina?selecionadosDaPagina(pagina,idsAtuais):[]
+  function selecionarTudo(){
+    if(!pagina)return
+    const elementos=pagina.secoes.filter(s=>s.visivel!==false).flatMap(s=>s.componentes.map(c=>({id:c.id,sid:s.id})))
+    if(!elementos.length)return
+    setCamada(null);setSelecaoLote(elementos.map(c=>c.id));setSecaoId(elementos[0].sid);setComponenteId(elementos[0].id)
+  }
+  function copiarLote(evento?:ClipboardEvent){
+    if(!pagina||!selecionados.length)return
+    const copia=copiarSelecao(pagina,idsAtuais)
+    setCopiaLote(copia);marcadorCopia.current=idNovo('copia')
+    if(evento?.clipboardData){
+      evento.preventDefault()
+      evento.clipboardData.setData('application/x-prumo-selecao',marcadorCopia.current)
+      evento.clipboardData.setData('text/plain',copia.map(c=>c.texto||c.titulo||'').join('\n'))
+    }
+    setMensagem(copia.length+' elemento(s) copiado(s).')
+  }
+  function colarLote(originais:ComponenteDoSite[]=copiaLote){
+    if(!pagina||!originais.length)return
+    const destino=secao?.id??pagina.secoes[0]?.id
+    if(!destino){setMensagem('Adicione uma seção antes de colar.');return}
+    const resultado=colarSelecao(pagina,destino,originais)
+    if(!resultado){setMensagem('Não foi possível colar: limite de elementos da página ou seção.');return}
+    atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?resultado.pagina:p)}))
+    setCamada(null);setSecaoId(destino);setComponenteId(resultado.ids[0]);setSelecaoLote(resultado.ids)
+    setMensagem(resultado.ids.length+' elemento(s) colado(s).')
+  }
+  function deslocarLote(dx:number,dy:number){
+    if(!pagina||selecionados.length<2||dispositivo!=='computador')return
+    const nova=deslocarSelecao(pagina,idsAtuais,dx,dy)
+    if(nova!==pagina)atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?nova:p)}))
+  }
+  // Os eventos ficam na superfície de edição, inclusive dentro do iframe responsivo.
+  useEffect(()=>{
+    const raiz=moldura.current
+    if(!raiz||aba==='ia'||previsualizandoPublicacao)return
+    raiz.tabIndex=-1
+    const campo=(alvo:EventTarget|null)=>Boolean((alvo as Element|null)?.closest?.('input,textarea,select,[contenteditable="true"]'))
+    const prepararClique=(e:MouseEvent)=>{
+      const el=(e.target as Element|null)?.closest?.('[data-cid]')
+      if(!el||!(e.shiftKey||e.ctrlKey||e.metaKey))return
+      if(campo(e.target)&&campo(raiz.ownerDocument.activeElement)&&el.contains(raiz.ownerDocument.activeElement))return
+      e.preventDefault()
+    }
+    const clique=(e:MouseEvent)=>{
+      const el=(e.target as Element|null)?.closest?.('[data-cid]')
+      if(!el||!(e.shiftKey||e.ctrlKey||e.metaKey))return
+      if(campo(e.target)&&campo(raiz.ownerDocument.activeElement)&&el.contains(raiz.ownerDocument.activeElement))return
+      const cid=el.getAttribute('data-cid')??'',sid=el.getAttribute('data-sid')??''
+      if(!cid)return
+      e.preventDefault();e.stopImmediatePropagation()
+      const novos=idsAtuais.includes(cid)?idsAtuais.filter(id=>id!==cid):[...idsAtuais,cid]
+      setSelecaoLote(novos);setCamada(null)
+      const primeiro=pagina&&selecionadosDaPagina(pagina,novos)[0]
+      setSecaoId(primeiro?.secaoId??sid);setComponenteId(primeiro?.componente.id??'')
+      raiz.focus({preventScroll:true})
+    }
+    const teclado=(e:KeyboardEvent)=>{
+      if(campo(e.target))return
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();e.stopImmediatePropagation();selecionarTudo()}
+      if(selecionados.length>1&&dispositivo==='computador'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+        e.preventDefault();e.stopImmediatePropagation()
+        const passo=e.shiftKey?10:1
+        deslocarLote(e.key==='ArrowLeft'?-passo:e.key==='ArrowRight'?passo:0,e.key==='ArrowUp'?-passo:e.key==='ArrowDown'?passo:0)
+      }
+      if(e.key==='Escape'&&selecaoLote.length){e.preventDefault();setSelecaoLote([]);setComponenteId('');setSecaoId('')}
+    }
+    const copiar=(e:ClipboardEvent)=>{if(!campo(e.target)&&selecionados.length){e.stopImmediatePropagation();copiarLote(e)}}
+    const colar=(e:ClipboardEvent)=>{
+      if(campo(e.target)||!e.clipboardData)return
+      const marca=e.clipboardData.getData('application/x-prumo-selecao')
+      const texto=e.clipboardData.getData('text/plain')
+      if(marca&&marca===marcadorCopia.current&&copiaLote.length){e.preventDefault();e.stopImmediatePropagation();colarLote();return}
+      if(!texto.trim())return
+      e.preventDefault();e.stopImmediatePropagation()
+      if(texto.length>8000){setMensagem('O texto é muito longo para um único elemento. Divida em partes.');return}
+      colarLote([{...criarComponente('texto'),titulo:'',texto,exemplo:false}])
+    }
+    raiz.addEventListener('mousedown',prepararClique,true)
+    raiz.addEventListener('click',clique,true)
+    raiz.addEventListener('keydown',teclado,true)
+    raiz.addEventListener('copy',copiar,true)
+    raiz.addEventListener('paste',colar,true)
+    return()=>{raiz.removeEventListener('mousedown',prepararClique,true);raiz.removeEventListener('click',clique,true);raiz.removeEventListener('keydown',teclado,true);raiz.removeEventListener('copy',copiar,true);raiz.removeEventListener('paste',colar,true)}
+  },[pagina,site,perfil,aba,previsualizandoPublicacao,componenteId,secaoId,selecaoLote,copiaLote,dispositivo])
+  useEffect(()=>{
+    const raiz=moldura.current
+    if(!raiz)return
+    const aplicar=()=>{raiz.querySelectorAll('[data-cid]').forEach(el=>{if(!previsualizandoPublicacao&&selecaoLote.includes(el.getAttribute('data-cid')??''))el.setAttribute('data-selecao-lote','true');else el.removeAttribute('data-selecao-lote')})}
+    aplicar();const quadro=requestAnimationFrame(aplicar);return()=>cancelAnimationFrame(quadro)
+  },[site,paginaId,selecaoLote,perfil,aba,previsualizandoPublicacao])
   const alterado = JSON.stringify(site) !== textoSalvo
   // Cópia local temporária enquanto houver alteração não salva; some quando tudo está salvo.
   useEffect(() => {
@@ -394,6 +501,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       if (evento.key !== 'Escape') return
       const alvo = evento.target
       if (alvo instanceof HTMLElement && (alvo.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(alvo.tagName))) return
+      setSelecaoLote([])
       setSecaoId('')
       setComponenteId('')
     }
@@ -443,9 +551,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         }),
       }))
     },
-    selecionar: (novaSecao, novoComponente) => { setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
+    selecionar: (novaSecao, novoComponente) => { setSelecaoLote([]); setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
     localizarNaPrevia: (novaSecao,novoComponente)=> {
-      setCamada(null);setSecaoId(novaSecao);setComponenteId(novoComponente)
+      setSelecaoLote([]);setCamada(null);setSecaoId(novaSecao);setComponenteId(novoComponente)
       requestAnimationFrame(()=>{const el=Array.from(moldura.current?.querySelectorAll<HTMLElement>(novoComponente?'[data-cid]':'[data-sid]')??[]).find(n=>novoComponente?n.dataset.cid===novoComponente:n.dataset.sid===novaSecao);el?.scrollIntoView({block:'center',inline:'nearest'})})
     },
     definirPaginaId,
@@ -506,6 +614,14 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
   // ---------- ações feitas direto na prévia: mover, ajustar, trocar imagem e botões da barra contextual ----------
   function moverComponente(origem: { secaoId: string; componenteId: string }, destino: { secaoId: string; indice: number }) {
+    if(pagina&&selecaoLote.length>1&&selecaoLote.includes(origem.componenteId)){
+      const ids=selecionadosDaPagina(pagina,selecaoLote).map(x=>x.componente.id)
+      const nova=moverSelecao(pagina,ids,destino.secaoId,destino.indice)
+      if(nova===pagina){setMensagem('Não foi possível mover o grupo. Confira o limite da seção.');return}
+      atualizarSite(atual=>({...atual,paginas:atual.paginas.map(p=>p.id===pagina.id?nova:p)}))
+      setSecaoId(destino.secaoId);setComponenteId(ids[0]);setSelecaoLote(ids)
+      return
+    }
     atualizarSite((atual) => ({
       ...atual,
       paginas: atual.paginas.map((itemPagina) => {
@@ -844,6 +960,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     secaoId={secaoId}
     componenteId={componenteId}
     aoSelecionar={(idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
+    selecaoLote={selecionados.length>1?selecionados.map(x=>x.componente.id):[]}
+    aoDeslocarLote={dispositivo==='computador'?deslocarLote:undefined}
     aoMover={moverComponente}
     aoAjustarEstilo={ajustarEstilo}
     aoAcao={acaoDoElemento}
@@ -861,6 +979,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {ferramentasDaEdicao}
           </>}
           {configurarNoCanvas && !previsualizandoPublicacao && <div ref={dialogoCanvas} className="site-editor__config-canvas" role="dialog" aria-label="Configurações no site" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setConfigurarNoCanvas(false)}}}><header><strong>{configurarSiteInteiro?'Site e páginas':componente?.titulo || secao?.titulo || "Configurações do site"}</strong><button type="button" aria-label="Fechar configurações" onClick={()=>setConfigurarNoCanvas(false)}>×</button></header><PainelDeConteudo edicao={configurarSiteInteiro?{...edicao,componente:undefined,selecionar:(sid,cid)=>{if(cid)setConfigurarSiteInteiro(false);edicao.selecionar(sid,cid)},localizarNaPrevia:(sid,cid)=>{if(cid)setConfigurarSiteInteiro(false);(edicao.localizarNaPrevia??edicao.selecionar)(sid,cid)}}:edicao} aoErrar={setErro}/></div>}
+          {!previsualizandoPublicacao&&<div className="site-editor__selecao-lote" role="group" aria-label="Operações de seleção">
+            <button type="button" title="Selecionar todos os elementos (Ctrl+A)" aria-label="Selecionar todos os elementos" onClick={()=>{selecionarTudo();moldura.current?.focus({preventScroll:true})}}>□</button>
+            <button type="button" aria-label="Copiar seleção" title="Copiar seleção (Ctrl+C)" disabled={!selecionados.length} onClick={()=>copiarLote()}>▣</button>
+            <button type="button" aria-label="Colar seleção" title="Colar seleção (Ctrl+V)" disabled={!copiaLote.length} onClick={()=>colarLote()}>▤</button>
+            {selecaoLote.length>0&&<><span role="status">{selecionados.length} selecionado(s)</span><button type="button" aria-label="Limpar seleção" onClick={()=>{setSelecaoLote([]);setComponenteId('');setSecaoId('')}}>×</button></>}
+            {selecaoLote.length>1&&<select aria-label="Mover seleção para seção" value="" onChange={e=>{if(e.target.value)moverComponente({secaoId,componenteId},{secaoId:e.target.value,indice:pagina?.secoes.find(s=>s.id===e.target.value)?.componentes.length??0})}}><option value="">Mover para…</option>{pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>}
+          </div>}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">
             {!previsualizandoPublicacao && <button type="button" className="site-editor__alternar-lateral" aria-label={lateralRecolhida ? "Expandir painel" : "Recolher painel"} aria-expanded={!lateralRecolhida} onClick={recolherLateral} title={lateralRecolhida?"Expandir painel":"Recolher painel"}>{lateralRecolhida?"‹":"›"}</button>}
             {!previsualizandoPublicacao && <button type="button" aria-label="Configurações do site e páginas" title="Configurações do site e páginas" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>⚙</button>}

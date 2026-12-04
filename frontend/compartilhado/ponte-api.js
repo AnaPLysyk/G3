@@ -21,7 +21,7 @@ window.__portfolioAuthenticateEditor = async (email, password) => {
     if(response.ok && typeof result.accessToken === 'string'){
       sessionStorage.setItem('portfolio_access_token', result.accessToken);
       sessionStorage.setItem('portfolio_user', JSON.stringify(result.usuario || {}));
-      try { localStorage.setItem('prumo_sessao', JSON.stringify({token:result.accessToken, usuario:JSON.stringify(result.usuario || {})})); } catch {}
+      try { (window.__portfolioStorage || localStorage).setItem('prumo_sessao', JSON.stringify({token:result.accessToken, usuario:JSON.stringify(result.usuario || {})})); } catch {}
       await window.__portfolioLoadFromServer(true);
       return true;
     }
@@ -33,23 +33,23 @@ window.__portfolioAuthenticateEditor = async (email, password) => {
 };
 window.__portfolioApplyServerState = (state) => {
   const limparResiduais = () => {
-    for(let index=localStorage.length-1;index>=0;index--){
-      const key=localStorage.key(index);
-      if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))) localStorage.removeItem(key);
+    for(let index=(window.__portfolioStorage || localStorage).length-1;index>=0;index--){
+      const key=(window.__portfolioStorage || localStorage).key(index);
+      if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))) (window.__portfolioStorage || localStorage).removeItem(key);
     }
   };
   if(!state || typeof state!=='object'){
     // Servidor sem prototypeState = fallback fixo da Ana. Estado de página residual
     // pode ser de outra conta: limpa e recarrega para o fallback nunca ser sobrescrito.
     let tinhaPagina=false;
-    try{tinhaPagina=localStorage.getItem('ana_portfolio_editor_v106')!==null}catch{}
+    try{tinhaPagina=(window.__portfolioStorage || localStorage).getItem('ana_portfolio_editor_v106')!==null}catch{}
     limparResiduais();
     if(tinhaPagina) location.reload();
     return;
   }
   limparResiduais();
   Object.entries(state).forEach(([key,value])=>{
-    if(typeof value==='string') localStorage.setItem(key,value);
+    if(typeof value==='string' && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))) (window.__portfolioStorage || localStorage).setItem(key,value);
   });
   const restore=()=>{
     try{window.__portfolioRestoreSavedPageV146?.()}catch{}
@@ -95,10 +95,10 @@ window.__portfolioPersistEditor = async () => {
     throw new Error('Não foi possível carregar o portfólio.');
   }
   const prototypeState={};
-  for(let index=0;index<localStorage.length;index++){
-    const key=localStorage.key(index);
+  for(let index=0;index<(window.__portfolioStorage || localStorage).length;index++){
+    const key=(window.__portfolioStorage || localStorage).key(index);
     if(key && (key.startsWith('ana_portfolio_') || key.startsWith('ana-portfolio:'))){
-      prototypeState[key]=localStorage.getItem(key) || '';
+      prototypeState[key]=(window.__portfolioStorage || localStorage).getItem(key) || '';
     }
   }
   const atual=window.__portfolioCurrent;
@@ -141,7 +141,7 @@ window.__portfolioLogout = async () => {
   }finally{
     sessionStorage.removeItem('portfolio_access_token');
     sessionStorage.removeItem('portfolio_user');
-    try { localStorage.removeItem('prumo_sessao'); } catch {}
+    try { (window.__portfolioStorage || localStorage).removeItem('prumo_sessao'); } catch {}
     window.__portfolioCurrent=null;
   }
 };

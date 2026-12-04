@@ -26,13 +26,13 @@
 
   function safeRead(key,fallback){
     try{
-      return {...fallback,...JSON.parse(localStorage.getItem(key)||'{}')};
+      return {...fallback,...JSON.parse((window.__portfolioStorage || localStorage).getItem(key)||'{}')};
     }catch{
       return {...fallback};
     }
   }
   function safeWrite(key,value){
-    try{localStorage.setItem(key,JSON.stringify(value));}catch{}
+    try{(window.__portfolioStorage || localStorage).setItem(key,JSON.stringify(value));}catch{}
   }
   function dirty(message='Aparência alterada. Revise e salve para confirmar.'){
     window.__portfolioEditorDirtyV146=true;

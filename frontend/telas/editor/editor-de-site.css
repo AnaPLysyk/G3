@@ -1278,3 +1278,10 @@
 .site-editor .busca-editor-item span,.site-editor .busca-editor-item small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .site-editor .busca-editor-item small{font-size:.65rem;color:var(--suave);max-width:60%}
 .site-editor .busca-editor-criar .busca-editor-item{color:var(--acento)}
+
+/* Ações de seleção não reservam área do site. */
+.site-editor__selecao-lote{position:absolute;top:8px;left:8px;z-index:11;display:flex;align-items:center;gap:3px;padding:3px 5px;background:var(--painel);border:1px solid var(--linha);border-radius:6px;max-width:calc(100% - 16px);flex-wrap:wrap;color:var(--texto);font-size:.72rem;box-shadow:0 2px 8px #0002}
+.site-editor__selecao-lote button{font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;min-width:26px;min-height:26px;font-size:1rem}
+.site-editor__selecao-lote button:disabled{opacity:.35;cursor:default}
+.site-editor__selecao-lote select{font:inherit;min-width:0;max-width:145px;background:var(--campo);color:var(--texto);border:1px solid var(--linha);border-radius:4px}
+.site-editor__selecao-lote button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}

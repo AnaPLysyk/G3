@@ -31,7 +31,7 @@
 
   function read(){
     try{
-      const parsed=JSON.parse(localStorage.getItem(STORE)||'null');
+      const parsed=JSON.parse((window.__portfolioStorage || localStorage).getItem(STORE)||'null');
       if(parsed?.robot && parsed?.cta){
         return {
           robot:{
@@ -92,7 +92,7 @@
   }
 
   function persist(){
-    try{localStorage.setItem(STORE,JSON.stringify(saved));}catch{}
+    try{(window.__portfolioStorage || localStorage).setItem(STORE,JSON.stringify(saved));}catch{}
   }
 
   function boundsFor(type){
