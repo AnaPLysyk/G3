@@ -352,7 +352,7 @@
     if (enabled) {
       // Ícone de ligar/desligar ao lado de Publicar: a dica diz o estado e o que o clique faz.
       const dica = enabled.checked ? 'Assistente ativado em todo o portfólio. Clique para desativar.' : 'Assistente desativado. Clique para ativar em todo o portfólio.';
-      enabled.setAttribute('aria-label', dica);
+      enabled.setAttribute('aria-label', 'Assistente no portfólio'); // nome fixo: o estado vem do próprio interruptor
       $('aiEnabledLabelV163')?.setAttribute('title', dica);
     }
     if (knowledge) knowledge.checked = draft.usePortfolioKnowledge;
@@ -394,7 +394,10 @@
   let carrosselIndice = 0;
   let carrosselMontado = false;
   let carrosselUrlSincronizada = '';
-  let carrosselPausado = false;
+  // Pausa enquanto o mouse OU o foco estiverem no bloco (são controlados separados: o botão "Usar" desabilitado perde o foco
+  // mas o mouse continua em cima).
+  let carrosselComMouse = false;
+  let carrosselComFoco = false;
 
   const opcoesDaGaleria = () => [...document.querySelectorAll('.ai-avatar-options-v163 [data-avatar-url]')];
 
@@ -440,13 +443,14 @@
     $('aiCarrosselUsarV163').addEventListener('click', () => opcoesDaGaleria()[carrosselIndice]?.click());
     // Pausa com o mouse ou o foco em qualquer parte do bloco (slide, setas e botão "Usar"), para o slide não trocar na hora do clique.
     const carrossel = trilho.closest('.ai-avatar-group-v163') || trilho.closest('.ai-carrossel-v163');
-    const pausar = valor => () => { carrosselPausado = valor; };
-    ['pointerenter', 'focusin'].forEach(tipo => carrossel.addEventListener(tipo, pausar(true)));
-    ['pointerleave', 'focusout'].forEach(tipo => carrossel.addEventListener(tipo, pausar(false)));
+    carrossel.addEventListener('pointerenter', () => { carrosselComMouse = true; });
+    carrossel.addEventListener('pointerleave', () => { carrosselComMouse = false; });
+    carrossel.addEventListener('focusin', () => { carrosselComFoco = true; });
+    carrossel.addEventListener('focusout', event => { carrosselComFoco = carrossel.contains(event.relatedTarget); });
     // Passa sozinho a cada 4 s, só enquanto está na tela e a pessoa não está com o mouse ou o foco nele.
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       window.setInterval(() => {
-        if (!carrosselPausado && !document.hidden && carrossel.offsetParent) mostrarSlideDoCarrossel(carrosselIndice + 1);
+        if (!carrosselComMouse && !carrosselComFoco && !document.hidden && carrossel.offsetParent) mostrarSlideDoCarrossel(carrosselIndice + 1);
       }, 4000);
     }
   }

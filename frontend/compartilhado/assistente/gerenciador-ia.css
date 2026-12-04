@@ -173,7 +173,7 @@ html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!importan
 .ai-secondary-v163:hover{background:var(--ds-hover)}
 .ai-head-actions-v163{display:flex;align-items:center;gap:8px;flex-shrink:0}
 /* Liga/desliga o assistente: ícone pequeno ao lado de Publicar (o input continua sendo o interruptor, só que invisível). */
-.ai-ativar-v163{position:relative;display:inline-grid;flex:0 0 auto;place-items:center;width:32px;height:32px;border:1px solid var(--ds-linha,rgba(143,166,205,.24));border-radius:50%;color:var(--ds-texto,#c9d7ea);opacity:.6;cursor:pointer;transition:opacity .15s,background .15s,color .15s}
+.ai-ativar-v163{position:relative;display:inline-grid;flex:0 0 auto;place-items:center;width:32px;height:32px;border:1px solid var(--ds-linha,rgba(143,166,205,.24));border-radius:50%;color:var(--ds-texto,#c9d7ea);opacity:.85;cursor:pointer;transition:opacity .15s,background .15s,color .15s}
 .ai-ativar-v163 input{position:absolute!important;inset:0!important;width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer;appearance:none}
 .ai-ativar-v163 svg{position:absolute;inset:0;width:15px;height:15px;margin:auto;pointer-events:none}
 .ai-ativar-v163:hover{opacity:1}
@@ -200,7 +200,7 @@ html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!importan
 .ai-carrossel-seta-v163:hover{background:var(--ds-hover);border-color:var(--ds-acento)}
 .ai-carrossel-rodape-v163{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ai-carrossel-rodape-v163>span{font:600 .74rem/1.2 var(--ds-fonte);color:var(--ds-texto)}
-.ai-carrossel-rodape-v163 button:disabled{opacity:.6;cursor:default}
+.ai-carrossel-rodape-v163 button:disabled{opacity:1;color:var(--ds-acento);border-color:var(--ds-acento);background:transparent;cursor:default}
 @media(prefers-reduced-motion:reduce){.ai-carrossel-trilho-v163{transition:none}.ai-carrossel-figura-v163>img{animation:none}}
 .ai-avatar-options-v163[hidden]{display:none!important}
 .ai-avatar-options-v163{display:flex;align-items:stretch;gap:7px;min-width:0;padding:2px 2px 5px;overflow-x:auto;scrollbar-width:thin}
@@ -448,3 +448,17 @@ html.ia-isolada .ai-position-editor-v163{height:46px}
 html.ia-isolada .ai-empty-v163{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;padding:22px 20px;gap:8px 10px}
 html.ia-isolada .ai-empty-v163 p{flex:0 0 100%;max-width:none;margin:0 0 6px;text-align:center}
 html.ia-isolada .ai-setting-row-v163{padding:2px 0}
+
+/* Janela baixa: a aba ocupa só a altura do quadro (sem rolar o quadro todo) e quem rola, sem barra visível, é a coluna que não couber. */
+html.ia-isolada .editor-studio-body{display:flex;flex-direction:column;overflow:hidden!important}
+html.ia-isolada .editor-studio-tab.ai-manager-v163.is-active{flex:1 1 auto;min-height:0}
+html.ia-isolada .ai-coluna-fluxos-v163{min-height:0;overflow:auto;scrollbar-width:none}
+html.ia-isolada .ai-coluna-fluxos-v163::-webkit-scrollbar{display:none}
+@media(max-height:520px){
+  html.ia-isolada .ai-carrossel-slide-v163{height:92px}
+  html.ia-isolada .ai-carrossel-figura-v163{width:80px;height:80px}
+}
+/* Janela baixa: as colunas rolam sem barra; o esmaecer na borda de baixo avisa que há mais conteúdo. */
+@media(max-height:460px){
+  html.ia-isolada .ai-coluna-config-v163,html.ia-isolada .ai-flow-list-v163{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
+}

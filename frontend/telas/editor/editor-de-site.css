@@ -583,6 +583,20 @@
 .site-editor__ia iframe.pronto { opacity: 1; }
 .site-editor__ia { position: relative; }
 /* Carregando o quadro (ou já carregando escondido): fora da tela, mas com tamanho real para o 3D medir certo. */
+/* Aba Assistente: o quadro ocupa toda a altura do painel e o painel de fora não rola. Se o conteúdo for maior que a tela,
+   quem rola é o próprio conteúdo do quadro. */
+.site-editor--ia .site-editor__corpo-lateral { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+.site-editor--ia .site-editor__painel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.site-editor--ia .site-editor__ia { flex: 1; height: auto; min-height: 0; padding-top: 8px; }
+.site-editor--ia .site-editor__ia iframe { min-height: 0; }
+/* Na aba Assistente o cabeçalho fica mais enxuto (marca menor, menos margem) para dar mais altura ao quadro. */
+.site-editor--ia .site-editor__cabecalho { gap: 12px; padding: 8px 18px 7px; }
+.site-editor--ia .marca-prumo--compacta { width: 52px; }
+@media (max-width: 900px) {
+  .site-editor--ia .site-editor__lateral,
+  .site-editor--ia .site-editor__corpo-lateral { overflow: hidden; }
+  .site-editor--ia .site-editor__ia iframe { min-height: 0; }
+}
 .site-editor__ia--escondida { position: fixed; left: -10000px; top: 0; width: 900px; height: 700px; visibility: hidden; pointer-events: none; }
 .site-editor__ia-carregando { position: absolute; inset: 12px 0 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 8px; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); color: var(--texto); text-align: center; }
 .site-editor__ia-carregando small { color: var(--suave); }
