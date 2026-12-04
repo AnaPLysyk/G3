@@ -20,3 +20,12 @@ test('conquista exige todas as missões e não existe para lista vazia',()=>{
  assert.equal(progressoMissoes(m,[]).conquista,false)
  assert.equal(progressoMissoes([],[]).conquista,false)
 })
+
+test('editar título da jornada funcional preserva as missões configuradas',async()=>{
+ const {criarComponente,atualizarConteudoDoComponente}=await import('../../frontend/compartilhado/modelo-site.ts')
+ const inicial=criarComponente('missoes')
+ assert.equal(inicial.exemplo,false)
+ const editado=atualizarConteudoDoComponente(inicial,{titulo:'Nova jornada'})
+ assert.deepEqual(editado.itens,inicial.itens)
+ assert.equal(progressoMissoes(lerMissoes(editado.itens),[0,1,2]).pontos,500)
+})
