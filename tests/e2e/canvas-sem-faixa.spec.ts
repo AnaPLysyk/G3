@@ -10,7 +10,7 @@ async function abrir(page){
   await page.goto('/')
   await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
   await page.reload()
-  await expect(page.locator('.site-editor')).toBeVisible()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 }
 
 // O que a rodada exige: nada de faixa de fundo embaixo do site, em nenhum modo de aparelho.

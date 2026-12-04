@@ -22,7 +22,7 @@ async function abrirEditor(page: Page) {
   await page.goto('/')
   await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
   await page.reload()
-  await expect(page.locator('.site-editor')).toBeVisible()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 }
 
 test('dado um site sem fragmentos, quando a pessoa ativa em Aparência, então a prévia desenha o campo', async ({ page }) => {

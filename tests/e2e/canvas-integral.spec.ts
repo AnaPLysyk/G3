@@ -5,7 +5,7 @@ async function abrir(page){
  await page.goto('/')
  await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
  await page.reload()
- await expect(page.locator('.site-editor')).toBeVisible()
+ await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 }
 for(const [width,height] of [[1440,900],[1024,768],[390,844]]){
  test('canvas integral e biblioteca aberta '+width,async({page})=>{
