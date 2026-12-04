@@ -275,7 +275,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </a>
         </div>
 
-        <footer className="inicio-credito">Prumo · Desenvolvido pela G3 · <a href="/planos">Planos</a> · <a href="/termos">Termos</a> · <a href="/privacidade">Privacidade</a></footer>
+        <footer className="inicio-credito">Prumo · Desenvolvido pela G3 · <a href="/documentacao">Como funciona</a> · <a href="/planos">Planos</a> · <a href="/termos">Termos</a> · <a href="/privacidade">Privacidade</a></footer>
       </section>
 
       <section className="inicio-acesso">
@@ -476,7 +476,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           )}
 
           <p className="inicio-rodape">
-            <a href="/exemplos">Ver exemplos de sites</a>
+            <a href="/documentacao">Entender como funciona</a>{' · '}<a href="/exemplos">Ver exemplos de sites</a>
           </p>
         </form>
       </section>

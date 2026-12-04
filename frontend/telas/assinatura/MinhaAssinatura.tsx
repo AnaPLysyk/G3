@@ -29,6 +29,7 @@ export default function MinhaAssinatura() {
 
   const ofertas: Plano[] = dados?.ofertas ?? (dados?.oferta ? [dados.oferta] : [])
   const ofertaEscolhida = ofertas.find((plano) => plano.id === planoId) ?? dados?.oferta ?? null
+  const incluiCriacaoPersonalizada = ofertaEscolhida?.servicosInclusos?.some((servico) => /criação personalizada/i.test(servico)) ?? false
   const temCobrancaAberta = Boolean(dados?.pagamentos.some((item) => item.status === 'pendente' || item.status === 'informado'))
 
   async function contratar() {
@@ -123,8 +124,8 @@ export default function MinhaAssinatura() {
                 {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Pagar'} ${ofertaEscolhida.nome} · ${formatarReais(ofertaEscolhida.valorCentavos)}/${ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'}`}
               </button>
               {ofertaEscolhida.descricao && <p className="minha-assinatura__nota">{ofertaEscolhida.descricao}</p>}
-              {(ofertaEscolhida.valorCriacaoCentavos ?? 0) > 0 && (
-                <p className="minha-assinatura__nota">Criação inicial pela equipe G3: {formatarReais(ofertaEscolhida.valorCriacaoCentavos!)} — combinada e cobrada à parte do valor mensal.</p>
+              {incluiCriacaoPersonalizada && (
+                <p className="minha-assinatura__nota">Criação inicial pela equipe G3: {(ofertaEscolhida.valorCriacaoCentavos ?? 0) > 0 ? `${formatarReais(ofertaEscolhida.valorCriacaoCentavos!)} — cobrada à parte do valor do plano.` : 'orçamento combinado e cobrado à parte do valor do plano.'}</p>
               )}
               {!dados.contratacaoDisponivel && <p className="minha-assinatura__nota">O Pix ainda não foi configurado pela administradora.</p>}
             </>

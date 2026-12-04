@@ -9,7 +9,7 @@ export const TAMANHO_MAXIMO_DO_ENDERECO = 60
 const PALAVRAS_RESERVADAS = new Set([
   'ana', 'admin', 'administracao', 'administradora', 'api', 'app', 'assets', 'auth', 'ajuda',
   'cadastro', 'comercial', 'conta', 'contato', 'docs', 'editor', 'exemplos', 'login', 'logout',
-  'me', 'oficial', 'p', 'painel', 'pix', 'planos', 'privacidade', 'prototipo', 'prumo', 'root',
+  'documentacao', 'me', 'oficial', 'p', 'painel', 'pix', 'planos', 'privacidade', 'prototipo', 'prumo', 'root',
   'senha', 'seguranca', 'sistema', 'site-generico', 'sitemap', 'assinatura', 'suporte', 'termos', 'www',
 ])
 

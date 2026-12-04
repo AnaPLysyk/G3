@@ -13,7 +13,7 @@ export const ACOES: Record<string, string> = {
   conta_bloqueada: 'Conta bloqueada', conta_desbloqueada: 'Conta desbloqueada', conta_removida: 'Conta removida', sessoes_revogadas: 'Sessões revogadas',
   plano_da_conta_alterado: 'Plano da conta alterado', site_suspenso: 'Site suspenso', site_reativado: 'Site reativado', conta_suspensa: 'Assinatura suspensa',
   conta_reativada: 'Assinatura reativada', cortesia_concedida: 'Cortesia concedida', cortesia_revogada: 'Cortesia revogada',
-  pagamento_confirmado: 'Pagamento confirmado', pagamento_recusado: 'Pagamento recusado',
+  pagamento_confirmado: 'Pagamento confirmado', pagamento_recusado: 'Pagamento recusado', infraestrutura_alterada: 'Infraestrutura atualizada',
   plano_alterado: 'Plano configurado', pix_alterado: 'Pix configurado', servico_atualizado: 'Solicitação de serviço atualizada',
   edicao_autorizada: 'Edição autorizada', edicao_revogada: 'Edição revogada', edicao_administrativa: 'Edição administrativa',
   administrador_promovido: 'Virou administrador(a)', administrador_removido: 'Deixou de ser administrador(a)',

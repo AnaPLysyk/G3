@@ -304,7 +304,7 @@ export const registerAssinaturasRoutes = async (
   app.post<{ Params: { id: string }; Body: { referenciaBancaria: string } }>('/api/v1/admin/comercial/pagamentos/:id/confirmar', {
     schema: {
       tags: ['Comercial'], summary: 'Confirma um Pix recebido, registrando a referência bancária', security: secured,
-      description: privateDoc('Somente administradora. Exige que a pessoa tenha informado o pagamento e que a administradora tenha conferido o recebimento no banco: a referência bancária (3 a 120 caracteres) é registrada junto e não pode aprovar outra cobrança (409). A confirmação do pagamento e a extensão da assinatura por 30 dias são atômicas e não podem ser repetidas: antes do vencimento os 30 dias somam ao período vigente; depois, contam da confirmação. Site suspenso por vencimento volta ao ar no mesmo endereço.'),
+      description: privateDoc('Somente administradora. Exige que a pessoa tenha informado o pagamento e que a administradora tenha conferido o recebimento no banco: a referência bancária (3 a 120 caracteres) é registrada junto e não pode aprovar outra cobrança (409). A confirmação do pagamento e a extensão da assinatura por um ciclo do plano são atômicas e não podem ser repetidas: planos mensais somam 30 dias e planos anuais somam 365 dias; antes do vencimento o ciclo soma ao período vigente e, depois, conta da confirmação. Site suspenso por vencimento volta ao ar no mesmo endereço.'),
       params: { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },
       body: {
         type: 'object', required: ['referenciaBancaria'], additionalProperties: false,

@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test'
 
-// Dado alguém sem conta, quando abre planos, termos e privacidade, então lê sem precisar entrar.
+// Dado alguém sem conta, quando abre documentação, planos, termos e privacidade, então lê sem precisar entrar.
+
+test('documentação pública explica a ferramenta e fica acessível pelo login', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Entender como funciona' }).click()
+  await expect(page).toHaveURL(/\/documentacao$/)
+  await expect(page.getByRole('heading', { name: 'Entenda o Prumo' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Do cadastro ao site publicado' })).toBeVisible()
+  await expect(page.getByText('Rascunho e publicação são separados')).toBeVisible()
+  await expect(page.getByText(/token|JWT_SECRET|DATABASE_URL/i)).toHaveCount(0)
+})
 
 test('a página de planos mostra só planos pagos disponíveis, sem login', async ({ page, request }) => {
   const resposta = await request.get('/api/v1/planos')

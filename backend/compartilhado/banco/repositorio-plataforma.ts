@@ -3,6 +3,7 @@ import { Pool } from 'pg'
 import type {
   Assinatura,
   ConfiguracaoPix,
+  ConfiguracaoInfraestrutura,
   ContagemDeSites,
   Cortesia,
   DestinoDoSalvamento,
@@ -141,6 +142,8 @@ export interface RepositorioPlataforma {
   confirmarPagamentoManual(id: string, administradoraId: string, confirmadoEm: string, diasDeAcesso: number, referenciaBancaria: string): Promise<'confirmado' | 'duplicado' | 'nao_informado' | 'referencia_em_uso'>
   buscarConfiguracaoPix(): Promise<ConfiguracaoPix>
   salvarConfiguracaoPix(configuracao: ConfiguracaoPix): Promise<void>
+  buscarConfiguracaoInfraestrutura(): Promise<ConfiguracaoInfraestrutura>
+  salvarConfiguracaoInfraestrutura(configuracao: ConfiguracaoInfraestrutura): Promise<void>
   buscarCortesiaAtiva(usuarioId: string): Promise<Cortesia | undefined>
   /** Histórico completo (ativas e revogadas); sem usuário, de todas as contas. */
   listarCortesias(usuarioId?: string): Promise<Cortesia[]>
@@ -210,18 +213,31 @@ const copiar = <T>(valor: T): T => structuredClone(valor)
 const RETENCAO_TENTATIVAS_MS = 24 * 60 * 60 * 1000
 const RETENCAO_EVENTOS_ENVIO_MS = 7 * 24 * 60 * 60 * 1000
 
-// Mesmos planos que as migrações 009 e 014 criam no PostgreSQL. Valores mensais demonstrativos, editáveis.
+// Mesmos planos que as migrações 009, 014 e 018 criam no PostgreSQL. Valores mensais editáveis.
 // O Profissional legado fica indisponível para novas contratações; assinaturas existentes não mudam.
 const planosIniciais = (): Plano[] => {
   const agora = new Date().toISOString()
   return [
     { id: 'gratuito', nome: 'Gratuito', descricao: 'Criar, editar e salvar rascunhos à vontade. A primeira publicação inaugura 30 dias de período gratuito com 1 site no ar.', valorCentavos: 0, periodicidade: 'mensal', limiteSitesPublicados: 0, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: [], disponivel: true, atualizadoEm: agora },
     { id: 'profissional', nome: 'Profissional', descricao: 'Tudo do Gratuito, mais a publicação de um site com hospedagem e endereço público exclusivo.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: [], disponivel: false, atualizadoEm: agora },
-    { id: 'essencial', nome: 'Essencial', descricao: 'Um site publicado com editor completo, hospedagem, endereço personalizado, edições e republicações.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Editor completo', 'Hospedagem', 'Endereço personalizado', 'Edições e republicações'], disponivel: true, atualizadoEm: agora },
-    { id: 'designer', nome: 'Designer + 1 site', descricao: 'Criação personalizada pela equipe G3, identidade visual, hospedagem e editor disponível ao proprietário.', valorCentavos: 4990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Hospedagem', 'Editor do proprietário'], disponivel: true, atualizadoEm: agora },
-    { id: 'designer-manutencao', nome: 'Designer + 1 site + manutenção', descricao: 'Tudo do Designer, mais manutenção de conteúdo com solicitações pela plataforma e suporte conforme condições da administração.', valorCentavos: 9990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 4, servicosInclusos: ['Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Hospedagem', 'Editor do proprietário', 'Manutenção de conteúdo', 'Solicitações pela plataforma'], disponivel: true, atualizadoEm: agora },
+    { id: 'essencial', nome: 'Essencial', descricao: 'Um site publicado com editor visual, hospedagem, endereço público próprio no Prumo e assistente configurável.', valorCentavos: 2990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Editor visual completo', 'Hospedagem incluída', 'Endereço público no Prumo', 'Assistente configurável', 'Edições e republicações'], disponivel: true, atualizadoEm: agora },
+    { id: 'designer', nome: 'Sob medida', descricao: 'Tudo do Essencial, mais criação inicial personalizada e identidade visual pela equipe G3. A criação é orçada e cobrada à parte da mensalidade.', valorCentavos: 4990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 0, servicosInclusos: ['Tudo do Essencial', 'Criação personalizada pela equipe G3', 'Identidade visual personalizada', 'Editor do proprietário'], disponivel: true, atualizadoEm: agora },
+    { id: 'designer-manutencao', nome: 'Sob medida + manutenção', descricao: 'Tudo do Sob medida, mais manutenção de conteúdo com solicitações acompanhadas pela plataforma.', valorCentavos: 9990, periodicidade: 'mensal', limiteSitesPublicados: 1, valorCriacaoCentavos: 0, limiteManutencao: 4, servicosInclusos: ['Tudo do Sob medida', 'Criação personalizada pela equipe G3', 'Manutenção de conteúdo', 'Solicitações pela plataforma'], disponivel: true, atualizadoEm: agora },
   ]
 }
+
+export const configuracaoInicialDaInfraestrutura = (): ConfiguracaoInfraestrutura => ({
+  itens: [
+    { id: 'aplicacao', categoria: 'Aplicação', nome: 'Frontend e API', provedor: 'Render Web Service', descricao: 'O React e a API Fastify são entregues pelo mesmo serviço na homologação.' },
+    { id: 'banco', categoria: 'Dados', nome: 'Banco de dados', provedor: 'Neon PostgreSQL', descricao: 'Persistência principal com migrations versionadas no repositório.' },
+    { id: 'email', categoria: 'Comunicação', nome: 'E-mails transacionais', provedor: 'Brevo', descricao: 'Confirmação de conta, códigos de acesso e avisos do serviço.' },
+    { id: 'codigo', categoria: 'Código', nome: 'Repositório e versões', provedor: 'GitHub', descricao: 'Código-fonte, histórico de mudanças e branches do projeto.' },
+    { id: 'ci', categoria: 'Qualidade', nome: 'Integração contínua', provedor: 'GitHub Actions', descricao: 'Builds e testes automáticos antes da evolução dos ambientes.' },
+    { id: 'pagamento', categoria: 'Comercial', nome: 'Pagamentos', provedor: 'Pix manual', descricao: 'A administradora confere o recebimento antes de ativar a assinatura.' },
+  ],
+  observacoes: 'Ambiente atual de homologação. Atualize este inventário quando algum provedor ou responsabilidade mudar.',
+  atualizadoEm: new Date().toISOString(),
+})
 
 // Para o visitante e para a galeria, o "conteúdo" do site é a versão publicada, não o rascunho.
 function comVersaoPublicada(portfolio: PortfolioUsuario): PortfolioUsuario {
@@ -244,6 +260,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private assinaturas = new Map<string, Assinatura>()
   private pagamentos = new Map<string, Pagamento>()
   private configuracaoPix: ConfiguracaoPix = { chave: '', nomeRecebedor: '', cidade: '', qrCode: '', atualizadoEm: new Date().toISOString() }
+  private configuracaoInfraestrutura: ConfiguracaoInfraestrutura = configuracaoInicialDaInfraestrutura()
   private cortesias = new Map<string, Cortesia>()
   private auditoriaComercial: EventoDeAuditoriaComercial[] = []
   private periodosGratuitos = new Map<string, PeriodoGratuito>()
@@ -790,6 +807,10 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   async buscarConfiguracaoPix() { return copiar(this.configuracaoPix) }
 
   async salvarConfiguracaoPix(configuracao: ConfiguracaoPix) { this.configuracaoPix = copiar(configuracao) }
+
+  async buscarConfiguracaoInfraestrutura() { return copiar(this.configuracaoInfraestrutura) }
+
+  async salvarConfiguracaoInfraestrutura(configuracao: ConfiguracaoInfraestrutura) { this.configuracaoInfraestrutura = copiar(configuracao) }
 
   async buscarCortesiaAtiva(usuarioId: string) {
     const cortesia = [...this.cortesias.values()].find((item) => item.usuarioId === usuarioId && !item.revogadaEm)
@@ -1977,6 +1998,26 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
        ON CONFLICT (id) DO UPDATE SET chave = EXCLUDED.chave, nome_recebedor = EXCLUDED.nome_recebedor,
                                       cidade = EXCLUDED.cidade, qr_code = EXCLUDED.qr_code, atualizado_em = EXCLUDED.atualizado_em`,
       [configuracao.chave, configuracao.nomeRecebedor, configuracao.cidade, configuracao.qrCode, configuracao.atualizadoEm],
+    )
+  }
+
+  async buscarConfiguracaoInfraestrutura() {
+    const linha = (await this.pool.query('SELECT * FROM configuracao_infraestrutura WHERE id = TRUE')).rows[0]
+    if (!linha) return configuracaoInicialDaInfraestrutura()
+    return {
+      itens: Array.isArray(linha.itens) ? linha.itens : [],
+      observacoes: linha.observacoes ?? '',
+      atualizadoEm: linha.atualizado_em?.toISOString() ?? new Date(0).toISOString(),
+    }
+  }
+
+  async salvarConfiguracaoInfraestrutura(configuracao: ConfiguracaoInfraestrutura) {
+    await this.pool.query(
+      `INSERT INTO configuracao_infraestrutura (id, itens, observacoes, atualizado_em)
+       VALUES (TRUE, $1::jsonb, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET itens = EXCLUDED.itens, observacoes = EXCLUDED.observacoes,
+                                      atualizado_em = EXCLUDED.atualizado_em`,
+      [JSON.stringify(configuracao.itens), configuracao.observacoes, configuracao.atualizadoEm],
     )
   }
 

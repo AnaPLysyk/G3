@@ -35,7 +35,7 @@ const salvar = async (chave, publicado, site) => {
     payload: { revisaoEsperada: atual.revisao, conteudo: atual.conteudo, publicado },
   })
 }
-const solicitar = (chave) => app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: {} })
+const solicitar = (chave, planoId) => app.inject({ method: 'POST', url: '/api/v1/me/assinatura/pagamentos', headers: auth(contas[chave].token), payload: planoId ? { planoId } : {} })
 const informar = (chave, id) => app.inject({ method: 'POST', url: `/api/v1/me/assinatura/pagamentos/${id}/informar`, headers: auth(contas[chave].token) })
 const confirmar = (id, token = tokenAdmin) => app.inject({ method: 'POST', url: `/api/v1/admin/comercial/pagamentos/${id}/confirmar`, headers: auth(token), payload: { referenciaBancaria: `REF-${id}` } })
 
@@ -46,7 +46,7 @@ before(async () => {
     relogio: () => new Date(Date.now() + deslocamentoMs),
   })
   await app.ready()
-  for (const chave of ['livre', 'pagante', 'outra', 'concorrente', 'cortesia']) await criarConta(chave)
+  for (const chave of ['livre', 'pagante', 'anual', 'outra', 'concorrente', 'cortesia']) await criarConta(chave)
   const entrada = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'admin@teste.local', password: 'senha-forte-da-admin-local' } })
   tokenAdmin = entrada.json().accessToken
   const pix = await app.inject({
@@ -126,6 +126,17 @@ test('renovação mensal soma 30 dias sem retirar dias já pagos', async () => {
   assert.equal((await confirmar(pagamento.id)).statusCode, 200)
   const depois = (await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(contas.pagante.token) })).json().proximoVencimento
   assert.equal((new Date(depois) - new Date(antes)) / 86_400_000, 30)
+})
+
+test('plano anual libera 365 dias após a confirmação manual', async () => {
+  const modelo = await repositorio.buscarPlano('essencial')
+  await repositorio.salvarPlano({ ...modelo, id: 'anual-teste', nome: 'Anual de teste', valorCentavos: 29900, periodicidade: 'anual' })
+  const pagamento = (await solicitar('anual', 'anual-teste')).json().pagamento
+  await informar('anual', pagamento.id)
+  assert.equal((await confirmar(pagamento.id)).statusCode, 200)
+  const minha = (await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(contas.anual.token) })).json()
+  const dias = (new Date(minha.proximoVencimento) - Date.now()) / 86_400_000
+  assert.ok(dias > 364.9 && dias < 365.1, `acesso anual por 365 dias (${dias})`)
 })
 
 test('duas confirmações simultâneas produzem uma única ativação', async () => {

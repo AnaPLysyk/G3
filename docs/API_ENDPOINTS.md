@@ -19,6 +19,7 @@ http://localhost:3333/docs
 | GET | `/health` | Não | Liveness: o processo está de pé (não consulta o banco) |
 | GET | `/health/ready` | Não | Readiness: `200` se o banco responde em 3 s, `503` se não |
 | GET | `/admin/infraestrutura` | Administradora | Diagnóstico real: banco, e-mails, leitura pública, latência, erros, versão/commit, incidentes; o que não é consultável vem `nao_verificado` |
+| PUT | `/admin/infraestrutura/configuracao` | Administradora | Atualizar o inventário editável de componentes da infraestrutura, sem segredos |
 
 Toda resposta traz `X-Request-Id` (aceita o enviado pelo cliente se for simples). O mesmo id aparece nos logs da requisição.
 
@@ -77,7 +78,7 @@ Contas: `ativo`, `bloqueado` e `removido`. Bloquear e remover encerram as sessõ
 | POST | `/me/assinatura/cancelar` | Sim | Cancelar renovação sem apagar rascunhos nem retirar site do ar |
 | GET/PUT | `/admin/comercial/pix` | Administradora | Ler/configurar chave, recebedor e QR Code |
 | GET | `/admin/comercial/clientes` | Administradora | Ver solicitações, pagamentos, vencimentos e cortesias |
-| POST | `/admin/comercial/pagamentos/:id/confirmar` | Administradora | Confirmar recebimento e acrescentar 30 dias atomicamente |
+| POST | `/admin/comercial/pagamentos/:id/confirmar` | Administradora | Confirmar recebimento e acrescentar um ciclo do plano atomicamente |
 | POST | `/admin/comercial/pagamentos/:id/recusar` | Administradora | Recusar sem apagar o histórico |
 | GET/PUT | `/admin/comercial/planos[/:id]` | Administradora | Listar/alterar valores e limites dos planos |
 | POST | `/admin/comercial/clientes/:id/cortesia` | Administradora | Conceder cortesia justificada |

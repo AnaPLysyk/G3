@@ -41,7 +41,10 @@ async function contaComSitePublicado(page: Page) {
 
 async function abrirAssistente(page: Page) {
   await page.getByRole('button', { name: 'Assistente', exact: true }).click()
-  const ia = page.frameLocator('iframe[title="Configurações do Assistente do site"]')
+  const quadro = page.locator('iframe[title="Configurações do Assistente do site"]')
+  await expect(quadro).toHaveCSS('border-top-width', '0px')
+  await expect(quadro).toHaveCSS('border-top-left-radius', '0px')
+  const ia = quadro.contentFrame()
   await expect(ia.locator('#aiEnabledV163')).toBeAttached({ timeout: 30_000 })
   return ia
 }

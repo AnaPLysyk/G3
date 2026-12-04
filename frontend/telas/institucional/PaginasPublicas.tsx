@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../login/sessao'
 import './institucional.css'
 
-// Páginas que qualquer pessoa vê sem entrar: planos e preços, Termos de uso e Política de privacidade.
+// Páginas que qualquer pessoa vê sem entrar: documentação, planos, Termos de uso e Política de privacidade.
 // O texto jurídico é um modelo de partida e deve ser revisado por quem responde juridicamente pelo serviço.
 
 interface PlanoPublico {
@@ -17,6 +17,7 @@ interface PlanoPublico {
 }
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const incluiCriacaoPersonalizada = (plano: PlanoPublico) => plano.servicosInclusos.some((servico) => /criação personalizada/i.test(servico))
 
 function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) {
   useEffect(() => {
@@ -28,6 +29,7 @@ function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) 
       <header className="institucional__topo">
         <a className="institucional__marca" href="/">Prumo</a>
         <nav aria-label="Páginas do Prumo">
+          <a href="/documentacao">Como funciona</a>
           <a href="/planos">Planos</a>
           <a href="/exemplos">Exemplos de sites</a>
           <a href="/?criar=conta">Criar conta</a>
@@ -36,11 +38,77 @@ function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) 
       <main className="institucional__conteudo">{children}</main>
       <footer className="institucional__rodape">
         <span>Prumo · Desenvolvido pela G3</span>
+        <a href="/documentacao">Documentação</a>
         <a href="/termos">Termos de uso</a>
         <a href="/privacidade">Política de privacidade</a>
       </footer>
     </div>
   )
+}
+
+export function PaginaDeDocumentacao() {
+  const etapas = [
+    ['Crie sua conta', 'Cadastre seu nome e e-mail, confirme o código recebido e entre com segurança.'],
+    ['Monte seu site', 'Escolha um ponto de partida, edite textos, imagens, cores, seções e recursos visuais.'],
+    ['Confira a prévia', 'Veja como a página se comporta antes de disponibilizá-la para visitantes.'],
+    ['Publique', 'Seu site recebe um endereço público próprio no Prumo. Você pode continuar editando e republicar quando quiser.'],
+  ]
+  const recursos = [
+    ['Editor visual', 'Criação de páginas sem precisar escrever código.'],
+    ['Sites independentes', 'Cada site mantém conteúdo, rascunho, publicação e endereço próprios.'],
+    ['Assistente configurável', 'Crie fluxos de perguntas e respostas e publique o assistente junto com o site.'],
+    ['Contato e pedidos', 'Recursos para receber contatos e montar experiências adequadas ao objetivo da página.'],
+    ['Rascunho protegido', 'Salvar uma edição não altera automaticamente o que já está publicado.'],
+    ['Área da conta', 'Acompanhe sites, assinatura, solicitações, segurança e sessões ativas.'],
+  ]
+  return <Moldura titulo="Como funciona">
+    <section className="institucional__hero-doc">
+      <p className="institucional__etiqueta">Documentação pública</p>
+      <h1>Entenda o Prumo</h1>
+      <p className="institucional__sub">Uma plataforma para criar, personalizar e publicar sites, com ferramentas visuais e um assistente configurável.</p>
+      <div className="institucional__acoes"><a className="institucional__botao" href="/?criar=conta">Criar minha conta</a><a href="/exemplos">Explorar exemplos</a></div>
+    </section>
+    <nav className="institucional__sumario" aria-label="Nesta documentação">
+      <a href="#objetivo">O que é</a><a href="#primeiros-passos">Primeiros passos</a><a href="#recursos">Recursos</a><a href="#publicacao">Publicação</a><a href="#pagamento">Planos</a><a href="#seguranca">Segurança</a><a href="#duvidas">Dúvidas</a>
+    </nav>
+    <section id="objetivo" className="institucional__bloco-doc">
+      <h2>O que é o Prumo</h2>
+      <p>O Prumo ajuda pessoas, profissionais e pequenos negócios a transformar conteúdo em uma página pública. Ele reúne editor, publicação, identidade visual e atendimento em um só lugar, sem exigir conhecimento de programação.</p>
+      <div className="institucional__destaque"><strong>O conteúdo continua sendo seu.</strong><span>Você controla o rascunho, decide quando publicar e pode atualizar a página depois.</span></div>
+    </section>
+    <section id="primeiros-passos" className="institucional__bloco-doc">
+      <h2>Do cadastro ao site publicado</h2>
+      <div className="institucional__etapas">{etapas.map(([titulo, texto], indice) => <article key={titulo}><span>{indice + 1}</span><div><h3>{titulo}</h3><p>{texto}</p></div></article>)}</div>
+    </section>
+    <section id="recursos" className="institucional__bloco-doc">
+      <h2>O que você encontra na ferramenta</h2>
+      <div className="institucional__recursos">{recursos.map(([titulo, texto]) => <article key={titulo}><h3>{titulo}</h3><p>{texto}</p></article>)}</div>
+    </section>
+    <section id="publicacao" className="institucional__bloco-doc">
+      <h2>Rascunho e publicação são separados</h2>
+      <p>Você pode experimentar e salvar mudanças sem mexer no site que os visitantes já veem. A versão pública só muda quando você escolhe publicar. Se houver uma edição mais recente, a área da conta indica que existe um novo rascunho.</p>
+      <div className="institucional__comparacao"><div><strong>Rascunho</strong><span>Privado, editável e salvo na sua conta.</span></div><div><strong>Publicado</strong><span>Versão disponível no endereço público do site.</span></div></div>
+    </section>
+    <section id="pagamento" className="institucional__bloco-doc">
+      <h2>Período gratuito e planos</h2>
+      <p>Você pode criar e salvar rascunhos gratuitamente. O período de teste começa na primeira publicação e dura 30 dias. Depois, um plano ativo mantém o site publicado e libera os serviços descritos na oferta escolhida.</p>
+      <p>Hoje o pagamento é feito por Pix. A assinatura só é ativada depois que a equipe confere o recebimento. Criações personalizadas ou serviços cobrados à parte aparecem claramente antes da contratação.</p>
+      <a href="/planos">Consultar planos e valores atuais</a>
+    </section>
+    <section id="seguranca" className="institucional__bloco-doc">
+      <h2>Conta, privacidade e segurança</h2>
+      <ul><li>Dados de contas diferentes ficam separados.</li><li>Operações privadas exigem uma sessão válida.</li><li>Senhas não são exibidas nem enviadas de volta pela plataforma.</li><li>Você pode revisar sessões ativas e encerrar acessos.</li><li>Uma edição pela equipe só acontece quando a dona do site concede autorização explícita e com prazo.</li></ul>
+      <p>Para entender quais dados são usados e por quê, consulte a <a href="/privacidade">Política de privacidade</a>.</p>
+    </section>
+    <section id="duvidas" className="institucional__bloco-doc">
+      <h2>Dúvidas frequentes</h2>
+      <details><summary>Preciso saber programar?</summary><p>Não. O editor foi criado para trabalhar visualmente com conteúdo, aparência e componentes prontos.</p></details>
+      <details><summary>Salvar já publica minhas alterações?</summary><p>Não. Rascunho e versão pública são separados para você revisar antes de publicar.</p></details>
+      <details><summary>Posso mudar o endereço do site?</summary><p>Sim. Quando o endereço é alterado, o anterior pode continuar encaminhando visitantes para o endereço atual.</p></details>
+      <details><summary>O assistente responde sozinho?</summary><p>Ele responde conforme os fluxos e conteúdos configurados e publicados por você. Revise as respostas antes de disponibilizá-lo.</p></details>
+      <details><summary>O que acontece quando o plano vence?</summary><p>Seus rascunhos são preservados. A publicação depende da regularização do acesso conforme as regras do plano.</p></details>
+    </section>
+  </Moldura>
 }
 
 export function PaginaDePlanos() {
@@ -71,7 +139,9 @@ export function PaginaDePlanos() {
               <ul>
                 <li>{plano.limiteSitesPublicados === 1 ? '1 site publicado' : `${plano.limiteSitesPublicados} sites publicados`}</li>
                 {plano.servicosInclusos.map((servico) => <li key={servico}>{servico}</li>)}
-                {plano.valorCriacaoCentavos > 0 && <li>Criação inicial pela equipe: {reais(plano.valorCriacaoCentavos)} (cobrada à parte)</li>}
+                {incluiCriacaoPersonalizada(plano) && (
+                  <li>{plano.valorCriacaoCentavos > 0 ? `Criação inicial: ${reais(plano.valorCriacaoCentavos)} (cobrada à parte)` : 'Criação inicial: orçamento à parte'}</li>
+                )}
               </ul>
               <a className="institucional__botao" href="/?criar=conta">Começar grátis</a>
             </article>

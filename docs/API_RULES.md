@@ -278,6 +278,8 @@ Nesta fase:
 
 O Pix é apenas instrução de pagamento: o sistema não consulta banco e não movimenta dinheiro. A conta pode criar uma solicitação e marcá-la como informada, mas não pode confirmá-la. A administradora confere o extrato e confirma; o repositório muda pagamento e assinatura na mesma transação.
 
+Cada confirmação acrescenta um ciclo da periodicidade contratada: 30 dias no plano mensal ou 365 dias no anual. Se ainda há acesso pago vigente, o ciclo é somado ao vencimento atual; se já venceu, começa na confirmação.
+
 Vencimento bloqueia novas publicações, mas não apaga rascunho nem despublica conteúdo existente. Cortesia é autorização separada de receita. O contrato de solicitação e o campo `metodo` isolam a forma de pagamento, para que uma integração futura não altere a regra de acesso nem exija reconstruir as telas.
 
 ### Administração de contas e sites
@@ -286,7 +288,13 @@ Uma regra por assunto, em `backend/administracao/servico-administracao.ts`: bloq
 
 Remoção lógica exige justificativa de 5 a 300 caracteres e o e-mail da conta digitado. Retenção: a conta e os registros ficam guardados por 90 dias (`exclusaoDefinitivaApos`); a exclusão definitiva depois disso é manual, o sistema não apaga sozinho. A conta removida mantém o e-mail reservado (não dá para recadastrar com ele). Troca de plano pela administração só vale para quem já contratou, muda plano e valor daqui para frente, mantém o vencimento e nunca cria nem altera pagamento. Toda ação vai para `auditoria_comercial`, com a administradora, o alvo e a justificativa.
 
-## 14. Erros
+## 14. Infraestrutura e documentação
+
+O diagnóstico administrativo separa o que foi medido do que não pode ser confirmado pela aplicação. Liveness, readiness, banco, leitura pública e métricas vêm do processo atual; deploy, backups e entrega final de e-mail podem aparecer como `nao_verificado`.
+
+O inventário editável descreve componentes, provedores e responsabilidades, mas não deve receber credenciais, tokens, chaves ou endereços privados. Somente administradoras podem consultar e alterar essa configuração, e cada alteração entra na auditoria. A documentação técnica aparece na interface administrativa e o Swagger em `/docs` continua sendo gerado pelo contrato real das rotas.
+
+## 15. Erros
 
 Formato:
 

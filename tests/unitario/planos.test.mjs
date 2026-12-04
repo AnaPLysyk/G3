@@ -71,11 +71,15 @@ test('vitrine semeia os planos da evolução com valores demonstrativos e o lega
   assert.equal(planos.essencial.valorCentavos, 2990)
   assert.equal(planos.designer.valorCentavos, 4990)
   assert.equal(planos['designer-manutencao'].valorCentavos, 9990)
+  assert.equal(planos.designer.nome, 'Sob medida')
+  assert.equal(planos['designer-manutencao'].nome, 'Sob medida + manutenção')
   assert.equal(planos.profissional.disponivel, false)
   assert.equal(planos.essencial.limiteSitesPublicados, 1)
   assert.equal(planos['designer-manutencao'].limiteManutencao, 4)
   assert.equal(planos.designer.valorCriacaoCentavos, 0)
+  assert.ok(planos.essencial.servicosInclusos.includes('Assistente configurável'))
   assert.ok(planos.designer.servicosInclusos.includes('Criação personalizada pela equipe G3'))
+  assert.ok(planos['designer-manutencao'].servicosInclusos.includes('Criação personalizada pela equipe G3'))
   assert.deepEqual(planos.gratuito.servicosInclusos, [])
 
   const minha = (await minhaAssinatura('cliente')).json()
@@ -83,7 +87,7 @@ test('vitrine semeia os planos da evolução com valores demonstrativos e o lega
   assert.deepEqual(minha.ofertas.map((plano) => plano.id), ['essencial', 'designer', 'designer-manutencao'])
 })
 
-test('contratação explícita de Designer e Designer+manutenção cobra o valor do plano escolhido', async () => {
+test('contratação explícita de Sob medida e Sob medida + manutenção cobra o valor do plano escolhido', async () => {
   const designer = await solicitar('designer', 'designer')
   assert.equal(designer.statusCode, 200, designer.body)
   const cobranca = designer.json()

@@ -4,6 +4,7 @@ import type { RepositorioPlataforma } from './banco/repositorio-plataforma.js'
 import type { EnviadorEmail } from '../autenticacao/servico-email.js'
 import type { Monitoramento } from './monitoramento.js'
 import { err401, privateDoc, publicDoc, secured } from './documentos/documentos-openapi.js'
+import { ErroInfraestrutura, ServicoInfraestrutura } from './servico-infraestrutura.js'
 
 // Tudo que não puder ser consultado de verdade volta como 'nao_verificado': a tela mostra "Não verificado"
 // em vez de inventar um estado saudável.
@@ -15,6 +16,7 @@ export const registerHealthRoutes = async (
   monitoramento: Monitoramento,
   enviadorEmail: EnviadorEmail,
 ) => {
+  const infraestrutura = new ServicoInfraestrutura(repositorio)
   // Liveness: o processo está de pé. Não consulta nada externo, para o Render não reiniciar o serviço
   // só porque o banco está lento.
   app.get(
@@ -135,6 +137,40 @@ export const registerHealthRoutes = async (
         requisicoes: monitoramento.resumoDasRequisicoes(),
         incidentes: monitoramento.incidentes(),
         backups: { ...naoVerificado, detalhe: 'Os backups do Neon são gerenciados pelo provedor e não são consultáveis pela aplicação.' },
+        configuracao: await infraestrutura.buscar(),
+      }
+    },
+  )
+
+  app.put<{ Body: { itens?: unknown; observacoes?: unknown } }>(
+    '/api/v1/admin/infraestrutura/configuracao',
+    {
+      schema: {
+        tags: ['Health'],
+        summary: 'Atualiza o inventário da infraestrutura',
+        description: privateDoc('Somente administradora. Atualiza a descrição dos componentes que sustentam o sistema. Não aceita nem deve receber credenciais, chaves, tokens ou endereços privados. A alteração fica registrada na auditoria comercial.'),
+        security: secured,
+        body: {
+          type: 'object', required: ['itens'], additionalProperties: false,
+          properties: {
+            itens: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['id', 'categoria', 'nome', 'provedor', 'descricao'], additionalProperties: false, properties: {
+              id: { type: 'string', minLength: 2, maxLength: 80 }, categoria: { type: 'string', minLength: 2, maxLength: 60 },
+              nome: { type: 'string', minLength: 2, maxLength: 100 }, provedor: { type: 'string', minLength: 2, maxLength: 120 }, descricao: { type: 'string', minLength: 2, maxLength: 300 },
+            } } },
+            observacoes: { type: 'string', maxLength: 1000 },
+          },
+        },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: { $ref: 'ErrorResponse#' }, 401: err401, 403: { $ref: 'ErrorResponse#' } },
+      },
+    },
+    async (request, reply) => {
+      const sessao = await request.jwtVerify<DadosSessao>()
+      if (sessao.papel !== 'administradora') return reply.code(403).send({ code: 'FORBIDDEN', message: 'Acesso exclusivo da administradora.' })
+      try {
+        return await infraestrutura.salvar(sessao.usuarioId, request.body)
+      } catch (erro) {
+        if (erro instanceof ErroInfraestrutura) return reply.code(400).send({ code: erro.codigo, message: erro.message })
+        throw erro
       }
     },
   )

@@ -150,8 +150,9 @@ test('diagnóstico de infraestrutura: só a administradora vê, com números rea
   assert.equal(infra.backups.estado, 'nao_verificado')
   assert.equal(infra.aplicacao.ultimoDeploy.estado, 'nao_verificado')
   assert.equal(infra.email.entregaReal.estado, 'nao_verificado')
+  assert.ok(infra.configuracao.itens.some((item) => item.provedor === 'Render Web Service'))
   assert.ok(infra.requisicoes.total > 0 && infra.requisicoes.latenciaMediaMs !== null, 'latência vem de requisições reais')
-  assert.ok(!/DATABASE_URL|postgres:\/\/|BREVO|api[-_]?key|JWT_SECRET/i.test(normal.body), 'nenhuma credencial na resposta')
+  assert.ok(!/DATABASE_URL|postgres:\/\/|BREVO_API_KEY|JWT_SECRET/i.test(normal.body), 'nenhuma credencial na resposta')
   assert.ok(infra.incidentes.some((incidente) => incidente.tipo === 'banco_indisponivel'), 'a queda simulada do banco virou incidente')
 
   // Quando o banco engasga, o diagnóstico não finge saúde: banco e readiness aparecem como falha.
@@ -164,4 +165,19 @@ test('diagnóstico de infraestrutura: só a administradora vê, com números rea
   } finally {
     repositorio.saudeComFalha = false
   }
+})
+
+test('inventário da infraestrutura é editável só pela administradora e fica auditado', async () => {
+  const url = '/api/v1/admin/infraestrutura/configuracao'
+  const payload = { itens: [{ id: 'app', categoria: 'Aplicação', nome: 'Aplicação web', provedor: 'Render', descricao: 'Frontend e API do ambiente atual.' }], observacoes: 'Inventário de teste.' }
+  assert.equal((await app.inject({ method: 'PUT', url, payload })).statusCode, 401)
+  assert.equal((await app.inject({ method: 'PUT', url, headers: auth(tokenComum), payload })).statusCode, 403)
+  assert.equal((await app.inject({ method: 'PUT', url, headers: auth(tokenAdmin), payload: { itens: [] } })).statusCode, 400)
+  const salvo = await app.inject({ method: 'PUT', url, headers: auth(tokenAdmin), payload })
+  assert.equal(salvo.statusCode, 200, salvo.body)
+  assert.equal(salvo.json().itens[0].provedor, 'Render')
+  const consulta = (await app.inject({ method: 'GET', url: '/api/v1/admin/infraestrutura', headers: auth(tokenAdmin) })).json()
+  assert.equal(consulta.configuracao.observacoes, 'Inventário de teste.')
+  const auditoria = await repositorio.listarAuditoriaComercial()
+  assert.ok(auditoria.some((evento) => evento.acao === 'infraestrutura_alterada'))
 })

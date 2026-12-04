@@ -40,7 +40,7 @@ const LIMITE_MAXIMO_DE_SITES_PUBLICADOS = 5
 const LIMITE_MAXIMO_DE_MANUTENCAO = 50
 // Plano usado quando a pessoa não escolhe um e ainda não tem assinatura. Renovação sem escolha mantém o plano contratado.
 const PLANO_PADRAO = 'essencial'
-const DIAS_DE_ACESSO_POR_PAGAMENTO = 30
+const diasDeAcessoDoPlano = (periodicidade: PeriodicidadeDoPlano) => periodicidade === 'anual' ? 365 : 30
 export const DIAS_DE_PERIODO_GRATUITO = 30
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
@@ -627,11 +627,14 @@ export class ServicoAssinaturas {
     if (referencia.length < 3 || referencia.length > 120) throw new ErroAssinatura('REFERENCIA_BANCARIA_INVALIDA')
     const pagamento = await this.repositorio.buscarPagamento(pagamentoId)
     if (!pagamento) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    const assinatura = await this.repositorio.buscarAssinatura(pagamento.usuarioId)
+    if (!assinatura) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
+    const diasDeAcesso = diasDeAcessoDoPlano(assinatura.periodicidade)
     const resultado = await this.repositorio.confirmarPagamentoManual(
       pagamentoId,
       administradora.id,
       agora.toISOString(),
-      DIAS_DE_ACESSO_POR_PAGAMENTO,
+      diasDeAcesso,
       referencia,
     )
     if (resultado === 'duplicado') throw new ErroAssinatura('PAGAMENTO_JA_CONFIRMADO')
@@ -640,7 +643,8 @@ export class ServicoAssinaturas {
     await this.auditar(administradora.id, 'pagamento_confirmado', pagamentoId, {
       usuarioId: pagamento.usuarioId,
       valorCentavos: pagamento.valorCentavos,
-      diasDeAcesso: DIAS_DE_ACESSO_POR_PAGAMENTO,
+      periodicidade: assinatura.periodicidade,
+      diasDeAcesso,
       referenciaBancaria: referencia,
     })
     // A conta fica sabendo da ativação; o site suspenso por vencimento volta ao ar sozinho (portaria por data).

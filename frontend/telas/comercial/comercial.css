@@ -251,6 +251,34 @@ form.comercial__plano[data-plano='gratuito'] { border-top-color: var(--c-usuario
 form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .comercial__corpo { padding-bottom: 88px; }
 
+/* Infraestrutura: diagnóstico real, inventário editável e documentação técnica. */
+.comercial__infra-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 7px; overflow-x: auto; padding: 0 0 12px; background: var(--fundo); }
+.comercial__infra-nav button { flex: 0 0 auto; border-color: var(--linha); color: var(--suave); background: var(--painel); }
+.comercial__infra-nav button[aria-current='page'] { border-color: var(--acento); color: var(--titulo); background: color-mix(in srgb, var(--acento) 14%, var(--painel)); }
+.comercial__infra-secao > h3:first-child { margin-top: 4px; color: var(--titulo); font-size: 1.1rem; }
+.comercial__infra-form { display: grid; gap: 14px; }
+.comercial__infra-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.comercial__infra-itens fieldset { min-width: 0; display: grid; align-content: start; gap: 9px; margin: 0; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); }
+.comercial__infra-itens legend { max-width: 100%; padding: 0 6px; overflow: hidden; color: var(--titulo); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.comercial__infra-itens textarea { min-height: 76px; resize: vertical; }
+.comercial__botao-perigo { justify-self: start; color: var(--perigo, #f28b82); background: transparent; }
+.comercial__tecnica-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+.comercial__tecnica-grid article { padding: 15px; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel); }
+.comercial__tecnica-grid h4 { margin: 0 0 6px; color: var(--titulo); font-size: 0.92rem; }
+.comercial__tecnica-grid p { margin: 0; color: var(--suave); line-height: 1.55; }
+.comercial__arquitetura { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--campo); }
+.comercial__arquitetura span { flex: 0 0 auto; padding: 8px 10px; border-radius: 8px; color: var(--titulo); background: var(--painel); font-weight: 700; }
+.comercial__arquitetura b { flex: 0 0 auto; color: var(--acento); font-size: 0.72rem; font-weight: 600; }
+.comercial__modulos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--linha); border-radius: 12px; background: var(--linha); }
+.comercial__modulos div { padding: 12px; background: var(--painel); }
+.comercial__modulos dt { color: var(--titulo); font-weight: 700; }
+.comercial__modulos dd { margin: 3px 0 0; color: var(--suave); }
+.comercial__swagger-topo { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.comercial__swagger-topo h3 { margin-top: 4px; }
+.comercial__swagger-topo a { flex: 0 0 auto; color: var(--acento); }
+.comercial__swagger { width: 100%; min-height: 70dvh; border: 1px solid var(--linha); border-radius: 12px; background: #fff; }
+@media (max-width: 620px) { .comercial__infra-itens, .comercial__tecnica-grid, .comercial__modulos { grid-template-columns: 1fr; } .comercial__swagger { min-height: 76dvh; } }
+
 /* Administradores: lista curta no topo de Usuários, com quem pode ser removido. */
 .comercial__administradoras { display: grid; gap: 8px; margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--linha); border-radius: 12px; }
 .comercial__administradoras h3 { margin: 0; color: var(--acento); font-size: 0.95rem; }

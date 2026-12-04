@@ -159,9 +159,15 @@ Sem `DATABASE_URL`, a API usa memória somente para desenvolvimento e testes.
 
 O endereço público individual pode ser aberto como `/p/endereco` ou `/?portfolio=endereco` quando frontend e API estiverem no mesmo Web Service.
 
+### Documentação da ferramenta
+
+- `/documentacao` é a documentação pública, ligada na tela de login, com objetivo, primeiros passos, recursos, publicação, planos, segurança e dúvidas frequentes. Não expõe infraestrutura interna, credenciais nem dados pessoais;
+- a aba **Comercial → Infraestrutura** reúne o diagnóstico medido, o inventário editável dos componentes, a documentação técnica da stack e o Swagger incorporado;
+- `/docs` continua sendo a interface Swagger/OpenAPI gerada a partir das rotas reais da API.
+
 ### Assinatura com Pix manual
 
-A primeira versão comercial não integra intermediador financeiro e não realiza cobrança automática. A administradora configura chave Pix, nome do recebedor, QR Code e valor dos planos na área **Comercial**. A pessoa cria uma solicitação, faz o Pix fora do sistema e informa o pagamento; somente a administradora, depois da conferência bancária, pode confirmar e liberar 30 dias.
+A primeira versão comercial não integra intermediador financeiro e não realiza cobrança automática. A administradora configura chave Pix, nome do recebedor, QR Code e valor dos planos na área **Comercial**. A pessoa cria uma solicitação, faz o Pix fora do sistema e informa o pagamento; somente a administradora, depois da conferência bancária, pode confirmar e liberar um ciclo do plano (30 dias no mensal ou 365 dias no anual).
 
 - rascunhos continuam disponíveis sem assinatura e nunca são apagados por vencimento;
 - sites que já estavam publicados são preservados pela cortesia de transição da migration `009`;
@@ -169,6 +175,8 @@ A primeira versão comercial não integra intermediador financeiro e não realiz
 - confirmação repetida é impedida por transação atômica no PostgreSQL;
 - pagamentos, renovações, vencimentos, cortesias e ações administrativas ficam no histórico;
 - solicitações usam um contrato neutro e guardam o método `pix_manual`, permitindo adicionar um adaptador Asaas futuramente sem refazer as telas ou a regra de acesso.
+
+Os planos pagos atuais são **Essencial**, **Sob medida** e **Sob medida + manutenção**. A mensalidade cobre apenas os serviços descritos na oferta; quando a criação inicial personalizada não tem valor configurado, a tela informa que ela será orçada e cobrada à parte. Assim, a plataforma não apresenta a mensalidade como se já incluísse um projeto personalizado sem preço definido.
 
 Em desenvolvimento sem PostgreSQL, o mesmo fluxo usa o repositório em memória. A migration `010-pix-manual.sql` atualiza bancos que já receberam a fundação comercial anterior.
 

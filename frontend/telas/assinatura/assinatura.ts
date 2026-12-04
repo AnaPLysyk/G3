@@ -156,6 +156,20 @@ export interface FiltroDeUsuarios {
 
 export type Estado = 'ok' | 'falha' | 'nao_verificado'
 
+export interface ItemInfraestrutura {
+  id: string
+  categoria: string
+  nome: string
+  provedor: string
+  descricao: string
+}
+
+export interface ConfiguracaoInfraestrutura {
+  itens: ItemInfraestrutura[]
+  observacoes: string
+  atualizadoEm: string
+}
+
 export interface Infraestrutura {
   verificadoEm: string
   aplicacao: { liveness: Estado; readiness: Estado; iniciadoEm: string; uptimeSegundos: number; ambiente: string; versao: string | null; commit: string | null; ultimoDeploy: { estado: Estado } }
@@ -165,6 +179,7 @@ export interface Infraestrutura {
   requisicoes: { janelaMinutos: number; total: number; errosDeServidor: number; taxaDeErros: number | null; latenciaMediaMs: number | null; latenciaP95Ms: number | null }
   incidentes: Array<{ id: number; tipo: string; descricao: string; em: string }>
   backups: { estado: Estado; detalhe: string }
+  configuracao: ConfiguracaoInfraestrutura
 }
 
 // Solicitações de serviço (design/manutenção): a dona pede, a administração responde. Sem CRM.
@@ -267,6 +282,9 @@ export const listarSitesAdministrativos = (filtro: { busca?: string; publicacao?
 export const suspenderSite = (id: string, justificativa: string) => chamar<unknown>(`/admin/sites/${id}/suspender`, 'POST', { justificativa })
 export const reativarSite = (id: string, justificativa: string) => chamar<unknown>(`/admin/sites/${id}/reativar`, 'POST', { justificativa })
 export const buscarInfraestrutura = () => chamar<Infraestrutura>('/admin/infraestrutura')
+export const salvarInfraestrutura = (configuracao: Pick<ConfiguracaoInfraestrutura, 'itens' | 'observacoes'>) =>
+  chamar<ConfiguracaoInfraestrutura>('/admin/infraestrutura/configuracao', 'PUT', configuracao)
+export const urlDaDocumentacaoApi = () => api('').replace(/\/api\/v1$/, '/docs')
 
 export const buscarMeusServicos = () => chamar<MeusServicos>('/me/servicos')
 export const solicitarServico = (dados: { tipo: TipoServico; descricao: string; endereco?: string }) =>

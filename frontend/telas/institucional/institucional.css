@@ -1,4 +1,4 @@
-/* Páginas públicas /planos, /termos e /privacidade. Usa as cores do sistema de design. */
+/* Páginas públicas de documentação, planos, termos e privacidade. Usa as cores do sistema de design. */
 .institucional { min-height: 100dvh; color: var(--ds-texto); background: var(--ds-fundo); font-family: inherit; }
 .institucional__topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 960px; margin: 0 auto; padding: 18px 16px; }
 .institucional__marca { color: var(--ds-titulo); font-size: 1.2rem; font-weight: 800; text-decoration: none; }
@@ -19,3 +19,29 @@
 .institucional__botao { display: inline-block; padding: 10px 16px; border-radius: 10px; color: var(--ds-acento-texto) !important; background: var(--ds-acento); font-weight: 700; text-align: center; text-decoration: none; }
 .institucional__aviso { padding: 12px 14px; border: 1px solid var(--ds-linha); border-radius: 10px; color: var(--ds-suave); background: var(--ds-campo); }
 .institucional__rodape { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; padding: 20px 16px 32px; color: var(--ds-suave); font-size: 0.85rem; }
+.institucional__hero-doc { padding: 42px 0 28px; max-width: 760px; }
+.institucional__etiqueta { margin: 0; color: var(--ds-acento); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.institucional__hero-doc h1 { font-size: clamp(2rem, 6vw, 3.4rem); }
+.institucional__hero-doc .institucional__sub { max-width: 680px; font-size: 1.05rem; }
+.institucional__acoes { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.institucional__sumario { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; overflow-x: auto; padding: 10px; border: 1px solid var(--ds-linha); border-radius: 12px; background: color-mix(in srgb, var(--ds-fundo) 92%, transparent); backdrop-filter: blur(12px); }
+.institucional__sumario a { flex: 0 0 auto; padding: 7px 10px; border-radius: 8px; text-decoration: none; }
+.institucional__sumario a:hover { background: var(--ds-campo); }
+.institucional__bloco-doc { scroll-margin-top: 72px; padding: 22px 0 8px; }
+.institucional__bloco-doc > h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.institucional__destaque { display: grid; gap: 5px; padding: 18px; border-left: 3px solid var(--ds-acento); border-radius: 0 12px 12px 0; background: var(--ds-painel); }
+.institucional__destaque span { color: var(--ds-suave); }
+.institucional__etapas { display: grid; gap: 10px; }
+.institucional__etapas article { display: grid; grid-template-columns: 36px 1fr; gap: 12px; padding: 14px; border: 1px solid var(--ds-linha); border-radius: 12px; background: var(--ds-painel); }
+.institucional__etapas article > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--ds-acento-texto); background: var(--ds-acento); font-weight: 800; }
+.institucional__etapas h3, .institucional__recursos h3 { margin: 0 0 3px; color: var(--ds-titulo); font-size: 1rem; }
+.institucional__etapas p, .institucional__recursos p { margin: 0; color: var(--ds-suave); }
+.institucional__recursos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.institucional__recursos article { padding: 18px; border: 1px solid var(--ds-linha); border-radius: 12px; background: var(--ds-painel); }
+.institucional__comparacao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.institucional__comparacao div { display: grid; gap: 4px; padding: 18px; border: 1px solid var(--ds-linha); border-radius: 12px; background: var(--ds-painel); }
+.institucional__comparacao span { color: var(--ds-suave); }
+.institucional__bloco-doc details { margin: 8px 0; padding: 12px 14px; border: 1px solid var(--ds-linha); border-radius: 10px; background: var(--ds-painel); }
+.institucional__bloco-doc summary { color: var(--ds-titulo); font-weight: 700; cursor: pointer; }
+.institucional__bloco-doc details p { margin-bottom: 0; color: var(--ds-suave); }
+@media (max-width: 560px) { .institucional__comparacao { grid-template-columns: 1fr; } .institucional__hero-doc { padding-top: 24px; } }

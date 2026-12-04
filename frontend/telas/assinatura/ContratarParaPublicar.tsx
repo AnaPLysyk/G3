@@ -67,6 +67,7 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
   }
 
   const periodo = escolhido?.periodicidade === 'anual' ? 'ano' : 'mês'
+  const incluiCriacaoPersonalizada = escolhido?.servicosInclusos?.some((servico) => /criação personalizada/i.test(servico)) ?? false
   return (
     <div className="contratacao__fundo" role="presentation">
       <section className="contratacao" role="dialog" aria-modal="true" aria-labelledby="contratacao-titulo">
@@ -83,8 +84,8 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
             )}
             <p className="contratacao__preco"><strong>{formatarReais(escolhido.valorCentavos)}</strong> / {periodo}</p>
             {escolhido.descricao && <p className="contratacao__aviso">{escolhido.descricao}</p>}
-            {(escolhido.valorCriacaoCentavos ?? 0) > 0 && (
-              <p className="contratacao__aviso">Criação inicial pela equipe G3: {formatarReais(escolhido.valorCriacaoCentavos!)} — combinada e cobrada à parte.</p>
+            {incluiCriacaoPersonalizada && (
+              <p className="contratacao__aviso">Criação inicial pela equipe G3: {(escolhido.valorCriacaoCentavos ?? 0) > 0 ? `${formatarReais(escolhido.valorCriacaoCentavos!)} — cobrada à parte.` : 'orçamento combinado e cobrado à parte.'}</p>
             )}
             <ul className="contratacao__beneficios">
               <li>Publicação de {escolhido.limiteSitesPublicados === 1 ? 'um site' : `até ${escolhido.limiteSitesPublicados} sites`}</li>

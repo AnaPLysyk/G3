@@ -18,6 +18,8 @@ Observação: o plano Free do Render hiberna o serviço após inatividade, entã
 - `GET /api/v1/health` — **liveness**: o processo responde. Não consulta o banco. É o `healthCheckPath` do Render; manter assim evita reiniciar o serviço só porque o Neon engasgou.
 - `GET /api/v1/health/ready` — **readiness**: confere o banco em até 3 s (`200` ou `503`). Use este no monitor externo.
 - `GET /api/v1/admin/infraestrutura` — diagnóstico da administradora (aba Infraestrutura). Mostra só o que foi medido; o resto vem **"Não verificado"** (último deploy, backups, entrega real de e-mails).
+- `PUT /api/v1/admin/infraestrutura/configuracao` — salva o inventário descritivo e editável da infraestrutura. A migration `019-inventario-infraestrutura.sql` persiste os componentes sem credenciais ou endereços privados; cada mudança entra na auditoria comercial.
+- A mesma aba apresenta a documentação técnica da stack e incorpora o Swagger real servido em `/docs`.
 - Limitação conhecida: com o banco fora, a aba Infraestrutura não abre, porque a sessão é conferida no banco. Nesse caso vale o `health/ready` do monitor externo.
 - Incidentes e taxa de erros ficam na memória do processo: reiniciar zera.
 
@@ -34,7 +36,7 @@ Um processo parado não se enxerga sozinho. Proposta: um monitor gratuito de ter
 ## 5. Migrations e rollback
 
 - Migrations são só para frente e **aditivas** (colunas e tabelas novas, constraint ampliada). Rodam no `startCommand` (`npm run db:migrate && npm start`); se falharem, o deploy não sobe e o Render mantém a instância anterior.
-- Compatibilidade na troca de versão: a 017 só amplia o `CHECK` de `usuarios.status` e cria `sites_suspensos`. O código anterior continua funcionando com o esquema novo (trata qualquer status diferente de `ativo` como sem acesso).
+- Compatibilidade na troca de versão: as migrations 018 e 019 só atualizam textos comerciais originais e criam o inventário de infraestrutura. O código anterior ignora a nova tabela e continua funcionando com o esquema novo.
 - Nunca rodar migration destrutiva em produção. Reversão manual de cada migration está nos comentários do próprio arquivo.
 - **Rollback da aplicação:** Render → serviço → *Deploys* → escolher o deploy anterior → *Rollback*. O banco não volta junto; por serem aditivas, as migrations não impedem o código antigo.
 
@@ -65,3 +67,21 @@ Um processo parado não se enxerga sozinho. Proposta: um monitor gratuito de ter
 **Funcionalidades dinâmicas:** contato e assistente dependem do backend. Quando ele estiver fora, o site publicado deve mostrar a mensagem de indisponibilidade e oferecer WhatsApp/e-mail, sem quebrar a página.
 
 **Custo estimado (valores de referência; confirmar nas páginas de preço, pois mudam):** monitor externo gratuito, R$ 0; Cloudflare CDN no plano gratuito, R$ 0; R2 tem cota gratuita mensal de armazenamento e operações e saída de dados sem tarifa, então para o volume atual tende a zero; o único custo provável é tirar o Render do plano Free para evitar hibernação (ordem de US$ 7/mês no plano inicial). Nada disso foi contratado.
+
+## 8. Pagamento: manual agora, provedor depois
+
+O fluxo ativo continua sendo Pix manual. A plataforma gera a cobrança, a pessoa informa que pagou e a administradora só confirma depois de conferir o recebimento no banco. Não existe consulta bancária, assinatura automática nem webhook ativo. O sistema acrescenta um ciclo conforme a periodicidade contratada: 30 dias no mensal e 365 dias no anual.
+
+**Evolução proposta, ainda não habilitada:** integrar um provedor que ofereça Pix, cartão, boleto, assinaturas e webhooks. O Asaas é o candidato inicial porque atende esse conjunto em uma única API, mas a escolha só deve ser confirmada depois de testar conta sandbox, tarifas, prazo de liquidação, estornos e suporte.
+
+Implementação mínima quando houver conta e credenciais de homologação:
+
+1. Criar ou reutilizar o cliente no provedor sem duplicar cadastro.
+2. Criar cobrança ou assinatura com o `pagamento.id` em `externalReference`; guardar os identificadores do provedor em `referenciaExterna`.
+3. Receber webhooks em uma rota pública própria, validar um token exclusivo do webhook e persistir o identificador do evento antes de processá-lo.
+4. Tratar reenvios de forma idempotente: o mesmo evento ou pagamento nunca pode conceder acesso duas vezes.
+5. Liberar o ciclo somente após evento de pagamento realmente recebido/confirmado; criação de cobrança ou assinatura não significa pagamento.
+6. Reutilizar a transição atômica de pagamento e assinatura já existente, mantendo a confirmação manual como alternativa enquanto a integração estiver em homologação.
+7. Cobrir pagamento, atraso, cancelamento, estorno, chargeback e falha temporária com testes de API antes de ativar em produção.
+
+Segredos necessários no ambiente futuro: chave de API do provedor e token de autenticação do webhook, diferentes entre homologação e produção. O token do webhook não deve ser a própria chave da API. Nenhum segredo deve ir para o frontend ou para o repositório.
