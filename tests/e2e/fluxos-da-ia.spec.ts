@@ -123,7 +123,8 @@ test('lista de fluxos compacta pagina sem cortar linhas e pesquisa em todas as p
 })
 
 test('os 14 personagens cabem inteiros no carrossel, inclusive em janela baixa', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('prumo-tema', 'escuro'))
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
   const ia = await abrirAbaIA(page)
   const palco = ia.locator('.ai-carrossel-janela-v163')
   const ativo = ia.locator('.ai-carrossel-slide-v163[aria-hidden="false"]')
@@ -131,6 +132,20 @@ test('os 14 personagens cabem inteiros no carrossel, inclusive em janela baixa',
   await expect(ia.locator('.ai-carrossel-slide-v163')).toHaveCount(14)
   for (const tamanho of [{ width: 1440, height: 900 }, { width: 1366, height: 740 }, { width: 1024, height: 600 }]) {
     await page.setViewportSize(tamanho)
+    await expect.poll(() => ia.locator('.ai-coluna-config-v163').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    await expect.poll(() => ia.locator('#assistantManagerV163').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    await expect(palco).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(palco).toHaveCSS('background-image', 'none')
+    await expect(ia.locator('#aiIconPreviewV163')).toHaveCSS('border-radius', '0px')
+    await expect(ia.locator('#aiIconPreviewV163')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    const campos = await ia.locator('.ai-coluna-config-v163').evaluate(el => {
+      const limite = el.getBoundingClientRect()
+      return Array.from(el.querySelectorAll('input[type="text"], #aiCarrosselUsarV163')).every(campo => {
+        const r = campo.getBoundingClientRect()
+        return r.height > 0 && r.top >= limite.top - 1 && r.bottom <= limite.bottom + 1
+      })
+    })
+    expect(campos, JSON.stringify(tamanho)).toBe(true)
     for (let indice = 0; indice < 14; indice++) {
       await palco.scrollIntoViewIfNeeded()
       const limites = await ativo.evaluate((slide) => {
@@ -289,6 +304,9 @@ test('a dona configura ícone e personalidade, publica 3 fluxos e o visitante co
   const icone = site.getByRole('button', { name: 'Abrir Duda' })
   await expect(icone).toBeVisible({ timeout: 20_000 })
   await expect(icone.locator('canvas')).toBeVisible()
+  await expect(icone).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(icone).toHaveCSS('border-radius', '0px')
+  await expect(icone).toHaveCSS('box-shadow', 'none')
   const caixa = (await icone.boundingBox())!
   // Sem posição escolhida, o ícone fica no canto inferior direito.
   expect(caixa.x).toBeGreaterThan(900)
