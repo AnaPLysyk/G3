@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
+import TrilhoVisual from './TrilhoVisual'
 import type {
   AparenciaDoSite,
   Composicao,
@@ -103,14 +104,8 @@ const COMPOSICOES: ReadonlyArray<{ valor: Composicao; rotulo: string }> = [
 const ICONE_GRUPO: Record<string,string> = {"Identidade visual":"◉","Cores":"◐","Fundo":"▧","Fundo da seção":"▧","Tipografia":"Aa","Layout":"▥","Layout da seção":"▥","Este elemento":"↔","Estilo dos componentes":"▤","Bordas e sombras":"□","Espaçamento":"↔","Camadas e sobreposições":"▱","Fragmentos metálicos":"◇","Movimento":"∿","Responsividade":"▯"}
 
 // Um grupo aberto por vez: <details name> faz o navegador fechar os outros sozinho.
-function Grupo({ titulo, apoio: _apoio, aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
-  const atributos = { name: 'grupos-da-aparencia' } as Record<string, string>
-  return (
-    <details className="grupo" open={aberto} {...atributos}>
-      <summary><span className="editor-estilo-icone" aria-hidden="true">{ICONE_GRUPO[titulo] || "◇"}</span><span>{titulo}</span></summary>
-      <div className="grupo__corpo">{children}</div>
-    </details>
-  )
+function Grupo({ titulo, apoio: _apoio, aberto: _aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
+  return <section className="grupo grupo-aberto"><h3><span className="editor-estilo-icone" aria-hidden="true">{ICONE_GRUPO[titulo]||'·'}</span>{titulo}</h3><div className="grupo__corpo">{children}</div></section>
 }
 
 function Avancado({ children }: { children: ReactNode }) {
@@ -134,13 +129,13 @@ function Escolha<T extends string>({ titulo, lista, valor, aoMudar, dica }: {
   return (
     <fieldset className="visuais escolha">
       <legend>{titulo}</legend>
-      <ul>
+      <TrilhoVisual rotulo={titulo} classe="aparencia-trilho">
         {lista.map((item) => (
-          <li key={item.valor}>
+          <div key={item.valor}>
             <button type="button" aria-pressed={valor === item.valor} onClick={() => aoMudar(item.valor)}>{item.rotulo}</button>
-          </li>
+          </div>
         ))}
-      </ul>
+      </TrilhoVisual>
       {dica && <p className="dica">{dica}</p>}
     </fieldset>
   )
@@ -157,22 +152,22 @@ function Opcoes<T extends string>({ titulo, lista, valor, classe, aoMudar, herda
   return (
     <fieldset className="visuais">
       <legend>{titulo}</legend>
-      <ul>
+      <TrilhoVisual rotulo={titulo} classe="aparencia-trilho">
         {herdar && (
-          <li>
+          <div>
             <button type="button" aria-pressed={valor === undefined} onClick={() => aoMudar(undefined)}>
               <i className="mini mini--herdar" aria-hidden="true"><b /></i>Do site
             </button>
-          </li>
+          </div>
         )}
         {lista.map((item) => (
-          <li key={item.valor}>
+          <div key={item.valor}>
             <button type="button" aria-pressed={valor === item.valor} onClick={() => aoMudar(item.valor)}>
               <i className={`mini mini--${classe}-${item.valor}`} aria-hidden="true"><b /><b /><b /></i>{item.rotulo}
             </button>
-          </li>
+          </div>
         ))}
-      </ul>
+      </TrilhoVisual>
     </fieldset>
   )
 }
@@ -204,7 +199,7 @@ function Deslizante({ rotulo, valor, minimo, maximo, passo = 1, formato, desabil
   )
 }
 
-export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao; aoErrar: (mensagem: string) => void }) {
+export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { edicao: Edicao; aoErrar: (mensagem: string) => void; camada?: "fundo"|"particulas"|null }) {
   const { site, secao, componente } = edicao
   const a = site.aparencia
   const estruturaAtual = estruturaDoSite(a, site.paginas.flatMap((pagina) => pagina.secoes))
@@ -262,6 +257,13 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
   // Fragmentos metálicos: valem para o site inteiro ou para a seção escolhida (não para um elemento).
   const fragmentos = normalizarFragmentos(escopo === 'site' ? a.fragmentos : local?.fragmentos)
   const mudarFragmentos = (alteracao: Partial<ConfigDeFragmentos>) => mudarMovimento('fragmentos', { ...fragmentos, ...alteracao })
+  const formas = [{valor:'metal',nome:'Fragmentos',icone:'◇'},{valor:'pizza',nome:'Pizza',icone:'🍕'},{valor:'hamburguer',nome:'Hambúrguer',icone:'🍔'},{valor:'estrela',nome:'Estrela',icone:'★'},{valor:'circulo',nome:'Círculo',icone:'●'},{valor:'coracao',nome:'Coração',icone:'♥'}] as const
+  const formasVisuais = <TrilhoVisual rotulo="Forma das partículas" classe="inspetor-opcoes">{formas.map(f=><button type="button" key={f.valor} aria-pressed={fragmentos.forma===f.valor} onClick={()=>mudarFragmentos({forma:f.valor,ativo:true})}><span className="mini-particula" aria-hidden="true">{f.icone}</span><span>{f.nome}</span></button>)}</TrilhoVisual>
+  const distribuicaoVisual = <TrilhoVisual rotulo="Distribuição das partículas" classe="inspetor-opcoes">{([{valor:'livre',nome:'Tela toda'},{valor:'bordas',nome:'Laterais'},{valor:'centro',nome:'Centro'}] as const).map(d=><button type="button" key={d.valor} aria-pressed={fragmentos.distribuicao===d.valor} onClick={()=>mudarFragmentos({distribuicao:d.valor,orbita:0})}><span className="mini-distribuicao" data-distribuicao={d.valor} aria-hidden="true">· · ·<br/>· · ·</span><span>{d.nome}</span></button>)}</TrilhoVisual>
+  function mudarFundoDaCamada(alteracao:Partial<EstiloDoSite>){
+    if(secao)edicao.atualizarSecao(secao.id,atual=>({...atual,estilo:{...atual.estilo,...alteracao}}))
+    else edicao.atualizarSite(atual=>acompanharFundo({...atual,aparencia:{...atual.aparencia,...alteracao} as AparenciaDoSite}))
+  }
 
   async function importarFundo(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -292,6 +294,29 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
   const fundoEmPadrao = ['malha', 'pontos', 'grade', 'ondas', 'papel', 'granulado', 'aurora', 'mesh'].includes(a.tipoDeFundo)
   const midiaImportada = a.imagemDeFundo.startsWith('data:')
 
+  if(camada==='fundo')return <div className="aparencia camada-direta" aria-label="Ajustes do fundo">
+    <Grupo titulo={secao?'Fundo da seção':'Fundo do site'}>
+      <small>{secao?.titulo||site.nome}</small>
+      <TrilhoVisual rotulo="Tipo de fundo da camada" classe="inspetor-opcoes">{([{tipo:'solido',nome:'Cor'},{tipo:'degrade',nome:'Degradê'},{tipo:'degrade-radial',nome:'Radial'}] as const).map(f=><button type="button" key={f.tipo} aria-pressed={(secao?local?.tipoDeFundo:a.tipoDeFundo)===f.tipo} onClick={()=>mudarFundoDaCamada({tipoDeFundo:f.tipo})}><span className="mini-fundo" data-tipo={f.tipo}/>{f.nome}</button>)}</TrilhoVisual>
+      <div className="cores"><Cor rotulo="Cor do fundo selecionado" valor={efetivo('corDeFundo',a.corDeFundo)} aoMudar={v=>mudarFundoDaCamada({tipoDeFundo:'solido',corDeFundo:v})}/></div>
+      <div className="cores">{['#005862','#242425','#ffffff','#080c14','#cbe4df','#60378e'].map(cor=><button key={cor} type="button" className="camada-amostra-cor" style={{background:cor}} aria-label={'Aplicar fundo '+cor} onClick={()=>mudarFundoDaCamada({tipoDeFundo:'solido',corDeFundo:cor})}/>)}</div>
+      {(secao?local?.tipoDeFundo:a.tipoDeFundo)?.startsWith('degrade')&&<div className="cores"><Cor rotulo="Início" valor={efetivo('inicioDoDegrade',a.inicioDoDegrade)} aoMudar={v=>mudarFundoDaCamada({inicioDoDegrade:v})}/><Cor rotulo="Fim" valor={efetivo('fimDoDegrade',a.fimDoDegrade)} aoMudar={v=>mudarFundoDaCamada({fimDoDegrade:v})}/></div>}
+      <Cor rotulo="Cor da sobreposição" valor={efetivo('corSobreposta',a.corSobreposta)} aoMudar={v=>mudarFundoDaCamada({corSobreposta:v})}/>
+      <Deslizante rotulo="Opacidade da sobreposição" valor={Math.round(efetivo('opacidadeSobreposta',a.opacidadeSobreposta)*100)} minimo={0} maximo={100} aoMudar={v=>mudarFundoDaCamada({opacidadeSobreposta:v/100})}/>
+      {secao&&<button type="button" className="inspetor-reset" onClick={()=>mudarFundoDaCamada({tipoDeFundo:undefined,corDeFundo:undefined,opacidadeSobreposta:undefined})}>Herdar fundo do site</button>}
+    </Grupo></div>
+  if(camada==='particulas')return <div className="aparencia camada-direta" aria-label="Ajustes das partículas"><Grupo titulo={secao?'Partículas da seção':'Partículas do site'}>
+    <label className="marcar"><input type="checkbox" checked={fragmentos.ativo} onChange={e=>mudarFragmentos({ativo:e.target.checked})}/> Ativar partículas</label>
+    <h4>Forma</h4>{formasVisuais}<h4>Distribuição</h4>{distribuicaoVisual}
+    <Cor rotulo="Cor" valor={fragmentos.cor} aoMudar={v=>mudarFragmentos({cor:v})}/>
+    <Deslizante rotulo="Quantidade" valor={fragmentos.quantidade} minimo={10} maximo={200} passo={5} aoMudar={v=>mudarFragmentos({quantidade:v})}/>
+    <Deslizante rotulo="Tamanho máximo" valor={fragmentos.tamanhoMaximo} minimo={6} maximo={60} aoMudar={v=>mudarFragmentos({tamanhoMaximo:v})}/>
+    <Deslizante rotulo="Transparência" valor={fragmentos.transparencia} minimo={0} maximo={100} aoMudar={v=>mudarFragmentos({transparencia:v})}/>
+    <Deslizante rotulo="Velocidade" valor={fragmentos.velocidade} minimo={0} maximo={100} aoMudar={v=>mudarFragmentos({velocidade:v})}/>
+    <label className="campo">Interação<select value={fragmentos.comportamento} onChange={e=>mudarFragmentos({comportamento:e.target.value as ConfigDeFragmentos['comportamento']})}><option value="repulsao">Repelir</option><option value="atracao">Atrair</option><option value="nenhum">Sem interação</option></select></label>
+    <label className="marcar"><input type="checkbox" checked={fragmentos.protegerConteudo} onChange={e=>mudarFragmentos({protegerConteudo:e.target.checked})}/> Proteger conteúdo</label>
+    <button type="button" className="inspetor-reset" onClick={()=>mudarFragmentos({...FRAGMENTOS_PADRAO,ativo:true})}>Restaurar padrão</button>
+    </Grupo></div>
   return (
     <div className="aparencia">
 
@@ -334,7 +359,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
               <button type="button" onClick={() => aplicarCores(coresDaPaleta(paletaDeCor(corBase, harmonia)))}>Aplicar</button>
             </div>
           </fieldset>
-          <ul className="paletas" aria-label="Paletas sugeridas">
+          <TrilhoVisual lista classe="paletas" rotulo="Paletas sugeridas">
             {(todasAsPaletas ? paletas : paletas.slice(0, 8)).map((paleta) => (
               <li key={paleta.chave}>
                 <button type="button" title={`Aplicar paleta: ${paleta.rotulo}`} onClick={() => aplicarCores(coresDaPaleta(paleta.cores))}>
@@ -343,7 +368,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
                 </button>
               </li>
             ))}
-          </ul>
+          </TrilhoVisual>
           <button type="button" className="botao-simples" aria-expanded={todasAsPaletas} onClick={() => definirTodasAsPaletas(!todasAsPaletas)}>
             {todasAsPaletas ? 'Mostrar menos paletas' : `Ver todas as ${paletas.length} paletas`}
           </button>
@@ -416,7 +441,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
 
       {escopo === 'site' && (
         <Grupo titulo="Fundo" apoio="Cor, degradê, padrões e fotografia">
-          <ul className="ladrilhos" aria-label="Tipo de fundo">
+          <TrilhoVisual lista classe="ladrilhos" rotulo="Tipo de fundo">
             {LADRILHOS_DE_FUNDO.map((ladrilho) => (
               <li key={ladrilho.valor}>
                 <button type="button" aria-pressed={a.tipoDeFundo === ladrilho.valor} onClick={() => mudarSite('tipoDeFundo', ladrilho.valor)}>
@@ -432,7 +457,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={importarFundo} />
               </label>
             </li>
-          </ul>
+          </TrilhoVisual>
           {fundoComDegrade && (
             <>
               <div className="cores">
@@ -600,7 +625,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
         }
         return (
           <Grupo titulo="Fundo da seção" apoio="Foto, cor ou degradê só nesta seção" aberto>
-            <ul className="ladrilhos" aria-label="Fundo da seção">
+            <TrilhoVisual lista classe="ladrilhos" rotulo="Fundo da seção">
               <li>
                 <button type="button" aria-pressed={!tipo} onClick={herdar}><span className="ladrilho-herdar" aria-hidden="true">↺</span>Do site</button>
               </li>
@@ -617,7 +642,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
                   <input type="file" aria-label="Importar foto de fundo da seção" accept="image/png,image/jpeg,image/webp,image/gif" onChange={importarFundoDaSecao} />
                 </label>
               </li>
-            </ul>
+            </TrilhoVisual>
             {tipo === 'solido' && <div className="cores"><Cor rotulo="Cor do fundo" valor={e.corDeFundo ?? a.corDeFundo} aoMudar={(v) => mudarFundo({ corDeFundo: v })} /></div>}
             {(tipo === 'degrade' || tipo === 'degrade-radial') && (
               <div className="cores">
@@ -695,7 +720,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
       )}
 
       {escopo !== 'elemento' && (
-        <Grupo titulo="Fragmentos metálicos">
+        <Grupo titulo="Fragmentos metálicos">{formasVisuais}{distribuicaoVisual}
           <p className="dica">Cacos metálicos em 3D que flutuam no fundo e se afastam do cursor. Textos, botões e imagens ficam livres.</p>
           <label className="marcar"><input type="checkbox" checked={fragmentos.ativo} onChange={(evento) => mudarFragmentos({ ativo: evento.target.checked })} /> Ativar fragmentos metálicos</label>
           {fragmentos.ativo && (

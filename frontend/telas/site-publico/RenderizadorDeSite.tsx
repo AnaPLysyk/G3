@@ -24,6 +24,7 @@ interface Props {
   secaoSelecionada?: string
   componenteSelecionado?: string
   aoSelecionarSecao?: (id: string) => void
+  aoSelecionarCamada?: (id: string, camada: 'fundo' | 'particulas') => void
   aoSelecionarComponente?: (secaoId: string, componenteId: string) => void
   // Só na edição: recebe o texto digitado direto na prévia.
   aoEditarTexto?: EditarTexto
@@ -1162,6 +1163,7 @@ export default function RenderizadorDeSite({
   secaoSelecionada,
   componenteSelecionado,
   aoSelecionarSecao,
+  aoSelecionarCamada,
   aoSelecionarComponente,
   aoEditarTexto,
 }: Props) {
@@ -1403,6 +1405,22 @@ export default function RenderizadorDeSite({
   return (
     <div
       ref={raiz}
+      onClickCapture={modoEdicao&&aoSelecionarCamada ? (evento)=>{
+        const alvo=evento.target as HTMLElement
+        if(!alvo.closest||alvo.closest('[data-cid],a,button,input,textarea,select,[contenteditable],header,footer'))return
+        const secao=alvo.closest<HTMLElement>('.site-renderer__secao')
+        const telas=Array.from(evento.currentTarget.querySelectorAll<HTMLCanvasElement>('canvas.site-fragmentos')).filter(c=>c.parentElement===evento.currentTarget||c.parentElement===secao).reverse()
+        for(const tela of telas){
+          const b=tela.getBoundingClientRect()
+          if(!b.width||!b.height||evento.clientX<b.left||evento.clientX>=b.right||evento.clientY<b.top||evento.clientY>=b.bottom)continue
+          try{
+            const x=Math.floor((evento.clientX-b.left)*tela.width/b.width),y=Math.floor((evento.clientY-b.top)*tela.height/b.height)
+            const ctx=tela.getContext('2d')
+            if(ctx&&ctx.getImageData(x,y,1,1).data[3]>20){evento.stopPropagation();evento.preventDefault();aoSelecionarCamada(tela.parentElement===secao?secao?.id??'':'','particulas');return}
+          }catch{/* fallback: seleção explícita pelo painel de camadas */}
+        }
+        evento.stopPropagation();evento.preventDefault();aoSelecionarCamada(secao?.id??'','fundo')
+      }:undefined}
       className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}${temCtaFixo ? ' site-tem-cta' : ''}`}
       data-tipo-site={site.tipo}
       data-estrutura={estrutura !== 'padrao' ? estrutura : undefined}

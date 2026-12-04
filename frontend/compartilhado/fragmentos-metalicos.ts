@@ -4,6 +4,8 @@
 export type ComportamentoDoCursor = 'repulsao' | 'atracao' | 'nenhum'
 
 export interface ConfigDeFragmentos {
+  forma: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao'
+  distribuicao: 'livre' | 'bordas' | 'centro'
   ativo: boolean
   quantidade: number // 10 a 200
   tamanhoMinimo: number // 2 a 30 px
@@ -22,6 +24,8 @@ export interface ConfigDeFragmentos {
 }
 
 export const FRAGMENTOS_PADRAO: ConfigDeFragmentos = {
+  forma: 'metal',
+  distribuicao: 'livre',
   ativo: false,
   quantidade: 65,
   tamanhoMinimo: 4,
@@ -51,6 +55,8 @@ export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
   const minimo = numero(v.tamanhoMinimo, 2, 30, FRAGMENTOS_PADRAO.tamanhoMinimo)
   const maximo = Math.max(minimo + 2, numero(v.tamanhoMaximo, 6, 60, FRAGMENTOS_PADRAO.tamanhoMaximo))
   return {
+    forma: ['pizza','hamburguer','estrela','circulo','coracao'].includes(String(v.forma)) ? v.forma as ConfigDeFragmentos['forma'] : 'metal',
+    distribuicao: v.distribuicao==='bordas'||v.distribuicao==='centro'?v.distribuicao:'livre',
     ativo: v.ativo === true,
     quantidade: Math.round(numero(v.quantidade, 10, 200, FRAGMENTOS_PADRAO.quantidade)),
     tamanhoMinimo: minimo,
@@ -98,6 +104,12 @@ function criarFragmentos(config: ConfigDeFragmentos): Fragmento[] {
 
 // Cada caco é um tetraedro girando; cada face recebe um reflexo diferente (escuro, cor do material, brilho).
 function desenharFragmento(g: CanvasRenderingContext2D, p: Fragmento, x: number, y: number, t: number, config: ConfigDeFragmentos, alfa: number) {
+  if(config.forma!=='metal'){
+    g.save();g.translate(x,y);g.rotate(Math.sin(p.a+t*.3)*.45);g.globalAlpha=alfa;
+    if(config.forma==='circulo'){g.fillStyle=config.cor;g.beginPath();g.arc(0,0,p.r*.7,0,Math.PI*2);g.fill()}
+    else {const simbolos={pizza:'🍕',hamburguer:'🍔',estrela:'★',coracao:'♥'};g.fillStyle=config.cor;g.font=Math.max(10,p.r*1.85)+'px "Segoe UI Emoji", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(simbolos[config.forma],0,0)}
+    g.restore();return
+  }
   const ax = p.a + t * p.giro, ay = p.b + t * 0.24, az = p.c + t * 0.14
   const [ca, sa, cb, sb, cc, sc] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay), Math.cos(az), Math.sin(az)]
   const vertices = p.fina
@@ -226,6 +238,8 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
       const p = fragmentos[i]
       let x0 = p.u * largura + Math.sin(t * 0.19 * ritmo + p.fase) * 26
       let y0 = p.v * altura + Math.cos(t * 0.23 * ritmo + p.fase) * 22
+      if(config.distribuicao==='centro'){x0=largura*.25+x0*.5;y0=altura*.25+y0*.5}
+      else if(config.distribuicao==='bordas'){if(p.u<.5)x0*=.3;else x0=largura*.7+x0*.3}
       const naOrbita = i < config.orbita
       if (naOrbita) {
         // Halo em volta da marca: elipse lenta, sempre do mesmo lado do logotipo.

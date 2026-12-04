@@ -35,7 +35,7 @@ export default function PainelDeMovimento({edicao,aoReproduzir}:{edicao:Edicao;a
     else edicao.atualizarSecao(secao.id,atual=>({...atual,estilo:{...atual.estilo,...valores}}))
   }
   const reproduzir = () => setAviso(aoReproduzir?.() ? '' : 'Prévia indisponível: confira a seleção e as preferências de movimento.')
-  return <details className="inspetor-movimento">
+  return <details className="inspetor-movimento" open>
     <summary>Estúdio de movimento</summary>
     <TrilhoVisual classe="movimento-opcoes" rotulo="Entrada do elemento">
       {entradas.map(e=><button type="button" key={e.valor} aria-pressed={entrada===e.valor} onClick={()=>atualizar({animacaoDeEntrada:e.valor})}>
@@ -44,7 +44,7 @@ export default function PainelDeMovimento({edicao,aoReproduzir}:{edicao:Edicao;a
     </TrilhoVisual>
     {entrada !== 'nenhuma' && <>
       <label className="cena-gatilho">Gatilho<select aria-label="Gatilho da entrada" value={gatilho} onChange={e=>atualizar({gatilhoLocal:e.target.value as EstiloDoSite['gatilhoLocal']})}><option value="elemento">Ao aparecer</option>{componente&&<option value="secao">Junto da seção</option>}<option value="rolagem">Progresso da rolagem</option></select></label>
-      {gatilho==='rolagem'?<small>O movimento acompanha a entrada do elemento na tela. Confira na prévia da publicação.</small>:<><div className="movimento-linha-topo"><span>Entrada ao rolar</span><button type="button" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Reproduzir na prévia</button></div>
+      {gatilho==='rolagem'?<><div className="movimento-linha-topo"><span>Rolagem</span><button type="button" aria-label="Aplicar e visualizar — Reproduzir na prévia" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Aplicar e visualizar</button></div><small>Confira a resposta à rolagem na prévia da publicação.</small></>:<><div className="movimento-linha-topo"><span>Entrada</span><button type="button" aria-label="Aplicar e visualizar — Reproduzir na prévia" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Aplicar e visualizar</button></div>
       <div className="movimento-linha" role="img" aria-label={`Atraso ${atraso} milissegundos; duração ${duracao} milissegundos`} style={{'--atraso':atraso/(atraso+duracao)*100+'%','--duracao':duracao/(atraso+duracao)*100+'%'} as CSSProperties}><i/><b/></div>
       <div className="movimento-linha-topo"><span>0 ms</span><span>{atraso+duracao} ms</span></div>
       <div className="inspetor-dimensoes">

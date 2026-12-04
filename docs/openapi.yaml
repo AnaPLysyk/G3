@@ -2637,6 +2637,21 @@ components:
                               type: object
                               description: Fragmentos metálicos 3D animados no fundo, com reação ao cursor.
                               properties:
+                                forma:
+                                  type: string
+                                  enum:
+                                    - metal
+                                    - pizza
+                                    - hamburguer
+                                    - estrela
+                                    - circulo
+                                    - coracao
+                                distribuicao:
+                                  type: string
+                                  enum:
+                                    - livre
+                                    - bordas
+                                    - centro
                                 ativo:
                                   type: boolean
                                 quantidade:
@@ -2761,6 +2776,21 @@ components:
                   type: object
                   description: Fragmentos metálicos 3D animados no fundo, com reação ao cursor.
                   properties:
+                    forma:
+                      type: string
+                      enum:
+                        - metal
+                        - pizza
+                        - hamburguer
+                        - estrela
+                        - circulo
+                        - coracao
+                    distribuicao:
+                      type: string
+                      enum:
+                        - livre
+                        - bordas
+                        - centro
                     ativo:
                       type: boolean
                     quantidade:

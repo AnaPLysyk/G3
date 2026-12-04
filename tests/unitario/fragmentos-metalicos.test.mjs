@@ -56,3 +56,11 @@ test('dado um aparelho médio (60 ms por quadro), a animação reduz mas continu
   for (let i = 0; i < 300; i++) medidor.registrar(60)
   assert.equal(medidor.nivel, 1)
 })
+
+test('formas e distribuição opcionais preservam o formato original e rejeitam valores desconhecidos',()=>{
+ assert.equal(normalizarFragmentos({}).forma,'metal')
+ assert.equal(normalizarFragmentos({forma:'pizza',distribuicao:'bordas'}).forma,'pizza')
+ assert.equal(normalizarFragmentos({forma:'hamburguer',distribuicao:'centro'}).distribuicao,'centro')
+ assert.equal(normalizarFragmentos({forma:'invalida',distribuicao:'invalida'}).forma,'metal')
+ assert.equal(normalizarFragmentos({distribuicao:'invalida'}).distribuicao,'livre')
+})

@@ -253,6 +253,8 @@ export interface EstiloDoSite {
 }
 
 export interface ConfigDeFragmentos {
+  forma?: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao'
+  distribuicao?: 'livre' | 'bordas' | 'centro'
   ativo?: boolean
   quantidade?: number
   tamanhoMinimo?: number

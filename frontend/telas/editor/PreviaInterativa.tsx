@@ -29,6 +29,7 @@ interface Props {
   aoAjustarEstilo: (secaoId: string, componenteId: string, parcial: Partial<EstiloDoSite>) => void
   aoAcao: (acao: AcaoDoElemento, secaoId: string, componenteId: string | null) => void
   aoImagem: (alvo: AlvoDeImagem, arquivo: File | null) => void
+  aoConfigurar?:()=>void
 }
 
 interface Caixa { left: number; top: number; width: number; height: number }
@@ -462,6 +463,7 @@ export default function PreviaInterativa(props: Props) {
 
       {estiloDaBarra && secao && (
         <div ref={barra} className="pi-barra" role="toolbar" aria-label={componente ? 'Ações do elemento selecionado' : 'Ações da seção selecionada'} style={estiloDaBarra}>
+          {props.aoConfigurar&&botao("Configurar elemento ou seção","⚙",props.aoConfigurar)}
           {componente ? (
             <>
               {botao(caminhoDoComponente(secao.componentes, componente.id).length > 1 ? 'Selecionar o elemento que contém este' : 'Selecionar a seção deste elemento', '↰', () => props.aoAcao('selecionar-pai', secao.id, componente.id))}

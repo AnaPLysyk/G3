@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
+import TrilhoVisual from './TrilhoVisual'
 import { sincronizarVinculos } from '../../compartilhado/componentes-vinculados'
 import type {
   ComponenteDoSite,
@@ -114,15 +115,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [previsualizandoPublicacao, setPrevisualizandoPublicacao] = useState(false)
   const [larguraLateral,setLarguraLateral]=useState(()=>{try{const valor=Number(localStorage.getItem('prumo-editor-largura'));return valor>=300&&valor<=720?valor:360}catch{return 360}})
   const [lateralRecolhida,setLateralRecolhida]=useState(false)
-  const [alturaBarraConta,setAlturaBarraConta]=useState(0)
-  useEffect(()=>{
-    const barra=document.querySelector<HTMLElement>('.barra-conta')
-    if(!barra)return
-    const medir=()=>{const caixa=barra.getBoundingClientRect();setAlturaBarraConta(caixa.height>0?Math.ceil(window.innerHeight-caixa.top+4):0)}
-    const obs=new ResizeObserver(medir)
-    obs.observe(barra);window.addEventListener('resize',medir);medir()
-    return()=>{obs.disconnect();window.removeEventListener('resize',medir)}
-  },[aba,previsualizandoPublicacao])
+  const [configurarNoCanvas,setConfigurarNoCanvas]=useState(false)
+  const [configurarSiteInteiro,setConfigurarSiteInteiro]=useState(false)
   const arrasteLateral=useRef<{x:number;largura:number}|null>(null)
   const limitarLateral=(valor:number)=>Math.max(300,Math.min(720,window.innerWidth-380,valor))
   const ajustarLateral=(valor:number)=>setLarguraLateral(limitarLateral(valor))
@@ -131,6 +125,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
   const [componenteId, setComponenteId] = useState('')
+  const [camada,setCamada]=useState<'fundo'|'particulas'|null>(null)
+  function selecionarCamada(id:string,tipo:'fundo'|'particulas'){setSecaoId(id);setComponenteId('');setCamada(tipo);setLateralRecolhida(false);setAba('aparencia');setConfigurarNoCanvas(false)}
+  useEffect(()=>setConfigurarNoCanvas(false),[aba,previsualizandoPublicacao])
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const [iaCarregada, setIaCarregada] = useState(false)
@@ -156,6 +153,15 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // O servidor tem uma versão mais nova do site; a pessoa escolhe entre a dele e a dela.
   const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
+  const dialogoCanvas = useRef<HTMLDivElement>(null)
+  useEffect(()=>{if(!configurarNoCanvas)return;const anterior=document.activeElement as HTMLElement|null;dialogoCanvas.current?.querySelector<HTMLButtonElement>('header button')?.focus();return()=>{if(anterior?.isConnected)anterior.focus({preventScroll:true})}},[configurarNoCanvas])
+  function editarNoSite(){
+    setAba('conteudo')
+    const alvo=moldura.current?.querySelector<HTMLElement>(componenteId?'[data-cid="'+CSS.escape(componenteId)+'"]':'section[id="'+CSS.escape(secaoId)+'"]')
+    const campo=alvo?.querySelector<HTMLElement>('.site-editavel[contenteditable]')
+    if(campo){setConfigurarNoCanvas(false);campo.scrollIntoView({block:'center',inline:'nearest'});campo.focus({preventScroll:true})}
+    else{setConfigurarSiteInteiro(false);requestAnimationFrame(()=>setConfigurarNoCanvas(true))}
+  }
   const painelLateral = useRef<HTMLDivElement>(null)
   const abrirMovimento=()=>{
     setLateralRecolhida(false)
@@ -396,9 +402,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         }),
       }))
     },
-    selecionar: (novaSecao, novoComponente) => { setSecaoId(novaSecao); setComponenteId(novoComponente) },
+    selecionar: (novaSecao, novoComponente) => { setCamada(null); setSecaoId(novaSecao); setComponenteId(novoComponente) },
     localizarNaPrevia: (novaSecao,novoComponente)=> {
-      setSecaoId(novaSecao);setComponenteId(novoComponente)
+      setCamada(null);setSecaoId(novaSecao);setComponenteId(novoComponente)
       requestAnimationFrame(()=>{const el=Array.from(moldura.current?.querySelectorAll<HTMLElement>(novoComponente?'[data-cid]':'[data-sid]')??[]).find(n=>novoComponente?n.dataset.cid===novoComponente:n.dataset.sid===novaSecao);el?.scrollIntoView({block:'center',inline:'nearest'})})
     },
     definirPaginaId,
@@ -783,6 +789,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       paginaId={previsualizandoPublicacao ? undefined : pagina?.id}
       secaoSelecionada={previsualizandoPublicacao ? undefined : secaoId}
       componenteSelecionado={previsualizandoPublicacao ? undefined : componenteId}
+      aoSelecionarCamada={previsualizandoPublicacao ? undefined : selecionarCamada}
       aoSelecionarSecao={previsualizandoPublicacao ? undefined : (id) => edicao.selecionar(id, '')}
       aoSelecionarComponente={previsualizandoPublicacao ? undefined : (idDaSecao, idDoComponente) => edicao.selecionar(idDaSecao, idDoComponente)}
       aoEditarTexto={previsualizandoPublicacao ? undefined : editarTexto}
@@ -799,9 +806,10 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     aoAjustarEstilo={ajustarEstilo}
     aoAcao={acaoDoElemento}
     aoImagem={(alvo, arquivo) => { void trocarImagem(alvo, arquivo) }}
+    aoConfigurar={()=>{setConfigurarSiteInteiro(false);setConfigurarNoCanvas(v=>!v)}}
   />
   return (
-    <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}${previsualizandoPublicacao ? ' site-editor--previsualizacao' : ''}`} data-tema={tema} data-lateral={lateralRecolhida && aba !== 'ia' ? 'recolhida' : 'aberta'} style={{'--largura-lateral':larguraLateral+'px',...(alturaBarraConta?{'--altura-barra-conta':alturaBarraConta+'px'}:{})} as CSSProperties}>
+    <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}${previsualizandoPublicacao ? ' site-editor--previsualizacao' : ''}`} data-tema={tema} data-lateral={lateralRecolhida && aba !== 'ia' ? 'recolhida' : 'aberta'} style={{'--largura-lateral':larguraLateral+'px',} as CSSProperties}>
       {aba !== 'ia' && (
         <section className="site-editor__previa" aria-label="Prévia do site">
           {perfil ? <EmuladorDeDispositivos perfil={perfil} moldura={moldura}>
@@ -810,8 +818,10 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             <div className="site-editor__moldura" ref={moldura}>{conteudoDaPrevia}</div>
             {ferramentasDaEdicao}
           </>}
+          {configurarNoCanvas && !previsualizandoPublicacao && <div ref={dialogoCanvas} className="site-editor__config-canvas" role="dialog" aria-label="Configurações no site" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setConfigurarNoCanvas(false)}}}><header><strong>{configurarSiteInteiro?'Site e páginas':componente?.titulo || secao?.titulo || "Configurações do site"}</strong><button type="button" aria-label="Fechar configurações" onClick={()=>setConfigurarNoCanvas(false)}>×</button></header><PainelDeConteudo edicao={configurarSiteInteiro?{...edicao,componente:undefined,selecionar:(sid,cid)=>{if(cid)setConfigurarSiteInteiro(false);edicao.selecionar(sid,cid)},localizarNaPrevia:(sid,cid)=>{if(cid)setConfigurarSiteInteiro(false);(edicao.localizarNaPrevia??edicao.selecionar)(sid,cid)}}:edicao} aoErrar={setErro}/></div>}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">
             {!previsualizandoPublicacao && <button type="button" className="site-editor__alternar-lateral" aria-label={lateralRecolhida ? "Expandir painel" : "Recolher painel"} aria-expanded={!lateralRecolhida} onClick={recolherLateral} title={lateralRecolhida?"Expandir painel":"Recolher painel"}>{lateralRecolhida?"‹":"›"}</button>}
+            {!previsualizandoPublicacao && <button type="button" aria-label="Configurações do site e páginas" title="Configurações do site e páginas" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>⚙</button>}
             {!previsualizandoPublicacao && (
               <div role="group" aria-label="Histórico de alterações">
                 <button type="button" onClick={desfazer} disabled={!historico.anterior.length} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
@@ -875,13 +885,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             </button>
           ))}
         </nav>
+        {aba==='aparencia'&&<button type="button" className="editor-busca-global" aria-label="Buscar ou criar recurso" onClick={()=>{setCamada(null);setAba('conteudo');requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('busca-universal-editor')?.focus()))}}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Buscar ou criar</button>}
 
-        {aba !== 'ia' && <BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
-            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
-            {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
-            {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
+            {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}
+            {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento} aoCamada={selecionarCamada}/></>}
+            {aba === 'aparencia' && <><div className="editor-camadas"><h3>Camadas</h3><TrilhoVisual rotulo="Camadas do site" classe="editor-trilho-secoes"><button type="button" aria-pressed={camada==='fundo'&&!secao} onClick={()=>selecionarCamada('','fundo')}>Fundo do site</button><button type="button" aria-pressed={camada==='particulas'&&!secao} onClick={()=>selecionarCamada('','particulas')}>Partículas do site</button>{secao&&<><button type="button" aria-pressed={camada==='fundo'} onClick={()=>selecionarCamada(secao.id,'fundo')}>Fundo da seção</button><button type="button" aria-pressed={camada==='particulas'} onClick={()=>selecionarCamada(secao.id,'particulas')}>Partículas da seção</button></>}</TrilhoVisual>{camada&&<button type="button" className="inspetor-reset" onClick={()=>setCamada(null)}>Todos os ajustes</button>}</div><PainelDeAparencia edicao={edicao} aoErrar={setErro} camada={camada}/></>}
             {(aba === 'ia' || iaPreaquecida) && (
               <div className={`site-editor__ia${aba === 'ia' ? '' : ' site-editor__ia--escondida'}${fluxoAberto && aba === 'ia' ? ' site-editor__ia--tela-cheia' : ''}`}>
                 {!iaCarregada && (

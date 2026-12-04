@@ -6,6 +6,8 @@ const SCHEMA_FRAGMENTOS = {
   type: 'object',
   description: 'Fragmentos metálicos 3D animados no fundo, com reação ao cursor.',
   properties: {
+    forma: { type: 'string', enum: ['metal','pizza','hamburguer','estrela','circulo','coracao'] },
+    distribuicao: { type: 'string', enum: ['livre','bordas','centro'] },
     ativo: { type: 'boolean' },
     quantidade: { type: 'integer', minimum: 10, maximum: 200 },
     tamanhoMinimo: { type: 'number', minimum: 2, maximum: 30 },

@@ -229,7 +229,7 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
   const todos = camposDoComponente(componente.tipo, edicao.site.tipo)
   const campos = todos
   const camposDeItens = campos.filter((definicao) => definicao.forma === 'itens')
-  const camposDoPainel = campos.filter((definicao) => definicao.forma !== 'itens')
+  const camposDoPainel = campos.filter((definicao) => definicao.forma !== 'itens' && !(componente.tipo === 'titulo' && definicao.chave === 'titulo') && !(componente.tipo === 'texto' && definicao.chave === 'texto'))
   // Qualquer conteúdo digitado tira o elemento da condição de "exemplo"; só o formato não conta.
   const mudar = (parcial: Partial<ComponenteDoSite>) => {
     const conteudoFoiEditado = Object.keys(parcial).some((chave) => !['formato', 'alt', 'decorativa'].includes(chave))
