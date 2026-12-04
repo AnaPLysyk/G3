@@ -253,8 +253,10 @@ export interface EstiloDoSite {
 }
 
 export interface ConfigDeFragmentos {
-  forma?: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao'
+  forma?: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao' | 'imagem'
   distribuicao?: 'livre' | 'bordas' | 'centro'
+  // Só para forma 'imagem': data URL (png/webp/svg) importada pelo editor.
+  imagem?: string
   ativo?: boolean
   quantidade?: number
   tamanhoMinimo?: number
@@ -264,6 +266,8 @@ export interface ConfigDeFragmentos {
   velocidade?: number
   profundidade?: number
   transparencia?: number
+  // Velocidade de giro das partículas (0 a 100).
+  rotacao?: number
   comportamento?: 'repulsao' | 'atracao' | 'nenhum'
   raio?: number
   forca?: number

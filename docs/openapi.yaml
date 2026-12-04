@@ -2646,12 +2646,20 @@ components:
                                     - estrela
                                     - circulo
                                     - coracao
+                                    - imagem
                                 distribuicao:
                                   type: string
                                   enum:
                                     - livre
                                     - bordas
                                     - centro
+                                imagem:
+                                  type: string
+                                  maxLength: 650000
+                                  pattern: ^data:image/(?:png;base64,(?=iVBORw0KGgoAAAANSUhEUg)|webp;base64,(?=UklGR[A-Za-z0-9+/]{6}XRUJQ))[A-Za-z0-9+/]+={0,2}$
+                                  description: "Só para forma 'imagem': PNG ou WebP em base64 com assinatura de
+                                    imagem. SVG é convertido em PNG antes de
+                                    salvar."
                                 ativo:
                                   type: boolean
                                 quantidade:
@@ -2686,6 +2694,11 @@ components:
                                   type: number
                                   minimum: 0
                                   maximum: 100
+                                rotacao:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 100
+                                  description: O quanto a partícula gira enquanto flutua.
                                 comportamento:
                                   type: string
                                   enum:
@@ -2785,12 +2798,19 @@ components:
                         - estrela
                         - circulo
                         - coracao
+                        - imagem
                     distribuicao:
                       type: string
                       enum:
                         - livre
                         - bordas
                         - centro
+                    imagem:
+                      type: string
+                      maxLength: 650000
+                      pattern: ^data:image/(?:png;base64,(?=iVBORw0KGgoAAAANSUhEUg)|webp;base64,(?=UklGR[A-Za-z0-9+/]{6}XRUJQ))[A-Za-z0-9+/]+={0,2}$
+                      description: "Só para forma 'imagem': PNG ou WebP em base64 com assinatura de
+                        imagem. SVG é convertido em PNG antes de salvar."
                     ativo:
                       type: boolean
                     quantidade:
@@ -2825,6 +2845,11 @@ components:
                       type: number
                       minimum: 0
                       maximum: 100
+                    rotacao:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                      description: O quanto a partícula gira enquanto flutua.
                     comportamento:
                       type: string
                       enum:

@@ -4,7 +4,10 @@
 export type ComportamentoDoCursor = 'repulsao' | 'atracao' | 'nenhum'
 
 export interface ConfigDeFragmentos {
-  forma: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao'
+  // 'imagem' desenha a imagem que a pessoa importou (PNG, WebP ou SVG) em vez de uma forma pronta.
+  forma: 'metal' | 'pizza' | 'hamburguer' | 'estrela' | 'circulo' | 'coracao' | 'imagem'
+  // Só vale com forma 'imagem': endereço data: da imagem já reduzida pelo editor.
+  imagem?: string
   distribuicao: 'livre' | 'bordas' | 'centro'
   ativo: boolean
   quantidade: number // 10 a 200
@@ -15,6 +18,7 @@ export interface ConfigDeFragmentos {
   velocidade: number // 0 a 100
   profundidade: number // 0 a 100
   transparencia: number // 0 a 100 (quanto os fragmentos ficam transparentes)
+  rotacao: number // 0 a 100 (o quanto a partícula gira enquanto flutua)
   comportamento: ComportamentoDoCursor
   raio: number // 40 a 400 px
   forca: number // 0 a 100
@@ -35,6 +39,7 @@ export const FRAGMENTOS_PADRAO: ConfigDeFragmentos = {
   velocidade: 20,
   profundidade: 60,
   transparencia: 20,
+  rotacao: 35,
   comportamento: 'repulsao',
   raio: 140,
   forca: 75,
@@ -43,6 +48,9 @@ export const FRAGMENTOS_PADRAO: ConfigDeFragmentos = {
 }
 
 const COR_VALIDA = /^#[0-9a-f]{6}$/i
+// A partícula importada viaja dentro do documento do site: só data: de imagem, e pequeno.
+const ENDERECO_DE_PARTICULA = /^data:image\/(png|webp|svg\+xml)[;,]/i
+const LIMITE_DA_PARTICULA = 650_000
 
 function numero(valor: unknown, minimo: number, maximo: number, padrao: number) {
   const n = typeof valor === 'number' && Number.isFinite(valor) ? valor : padrao
@@ -55,7 +63,12 @@ export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
   const minimo = numero(v.tamanhoMinimo, 2, 30, FRAGMENTOS_PADRAO.tamanhoMinimo)
   const maximo = Math.max(minimo + 2, numero(v.tamanhoMaximo, 6, 60, FRAGMENTOS_PADRAO.tamanhoMaximo))
   return {
-    forma: ['pizza','hamburguer','estrela','circulo','coracao'].includes(String(v.forma)) ? v.forma as ConfigDeFragmentos['forma'] : 'metal',
+    forma: ['pizza','hamburguer','estrela','circulo','coracao','imagem'].includes(String(v.forma)) ? v.forma as ConfigDeFragmentos['forma'] : 'metal',
+    // Só entra imagem com data: de imagem dentro do tamanho: endereço externo ou arquivo gigante são descartados.
+    // Forma 'imagem' sem imagem válida não desenha nada; o editor mostra o campo para importar.
+    ...(typeof v.imagem === 'string' && ENDERECO_DE_PARTICULA.test(v.imagem) && v.imagem.length <= LIMITE_DA_PARTICULA
+      ? { imagem: v.imagem }
+      : {}),
     distribuicao: v.distribuicao==='bordas'||v.distribuicao==='centro'?v.distribuicao:'livre',
     ativo: v.ativo === true,
     quantidade: Math.round(numero(v.quantidade, 10, 200, FRAGMENTOS_PADRAO.quantidade)),
@@ -66,6 +79,7 @@ export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
     velocidade: numero(v.velocidade, 0, 100, FRAGMENTOS_PADRAO.velocidade),
     profundidade: numero(v.profundidade, 0, 100, FRAGMENTOS_PADRAO.profundidade),
     transparencia: numero(v.transparencia, 0, 100, FRAGMENTOS_PADRAO.transparencia),
+    rotacao: numero(v.rotacao, 0, 100, FRAGMENTOS_PADRAO.rotacao),
     comportamento: v.comportamento === 'atracao' || v.comportamento === 'nenhum' ? v.comportamento : 'repulsao',
     raio: Math.round(numero(v.raio, 40, 400, FRAGMENTOS_PADRAO.raio)),
     forca: numero(v.forca, 0, 100, FRAGMENTOS_PADRAO.forca),
@@ -103,7 +117,18 @@ function criarFragmentos(config: ConfigDeFragmentos): Fragmento[] {
 }
 
 // Cada caco é um tetraedro girando; cada face recebe um reflexo diferente (escuro, cor do material, brilho).
-function desenharFragmento(g: CanvasRenderingContext2D, p: Fragmento, x: number, y: number, t: number, config: ConfigDeFragmentos, alfa: number) {
+function desenharFragmento(g: CanvasRenderingContext2D, p: Fragmento, x: number, y: number, t: number, config: ConfigDeFragmentos, alfa: number, particula: HTMLImageElement | null) {
+  if(config.forma==='imagem'){
+    // A imagem importada gira no próprio centro e guarda a proporção original: nada de esticar.
+    if (!particula || !particula.naturalWidth || !particula.naturalHeight) return
+    const lado = Math.max(6, p.r * 2)
+    const razao = particula.naturalWidth / particula.naturalHeight
+    const largura = razao >= 1 ? lado : lado * razao
+    const altura = razao >= 1 ? lado / razao : lado
+    g.save();g.translate(x,y);g.rotate(p.a + t * ((Number.isFinite(config.rotacao) ? config.rotacao : 35) / 100) * 2.4);g.globalAlpha=alfa
+    g.drawImage(particula,-largura/2,-altura/2,largura,altura)
+    g.restore();return
+  }
   if(config.forma!=='metal'){
     g.save();g.translate(x,y);g.rotate(Math.sin(p.a+t*.3)*.45);g.globalAlpha=alfa;
     if(config.forma==='circulo'){g.fillStyle=config.cor;g.beginPath();g.arc(0,0,p.r*.7,0,Math.PI*2);g.fill()}
@@ -195,6 +220,16 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
   const g = canvas.getContext('2d')
   if (!g) return () => {}
   const fragmentos = criarFragmentos(config)
+  // Partícula importada: o data: já é o arquivo, então nada tainta o canvas (o hit-test por pixel continua).
+  // Se a imagem não carregar, o campo simplesmente fica sem partículas: nenhum quadro quebra.
+  let particula: HTMLImageElement | null = null
+  let desligado = false
+  if (config.forma === 'imagem' && config.imagem) {
+    const imagem = new Image()
+    imagem.onload = () => { if (desligado) return; particula = imagem; desenhar(0) }
+    imagem.onerror = () => { if (!desligado) particula = null }
+    imagem.src = config.imagem
+  }
   let largura = 1, altura = 1, escalaDaTela = 1
   let visivel = false, quadro = 0, ultimo = 0, tempo = opcoes.semMovimento ? 5 : 0
   let cursor = { x: -9999, y: -9999, ativo: false }
@@ -263,7 +298,7 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
       let alfa = (1 - config.transparencia / 100) * (0.55 + p.fundo * 0.45)
       // Com órbita ligada, a parte de baixo (títulos e textos) fica limpa.
       if (config.orbita > 0 && sy > altura * 0.64) alfa *= 0.13
-      desenharFragmento(g!, p, sx, sy, t * ritmo, config, alfa)
+      desenharFragmento(g!, p, sx, sy, t * ritmo, config, alfa, particula)
     }
   }
 
@@ -300,6 +335,8 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
   medir()
 
   return () => {
+    desligado = true
+    particula = null
     if (quadro) cancelAnimationFrame(quadro)
     observadorDeTamanho.disconnect()
     observadorDeVisibilidade.disconnect()

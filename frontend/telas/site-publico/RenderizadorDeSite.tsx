@@ -1,6 +1,6 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
-import { iniciarFragmentos, normalizarFragmentos } from '../../compartilhado/fragmentos-metalicos'
+import { iniciarFragmentos, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte, TIPOS_QUE_ACEITAM_FILHOS, todosOsComponentes } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
 import type {
@@ -224,13 +224,17 @@ function camadaDePadrao(aparencia: AparenciaDoSite, fundo: string, destaque: str
 function CampoDeFragmentos({ config, semMovimento }: { config: unknown; semMovimento: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const normalizada = normalizarFragmentos(config)
-  const chave = JSON.stringify(normalizada)
+  // A partícula importada pode ter centenas de milhares de caracteres: ela vai num ref,
+  // não no comparador. A chave só marca que a imagem mudou, sem reimprimir o conteúdo dela.
+  const configAtual = useRef<ConfigDeFragmentos>(normalizada)
+  configAtual.current = normalizada
+  const chave = JSON.stringify({ ...normalizada, imagem: normalizada.imagem ? normalizada.imagem.length : 0 })
   const reduzido = semMovimento || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const canvas = tela.current
     const area = canvas?.parentElement
     if (!canvas || !area) return
-    return iniciarFragmentos(canvas, area, JSON.parse(chave), { semMovimento: reduzido })
+    return iniciarFragmentos(canvas, area, configAtual.current, { semMovimento: reduzido })
   }, [chave, reduzido])
   return <canvas ref={tela} className="site-fragmentos" aria-hidden="true" data-fragmentos="1" />
 }

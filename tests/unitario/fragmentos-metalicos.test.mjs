@@ -64,3 +64,29 @@ test('formas e distribuição opcionais preservam o formato original e rejeitam 
  assert.equal(normalizarFragmentos({forma:'invalida',distribuicao:'invalida'}).forma,'metal')
  assert.equal(normalizarFragmentos({distribuicao:'invalida'}).distribuicao,'livre')
 })
+
+// ---------- Partícula importada (forma 'imagem') ----------
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+test('a partícula só viaja como data: de imagem, nunca endereço externo', () => {
+  assert.equal(normalizarFragmentos({ forma: 'imagem', imagem: PNG }).imagem, PNG)
+  assert.equal(normalizarFragmentos({ forma: 'imagem', imagem: 'https://exemplo.com/sol.png' }).imagem, undefined)
+  assert.equal(normalizarFragmentos({ forma: 'imagem', imagem: 'data:application/javascript,alert(1)' }).imagem, undefined)
+  assert.equal(normalizarFragmentos({ forma: 'imagem', imagem: 'javascript:alert(1)' }).imagem, undefined)
+})
+
+test('a partícula grande demais é descartada em vez de estourar o documento', () => {
+  assert.equal(normalizarFragmentos({ forma: 'imagem', imagem: PNG + 'A'.repeat(700_000) }).imagem, undefined)
+})
+
+test('a escolha "imagem" continua escolhida mesmo antes de importar o arquivo', () => {
+  assert.equal(normalizarFragmentos({ forma: 'imagem' }).forma, 'imagem')
+  assert.equal(normalizarFragmentos({ forma: 'imagem', imagem: 42 }).forma, 'imagem')
+})
+
+test('a rotação tem padrão e não passa do intervalo', () => {
+  assert.equal(normalizarFragmentos({}).rotacao, FRAGMENTOS_PADRAO.rotacao)
+  assert.equal(normalizarFragmentos({ rotacao: 900 }).rotacao, 100)
+  assert.equal(normalizarFragmentos({ rotacao: -20 }).rotacao, 0)
+  assert.equal(normalizarFragmentos({ rotacao: 'muito' }).rotacao, FRAGMENTOS_PADRAO.rotacao)
+})

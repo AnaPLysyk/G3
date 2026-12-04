@@ -6,8 +6,9 @@ const SCHEMA_FRAGMENTOS = {
   type: 'object',
   description: 'Fragmentos metálicos 3D animados no fundo, com reação ao cursor.',
   properties: {
-    forma: { type: 'string', enum: ['metal','pizza','hamburguer','estrela','circulo','coracao'] },
+    forma: { type: 'string', enum: ['metal','pizza','hamburguer','estrela','circulo','coracao','imagem'] },
     distribuicao: { type: 'string', enum: ['livre','bordas','centro'] },
+    imagem: { type: 'string', maxLength: 650000, pattern: '^data:image/(?:png;base64,(?=iVBORw0KGgoAAAANSUhEUg)|webp;base64,(?=UklGR[A-Za-z0-9+/]{6}XRUJQ))[A-Za-z0-9+/]+={0,2}$', description: "Só para forma 'imagem': PNG ou WebP em base64 com assinatura de imagem. SVG é convertido em PNG antes de salvar." },
     ativo: { type: 'boolean' },
     quantidade: { type: 'integer', minimum: 10, maximum: 200 },
     tamanhoMinimo: { type: 'number', minimum: 2, maximum: 30 },
@@ -17,6 +18,7 @@ const SCHEMA_FRAGMENTOS = {
     velocidade: { type: 'number', minimum: 0, maximum: 100 },
     profundidade: { type: 'number', minimum: 0, maximum: 100 },
     transparencia: { type: 'number', minimum: 0, maximum: 100 },
+    rotacao: { type: 'number', minimum: 0, maximum: 100, description: 'O quanto a partícula gira enquanto flutua.' },
     comportamento: { type: 'string', enum: ['repulsao', 'atracao', 'nenhum'] },
     raio: { type: 'integer', minimum: 40, maximum: 400 },
     forca: { type: 'number', minimum: 0, maximum: 100 },
