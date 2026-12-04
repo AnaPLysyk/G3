@@ -5,6 +5,7 @@ import { CATEGORIAS_DE_COMPONENTES,ROTULO_COMPONENTE,SIMBOLO_COMPONENTE,SECOES_P
 import { FormularioNovoWhatsapp } from './PainelDeRecursos'
 import type { Edicao } from './EditorDeSite'
 import TrilhoVisual from './TrilhoVisual'
+import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
 import { correspondeBusca, APELIDOS } from './busca-do-editor'
 import { buscarNoSite, type GrupoDeBusca, type ResultadoDeBusca } from './busca-global'
 
@@ -69,6 +70,7 @@ export default function BibliotecaRapida({edicao,aoConteudo,aoMovimento}:{edicao
     <div className="biblioteca-destino" title={edicao.componente&&TIPOS_QUE_ACEITAM_FILHOS.has(edicao.componente.tipo)?edicao.componente.titulo:edicao.secao?.titulo}><span>Em:</span> {edicao.componente&&TIPOS_QUE_ACEITAM_FILHOS.has(edicao.componente.tipo)?edicao.componente.titulo||ROTULO_COMPONENTE[edicao.componente.tipo]:edicao.secao?.titulo||"Nova seção"}</div>
     <div className="biblioteca-busca"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="busca-universal-editor" type="search" aria-label="Buscar ou criar no editor" placeholder="Buscar ou criar..." maxLength={100} value={busca} onChange={e=>setBusca(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setBusca('')}}/>{consulta&&<button type="button" aria-label="Limpar busca" onClick={()=>setBusca('')}>×</button>}</div>
     {consulta&&<><div className="busca-editor-resultados" role="status">{totalResultados} resultados</div>{grupos.map(g=>{const itens=globais.filter(r=>r.grupo===g);return itens.length?<section className="biblioteca-categoria" key={g} data-grupo={g}><h3>{ROTULO_DO_GRUPO[g]}</h3>{itens.map(r=><button key={r.chave} type="button" className="busca-editor-item" data-destino={r.grupo} onClick={()=>irPara(r)}><span>{r.rotulo}</span><small>{r.detalhe} ↗</small></button>)}</section>:null})}{acoes.length>0&&<section className="biblioteca-categoria"><h3>Ajustar</h3>{acoes.map(a=><button key={a.nome} type="button" className="busca-editor-item" onClick={a.acao}>{a.nome}<small>↗</small></button>)}</section>}</>}
+    <BibliotecaDeVariacoes edicao={edicao} buscaExterna={consulta}/>
     {categorias.map(c=><section className="biblioteca-categoria" key={c.rotulo}><h3>{c.rotulo}</h3><TrilhoVisual rotulo={c.rotulo} classe="biblioteca-rapida-trilho">{c.tipos.map(tipo=><button type="button" key={tipo} aria-label={'Inserir '+ROTULO_COMPONENTE[tipo]} onClick={()=>tipo==='whatsapp'?setWhatsapp(v=>!v):inserir(tipo)} disabled={!edicao.pagina}><span aria-hidden="true" data-tipo={tipo}><MiniElemento tipo={tipo}/></span><small>{ROTULO_COMPONENTE[tipo]}</small></button>)}</TrilhoVisual></section>)}
     {(!consulta||modelos.length>0)&&<section className="biblioteca-categoria"><h3>Seções</h3><TrilhoVisual rotulo="Seções disponíveis" classe="biblioteca-rapida-trilho biblioteca-rapida-secoes">
       <button type="button" onClick={()=>inserirSecao()} aria-label="Inserir seção vazia"><span aria-hidden="true">+</span><small>Em branco</small></button>

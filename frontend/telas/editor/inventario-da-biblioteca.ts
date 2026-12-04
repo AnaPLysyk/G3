@@ -1,0 +1,44 @@
+import { criarComponente, copiaDoComponenteComIdsNovos, idNovo, todosOsComponentes, type ComponenteDoSite, type EstiloDoSite, type SecaoDoSite, type WebsiteDocument, type AparenciaDoSite } from '../../compartilhado/modelo-site'
+import { correspondeBusca, APELIDOS } from './busca-do-editor'
+import { ROTULO_COMPONENTE } from './catalogo-de-componentes'
+
+export interface FonteDeBiblioteca {id:string;nome:string;site:WebsiteDocument}
+export interface ItemDoInventario {
+  chave:string; fonte:string; fonteId:string; pagina:string; secao:string; nome:string
+  tipo:'secao'|'elemento'; elemento?:ComponenteDoSite; bloco?:SecaoDoSite
+}
+export function inventariarFontes(fontes:readonly FonteDeBiblioteca[]):ItemDoInventario[] {
+  return fontes.flatMap(f=>f.site.paginas.flatMap(p=>p.secoes.flatMap(s=>[
+    {chave:JSON.stringify([f.id,p.id,s.id]),fonte:f.nome,fonteId:f.id,pagina:p.titulo,secao:s.titulo,nome:s.titulo||'Seção',tipo:'secao' as const,bloco:s},
+    ...todosOsComponentes(s.componentes).map(c=>({chave:JSON.stringify([f.id,p.id,s.id,c.id]),fonte:f.nome,fonteId:f.id,pagina:p.titulo,secao:s.titulo,nome:c.titulo||c.texto?.slice(0,65)||ROTULO_COMPONENTE[c.tipo],tipo:'elemento' as const,elemento:c}))
+  ])))
+}
+export function filtrarInventario(itens:readonly ItemDoInventario[],busca:string,fonte='',tipo='') {
+  return itens.filter(i=>(!fonte||i.fonteId===fonte)&&(!tipo||i.tipo===tipo||i.elemento?.tipo===tipo)&&correspondeBusca(busca,i.nome,i.fonte,i.pagina,i.secao,i.tipo,i.elemento?ROTULO_COMPONENTE[i.elemento.tipo]:'',i.elemento?APELIDOS[i.elemento.tipo]??'':'',i.elemento?.texto??'',...(i.elemento?.itens??[]).map(v=>v.startsWith('data:')?'':v.slice(0,500))))
+}
+export function copiarItemDoInventario(item:ItemDoInventario):ComponenteDoSite|SecaoDoSite {
+  if(item.elemento)return copiaDoComponenteComIdsNovos(item.elemento)
+  if(!item.bloco)throw Error('Seção indisponível')
+  const {id:_,...bloco}=structuredClone(item.bloco)
+  return {...bloco,id:idNovo('secao'),componentes:bloco.componentes.map(copiaDoComponenteComIdsNovos)}
+}
+// Uma receita não carrega dados da marca, mídia, contatos nem conteúdo de terceiros.
+export function estiloReutilizavel(estilo?:EstiloDoSite):EstiloDoSite|undefined {
+  if(!estilo)return undefined
+  const {imagemDeFundo,barraInferior,rotuloNumerado,rotuloSuperior,faixaEsquerda,faixaDireita,fragmentos,...resto}=estilo
+  if(['imagem','gif','video'].includes(resto.tipoDeFundo??''))delete resto.tipoDeFundo
+  if(fragmentos){const {imagem,...config}=fragmentos;return {...resto,fragmentos:{...config,forma:config.forma==='imagem'?'metal':config.forma}}}
+  return resto
+}
+export function receitaDeElemento(c:ComponenteDoSite):ComponenteDoSite{
+  const base=criarComponente(c.tipo)
+  if(base.cardapio)base.cardapio={...base.cardapio,categorias:base.cardapio.categorias.map((cat,i)=>({...cat,id:'categoria-'+(i+1)}))}
+  return {...base,estilo:estiloReutilizavel(c.estilo),formato:c.formato,filhos:c.filhos?.map(receitaDeElemento)}
+}
+export function receitaDeSecao(s:SecaoDoSite):SecaoDoSite {
+  return {id:idNovo('secao'),titulo:'Nova seção',visivel:true,estilo:estiloReutilizavel(s.estilo),componentes:s.componentes.map(receitaDeElemento)}
+}
+export function receitaDeAparencia(a:AparenciaDoSite):Partial<AparenciaDoSite>{
+  const {imagemDeFundo,fragmentos,...resto}=a
+  return {...resto,imagemDeFundo:'',tipoDeFundo:['imagem','gif','video'].includes(a.tipoDeFundo)?'solido':a.tipoDeFundo,...(fragmentos?{fragmentos:{...fragmentos,imagem:undefined,forma:fragmentos.forma==='imagem'?'metal':fragmentos.forma}}:{fragmentos:undefined})}
+}

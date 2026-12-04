@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
+import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
 import type {
   AparenciaDoSite,
   Composicao,
@@ -352,6 +353,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
         <button type="button" aria-pressed={escopo === 'secao'} disabled={!edicao.pagina?.secoes.length} onClick={() => edicao.selecionar(secao?.id ?? edicao.pagina?.secoes[0]?.id ?? '', '')}>Seção</button>
         <button type="button" aria-pressed={escopo === 'elemento'} disabled={!secao?.componentes.length} onClick={() => edicao.selecionar(secao?.id ?? '', componente?.id ?? secao?.componentes[0]?.id ?? '')}>Elemento</button>
       </div>
+      <BibliotecaDeVariacoes key={escopo} edicao={edicao} modo="aparencia"/>
       <div className="editor-amostra-atual" aria-label="Estilo atual"><span className="editor-amostra-cores">{[a.corDeFundo,a.corDoTexto,a.corDeDestaque,a.corDoBotao,a.corDoCard].map((cor,i)=><i key={i} style={{background:cor}}/>)}</span><span className="editor-amostra-fonte">Aa</span><small>{secao?.titulo || "Site inteiro"}</small></div>
       <div className="editor-alvo">
         <label className="campo">Seção<select aria-label="Seção para estilizar" value={secao?.id ?? ""} onChange={e => edicao.selecionar(e.target.value, "")}><option value="">Site inteiro</option>{edicao.pagina?.secoes.map(s => <option key={s.id} value={s.id}>{s.titulo || "Sem nome"}</option>)}</select></label>

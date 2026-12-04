@@ -1,0 +1,17 @@
+.bv,.bv-abrir{min-width:0;max-width:100%;box-sizing:border-box}
+.bv{display:grid;gap:7px;padding:6px 0;color:inherit}
+.bv>header,.bv-abrir,.bv-filtros,.bv-lote{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.bv>header{justify-content:space-between}
+.bv-abrir{width:100%;justify-content:space-between;padding:8px;border:1px solid var(--linha);border-radius:6px;background:var(--painel);color:inherit;cursor:pointer;text-align:left;font:inherit}
+.bv button,.bv select,.bv input{min-width:0;max-width:100%;font:inherit;font-size:.75rem;color:inherit;background:var(--campo,var(--painel));border:1px solid var(--linha);border-radius:5px;padding:5px}
+.bv button{cursor:pointer}.bv button:disabled{opacity:.45;cursor:default}
+.bv-filtros select{flex:1 1 100px}.bv input{width:100%;box-sizing:border-box}
+.bv-lote{position:sticky;top:0;z-index:3;background:var(--painel);padding:5px 0}
+.bv-lote select{width:100%}.bv-lote>button:first-of-type{flex:1;border-color:var(--acento);font-weight:600}
+.bv-trilho{display:flex;flex:1 1 0;width:0;min-width:0;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.bv-trilho::-webkit-scrollbar{display:none}
+.bv-card{flex:0 0 112px;width:112px;min-width:0;display:grid;gap:3px;padding:4px;border:1px solid var(--linha);border-radius:6px;box-sizing:border-box}
+.bv-card[data-selecionado=true]{border-color:#328bdc}
+.bv-card>button,.bv-tema{display:grid;gap:3px;justify-items:stretch;text-align:left;border:0!important;background:transparent!important;padding:0!important;min-width:0}
+.bv-card small,.bv-origem{overflow-wrap:anywhere;font-size:.67rem;line-height:1.2}.bv-origem{opacity:.65;font-size:.6rem}
+.bv-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:1px solid currentColor;border-radius:4px;overflow:hidden}.bv-mini b{font-size:1.35rem}.bv-mini>i{height:2px;background:currentColor;opacity:.5}.bv-mini-bloco{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;width:85%;text-align:center}.bv-mini-bloco i{font-style:normal;border:1px solid currentColor;border-radius:2px;font-size:.7rem}
+.bv-q{display:flex;align-items:center;justify-content:space-between;gap:4px}.bv-q button{min-width:24px;min-height:24px;padding:2px 4px}
