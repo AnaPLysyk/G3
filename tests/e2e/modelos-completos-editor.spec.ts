@@ -117,3 +117,28 @@ test('os três sites completos estão disponíveis no editor e o portfólio func
     await page.screenshot({ path: `test-results/evidencias/portfolio-profissional-${tela.nome}.png`, fullPage: true })
   }
 })
+
+
+test('modelos pesados são carregados sob demanda e falha de rede preserva o site', async ({page})=>{
+  const requisicoes:string[]=[]
+  page.on('request',r=>{if(/\/assets\/modelo-(mvp-acai|g3-institucional)-.*\.js$/.test(r.url()))requisicoes.push(r.url())})
+  await criarConta(page)
+  const modelos=page.getByRole('region',{name:'Modelos completos'})
+  await expect(modelos).toBeVisible()
+  expect(requisicoes).toEqual([])
+  const acai=modelos.getByRole('button',{name:/A.a. da Tha.s/})
+  await page.route(/\/assets\/modelo-mvp-acai-.*\.js$/,r=>r.abort())
+  await acai.click()
+  await expect(page.getByText('Não foi possível carregar o modelo. Seu conteúdo foi preservado. Tente novamente.',{exact:true})).toBeVisible()
+  await expect(modelos).toBeVisible()
+  await expect(page.locator('.site-editor__moldura .site-renderer')).toHaveAttribute('data-tipo-site','branco')
+  expect(requisicoes.some(url=>url.includes('modelo-g3-institucional-'))).toBe(false)
+  // Um reload remove o erro de importação que o navegador pode manter em cache.
+  await page.unroute(/\/assets\/modelo-mvp-acai-.*\.js$/)
+  await page.reload()
+  await modelos.getByRole('button',{name:/A.a. da Tha.s/}).click()
+  await expect(page.locator('.site-editor__moldura .site-renderer')).toHaveAttribute('data-tipo-site','cardapio')
+  await expect(page.locator('.site-editor__moldura [data-produto]').first()).toBeVisible()
+  expect(requisicoes.some(url=>url.includes('modelo-mvp-acai-'))).toBe(true)
+  expect(requisicoes.some(url=>url.includes('modelo-g3-institucional-'))).toBe(false)
+})

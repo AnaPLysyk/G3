@@ -27,3 +27,10 @@ test('entradas públicas carregam o editor só sob demanda', () => {
     assert.ok(fonte.includes('<Suspense'), `${caminho}: falta o Suspense com fallback enquanto o editor carrega`)
   }
 })
+test('modelos completos com imagens embutidas não entram estaticamente no editor',()=>{
+  const fonte=readFileSync(raiz+'/frontend/telas/editor/PainelDeConteudo.tsx','utf8')
+  for(const modelo of ['modelo-mvp-acai','modelo-g3-institucional']){
+    assert.ok(!new RegExp("^import .*from ['\"]\\./"+modelo+"['\"]",'m').test(fonte))
+    assert.ok(fonte.includes("import('./"+modelo+"')"))
+  }
+})
