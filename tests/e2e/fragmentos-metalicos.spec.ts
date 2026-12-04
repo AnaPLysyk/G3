@@ -35,7 +35,7 @@ test('dado um site sem fragmentos, quando a pessoa ativa em Aparência, então a
   await page.getByLabel('Ativar partículas e fragmentos').check()
   const canvas = page.locator('canvas.site-fragmentos')
   await expect(canvas).toHaveCount(1)
-  await expect(page.getByLabel('Reação ao cursor')).toHaveValue('repulsao')
+  await expect(page.getByRole('group',{name:'Reação das partículas'}).getByRole('button',{name:'Afastar',exact:true})).toHaveAttribute('aria-pressed','true')
 
   // O canvas é decorativo: não pode interceptar clique nem ser lido por leitor de tela.
   await expect(canvas).toHaveCSS('pointer-events', 'none')
@@ -110,4 +110,34 @@ test('dado um logotipo, a marca animada se forma, reage ao cursor e volta ao rep
   await page.mouse.move(5, 5)
   await page.waitForTimeout(2500)
   await page.screenshot({ path: 'test-results/comparacao/marca-repouso.png' })
+})
+
+
+test('cursor e reações visuais persistem no documento e na prévia',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await abrirEditor(page)
+ await page.getByRole('button',{name:'Aparência',exact:true}).click()
+ const indice=page.getByRole('navigation',{name:'Grupos de aparência'})
+ await indice.getByRole('button',{name:'Cursor e interação',exact:true}).click()
+ const cursores=page.getByRole('group',{name:'Estilo do cursor'})
+ await cursores.getByRole('button',{name:'Mira',exact:true}).click()
+ const renderer=page.locator('.site-editor__moldura .site-renderer')
+ await expect(renderer).toHaveAttribute('data-cursor','mira')
+ await expect(renderer).toHaveCSS('cursor','crosshair')
+ await cursores.getByRole('button',{name:'Diamante',exact:true}).click()
+ await expect(renderer).toHaveAttribute('data-cursor','diamante')
+ await indice.getByRole('button',{name:'Partículas e fragmentos',exact:true}).click()
+ await page.getByLabel('Ativar partículas e fragmentos').check()
+ const reacoes=page.getByRole('group',{name:'Reação das partículas'})
+ for(const nome of ['Atrair','Orbitar','Esticar']){
+  const b=reacoes.getByRole('button',{name:nome,exact:true})
+  await b.click()
+  await expect(b).toHaveAttribute('aria-pressed','true')
+ }
+ await expect(renderer.locator('canvas.site-fragmentos')).toHaveCSS('pointer-events','none')
+ await page.getByRole('button',{name:/Ver pr.via da publica..o/}).click()
+ await expect(renderer).toHaveAttribute('data-cursor','diamante')
+ await expect(renderer.locator('canvas.site-fragmentos')).toHaveCount(1)
+ await page.getByRole('button',{name:'Voltar à edição'}).click()
+ await expect(reacoes.getByRole('button',{name:'Esticar',exact:true})).toHaveAttribute('aria-pressed','true')
 })

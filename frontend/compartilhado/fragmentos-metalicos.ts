@@ -2,7 +2,7 @@ import {FORMA_POR_ID,formaValida,normalizarMistura,type FormaDeParticula} from '
 // Fragmentos metálicos: campo de cacos 3D desenhado em Canvas 2D (mesma técnica do protótipo G3 Precision).
 // Este arquivo é usado pelo editor e pelo site publicado, então o que a pessoa vê na prévia é o que é publicado.
 
-export type ComportamentoDoCursor = 'repulsao' | 'atracao' | 'nenhum'
+export type ComportamentoDoCursor = 'repulsao' | 'atracao' | 'esticar' | 'orbitar' | 'nenhum'
 
 export interface ConfigDeFragmentos {
   // 'imagem' desenha a imagem que a pessoa importou (PNG, WebP ou SVG) em vez de uma forma pronta.
@@ -85,7 +85,7 @@ export function normalizarFragmentos(valor: unknown): ConfigDeFragmentos {
     profundidade: numero(v.profundidade, 0, 100, FRAGMENTOS_PADRAO.profundidade),
     transparencia: numero(v.transparencia, 0, 100, FRAGMENTOS_PADRAO.transparencia),
     rotacao: numero(v.rotacao, 0, 100, FRAGMENTOS_PADRAO.rotacao),
-    comportamento: v.comportamento === 'atracao' || v.comportamento === 'nenhum' ? v.comportamento : 'repulsao',
+    comportamento: v.comportamento === 'atracao' || v.comportamento === 'esticar' || v.comportamento === 'orbitar' || v.comportamento === 'nenhum' ? v.comportamento : 'repulsao',
     raio: Math.round(numero(v.raio, 40, 400, FRAGMENTOS_PADRAO.raio)),
     forca: numero(v.forca, 0, 100, FRAGMENTOS_PADRAO.forca),
     protegerConteudo: v.protegerConteudo !== false,
@@ -297,7 +297,7 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
     const t = tempo
     const px = cursor.x - caixa.left, py = cursor.y - caixa.top
     const sinal = config.comportamento === 'atracao' ? -1 : 1
-    const forca = config.comportamento === 'nenhum' ? 0 : config.forca / 75 * 1800
+    const forca = config.comportamento === 'nenhum' || config.comportamento === 'esticar' ? 0 : config.forca / 75 * 1800
     for (let i = 0; i < total; i++) {
       const p = fragmentos[i]
       let x0 = p.u * largura + Math.sin(t * 0.19 * ritmo + p.fase) * 26
@@ -315,8 +315,9 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
         // Campo magnético: empurra (ou puxa) dentro do raio; a mola devolve o fragmento sem solavancos.
         const dx = x0 + p.x - px, dy = y0 + p.y - py, d = Math.hypot(dx, dy) || 1
         const empurrao = cursor.ativo && d < config.raio ? Math.pow(1 - d / config.raio, 1.65) * forca * p.fundo * sinal : 0
-        p.vx += (dx / d * empurrao - p.x * 0.9) * dt
-        p.vy += (dy / d * empurrao - p.y * 0.9) * dt
+        const orbitar = config.comportamento === 'orbitar'
+        p.vx += ((orbitar ? -dy : dx) / d * empurrao - p.x * 0.9) * dt
+        p.vy += ((orbitar ? dx : dy) / d * empurrao - p.y * 0.9) * dt
         const amortecimento = Math.exp(-3.5 * dt)
         p.vx *= amortecimento; p.vy *= amortecimento
         p.x += p.vx * dt; p.y += p.vy * dt
@@ -327,7 +328,13 @@ export function iniciarFragmentos(canvas: HTMLCanvasElement, area: HTMLElement, 
       let alfa = (1 - config.transparencia / 100) * (0.55 + p.fundo * 0.45)
       // Com órbita ligada, a parte de baixo (títulos e textos) fica limpa.
       if (config.orbita > 0 && sy > altura * 0.64) alfa *= 0.13
-      desenharFragmento(g!, p, sx, sy, t * ritmo, variantes.length?variantes[i%variantes.length]:config, alfa, particula)
+      const desenho=()=>desenharFragmento(g!, p, sx, sy, t * ritmo, variantes.length?variantes[i%variantes.length]:config, alfa, particula)
+      const distancia=Math.hypot(sx-px,sy-py)
+      if(!opcoes.semMovimento&&config.comportamento==='esticar'&&cursor.ativo&&distancia<config.raio&&config.forca>0){
+        const alongar=1+Math.pow(1-distancia/config.raio,1.5)*config.forca/100*1.8
+        const angulo=Math.atan2(sy-py,sx-px)
+        g!.save();g!.translate(sx,sy);g!.rotate(angulo);g!.scale(alongar,1/Math.sqrt(alongar));g!.rotate(-angulo);g!.translate(-sx,-sy);desenho();g!.restore()
+      }else desenho()
     }
   }
 

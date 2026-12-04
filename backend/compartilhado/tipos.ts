@@ -277,7 +277,7 @@ export interface ConfigDeFragmentos {
   transparencia?: number
   // Velocidade de giro das partículas (0 a 100).
   rotacao?: number
-  comportamento?: 'repulsao' | 'atracao' | 'nenhum'
+  comportamento?: 'repulsao' | 'atracao' | 'esticar' | 'orbitar' | 'nenhum'
   raio?: number
   forca?: number
   protegerConteudo?: boolean
@@ -422,6 +422,7 @@ export interface AparenciaDoSite {
   colunasTablet: number
   colunasComputador: number
   raioDaBorda: number
+  cursorDoSite?: 'padrao'|'mira'|'precisao'|'circular'|'diamante'
   movimento: 'nenhum' | 'suave'
   animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom' | 'esquerda' | 'direita'
   efeitoAoPassar?: 'nenhum' | 'elevar' | 'ampliar' | 'brilho'

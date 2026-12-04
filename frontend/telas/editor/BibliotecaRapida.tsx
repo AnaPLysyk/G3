@@ -8,7 +8,6 @@ import MiniaturaDeComponente,{MiniaturaDeSecao} from './MiniaturaDeComponente'
 import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
 import BibliotecaExterna from './BibliotecaExterna'
 import PainelDeColecoes from './PainelDeColecoes'
-import PainelDeGeracaoIA from './PainelDeGeracaoIA'
 import {importarImagem} from './importar-imagem'
 import { correspondeBusca, APELIDOS } from './busca-do-editor'
 import { buscarNoSite, type GrupoDeBusca, type ResultadoDeBusca } from './busca-global'
@@ -98,7 +97,6 @@ export default function BibliotecaRapida({edicao,aoConteudo,aoMovimento}:{edicao
       {modelos.map(p=><button className="biblioteca-card-visual" key={p.chave} type="button" aria-label={'Inserir seção '+p.rotulo} onClick={()=>inserirSecao(p)}><MiniaturaDeSecao secao={PREVIAS_SECOES[p.chave]}/><span className="biblioteca-card-rotulo"><strong>{p.rotulo}</strong><i aria-hidden="true">+</i></span></button>)}
     </div></section>}
     <PainelDeColecoes edicao={edicao}/>
-    <PainelDeGeracaoIA edicao={edicao}/>
     <BibliotecaExterna aoImportar={async(f,r)=>{const midia=await importarImagem(f);inserir('imagem',{midia,titulo:r.nome,alt:r.nome,exemplo:false})}}/>
     {consulta&&<section className="biblioteca-categoria busca-editor-criar"><h3>Criar com este nome</h3><button type="button" className="busca-editor-item" onClick={()=>{inserirSecao(undefined,consulta);setBusca('')}}>+ Seção <small>{consulta}</small></button><button type="button" className="busca-editor-item" onClick={()=>{inserir('cartao',{titulo:consulta,exemplo:false});setBusca('')}}>+ Card <small>{consulta}</small></button></section>}
     {aviso&&<small role="status">{aviso}</small>}

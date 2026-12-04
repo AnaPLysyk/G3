@@ -3011,6 +3011,8 @@ components:
                                   enum:
                                     - repulsao
                                     - atracao
+                                    - esticar
+                                    - orbitar
                                     - nenhum
                                 raio:
                                   type: integer
@@ -3256,6 +3258,8 @@ components:
                       enum:
                         - repulsao
                         - atracao
+                        - esticar
+                        - orbitar
                         - nenhum
                     raio:
                       type: integer
@@ -3523,6 +3527,14 @@ components:
                 paralaxe:
                   type: boolean
                   description: O destaque se move um pouco mais devagar que a rolagem.
+                cursorDoSite:
+                  type: string
+                  enum:
+                    - padrao
+                    - mira
+                    - precisao
+                    - circular
+                    - diamante
                 duracaoDaAnimacao:
                   type: integer
                   minimum: 200

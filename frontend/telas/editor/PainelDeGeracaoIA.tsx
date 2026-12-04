@@ -3,7 +3,7 @@ import type {Edicao} from './EditorDeSite'
 import {api,cabecalho,mensagemDeErro} from '../login/sessao'
 import {validarPlanoGerado,type ModoGeracao,type PlanoGerado} from './contrato-geracao-ia'
 import {aplicarPlanoGerado} from './geracao-de-layout'
-export default function PainelDeGeracaoIA({edicao}:{edicao:Edicao}){
+export default function PainelDeGeracaoIA({edicao,aoInserir}:{edicao:Edicao;aoInserir?:()=>void}){
  const [aberto,abrir]=useState(false),[modo,setModo]=useState<ModoGeracao>('componente'),[pedido,setPedido]=useState(''),[ocupado,setOcupado]=useState(false),[aviso,setAviso]=useState(''),[plano,setPlano]=useState<PlanoGerado|null>(null),[paleta,setPaleta]=useState(false)
  const [cota,setCota]=useState<{disponivel:boolean;limite:number;usadas:number;restantes:number}|null>(null)
  async function consultarCota(){
@@ -31,7 +31,7 @@ export default function PainelDeGeracaoIA({edicao}:{edicao:Edicao}){
   if('erro'in r){setAviso(r.erro);return}
   edicao.atualizarSite(()=>r.site)
   edicao.definirPaginaId(r.paginaId);edicao.selecionar(r.secaoId,r.componenteId)
-  setPlano(null);setAviso('Proposta inserida no rascunho. Revise e salve quando desejar.')
+  setPlano(null);setAviso('Proposta inserida no rascunho. Revise e salve quando desejar.');aoInserir?.()
  }
  return <section className="biblioteca-categoria" aria-label="Criação por IA">
  <button type="button" className="busca-editor-item" aria-expanded={aberto} onClick={()=>abrir(!aberto)}>✦ Criar com IA <small>Piloto</small></button>

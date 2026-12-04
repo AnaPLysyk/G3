@@ -52,6 +52,7 @@ import { FORMAS_DE_PARTICULA,normalizarMistura,type FormaDeParticula } from '../
 import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
+import {SeletorDeCursor,ReacaoDasParticulas} from './SeletorDeCursor'
 
 type Escopo = 'site' | 'secao' | 'elemento'
 
@@ -109,8 +110,8 @@ const COMPOSICOES: ReadonlyArray<{ valor: Composicao; rotulo: string }> = [
 const ICONE_GRUPO: Record<string,string> = {"Identidade visual":"◉","Cores":"◐","Fundo":"▧","Fundo da seção":"▧","Tipografia":"Aa","Layout":"▥","Layout da seção":"▥","Este elemento":"↔","Estilo dos componentes":"▤","Bordas e sombras":"□","Espaçamento":"↔","Camadas e sobreposições":"▱","Partículas e fragmentos":"◇","Movimento":"∿","Responsividade":"▯"}
 
 // Um grupo aberto por vez: <details name> faz o navegador fechar os outros sozinho.
-function Grupo({ titulo, apoio: _apoio, aberto: _aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
-  return <section className="grupo grupo-aberto"><h3><span className="editor-estilo-icone" aria-hidden="true">{ICONE_GRUPO[titulo]||'·'}</span>{titulo}</h3><div className="grupo__corpo">{children}</div></section>
+function Grupo({ titulo, apoio, aberto: _aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
+  return <section className="grupo grupo-aberto"><h3><span className="editor-estilo-icone" aria-hidden="true">{ICONE_GRUPO[titulo]||'·'}</span>{titulo}</h3>{apoio&&<p className="grupo__apoio">{apoio}</p>}<div className="grupo__corpo">{children}</div></section>
 }
 
 function Avancado({ children }: { children: ReactNode }) {
@@ -383,7 +384,9 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     <Deslizante rotulo="Tamanho máximo" valor={fragmentos.tamanhoMaximo} minimo={6} maximo={60} aoMudar={v=>mudarFragmentos({tamanhoMaximo:v})}/>
     <Deslizante rotulo="Transparência" valor={fragmentos.transparencia} minimo={0} maximo={100} aoMudar={v=>mudarFragmentos({transparencia:v})}/>
     <Deslizante rotulo="Velocidade" valor={fragmentos.velocidade} minimo={0} maximo={100} aoMudar={v=>mudarFragmentos({velocidade:v})}/>
-    <label className="campo">Interação<select value={fragmentos.comportamento} onChange={e=>mudarFragmentos({comportamento:e.target.value as ConfigDeFragmentos['comportamento']})}><option value="repulsao">Repelir</option><option value="atracao">Atrair</option><option value="nenhum">Sem interação</option></select></label>
+    <ReacaoDasParticulas valor={fragmentos.comportamento} aoMudar={v=>mudarFragmentos({comportamento:v})}/>
+    {fragmentos.comportamento!=='nenhum'&&<><Deslizante rotulo="Intensidade da força" valor={fragmentos.forca} minimo={0} maximo={100} aoMudar={v=>mudarFragmentos({forca:v})}/><Deslizante rotulo="Raio de interação" valor={fragmentos.raio} minimo={40} maximo={400} passo={10} aoMudar={v=>mudarFragmentos({raio:v})}/></>}
+
     <label className="marcar"><input type="checkbox" checked={fragmentos.protegerConteudo} onChange={e=>mudarFragmentos({protegerConteudo:e.target.checked})}/> Proteger conteúdo</label>
     <button type="button" className="inspetor-reset" onClick={()=>mudarFragmentos({...FRAGMENTOS_PADRAO,formas:undefined,imagem:undefined,recorteImagem:false,ativo:true})}>Restaurar padrão</button>
     </Grupo></div>
@@ -395,6 +398,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
         <button type="button" aria-pressed={escopo === 'secao'} disabled={!edicao.pagina?.secoes.length} onClick={() => edicao.selecionar(secao?.id ?? edicao.pagina?.secoes[0]?.id ?? '', '')}>Seção</button>
         <button type="button" aria-pressed={escopo === 'elemento'} disabled={!secao?.componentes.length} onClick={() => edicao.selecionar(secao?.id ?? '', componente?.id ?? secao?.componentes[0]?.id ?? '')}>Elemento</button>
       </div>
+      <nav className="aparencia-indice" aria-label="Grupos de aparência">{['Cores','Tipografia',escopo==='site'?'Layout':escopo==='secao'?'Layout da seção':'Este elemento','Bordas e sombras','Espaçamento',...(escopo!=='elemento'?['Partículas e fragmentos']:[]),...(escopo==='site'?['Cursor e interação']:[]),'Movimento'].map(t=><button key={t} type="button" onClick={e=>{const raiz=e.currentTarget.closest('.aparencia');Array.from(raiz?.querySelectorAll('.grupo>h3')??[]).find(h=>h.textContent?.endsWith(t))?.scrollIntoView({block:'start',behavior:'auto'})}}>{t}</button>)}</nav>
       <BibliotecaDeVariacoes key={escopo} edicao={edicao} modo="aparencia"/>
       <div className="editor-amostra-atual" aria-label="Estilo atual"><span className="editor-amostra-cores">{[a.corDeFundo,a.corDoTexto,a.corDeDestaque,a.corDoBotao,a.corDoCard].map((cor,i)=><i key={i} style={{background:cor}}/>)}</span><span className="editor-amostra-fonte">Aa</span><small>{secao?.titulo || "Site inteiro"}</small></div>
       <div className="editor-alvo">
@@ -458,6 +462,8 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             const c=normalizarCena3D(componente.cena3d)
             const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
             return <div className="bv"><h4>Estúdio 3D</h4>
+            <div className="editor-cartoes-opcoes" role="group" aria-label="Galeria de formas 3D">{FORMAS_3D.map(f=><button key={f} type="button" aria-pressed={c.forma===f} onClick={()=>mudar('forma',f)}><span className="forma3d-amostra" aria-hidden="true" data-forma3d={f} style={{'--forma-cor':c.cor} as CSSProperties}><i/></span>{({cubo:'Cubo',esfera:'Esfera',anel:'Anel',octaedro:'Octaedro',cone:'Cone',cilindro:'Cilindro',dodecaedro:'Dodecaedro'})[f]}</button>)}</div>
+            <small className="dica">Selecione uma forma. A cena na página é renderizada pelo mesmo motor da publicação.</small>
             <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
             <label className="campo">Cor do objeto 3D<input aria-label="Cor do objeto 3D" type="color" value={c.cor} onChange={e=>mudar('cor',e.target.value)}/></label>
             {([['quantidade','Quantidade de objetos',1,5],['metal','Metalização',0,100],['rugosidade','Rugosidade',0,100],['velocidade','Velocidade 3D',0,100],['inclinacao','Inclinação 3D',-180,180],['giro','Giro 3D',-180,180],['luz','Intensidade da luz',10,100],['distancia','Distância da câmera',4,12]] as const).map(([k,n,min,max])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} aoMudar={v=>mudar(k,v)}/>)}
@@ -824,13 +830,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
               <Deslizante rotulo="Profundidade" valor={fragmentos.profundidade} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ profundidade: v })} />
               <Deslizante rotulo="Transparência" valor={fragmentos.transparencia} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ transparencia: v })} />
               <Deslizante rotulo="Velocidade" valor={fragmentos.velocidade} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ velocidade: v })} />
-              <label className="campo">Reação ao cursor
-                <select value={fragmentos.comportamento} onChange={(evento) => mudarFragmentos({ comportamento: evento.target.value as ConfigDeFragmentos['comportamento'] })}>
-                  <option value="repulsao">Repulsão magnética</option>
-                  <option value="atracao">Atração magnética</option>
-                  <option value="nenhum">Sem reação</option>
-                </select>
-              </label>
+              <ReacaoDasParticulas valor={fragmentos.comportamento} aoMudar={v=>mudarFragmentos({comportamento:v})}/>
               {fragmentos.comportamento !== 'nenhum' && (
                 <>
                   <Deslizante rotulo="Intensidade da força" valor={fragmentos.forca} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarFragmentos({ forca: v })} />
@@ -845,12 +845,13 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
         </Grupo>
       )}
 
+      {escopo==='site'&&<Grupo titulo="Cursor e interação" apoio="Escolha o ponteiro do visitante. Ajuste a reação do fundo no grupo de partículas."><SeletorDeCursor valor={a.cursorDoSite??'padrao'} aoMudar={v=>mudarSite('cursorDoSite',v)}/></Grupo>}
       <Grupo titulo="Movimento">
         <fieldset className="opcoes">
           <legend>Animação de entrada</legend>
           {ENTRADAS.map((item) => (
             <button key={item.valor} type="button" aria-pressed={valorDeMovimento('animacaoDeEntrada', 'nenhuma') === item.valor} onClick={() => mudarMovimento('animacaoDeEntrada', item.valor)}>
-              <span aria-hidden="true">{item.icone}</span>{item.rotulo}
+              <span className="movimento-amostra" data-entrada={item.valor} aria-hidden="true"><i/><b>{item.icone}</b></span>{item.rotulo}
             </button>
           ))}
         </fieldset>
@@ -858,7 +859,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           <legend>Ao passar o mouse</legend>
           {EFEITOS.map((item) => (
             <button key={item.valor} type="button" aria-pressed={valorDeMovimento('efeitoAoPassar', 'nenhum') === item.valor} onClick={() => mudarMovimento('efeitoAoPassar', item.valor)}>
-              <span aria-hidden="true">{item.icone}</span>{item.rotulo}
+              <span className="movimento-amostra" data-hover={item.valor} aria-hidden="true"><i/><b>{item.icone}</b></span>{item.rotulo}
             </button>
           ))}
         </fieldset>

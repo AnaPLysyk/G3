@@ -99,3 +99,7 @@ test('catálogo ampliado aceita todas as formas e limita misturas válidas',asyn
  assert.equal(normalizarFragmentos({formas:FORMAS_DE_PARTICULA.map(f=>f.valor)}).formas.length,12)
  assert.equal(normalizarFragmentos({recorteImagem:true}).recorteImagem,true)
 })
+
+test('novas reações do cursor são preservadas na normalização',()=>{
+ for(const comportamento of ['repulsao','atracao','esticar','orbitar','nenhum'])assert.equal(normalizarFragmentos({comportamento}).comportamento,comportamento)
+})

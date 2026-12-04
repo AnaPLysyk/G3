@@ -1483,6 +1483,7 @@ export default function RenderizadorDeSite({
         evento.stopPropagation();evento.preventDefault();aoSelecionarCamada(secao?.id??'','fundo')
       }:undefined}
       className={`site-renderer site-renderer--${aparencia.composicao ?? 'minimalista'}${modoEdicao ? ' site-renderer--edicao' : ''}${aparencia.movimento === 'nenhum' ? ' site-renderer--sem-movimento' : ''}${anima ? ' site-renderer--anima' : ''}${aparencia.flutuacao && !semMovimento ? ' site-renderer--flutua' : ''}${aparencia.paralaxe && !semMovimento ? ' site-renderer--paralaxe' : ''}${temCtaFixo ? ' site-tem-cta' : ''}`}
+      data-cursor={aparencia.cursorDoSite??'padrao'}
       data-tipo-site={site.tipo}
       data-estrutura={estrutura !== 'padrao' ? estrutura : undefined}
       data-fundo={aparencia.tipoDeFundo}
