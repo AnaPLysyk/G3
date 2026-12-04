@@ -143,7 +143,7 @@ const itemMvp = (id) => cardapioMvp.produtos.find((p) => p.id === id)
 test('MVP Açaí: valores, combos e complementos do cardápio real', () => {
   assert.equal(mvp.nome, 'MVP Açaí')
   const whatsappMvp = mvp.paginas[0].secoes[1].componentes.find((componente) => componente.tipo === 'whatsapp').whatsapp
-  assert.equal(whatsappMvp.numero, '555189368842')
+  assert.equal(whatsappMvp.numero, '555194053059')
   assert.equal(whatsappMvp.solicitarEndereco, true)
   assert.deepEqual(cardapioMvp.produtos.map((p) => [p.nome, p.tamanho, p.precoCentavos, p.precoOriginalCentavos ?? null]), [
     ['Pequeno', '330 ml', 1700, null], ['Médio', '550 ml', 2200, null], ['Grande', '700 ml', 2800, null],
@@ -195,24 +195,24 @@ test('combo mostra cada copo com seu tamanho e complementos próprios, respeitan
 })
 
 test('entrega: sem endereço o WhatsApp não abre; com endereço ou retirada a mensagem diz como receber', () => {
-  const config = { ...configDoWhatsappPadrao('5551893688422'.slice(0, 12)), perguntarEntrega: true }
+  const config = { ...configDoWhatsappPadrao('5551940530592'.slice(0, 12)), perguntarEntrega: true }
   let pedido = adicionarAoPedido(PEDIDO_VAZIO, itemMvp('acai-330'), 1)
   // entrega é o padrão e exige endereço
   assert.equal(montarLinkWhatsapp(config, cardapioMvp, pedido), '')
   pedido = { ...pedido, enderecoDeEntrega: 'Rua das Flores, 120, Centro' }
   const link = montarLinkWhatsapp(config, cardapioMvp, pedido)
-  assert.ok(link.startsWith('https://wa.me/555189368842?text='))
+  assert.ok(link.startsWith('https://wa.me/555194053059?text='))
   assert.ok(decodeURIComponent(link).includes('Recebimento: entrega no endereço\nRua das Flores, 120, Centro'))
   // retirada não precisa de endereço
   const retirada = { ...pedido, entrega: 'retirada', enderecoDeEntrega: '' }
   assert.ok(decodeURIComponent(montarLinkWhatsapp(config, cardapioMvp, retirada)).includes('Recebimento: retirada na loja'))
   // sem a opção ligada, a mensagem continua como antes
-  const semPergunta = configDoWhatsappPadrao('555189368842')
+  const semPergunta = configDoWhatsappPadrao('555194053059')
   assert.ok(!montarMensagem(semPergunta, cardapioMvp, pedido).includes('Recebimento'))
 })
 
 test('os modelos da loja já nascem perguntando a entrega', () => {
   const whatsapp = criarSiteMvpAcai().paginas[0].secoes[1].componentes.find((c) => c.tipo === 'whatsapp')
   assert.equal(whatsapp.whatsapp.perguntarEntrega, true)
-  assert.equal(whatsapp.whatsapp.numero, '555189368842')
+  assert.equal(whatsapp.whatsapp.numero, '555194053059')
 })

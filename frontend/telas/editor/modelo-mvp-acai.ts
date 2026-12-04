@@ -18,7 +18,7 @@ export const DADOS_DA_MVP_ACAI: DadosDoAcai = {
   botao: 'Peça Já ↘',
   avisoDoCardapio: 'Entrega grátis. Escolha seus complementos no pedido, logo abaixo.',
   // WhatsApp comercial da loja: +55 51 98936-8842.
-  whatsapp: '555189368842',
+  whatsapp: '555194053059',
   solicitarEndereco: true,
   perguntarEntrega: true,
   categorias: [{ id: 'cat-acai', nome: 'Açaí' }, { id: 'cat-sorvetes', nome: 'Sorvetes' }, { id: 'cat-combos', nome: 'Combos' }],
