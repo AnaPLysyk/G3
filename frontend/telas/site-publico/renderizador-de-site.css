@@ -982,6 +982,9 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-renderer--anima .site-revelar:not(.is-visivel) { transform:var(--site-entrada-transform,none); }
 .site-renderer--anima .site-revelar.is-visivel { transition-delay:var(--site-anim-atraso,0ms),var(--site-anim-atraso,0ms),0ms,0ms; }
 .site-renderer--anima .site-revelar:focus-within { opacity:1!important;transform:none!important;transition:none!important; }
+/* Seções de compra e contato podem revelar por opacidade, mas nunca deslocar seus controles ao receber foco. */
+.site-renderer--anima .site-revelar:has(:is(.site-componente--cardapio, .site-whatsapp, .site-componente--formulario)) { --site-entrada-transform: none; }
+.site-renderer--anima .site-revelar:has(:is(.site-componente--cardapio, .site-whatsapp, .site-componente--formulario)):hover { opacity: 1; }
 @media(prefers-reduced-motion:reduce){.site-renderer--anima .site-revelar{transition-delay:0ms!important;}}
 
 /* Efeitos ao passar o mouse: valem para cards, botões e mídias (o card inteiro de catálogo não escala). */
@@ -1827,7 +1830,8 @@ h1.site-componente--titulo { margin-block: 0; }
   background: color-mix(in srgb, var(--site-card) 92%, transparent);
   transition: transform .25s, border-color .25s;
 }
-.cardapio__produto:hover { transform: translateY(-4px); border-color: var(--site-accent); }
+.cardapio__produto:hover, .cardapio__produto:focus-within { border-color: var(--site-accent); }
+/* A área clicável do produto não se desloca enquanto o visitante interage. */
 .cardapio__produto--oculto { opacity: .55; }
 .cardapio__texto { position: relative; z-index: 2; width: 57%; padding: 24px; }
 .cardapio__tipo { font-size: .75rem; opacity: .75; min-height: 1em; display: block; }
@@ -1922,7 +1926,9 @@ h1.site-componente--titulo { margin-block: 0; }
 @media (max-width: 800px) {
   .cardapio__grade, .cardapio__pedido-grade { grid-template-columns: 1fr; gap: 16px; }
   .cardapio__produto { min-height: 190px; }
-  .cardapio__texto h3 { font-size: 2.3rem; }
+  .cardapio__texto { min-width: 0; padding: 16px; }
+  .cardapio__adicionar { min-height: 44px; max-width: 100%; gap: 4px; padding-inline: 9px; }
+  .cardapio__texto h3 { font-size: clamp(1.5rem, 6vw, 2.3rem); white-space: normal; }
   .cardapio__doca { right: 96px; bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .cardapio__produto { transition: none; } .cardapio__produto:hover { transform: none; } }

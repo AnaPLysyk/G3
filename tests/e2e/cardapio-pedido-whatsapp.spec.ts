@@ -191,6 +191,7 @@ test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, 
   await abrirEditorDaConta(page, request)
   const editor = page.locator('.site-editor')
 
+  await page.getByRole('button', {name:'Configurações do site e páginas',exact:true}).click()
   await page.getByRole('button', { name: '+ Seção' }).click()
   await page.getByRole('button', { name: '+ Elemento' }).click()
   const biblioteca = page.getByRole('group', { name: 'Biblioteca de elementos' })
@@ -199,7 +200,8 @@ test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, 
   await biblioteca.getByRole('button', { name: 'Comercial', exact: true }).click()
   await biblioteca.getByRole('button', { name: /Cardápio com pedido/ }).click()
   await editor.locator('[data-novo-produto]').click()
-  await editor.locator('[data-produto-editor] summary').first().click()
+  const detalheProduto = editor.locator('[data-produto-editor]').first()
+  if(await detalheProduto.getAttribute('open')===null)await detalheProduto.locator('summary').click()
   await editor.getByLabel('Nome', { exact: true }).fill('Açaí')
   await editor.getByRole('textbox', { name: 'Tamanho' }).fill('500 ml')
   await editor.getByLabel('Preço (R$)').first().fill('16,00')
@@ -207,8 +209,10 @@ test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, 
   await editor.getByText('Complementos (0)').click()
   await editor.getByRole('button', { name: '+ Complemento' }).click()
 
-  // WhatsApp: sem número válido não dá para adicionar.
-  await page.getByRole('button', { name: '← Seção' }).click()
+  // WhatsApp: reabre a estrutura da mesma seção após editar os produtos.
+  const voltar = page.getByRole('button', {name:'← Seção',exact:true})
+  if (await voltar.isVisible()) await voltar.click()
+  else await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
   await page.getByRole('button', { name: '+ Elemento' }).click()
   await biblioteca.getByRole('button', { name: 'Contato', exact: true }).click()
   await biblioteca.getByRole('button', { name: /WhatsApp/ }).click()
@@ -227,6 +231,8 @@ test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, 
   await expect(numero).toHaveValue('5511999990003')
   await numero.fill('123')
   await expect(editor.getByText('O número anterior continua valendo')).toBeVisible()
+  const fechar = page.getByRole('button', {name:'Fechar configurações',exact:true})
+  if (await fechar.isVisible()) await fechar.click()
 
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeVisible()
@@ -234,7 +240,10 @@ test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, 
   // Reabre e altera o destinatário pelo editor; republica na mesma URL.
   await page.reload()
   await expect(editor).toBeVisible({ timeout: 20_000 })
-  await editor.locator('[data-tipo-elemento="whatsapp"], .site-whatsapp').first().click({ force: true })
+  await editor.getByRole('button', { name: /Camadas da página/ }).click()
+  const whatsapp = editor.getByRole('region', {name:'Painel de camadas'}).locator('.camadas-alvo').filter({hasText:'WhatsApp'})
+  await expect(whatsapp).toHaveCount(1)
+  await whatsapp.click()
   const campo = editor.getByLabel(/Número comercial/)
   await expect(campo).toHaveValue('5511999990003')
   await campo.fill('+55 21 98888-0004')
@@ -282,7 +291,9 @@ test('site publicado não tem rolagem horizontal nas larguras principais e a cas
       await expect(site.locator('.site-renderer__rodape')).toContainText('Valores ilustrativos.')
     }
     await site.locator('[data-adicionar="acai-300"]').click()
-    await expect(site.locator('[data-total]')).toHaveText('R$ 12,00')
+    await expect(site.locator('[data-total]'), `total em ${largura}px`).toHaveText('R$ 12,00')
+    await expect(site.locator('[data-quantidade]')).toHaveText('1')
+    expect(await quadro.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `pedido aberto em ${largura}px`).toBeLessThanOrEqual(0)
     if ([320, 390, 1440].includes(largura)) await pagina.screenshot({ path: `test-results/evidencias/acai-${largura}.png` })
     await contexto.close()
   }
