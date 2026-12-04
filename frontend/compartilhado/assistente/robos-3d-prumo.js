@@ -575,3 +575,16 @@ window.PrumoRobos = window.PrumoRobos || (() => {
   const aplicar = (host, visual) => { const item = itensPorHost.get(host); return item ? vestir(item, visual) : Promise.resolve(); };
   return { criar, aplicar };
 })();
+
+// As três órbitas do Prumo (mesmo desenho da marca da tela de login, MarcaPrumo.tsx), para o ícone "Prumo com órbitas".
+// Devolve o <svg>; o CSS está em .orbitas-do-prumo (base.css).
+window.PrumoOrbitas = window.PrumoOrbitas || { criar: () => {
+  const elipse = (classes, rx, ry, arco) => `<ellipse class="${classes}" cx="310" cy="181" rx="${rx}" ry="${ry}"${arco ? ' pathLength="100"' : ''}/>`;
+  const orbita = (rotacao, rx, ry, cor, letra, arcos) => `<g transform="rotate(${rotacao} 310 181)">${elipse(`trilha orbita-${cor}`, rx, ry)}${arcos.map(([fase, corDoArco]) => elipse(`arco arco-${fase} orbita-${corDoArco}`, rx, ry, true)).join('')}<circle class="eletron eletron-${letra} orbita-${cor}" cx="0" cy="0" r="5"/></g>`;
+  const marcacao = '<svg xmlns="http://www.w3.org/2000/svg" class="orbitas-do-prumo" viewBox="57 -1.5 506 365" aria-hidden="true" focusable="false">'
+    + orbita(-5.73, 254.2, 61.54, 'azul', 'a', [['a', 'azul'], ['b', 'branca'], ['c', 'vermelha']])
+    + orbita(-59.01, 204.6, 97.74, 'branca', 'b', [['b', 'branca'], ['c', 'vermelha'], ['a', 'azul']])
+    + orbita(46.98, 226.3, 77.83, 'vermelha', 'c', [['c', 'vermelha'], ['a', 'azul'], ['b', 'branca']])
+    + '</svg>';
+  return new DOMParser().parseFromString(marcacao, 'image/svg+xml').documentElement;
+} };

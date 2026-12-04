@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../login/sessao'
+import { OrbitasDoPrumo } from '../../compartilhado/MarcaPrumo'
 
 // Assistente do site publicado: um ícone no canto escolhido pela dona do site e um chat simples.
 // Os dados (nome, ícone, posição, boas-vindas) vêm da versão publicada; as respostas vêm da API pública.
@@ -53,6 +54,7 @@ function IconeDoAssistente({ url, nome }: { url: string; nome: string }) {
   if (robo3d) return <Robo3DDoAssistente indice={Number(robo3d[1])} nome={nome} />
   if (url === 'prumo-orbita') return (
     <span className="assistente-prumo-orbita" role="img" aria-label={nome}>
+      <OrbitasDoPrumo className="orbitas-do-prumo" />
       <img src="/compartilhado/assistente/prumo-orquestrador.png" alt="" />
     </span>
   )

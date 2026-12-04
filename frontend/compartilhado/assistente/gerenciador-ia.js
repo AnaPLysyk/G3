@@ -470,6 +470,8 @@
     if (url === 'prumo-orbita') {
       const orbita = document.createElement('span'); orbita.className = 'prumo-orbita-v163';
       const imagem = document.createElement('img'); imagem.src = '/compartilhado/assistente/prumo-orquestrador.png'; imagem.alt = '';
+      const orbitas = window.PrumoOrbitas?.criar?.();
+      if (orbitas) orbita.appendChild(document.importNode(orbitas, true));
       orbita.appendChild(imagem); host.appendChild(orbita); return;
     }
     const isVideo = /^data:video\//.test(url) || /\.(mp4|webm)(\?|$)/i.test(url);

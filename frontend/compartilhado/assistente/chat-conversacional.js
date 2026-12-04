@@ -248,6 +248,8 @@
         if (!orbita) {
           orbita = document.createElement('span'); orbita.className = 'assistente-prumo-orbita';
           const figura = document.createElement('img'); figura.src = '/compartilhado/assistente/prumo-orquestrador.png'; figura.alt = '';
+          const orbitas = window.PrumoOrbitas?.criar?.();
+          if (orbitas) orbita.appendChild(document.importNode(orbitas, true));
           orbita.appendChild(figura); opener.appendChild(orbita);
         }
       } else if (robo3d && opener) {

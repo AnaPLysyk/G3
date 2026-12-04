@@ -195,6 +195,7 @@ html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!importan
 .ai-carrossel-rodape-v163>span{font:600 .74rem/1.2 var(--ds-fonte);color:var(--ds-texto)}
 .ai-carrossel-rodape-v163 button:disabled{opacity:.6;cursor:default}
 @media(prefers-reduced-motion:reduce){.ai-carrossel-trilho-v163{transition:none}.ai-carrossel-figura-v163>img{animation:none}}
+.ai-avatar-options-v163[hidden]{display:none!important}
 .ai-avatar-options-v163{display:flex;align-items:stretch;gap:7px;min-width:0;padding:2px 2px 5px;overflow-x:auto;scrollbar-width:thin}
 .ai-avatar-options-v163 button{display:flex;flex:0 0 56px;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:52px;padding:2px;border:1px solid var(--ds-linha);border-radius:10px;background:var(--ds-campo);color:var(--ds-texto);cursor:pointer;overflow:hidden}
 .ai-avatar-options-v163 button:hover{background:var(--ds-hover);border-color:var(--ds-acento)}
@@ -208,11 +209,8 @@ html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!importan
 .ai-robo-3d-v163 canvas,.ai-avatar-figure-v163 canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .ai-icon-preview-v163>.ai-robo-3d-v163{width:100%;height:100%}
 .prumo-orbita-v163{position:relative;display:grid;place-items:center;overflow:visible!important}
-.prumo-orbita-v163 img{position:relative;z-index:2;width:76%!important;height:76%!important;object-fit:contain!important;animation:ai-prumo-flutua-v163 3.4s ease-in-out infinite}
-.prumo-orbita-v163::before,.prumo-orbita-v163::after{content:"";position:absolute;inset:18% -5%;border:1px solid color-mix(in srgb,var(--ds-acento) 72%,transparent);border-radius:50%;animation:ai-prumo-orbita-v163 5.5s linear infinite}
-.prumo-orbita-v163::after{inset:-2% 20%;animation-duration:7s;animation-direction:reverse}
+.prumo-orbita-v163 img{position:relative;z-index:2;width:83.8%!important;height:auto!important;object-fit:contain!important;animation:ai-prumo-flutua-v163 3.4s ease-in-out infinite}
 @keyframes ai-prumo-flutua-v163{50%{transform:translateY(-4%) scale(1.03)}}
-@keyframes ai-prumo-orbita-v163{to{transform:rotate(360deg)}}
 .ai-position-editor-v163{position:relative;height:52px;overflow:hidden;border:1px dashed var(--ds-linha);border-radius:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--ds-campo) 80%,transparent),transparent)}
 .ai-position-editor-v163>small{position:absolute;left:8px;bottom:5px;color:var(--ds-suave);font-size:.55rem;pointer-events:none}
 .ai-position-editor-v163>button{position:absolute;left:85%;top:72%;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;transform:translate(-50%,-50%);touch-action:none}
@@ -231,7 +229,7 @@ html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!importan
 .ai-field-v163 input,.ai-field-v163 select{width:100%;min-width:0;padding:8px 10px;border:1px solid var(--ds-linha);border-radius:8px;background:var(--ds-campo);color:var(--ds-texto);font:500 .72rem/1.2 Inter,sans-serif}
 .ai-field-v163 input:focus,.ai-field-v163 select:focus{outline:2px solid var(--ds-foco);outline-offset:1px}
 @media(max-width:620px){.ai-identity-v163{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.prumo-orbita-v163 img,.prumo-orbita-v163::before,.prumo-orbita-v163::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.prumo-orbita-v163 img{animation:none}}
 html.ia-isolada .ai-flow-search-v163{background:var(--ds-campo);border-color:var(--ds-linha);color:var(--ds-suave)}
 html.ia-isolada .ai-flow-search-v163 input{background:transparent;color:var(--ds-texto);border:0;box-shadow:none}
 /* Lista: linhas finas em vez de cartões. */
