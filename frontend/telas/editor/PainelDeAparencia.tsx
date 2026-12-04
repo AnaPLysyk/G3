@@ -197,7 +197,7 @@ function Deslizante({ rotulo, valor, minimo, maximo, passo = 1, formato, desabil
   return (
     <label className="deslizante">
       <span>{rotulo}<output>{formato ? formato(valor) : valor}</output></span>
-      <input type="range" min={minimo} max={maximo} step={passo} value={valor} disabled={desabilitado} onChange={(evento) => aoMudar(Number(evento.target.value))} />
+      <input type="range" aria-label={rotulo} min={minimo} max={maximo} step={passo} value={valor} disabled={desabilitado} onChange={(evento) => aoMudar(Number(evento.target.value))} />
     </label>
   )
 }
@@ -485,6 +485,15 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
               </label>
             </div>
           )}
+          {['imagem','gif','galeria','carrossel'].includes(componente.tipo)&&<div className="foto-ajustes" aria-label="Enquadramento da fotografia">
+            <h4>Recorte e rotação</h4>
+            <label className="campo">Encaixe da imagem<select aria-label="Encaixe da imagem" value={componente.estilo?.ajusteImagem??'cover'} onChange={e=>mudarEstilo('ajusteImagem',e.target.value as 'cover'|'contain')}><option value="cover">Preencher e recortar</option><option value="contain">Mostrar imagem inteira</option></select></label>
+            <Deslizante rotulo="Foco horizontal da imagem" valor={componente.estilo?.focoImagemX??50} minimo={0} maximo={100} formato={v=>v+'%'} aoMudar={v=>mudarEstilo('focoImagemX',v)}/>
+            <Deslizante rotulo="Foco vertical da imagem" valor={componente.estilo?.focoImagemY??50} minimo={0} maximo={100} formato={v=>v+'%'} aoMudar={v=>mudarEstilo('focoImagemY',v)}/>
+            <Deslizante rotulo="Zoom da imagem" valor={componente.estilo?.zoomImagem??100} minimo={100} maximo={300} formato={v=>v+'%'} aoMudar={v=>mudarEstilo('zoomImagem',v)}/>
+            <Deslizante rotulo="Rotação da imagem" valor={componente.estilo?.rotacaoImagem??0} minimo={-180} maximo={180} formato={v=>v+'°'} aoMudar={v=>mudarEstilo('rotacaoImagem',v)}/>
+            <div className="duas-colunas"><button type="button" onClick={()=>mudarEstilo('rotacaoImagem',((componente.estilo?.rotacaoImagem??0)+90+180)%360-180)}>Girar 90°</button><button type="button" onClick={()=>edicao.atualizarComponente(componente.id,c=>({...c,estilo:{...c.estilo,focoImagemX:50,focoImagemY:50,zoomImagem:100,rotacaoImagem:0,ajusteImagem:'cover',proporcaoDaImagem:'auto'}}))}>Restaurar imagem</button></div>
+          </div>}
           {componente.tipo === 'titulo' && (
             <label className="marcar"><input type="checkbox" checked={destacaUltimaLinha(componente)} onChange={(evento) => mudarEstilo('destacarUltimaLinha', evento.target.checked)} /> Destacar a última linha com a cor de destaque (cada linha do título fica separada)</label>
           )}

@@ -241,6 +241,11 @@ export interface EstiloDoSite {
   tamanhoDoTexto?: number
   filtroDaImagem?: 'nenhum' | 'cinza' | 'sepia' | 'desfoque'
   proporcaoDaImagem?: 'auto' | '1/1' | '4/3' | '16/9' | '3/4'
+  focoImagemX?: number
+  focoImagemY?: number
+  zoomImagem?: number
+  rotacaoImagem?: number
+  ajusteImagem?: 'cover' | 'contain'
   textoEmDegrade?: boolean
   tipoDeFundo?: AparenciaDoSite['tipoDeFundo']
   imagemDeFundo?: string

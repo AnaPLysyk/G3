@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { buscarComponente, caminhoDoComponente, type ComponenteDoSite, type EstiloDoSite, type WebsiteDocument } from '../../compartilhado/modelo-site'
 import { TIPOS_QUE_ACEITAM_IMAGEM } from '../site-publico/RenderizadorDeSite'
 import './previa-interativa.css'
+import {encaixarCaixa} from './guias-inteligentes'
 import {selecionadosDaPagina,limitarDeslocamentoSelecao} from './selecao-em-lote'
 
 // Camada de edição por cima da prévia: barra contextual, alça de arrastar, alças de tamanho, troca de
@@ -373,20 +374,18 @@ export default function PreviaInterativa(props: Props) {
       return
     }
     const modoLivre = Boolean(componente.estilo?.posicaoLivre)
+    const referencias=[caixaDaSecao,...Array.from(secaoEl?.querySelectorAll<HTMLElement>('[data-cid]')??[]).filter(el=>el!==elemento&&!el.contains(elemento)&&!elemento.contains(el)&&el.getBoundingClientRect().width>0).map(caixaDe)]
 
     const mover = (e: PointerEvent) => {
       if (modoLivre) {
         nx = dx0 + (e.clientX - inicioX)
         ny = dy0 + (e.clientY - inicioY)
-        // Encaixe: volta à posição original e centraliza na seção, com guia visível.
-        let guiaX: number | undefined
-        let guiaY: number | undefined
-        if (Math.abs(nx) < 6) nx = 0
-        if (Math.abs(ny) < 6) ny = 0
-        const centro = caixaInicial.left + caixaInicial.width / 2 + (nx - dx0)
-        const centroDaSecao = caixaDaSecao.left + caixaDaSecao.width / 2
-        if (Math.abs(centro - centroDaSecao) < 6) { nx += centroDaSecao - centro; guiaX = centroDaSecao }
-        if (nx === 0 || ny === 0) { guiaX = guiaX ?? (nx === 0 ? caixaInicial.left + caixaInicial.width / 2 : undefined); guiaY = ny === 0 ? caixaInicial.top + caixaInicial.height / 2 : undefined }
+        // Alt desativa temporariamente o encaixe. Bordas e centros reais são referências.
+        let guiaX:number|undefined,guiaY:number|undefined
+        if(!e.altKey){
+          const encaixe=encaixarCaixa(caixaInicial,referencias,nx-dx0,ny-dy0)
+          nx=dx0+encaixe.dx;ny=dy0+encaixe.dy;guiaX=encaixe.x;guiaY=encaixe.y
+        }
         nx = Math.round(Math.max(-800, Math.min(800, nx)))
         ny = Math.round(Math.max(-800, Math.min(800, ny)))
         elemento.classList.add('site-livre')

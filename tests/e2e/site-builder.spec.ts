@@ -890,10 +890,13 @@ test('posição livre e tamanho: arrastar, redimensionar, teclado e resultado ig
   await page.setViewportSize({ width: 1440, height: 1000 })
   const estado = await abrirEditor(page)
   if (!(await page.getByRole('combobox', { name: 'Tipo' }).isVisible())) {
+    await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
     if (!(await page.locator('.detalhes--site').evaluate(el => (el as HTMLDetailsElement).open))) await page.locator('.detalhes--site > summary').click()
     await page.locator('.grupo-do-site > summary').filter({ hasText: 'Tipo e segmento' }).click()
   }
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('produto')
+  const fechar=page.getByRole('button',{name:'Fechar configurações',exact:true})
+  if(await fechar.isVisible())await fechar.click()
 
   const botao = await selecionarNaPrevia(page, '.site-componente--botao')
   await escreverNaPrevia(botao.locator('.site-editavel'), 'Ver produto')

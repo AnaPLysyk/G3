@@ -262,6 +262,11 @@ export interface EstiloDoSite {
   tamanhoDoTexto?: number // 50 a 250 (% do tamanho normal)
   filtroDaImagem?: 'nenhum' | 'cinza' | 'sepia' | 'desfoque'
   proporcaoDaImagem?: 'auto' | '1/1' | '4/3' | '16/9' | '3/4'
+  focoImagemX?: number
+  focoImagemY?: number
+  zoomImagem?: number
+  rotacaoImagem?: number
+  ajusteImagem?: 'cover' | 'contain'
   textoEmDegrade?: boolean
   // Fundo próprio da seção (mesmos tipos do site; ausente = herda o fundo do site).
   tipoDeFundo?: TipoDeFundo

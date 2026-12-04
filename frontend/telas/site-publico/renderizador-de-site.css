@@ -3857,3 +3857,8 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 /* O aviso é apenas orientação do editor: desaparece já durante a digitação. */
 .site-renderer:has(.site-editavel[data-placeholder="Nome do seu site"]:not(:empty),.site-editavel[data-placeholder="Legenda da marca"]:not(:empty),.site-editavel[data-placeholder="Texto esquerdo do rodapé"]:not(:empty),.site-editavel[data-placeholder="Texto direito do rodapé"]:not(:empty)) .site-renderer__vazio-inicial{display:none}
 .site-renderer [data-bloqueado-edicao="true"]{outline:1px dashed #8a98a6;outline-offset:2px}
+
+/* Enquadramento não destrutivo: a fotografia mantém sua fonte e a legenda não gira. */
+.site-foto-quadro{border-radius:inherit;min-width:0;overflow:hidden}
+.site-enquadramento>.site-foto-quadro>img,.site-enquadramento:is(.site-componente--galeria,.site-componente--carrossel)>figure>.site-foto-quadro>img{object-position:var(--foto-x,50%) var(--foto-y,50%);object-fit:var(--foto-ajuste,cover);transform-origin:var(--foto-x,50%) var(--foto-y,50%);transform:rotate(var(--foto-rotacao,0deg)) scale(var(--foto-zoom,1))}
+.site-componente:is(.site-componente--imagem,.site-componente--gif).site-altura>.site-foto-quadro{height:100%}

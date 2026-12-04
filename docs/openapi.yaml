@@ -2024,6 +2024,27 @@ components:
                 - 4/3
                 - 16/9
                 - 3/4
+            focoImagemX:
+              type: number
+              minimum: 0
+              maximum: 100
+            focoImagemY:
+              type: number
+              minimum: 0
+              maximum: 100
+            zoomImagem:
+              type: number
+              minimum: 100
+              maximum: 300
+            rotacaoImagem:
+              type: number
+              minimum: -180
+              maximum: 180
+            ajusteImagem:
+              type: string
+              enum:
+                - cover
+                - contain
             destacarUltimaLinha:
               type: boolean
               description: "Só em título: a última linha usa a cor de destaque e cada linha
@@ -2590,6 +2611,27 @@ components:
                                 - 4/3
                                 - 16/9
                                 - 3/4
+                            focoImagemX:
+                              type: number
+                              minimum: 0
+                              maximum: 100
+                            focoImagemY:
+                              type: number
+                              minimum: 0
+                              maximum: 100
+                            zoomImagem:
+                              type: number
+                              minimum: 100
+                              maximum: 300
+                            rotacaoImagem:
+                              type: number
+                              minimum: -180
+                              maximum: 180
+                            ajusteImagem:
+                              type: string
+                              enum:
+                                - cover
+                                - contain
                             textoEmDegrade:
                               type: boolean
                             tipoDeFundo:

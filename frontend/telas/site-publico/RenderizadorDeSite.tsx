@@ -408,6 +408,14 @@ function dadosDeLayoutLivre(estilo: EstiloDoSite | undefined) {
     classes.push('site-proporcao')
     variaveis['--prop'] = estilo.proporcaoDaImagem
   }
+  if(estilo&&(estilo.focoImagemX!==undefined||estilo.focoImagemY!==undefined||estilo.zoomImagem!==undefined||estilo.rotacaoImagem!==undefined||estilo.ajusteImagem!==undefined)){
+    classes.push('site-enquadramento')
+    variaveis['--foto-x']=limitar(estilo.focoImagemX??50,0,100)+'%'
+    variaveis['--foto-y']=limitar(estilo.focoImagemY??50,0,100)+'%'
+    variaveis['--foto-zoom']=String(limitar(estilo.zoomImagem??100,100,300)/100)
+    variaveis['--foto-rotacao']=limitar(estilo.rotacaoImagem??0,-180,180)+'deg'
+    variaveis['--foto-ajuste']=estilo.ajusteImagem==='contain'?'contain':'cover'
+  }
   if (estilo?.textoEmDegrade) classes.push('site-texto-degrade')
   return { classes, variaveis }
 }
@@ -721,7 +729,7 @@ function renderizarComponente({
   if (componente.tipo === 'imagem' || componente.tipo === 'gif') {
     if (!media && !modoEdicao) return null
     return media
-      ? <figure className={classe} style={estilo} onClick={selecionar}><img src={media} alt={textoAlternativo(componente)} loading="lazy" /><figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Legenda" /></figcaption></figure>
+      ? <figure className={classe} style={estilo} onClick={selecionar}><div className="site-foto-quadro"><img src={media} alt={textoAlternativo(componente)} loading="lazy" /></div><figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Legenda" /></figcaption></figure>
       : <div className={`${classe} site-midia-vazia`} role="img" aria-label="Imagem ainda não configurada" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar imagem</div>
   }
   if (componente.tipo === 'marca-animada') {
@@ -743,7 +751,7 @@ function renderizarComponente({
       <div className={classe} style={estilo} aria-label={titulo || 'Galeria de imagens'} onClick={selecionar}>
         {fotos.map((foto, index) => (
           <figure key={`${index}-${foto.url.slice(-24)}`}>
-            <img src={foto.url} alt={componente.decorativa ? '' : `${componente.alt || titulo || 'Imagem'} ${index + 1}`} loading="lazy" />
+            <div className="site-foto-quadro"><img src={foto.url} alt={componente.decorativa ? '' : `${componente.alt || titulo || 'Imagem'} ${index + 1}`} loading="lazy" /></div>
             {modoEdicao && (
               <span className="site-foto-acoes">
                 <button type="button" data-acao-imagem="trocar" data-indice={foto.indice} aria-label={`Trocar imagem ${index + 1}`}>Trocar</button>
