@@ -53,3 +53,9 @@ Revisão multidisciplinar do editor: UX/UI (controles contextuais), frontend (gr
 - Contrato OpenAPI atualizado com limites numéricos e formato adicional; não exige migração SQL, pois o documento já é persistido como JSON.
 - Referências: https://help.webflow.com/hc/en-us/articles/33961365794451-Grid ; https://www.framer.com/academy/lessons/making-a-site-responsive-using-agents ; https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Accessibility .
 - Escopo ainda pendente: variantes sincronizadas, editor de animações em linha do tempo, cenas 3D, controles de grade por breakpoint mais completos, cobertura exaustiva por componente e acessibilidade com tecnologia assistiva real. Monetização não alterada.
+
+## Estúdio de movimento contextual
+
+Cada seção ou elemento selecionado permite escolher entrada suave, vertical, zoom, lateral esquerda/direita ou sem efeito; duração (200–1500 ms), atraso (0–1500 ms), intensidade (0–100) e curva natural, linear ou suavizada. A faixa de tempo representa atraso e duração de uma entrada, não uma linha do tempo multitrilhas. A reprodução usa o próprio elemento da prévia via Web Animations API, a mesma transformação e parâmetros CSS do renderer publicado. Cancelamento na troca de seleção, dispositivo ou aba; respeita movimento reduzido e a configuração global. O foco por teclado revela conteúdos imediatamente; o observador de entrada considera inclusive seções muito altas.
+
+Os campos opcionais estão no contrato dos documentos de site e no OpenAPI; sites anteriores permanecem válidos, sem migração SQL. Não foram instaladas bibliotecas externas. Validação inclui alteração isolada, reprodução na prévia, persistência em publicação, entrada por rolagem e redução de movimento. Pendente: edição multitrilhas, scrub vinculado ao progresso da rolagem, composição de cenas e auditoria completa em navegadores e aparelhos reais.

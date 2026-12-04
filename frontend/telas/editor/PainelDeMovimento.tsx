@@ -1,0 +1,58 @@
+import { useState, type CSSProperties } from 'react'
+import type { Edicao } from './EditorDeSite'
+import type { EstiloDoSite } from '../../compartilhado/modelo-site'
+
+const entradas = [
+  { valor:'nenhuma', nome:'Sem efeito', simbolo:'—' },
+  { valor:'suave', nome:'Suave', simbolo:'○' },
+  { valor:'deslizar', nome:'Subir', simbolo:'↑' },
+  { valor:'zoom', nome:'Zoom', simbolo:'⊕' },
+  { valor:'esquerda', nome:'Da esquerda', simbolo:'→' },
+  { valor:'direita', nome:'Da direita', simbolo:'←' },
+] as const
+const curvas = [
+  { valor:'natural', nome:'Natural', curva:'M2 27 C8 27 8 3 30 3' },
+  { valor:'linear', nome:'Linear', curva:'M2 27 L30 3' },
+  { valor:'suave', nome:'Suavizar', curva:'M2 27 C16 27 16 3 30 3' },
+] as const
+
+export default function PainelDeMovimento({edicao,aoReproduzir}:{edicao:Edicao;aoReproduzir?:()=>boolean}) {
+  const {site,secao,componente}=edicao
+  const [aviso,setAviso]=useState('')
+  if (!secao) return null
+  const local = componente ? componente.estilo : secao.estilo
+  const entrada = local?.animacaoDeEntrada ?? (componente ? 'nenhuma' : site.aparencia.animacaoDeEntrada ?? 'nenhuma')
+  const duracao = local?.duracaoLocalMs ?? (componente ? secao.estilo?.duracaoLocalMs : undefined) ?? site.aparencia.duracaoDaAnimacao ?? 600
+  const atraso = local?.atrasoLocalMs ?? 0
+  const intensidade = local?.intensidadeLocal ?? (componente ? secao.estilo?.intensidadeLocal : undefined) ?? site.aparencia.intensidadeDoMovimento ?? 50
+  const curva = local?.curvaLocal ?? 'natural'
+  const desligado = site.aparencia.movimento === 'nenhum'
+  const atualizar = (valores: Partial<EstiloDoSite>) => {
+    setAviso('')
+    if (componente) edicao.atualizarComponente(componente.id,atual=>({...atual,estilo:{...atual.estilo,...valores}}))
+    else edicao.atualizarSecao(secao.id,atual=>({...atual,estilo:{...atual.estilo,...valores}}))
+  }
+  const reproduzir = () => setAviso(aoReproduzir?.() ? '' : 'Prévia indisponível: confira a seleção e as preferências de movimento.')
+  return <details className="inspetor-movimento">
+    <summary>Estúdio de movimento</summary>
+    <div className="movimento-opcoes" role="group" aria-label="Entrada do elemento">
+      {entradas.map(e=><button type="button" key={e.valor} aria-pressed={entrada===e.valor} onClick={()=>atualizar({animacaoDeEntrada:e.valor})}>
+        <span className="movimento-amostra" data-entrada={e.valor} aria-hidden="true"><i/><b>{e.simbolo}</b></span>{e.nome}
+      </button>)}
+    </div>
+    {entrada !== 'nenhuma' && <>
+      <div className="movimento-linha-topo"><span>Entrada ao rolar</span><button type="button" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Reproduzir na prévia</button></div>
+      <div className="movimento-linha" role="img" aria-label={`Atraso ${atraso} milissegundos; duração ${duracao} milissegundos`} style={{'--atraso':atraso/(atraso+duracao)*100+'%','--duracao':duracao/(atraso+duracao)*100+'%'} as CSSProperties}><i/><b/></div>
+      <div className="movimento-linha-topo"><span>0 ms</span><span>{atraso+duracao} ms</span></div>
+      <div className="inspetor-dimensoes">
+        <label>Duração (ms)<input aria-label="Duração da entrada" type="number" min={200} max={1500} step={50} value={duracao} onChange={e=>atualizar({duracaoLocalMs:Math.min(1500,Math.max(200,Math.round(Number(e.target.value))))})}/></label>
+        <label>Atraso (ms)<input aria-label="Atraso da entrada" type="number" min={0} max={1500} step={50} value={atraso} onChange={e=>atualizar({atrasoLocalMs:Math.min(1500,Math.max(0,Math.round(Number(e.target.value))))})}/></label>
+      </div>
+      <label className="movimento-intensidade">Intensidade <output>{intensidade}%</output><input aria-label="Intensidade da entrada" type="range" min={0} max={100} value={intensidade} onChange={e=>atualizar({intensidadeLocal:Number(e.target.value)})}/></label>
+      <div className="movimento-curvas" role="group" aria-label="Curva da entrada">{curvas.map(c=><button type="button" key={c.valor} aria-pressed={curva===c.valor} onClick={()=>atualizar({curvaLocal:c.valor})}><svg viewBox="0 0 32 30" aria-hidden="true"><path d={c.curva} fill="none" stroke="currentColor" strokeWidth="2"/></svg>{c.nome}</button>)}</div>
+      <button className="inspetor-reset" type="button" onClick={()=>atualizar({duracaoLocalMs:undefined,atrasoLocalMs:undefined,intensidadeLocal:undefined,curvaLocal:undefined})}>Restaurar tempo padrão</button>
+      {desligado&&<small>Movimento desativado nas configurações do site.</small>}
+      {aviso&&<small role="status">{aviso}</small>}
+    </>}
+  </details>
+}

@@ -1023,3 +1023,30 @@
 .site-editor .editor-mini-secao[data-forma="bento-studio"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:2px}
 .site-editor .editor-mini-secao[data-forma="bento-studio"] i:first-child{grid-column:span 3;grid-row:span 2;width:100%;background:var(--acento)}
 .site-editor .editor-mini-secao[data-forma="bento-studio"] i{width:100%}
+
+/* Estúdio de movimento: amostras, curva e faixa temporal em uma superfície compacta. */
+.site-editor .inspetor-movimento{border-top:1px solid var(--linha-suave);padding-top:7px}
+.site-editor .inspetor-movimento>summary{cursor:pointer;font-size:.76rem;font-weight:600;color:var(--texto);padding:4px 0}
+.site-editor .movimento-opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 0}
+.site-editor :is(.movimento-opcoes,.movimento-curvas)>button{display:grid;gap:3px;justify-items:center;background:none;border:0;padding:0;color:var(--suave);font:inherit;font-size:.68rem;cursor:pointer;min-width:0}
+.site-editor .movimento-amostra{display:grid;place-items:center;position:relative;height:45px;width:100%;border:1px solid var(--linha-suave);border-radius:4px;background:var(--campo);box-sizing:border-box;overflow:hidden}
+.site-editor .movimento-amostra i{position:absolute;width:23px;height:18px;border:1px dashed var(--acento);border-radius:3px;opacity:.55;transform:translateY(9px)}
+.site-editor .movimento-amostra b{position:relative;display:grid;place-items:center;width:25px;height:19px;background:var(--acento);color:var(--campo);border-radius:3px;font-size:.85rem}
+.site-editor .movimento-amostra[data-entrada=esquerda] i{transform:translateX(-23px)}
+.site-editor .movimento-amostra[data-entrada=direita] i{transform:translateX(23px)}
+.site-editor .movimento-amostra[data-entrada=zoom] i{transform:scale(.5)}
+.site-editor .movimento-amostra[data-entrada=nenhuma] i{display:none}
+.site-editor .movimento-opcoes>button[aria-pressed=true] .movimento-amostra,.site-editor .movimento-curvas>button[aria-pressed=true]{border-color:var(--acento);color:var(--acento)}
+.site-editor .movimento-opcoes>button[aria-pressed=true]{color:var(--acento)}
+.site-editor .movimento-linha-topo{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--suave);font-size:.69rem;padding:5px 0}
+.site-editor .movimento-linha-topo button{color:var(--acento);background:none;border:0;cursor:pointer;font:inherit;padding:3px 0}
+.site-editor .movimento-linha-topo button:disabled{opacity:.4;cursor:default}
+.site-editor .movimento-linha{display:flex;height:12px;overflow:hidden;background:var(--linha-suave);border-radius:3px}
+.site-editor .movimento-linha i{width:var(--atraso);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--suave) 3px 4px);opacity:.5}
+.site-editor .movimento-linha b{width:var(--duracao);background:var(--acento);border-radius:3px}
+.site-editor .movimento-intensidade{display:grid;grid-template-columns:1fr auto;gap:4px;color:var(--suave);font-size:.7rem;padding:8px 0}
+.site-editor .movimento-intensidade input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--acento)}
+.site-editor .movimento-curvas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px 0}
+.site-editor .movimento-curvas>button{border:1px solid var(--linha-suave);border-radius:4px;padding:4px}
+.site-editor .movimento-curvas svg{width:34px;height:30px}
+.site-editor .inspetor-movimento small{display:block;color:var(--suave);font-size:.68rem}

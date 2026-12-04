@@ -594,6 +594,7 @@ test('dinamismo: entrada ao rolar, efeito ao passar, flutuação e paralaxe acon
     id: `secao-${nome}`,
     titulo: `Seção ${nome}`,
     visivel: true,
+    ...(indice === 3 ? {estilo:{animacaoDeEntrada:'direita',duracaoLocalMs:850,atrasoLocalMs:300,curvaLocal:'linear',intensidadeLocal:75}} : {}),
     componentes: indice === 0
       ? [componente('t', 'titulo', 'Destaque'), componente('p', 'produto', 'Produto flutuante', { preco: 'R$ 10' }), componente('b', 'botao', 'Comprar', { link: 'https://example.test' })]
       : [componente(`x-${nome}`, 'texto', 'Texto', { texto: paragrafo })],
@@ -615,7 +616,9 @@ test('dinamismo: entrada ao rolar, efeito ao passar, flutuação e paralaxe acon
 
   // Entrada: a última seção começa invisível e deslocada; ao rolar até ela, aparece.
   const ultima = secoes.last()
+  await expect(ultima).toHaveClass(/site-entrada--direita/)
   await expect(ultima).toHaveCSS('opacity', '0')
+  await expect.poll(()=>ultima.evaluate(el=>getComputedStyle(el).getPropertyValue('--site-anim-duracao').trim())).toBe('850ms')
   expect(await ultima.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none')
   await ultima.scrollIntoViewIfNeeded()
   await expect(ultima).toHaveCSS('opacity', '1')

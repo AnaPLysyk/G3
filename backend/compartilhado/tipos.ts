@@ -202,7 +202,7 @@ export interface EstiloDoSite {
   espacamento?: number
   opacidade?: number
   camada?: number
-  animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
+  animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom' | 'esquerda' | 'direita'
   efeitoAoPassar?: 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
   varianteDoHero?: 'dividido' | 'centralizado' | 'fundo-cheio' | 'minimalista' | 'cartao' | 'editorial'
   estiloDosCards?: 'borda' | 'sombra' | 'vidro' | 'plano' | 'contornado'
@@ -223,6 +223,10 @@ export interface EstiloDoSite {
   posicaoLivre?: boolean
   deslocamentoX?: number
   deslocamentoY?: number
+  duracaoLocalMs?: number
+  atrasoLocalMs?: number
+  intensidadeLocal?: number
+  curvaLocal?: 'natural' | 'linear' | 'suave'
   larguraTablet?: number
   larguraCelular?: number
   textoTablet?: number
@@ -394,7 +398,7 @@ export interface AparenciaDoSite {
   colunasComputador: number
   raioDaBorda: number
   movimento: 'nenhum' | 'suave'
-  animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
+  animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom' | 'esquerda' | 'direita'
   efeitoAoPassar?: 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
   varianteDoHero?: 'dividido' | 'centralizado' | 'fundo-cheio' | 'minimalista' | 'cartao' | 'editorial'
   estiloDosCards?: 'borda' | 'sombra' | 'vidro' | 'plano' | 'contornado'

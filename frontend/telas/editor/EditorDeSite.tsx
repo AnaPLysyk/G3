@@ -138,6 +138,29 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
   const painelLateral = useRef<HTMLDivElement>(null)
+  const movimentoEmPrevia = useRef<Animation | null>(null)
+  useEffect(() => () => { movimentoEmPrevia.current?.cancel(); movimentoEmPrevia.current = null }, [secaoId, componenteId, perfil, aba])
+  function reproduzirMovimento() {
+    movimentoEmPrevia.current?.cancel()
+    const area = moldura.current
+    const alvo = area && Array.from(area.querySelectorAll<HTMLElement>(componenteId ? '[data-cid]' : '[data-sid]')).find(el => (componenteId ? el.dataset.cid === componenteId : el.dataset.sid === secaoId))
+    const janela = alvo?.ownerDocument.defaultView
+    if (!alvo || !janela || site.aparencia.movimento === 'nenhum' || janela.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof alvo.animate !== 'function' || !alvo.classList.contains('site-revelar')) return false
+    const css = janela.getComputedStyle(alvo)
+    const transform = css.getPropertyValue('--site-entrada-transform').trim() || 'none'
+    const duracao = parseFloat(css.getPropertyValue('--site-anim-duracao')) || 600
+    const atraso = parseFloat(css.getPropertyValue('--site-anim-atraso')) || 0
+    const easing = css.getPropertyValue('--site-anim-curva').trim() || 'cubic-bezier(.2,.7,.2,1)'
+    alvo.scrollIntoView({block:'nearest',inline:'nearest'})
+    const animacao = alvo.animate([{opacity:0,transform},{opacity:css.opacity,transform:css.transform}],{duration:duracao,delay:atraso,easing,fill:'backwards'})
+    movimentoEmPrevia.current = animacao
+    const preferencia = janela.matchMedia('(prefers-reduced-motion: reduce)')
+    const respeitarPreferencia = () => { if (preferencia.matches) animacao.cancel() }
+    preferencia.addEventListener('change', respeitarPreferencia)
+    const limpar = () => preferencia.removeEventListener('change', respeitarPreferencia)
+    animacao.finished.then(limpar,limpar)
+    return true
+  }
   useEffect(() => { if (aba !== 'ia') painelLateral.current?.scrollTo({top:0}) }, [secaoId, componenteId, aba])
 
   // Avisos informativos somem sozinhos. Erro com "Tentar de novo" e avisos que pedem decisão ficam até serem resolvidos.
@@ -795,7 +818,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
 
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
-            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
+            {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoReproduzir={reproduzirMovimento} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}
             {aba === 'conteudo' && <PainelDeConteudo edicao={edicao} aoErrar={setErro} />}
             {aba === 'aparencia' && <PainelDeAparencia edicao={edicao} aoErrar={setErro} />}
             {(aba === 'ia' || iaPreaquecida) && (

@@ -969,14 +969,20 @@ h1.site-componente--titulo { margin-block: 0; }
 /* ---------- Dinamismo: entrada ao rolar, efeito ao passar, flutuação e paralaxe ---------- */
 /* --site-anim-duracao (ms) e --site-anim-intensidade (0 a 100) vêm do documento do site. */
 .site-renderer--anima .site-revelar {
-  transition: opacity var(--site-anim-duracao, 600ms) ease,
-    transform var(--site-anim-duracao, 600ms) cubic-bezier(.2, .7, .2, 1),
+  transition: opacity var(--site-anim-duracao, 600ms) var(--site-anim-curva, ease),
+    transform var(--site-anim-duracao, 600ms) var(--site-anim-curva, cubic-bezier(.2, .7, .2, 1)),
     box-shadow .2s ease, filter .2s ease;
 }
 .site-renderer--anima .site-revelar:not(.is-visivel) { opacity: 0; }
-.site-renderer--anima .site-entrada--suave:not(.is-visivel) { transform: translateY(calc(var(--site-anim-intensidade, 50) * .24px)); }
-.site-renderer--anima .site-entrada--deslizar:not(.is-visivel) { transform: translateY(calc(var(--site-anim-intensidade, 50) * .8px)); }
-.site-renderer--anima .site-entrada--zoom:not(.is-visivel) { transform: scale(calc(1 - var(--site-anim-intensidade, 50) * .0016)); }
+.site-entrada--suave { --site-entrada-transform: translateY(calc(var(--site-anim-intensidade, 50) * .24px)); }
+.site-entrada--deslizar { --site-entrada-transform: translateY(calc(var(--site-anim-intensidade, 50) * .8px)); }
+.site-entrada--zoom { --site-entrada-transform: scale(calc(1 - var(--site-anim-intensidade, 50) * .0016)); }
+.site-entrada--esquerda { --site-entrada-transform: translateX(calc(var(--site-anim-intensidade, 50) * -.24px)); }
+.site-entrada--direita { --site-entrada-transform: translateX(calc(var(--site-anim-intensidade, 50) * .24px)); }
+.site-renderer--anima .site-revelar:not(.is-visivel) { transform:var(--site-entrada-transform,none); }
+.site-renderer--anima .site-revelar.is-visivel { transition-delay:var(--site-anim-atraso,0ms),var(--site-anim-atraso,0ms),0ms,0ms; }
+.site-renderer--anima .site-revelar:focus-within { opacity:1!important;transform:none!important;transition:none!important; }
+@media(prefers-reduced-motion:reduce){.site-renderer--anima .site-revelar{transition-delay:0ms!important;}}
 
 /* Efeitos ao passar o mouse: valem para cards, botões e mídias (o card inteiro de catálogo não escala). */
 .site-hover--elevar, .site-hover--ampliar, .site-hover--brilho { --alvo-hover: 1; }

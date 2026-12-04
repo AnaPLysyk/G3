@@ -54,6 +54,8 @@ const ENTRADAS = [
   { valor: 'suave', rotulo: 'Suave', icone: '◌' },
   { valor: 'deslizar', rotulo: 'Deslizar', icone: '⇡' },
   { valor: 'zoom', rotulo: 'Zoom', icone: '⊕' },
+  { valor: 'esquerda', rotulo: 'Da esquerda', icone: '→' },
+  { valor: 'direita', rotulo: 'Da direita', icone: '←' },
 ] as const
 
 const EFEITOS = [

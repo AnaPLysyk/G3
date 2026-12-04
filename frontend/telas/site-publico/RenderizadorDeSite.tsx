@@ -85,6 +85,10 @@ function estiloLocal(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSit
     fontFamily: estilo?.fonte ? familiaDaFonte(estilo.fonte) : undefined,
     // Só redefine a variável quando este elemento (ou seção) tem valor próprio; senão herda o do pai.
     // Antes, qualquer ajuste (ex.: tamanho do texto) refazia todas as cores a partir do site e apagava as da seção.
+    ['--site-anim-duracao' as string]: estilo?.duracaoLocalMs === undefined ? undefined : `${limitar(estilo.duracaoLocalMs,200,1500)}ms`,
+    ['--site-anim-intensidade' as string]: estilo?.intensidadeLocal === undefined ? undefined : String(limitar(estilo.intensidadeLocal,0,100)),
+    ['--site-anim-atraso' as string]: `${limitar(estilo?.atrasoLocalMs ?? 0,0,1500)}ms`,
+    ['--site-anim-curva' as string]: estilo?.curvaLocal === 'linear' ? 'linear' : estilo?.curvaLocal === 'suave' ? 'ease-in-out' : 'cubic-bezier(.2,.7,.2,1)',
     ['--site-heading' as string]: estilo?.corDosTitulos ? corSegura(estilo.corDosTitulos, aparencia.corDosTitulos) : undefined,
     ['--site-accent' as string]: estilo?.corDeDestaque ? corSegura(estilo.corDeDestaque, aparencia.corDeDestaque) : undefined,
     ['--site-button' as string]: estilo?.corDoBotao ? corSegura(estilo.corDoBotao, aparencia.corDoBotao) : undefined,
@@ -1247,10 +1251,13 @@ export default function RenderizadorDeSite({
         entrada.target.classList.add('is-visivel')
         observador.unobserve(entrada.target)
       })
-    }, { threshold: 0.12 })
+    }, { threshold: 0 })
     elemento.querySelectorAll('.site-revelar').forEach((alvo) => observador.observe(alvo))
+    const revelarFoco = (evento: FocusEvent) => { let alvo = (evento.target as Element | null)?.closest('.site-revelar'); while(alvo && elemento.contains(alvo)) { alvo.classList.add('is-visivel'); observador.unobserve(alvo); alvo = alvo.parentElement?.closest('.site-revelar') ?? null } }
+    elemento.addEventListener('focusin', revelarFoco)
     return () => {
       observador.disconnect()
+      elemento.removeEventListener('focusin', revelarFoco)
       elemento.querySelectorAll('.site-revelar.is-visivel').forEach((alvo) => alvo.classList.remove('is-visivel'))
     }
   }, [anima, idDaPaginaAtiva, site])

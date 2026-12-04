@@ -1880,6 +1880,8 @@ components:
                 - suave
                 - deslizar
                 - zoom
+                - esquerda
+                - direita
             efeitoAoPassar:
               type: string
               enum:
@@ -1930,6 +1932,24 @@ components:
               type: number
               minimum: -800
               maximum: 800
+            duracaoLocalMs:
+              type: integer
+              minimum: 200
+              maximum: 1500
+            atrasoLocalMs:
+              type: integer
+              minimum: 0
+              maximum: 1500
+            intensidadeLocal:
+              type: integer
+              minimum: 0
+              maximum: 100
+            curvaLocal:
+              type: string
+              enum:
+                - natural
+                - linear
+                - suave
             larguraTablet:
               type: number
               minimum: 10
@@ -2351,6 +2371,8 @@ components:
                                 - suave
                                 - deslizar
                                 - zoom
+                                - esquerda
+                                - direita
                             efeitoAoPassar:
                               type: string
                               enum:
@@ -2470,6 +2492,24 @@ components:
                               type: number
                               minimum: -800
                               maximum: 800
+                            duracaoLocalMs:
+                              type: integer
+                              minimum: 200
+                              maximum: 1500
+                            atrasoLocalMs:
+                              type: integer
+                              minimum: 0
+                              maximum: 1500
+                            intensidadeLocal:
+                              type: integer
+                              minimum: 0
+                              maximum: 100
+                            curvaLocal:
+                              type: string
+                              enum:
+                                - natural
+                                - linear
+                                - suave
                             larguraTablet:
                               type: number
                               minimum: 10
@@ -2865,6 +2905,8 @@ components:
                     - suave
                     - deslizar
                     - zoom
+                    - esquerda
+                    - direita
                   description: Como seções e elementos aparecem ao rolar a página.
                 efeitoAoPassar:
                   type: string

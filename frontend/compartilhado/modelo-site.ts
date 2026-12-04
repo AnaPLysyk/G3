@@ -95,7 +95,7 @@ export type TipoDeFundo =
 export type IntensidadeDaSombra = 'nenhuma' | 'suave' | 'forte'
 export type Composicao = 'editorial' | 'centralizada' | 'dividida' | 'panoramica' | 'minimalista' | 'grade'
 export type FormatoDeLista = 'grade' | 'lista' | 'destaque' | 'carrossel' | 'bento'
-export type AnimacaoDeEntrada = 'nenhuma' | 'suave' | 'deslizar' | 'zoom'
+export type AnimacaoDeEntrada = 'nenhuma' | 'suave' | 'deslizar' | 'zoom' | 'esquerda' | 'direita'
 export type EfeitoAoPassar = 'nenhum' | 'elevar' | 'ampliar' | 'brilho'
 export type ChaveDeFonte = 'sans' | 'serif' | 'arredondada' | 'moderna' | 'condensada' | 'mono' | (typeof FONTES_EXTRAS)[number]['chave']
 export type { ConfigDeFragmentos }
@@ -243,6 +243,10 @@ export interface EstiloDoSite {
   posicaoLivre?: boolean
   deslocamentoX?: number // -800 a 800 px
   deslocamentoY?: number // -800 a 800 px
+  duracaoLocalMs?: number
+  atrasoLocalMs?: number
+  intensidadeLocal?: number
+  curvaLocal?: 'natural' | 'linear' | 'suave'
   larguraTablet?: number
   larguraCelular?: number
   textoTablet?: number
