@@ -765,6 +765,12 @@
 .site-editor .detalhes > summary:hover { border: 0; background: var(--hover); }
 .site-editor .detalhes[open] > summary { margin-bottom: 4px; }
 .site-editor .detalhes--site { margin: 0 0 6px; }
+/* Grupos do bloco "Site": cada assunto (marca, cabeçalho, contato, estilo) separado por título e linha fina. */
+.site-editor .detalhes--site .bloco { gap: 0; padding: 4px 0 8px; }
+.site-editor .grupo-do-site { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--linha-suave); }
+.site-editor .grupo-do-site:first-child { padding-top: 6px; border-top: 0; }
+.site-editor .grupo-do-site__titulo { margin: 0; color: var(--rotulo); font-family: var(--mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.site-editor .grupo-do-site .dica { font-size: 0.72rem; }
 
 /* Ações pequenas (Remover, Importar, Adicionar...): sem moldura, só um fundo suave. */
 .site-editor .acoes-compactas button,

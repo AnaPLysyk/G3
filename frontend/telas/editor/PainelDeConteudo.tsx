@@ -748,23 +748,28 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
     edicao.atualizarSecao(alvo.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, ...parcial } }))
   const blocoDoSite = (aberto: boolean) => (
     <details className="detalhes detalhes--site" open={aberto}>
-      <summary>Site · logotipo, WhatsApp e tipo</summary>
+      <summary>Site · marca, contato e estilo</summary>
       <section className="bloco" aria-label="Identificação do site">
-          <p className="dica">Clique nos textos da prévia para escrever, inclusive o nome do site.</p>
+          <div className="grupo-do-site">
+          <h3 className="grupo-do-site__titulo">Marca</h3>
           <CampoDeImagem perfil="logotipo" rotulo="Logotipo ou foto" valor={site.logo ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, logo: valor }))} aoErrar={aoErrar} />
           <CampoDeImagem perfil="icone" rotulo="Ícone da aba do navegador (opcional)" valor={site.icone ?? ''} aoMudar={(valor) => edicao.atualizarSite((atual) => ({ ...atual, icone: valor }))} aoErrar={aoErrar} />
           <label className="campo">Legenda ao lado do nome (opcional)
             <input maxLength={80} placeholder="Ex.: Engenharia de software" value={site.legenda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, legenda: evento.target.value || undefined }))} />
           </label>
+          <p className="dica">O nome do site se escreve direto na prévia.</p>
+          </div>
+          <div className="grupo-do-site">
+          <h3 className="grupo-do-site__titulo">Cabeçalho e rodapé</h3>
           <div className="duas-colunas">
-            <label className="campo">Botão do cabeçalho (texto)
+            <label className="campo">Botão do cabeçalho
               <input maxLength={60} placeholder="Ex.: Fale conosco" value={site.chamada?.texto ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, chamada: evento.target.value ? { texto: evento.target.value, link: atual.chamada?.link ?? '' } : undefined }))} />
             </label>
             <label className="campo">Link do botão
               <input type="url" disabled={!site.chamada} maxLength={2048} placeholder={site.chamada ? 'https://...' : 'Escreva o texto primeiro'} value={site.chamada?.link ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => atual.chamada ? { ...atual, chamada: { ...atual.chamada, link: evento.target.value } } : atual)} />
             </label>
           </div>
-          <p className="dica">O botão só aparece no site com texto e um link válido (https, mailto, tel ou #seção).</p>
+          <p className="dica">O botão só aparece com texto e link válido (https, mailto, tel ou #seção).</p>
           <div className="duas-colunas">
             <label className="campo">Rodapé, à esquerda
               <input maxLength={80} value={site.rodape?.esquerda ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, rodape: { ...atual.rodape, esquerda: evento.target.value, direita: atual.rodape?.direita ?? '' } }))} />
@@ -788,12 +793,18 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
               </div>
             </>
           )}
+          </div>
+          <div className="grupo-do-site">
+          <h3 className="grupo-do-site__titulo">Contato</h3>
           <label className="campo campo--icone">WhatsApp (com DDD)
             <span className="campo__entrada"><span aria-hidden="true" className="campo__icone">✆</span>
               <input type="tel" inputMode="tel" placeholder="(51) 99999-0000" maxLength={30} value={site.whatsapp ?? ''} onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, whatsapp: evento.target.value }))} />
             </span>
           </label>
-          <p className="dica">Vira um botão “Falar no WhatsApp” fixo no seu site.</p>
+          <p className="dica">Vira um botão fixo “Falar no WhatsApp” no site.</p>
+          </div>
+          <div className="grupo-do-site">
+          <h3 className="grupo-do-site__titulo">Tipo e estilo</h3>
           <div className="duas-colunas">
             <label className="campo">Tipo
               <select value={site.tipo} onChange={escolherTipo}>
@@ -831,6 +842,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
               <input value={site.segmento} maxLength={100} placeholder="Ex.: Floricultura" onChange={(evento) => edicao.atualizarSite((atual) => ({ ...atual, segmento: evento.target.value }))} />
             </label>
           )}
+          </div>
         </section>
     </details>
   )
