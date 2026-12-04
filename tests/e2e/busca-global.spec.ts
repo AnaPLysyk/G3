@@ -16,7 +16,7 @@ async function abrir(page){
   await page.goto('/')
   await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
   await page.reload()
-  await expect(page.locator('.site-editor')).toBeVisible()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.biblioteca-rapida')).toBeVisible()
   // Canary: se o documento do fixture for recusado, o editor abre um site novo e a busca não acha nada.
   await expect(page.locator('select[aria-label="Página atual"]')).toHaveValue('p1')

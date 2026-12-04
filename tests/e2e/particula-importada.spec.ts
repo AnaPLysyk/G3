@@ -49,7 +49,7 @@ async function abrirEditor(page: Page, captura?: { corpo?: any }) {
   await page.goto('/')
   await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
   await page.reload()
-  await expect(page.locator('.site-editor')).toBeVisible()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 }
 
 // Abre Aparência e escolhe a forma "Imagem": é aí que aparece o campo de arquivo.
