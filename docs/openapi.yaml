@@ -1486,6 +1486,7 @@ components:
             - cardapio
             - whatsapp
             - fluxo
+            - missoes
         titulo:
           type: string
           maxLength: 160

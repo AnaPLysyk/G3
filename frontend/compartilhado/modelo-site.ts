@@ -85,6 +85,7 @@ export const TIPOS_DE_COMPONENTE = [
   'cardapio',
   'whatsapp',
   'fluxo',
+  'missoes',
 ] as const
 
 export type TipoDeComponente = (typeof TIPOS_DE_COMPONENTE)[number]
@@ -1058,11 +1059,13 @@ export function criarComponente(tipo: TipoDeComponente): ComponenteDoSite {
     cardapio: 'Cardápio',
     whatsapp: 'WhatsApp',
     fluxo: 'Movimento contínuo',
+    missoes: 'Missões e conquistas',
   }
   // Todo elemento novo nasce como exemplo: o editor avisa e o site publicado não o mostra até ser editado.
   const novo: ComponenteDoSite = { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
   if (tipo === 'cardapio') { novo.titulo = 'Cardápio.'; novo.cardapio = cardapioVazio() }
   // WhatsApp não nasce aqui: o editor só o cria depois de um número válido (ver PainelDeRecursos).
+  if (tipo === 'missoes') { novo.exemplo = false; novo.texto = 'Complete as missões para desbloquear uma conquista simbólica.'; novo.itens = ['Explore o site | 100', 'Conheça os recursos | 150', 'Conclua a jornada | 250'] }
   if (tipo === 'fluxo') { novo.fluxo = configDoFluxoPadrao('midia'); novo.titulo = '' }
   return novo
 }

@@ -186,6 +186,7 @@ export type TipoDeComponente =
   | 'cardapio'
   | 'whatsapp'
   | 'fluxo'
+  | 'missoes'
 
 export interface EstiloDoSite {
   corDeFundo?: string
