@@ -181,6 +181,20 @@ html.ia-isolada .ai-primary-v163:hover{background:var(--ds-selecionado)!importan
 .ai-avatar-library-v163{grid-column:1/-1;display:grid;gap:7px;min-width:0}
 .ai-avatar-group-v163{display:grid;gap:4px;min-width:0}
 .ai-avatar-group-v163>strong{font-size:.72rem;color:var(--ds-texto)}
+.ai-carrossel-v163{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.ai-carrossel-janela-v163{min-width:0;overflow:hidden;border:1px solid var(--ds-linha);border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--ds-acento) 16%,transparent),transparent 68%),var(--ds-campo)}
+.ai-carrossel-trilho-v163{display:flex;transition:transform .45s cubic-bezier(.4,0,.2,1)}
+.ai-carrossel-slide-v163{flex:0 0 100%;display:grid;place-items:center;height:116px;min-width:0}
+.ai-carrossel-figura-v163{position:relative;display:block;width:104px;height:104px}
+.ai-carrossel-figura-v163 canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.ai-carrossel-figura-v163>img{width:100%;height:100%;object-fit:contain;animation:ai-prumo-flutua-v163 3.4s ease-in-out infinite}
+.ai-carrossel-figura-v163 .prumo-orbita-v163{width:100%;height:100%}
+.ai-carrossel-seta-v163{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--ds-linha);border-radius:50%;background:var(--ds-campo);color:var(--ds-texto);font-size:1.1rem;line-height:1;cursor:pointer}
+.ai-carrossel-seta-v163:hover{background:var(--ds-hover);border-color:var(--ds-acento)}
+.ai-carrossel-rodape-v163{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ai-carrossel-rodape-v163>span{font:600 .74rem/1.2 var(--ds-fonte);color:var(--ds-texto)}
+.ai-carrossel-rodape-v163 button:disabled{opacity:.6;cursor:default}
+@media(prefers-reduced-motion:reduce){.ai-carrossel-trilho-v163{transition:none}.ai-carrossel-figura-v163>img{animation:none}}
 .ai-avatar-options-v163{display:flex;align-items:stretch;gap:7px;min-width:0;padding:2px 2px 5px;overflow-x:auto;scrollbar-width:thin}
 .ai-avatar-options-v163 button{display:flex;flex:0 0 56px;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:52px;padding:2px;border:1px solid var(--ds-linha);border-radius:10px;background:var(--ds-campo);color:var(--ds-texto);cursor:pointer;overflow:hidden}
 .ai-avatar-options-v163 button:hover{background:var(--ds-hover);border-color:var(--ds-acento)}
@@ -329,8 +343,14 @@ html.ia-isolada .ai-node-body-v163 small,html.ia-isolada .ai-node-body-v163 em{d
 html.ia-isolada .ai-node-body-v163 strong{margin:0;font-size:.88rem}
 html.ia-isolada .ai-flow-node-v163.is-selected{box-shadow:none}
 html.ia-isolada .ai-flow-node-v163.is-selected .ai-node-body-v163{box-shadow:0 0 0 2px var(--cor-bloco,#6ea8ff)}
-html.ia-isolada .ai-flow-palette-v163,html.ia-isolada .ai-flow-inspector-v163,html.ia-isolada .ai-flow-list-v163,html.ia-isolada .ai-inspector-fields-v163{scrollbar-width:none}
-html.ia-isolada .ai-flow-palette-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-inspector-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-list-v163::-webkit-scrollbar,html.ia-isolada .ai-inspector-fields-v163::-webkit-scrollbar{display:none}
+html.ia-isolada .ai-flow-palette-v163,html.ia-isolada .ai-flow-list-v163{scrollbar-width:none}
+html.ia-isolada .ai-flow-palette-v163::-webkit-scrollbar,html.ia-isolada .ai-flow-list-v163::-webkit-scrollbar{display:none}
+/* Painel do bloco: barra de rolagem fina e discreta, visível para mostrar que há mais campos abaixo. */
+html.ia-isolada .ai-flow-inspector-v163,html.ia-isolada .ai-inspector-fields-v163{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ds-texto) 35%,transparent) transparent}
+html.ia-isolada .ai-flow-inspector-v163::-webkit-scrollbar,html.ia-isolada .ai-inspector-fields-v163::-webkit-scrollbar{width:6px}
+html.ia-isolada .ai-flow-inspector-v163::-webkit-scrollbar-track,html.ia-isolada .ai-inspector-fields-v163::-webkit-scrollbar-track{background:transparent}
+html.ia-isolada .ai-flow-inspector-v163::-webkit-scrollbar-thumb,html.ia-isolada .ai-inspector-fields-v163::-webkit-scrollbar-thumb{border-radius:999px;background:color-mix(in srgb,var(--ds-texto) 35%,transparent)}
+html.ia-isolada .ai-flow-inspector-v163::-webkit-scrollbar-thumb:hover,html.ia-isolada .ai-inspector-fields-v163::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--ds-texto) 55%,transparent)}
 
 /* ---- Janelas de renomear e excluir fluxo ---- */
 .ai-janela-v163{width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:0;border:1px solid var(--ds-linha);border-radius:var(--ds-raio-janela);background:var(--ds-painel);color:var(--ds-texto);font-family:var(--ds-fonte);box-shadow:0 24px 70px rgba(2,8,20,.34)}
