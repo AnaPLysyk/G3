@@ -42,6 +42,7 @@ import {
   CATEGORIAS_DE_COMPONENTES,
   ROTULO_COMPONENTE,
   SECOES_PRONTAS,
+  montarSecaoPronta,
   SIMBOLO_COMPONENTE,
   TIPOS_COM_FORMATO,
   type SecaoPronta,
@@ -655,19 +656,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
   }
 
   function adicionarSecaoPronta(pronta: SecaoPronta) {
-    const montar = (item: SecaoPronta['componentes'][number]): ComponenteDoSite => ({
-      ...criarComponente(item.tipo), titulo:item.titulo, texto:item.texto??'', subtitulo:item.subtitulo, nota:item.nota, itens:item.itens??[],
-      ...(item.estilo ? {estilo:structuredClone(item.estilo)} : {}),
-      ...(item.formato ? {formato:item.formato} : {}),
-      ...(item.filhos ? {filhos:item.filhos.map(montar)} : {})
-    })
-    const nova: SecaoDoSite = {
-      id: idNovo('secao'),
-      titulo: pronta.titulo,
-      visivel: true,
-      estilo: pronta.estilo ? structuredClone(pronta.estilo) : undefined,
-      componentes: pronta.componentes.map(montar),
-    }
+    const nova = montarSecaoPronta(pronta)
     edicao.atualizarPagina((atual) => ({ ...atual, secoes: [...atual.secoes, nova] }))
     edicao.selecionar(nova.id, '')
     definirBibliotecaAberta(false)
@@ -719,7 +708,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
       const linha = (
         <li key={filho.id} data-nivel={nivel} {...(nivel === 1 ? arrastavel('componentes', posicao, reordenarElementos) : {})}>
           {nivel === 1 && <span className="alca" aria-hidden="true">⠿</span>}
-          <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, filho.id)}>
+          <button type="button" className="nome" onClick={() => (edicao.localizarNaPrevia??edicao.selecionar)(item.id, filho.id)}>
             <span aria-hidden="true" className="simbolo">{filho.midia && ['imagem','gif','cartao','produto','projeto','marca-animada','fluxo'].includes(filho.tipo) ? <img className="editor-elemento-thumb" src={filho.midia} alt="" loading="lazy"/> : SIMBOLO_COMPONENTE[filho.tipo]}</span><span className="editor-elemento-nome">{nomeDoComponente(filho)}</span>
           </button>
           <span className="acoes-linha">
@@ -880,7 +869,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
 
   return (
     <div className="conteudo">
-      <div className="editor-painel-titulo"><span>Conteúdo</span><small>{pagina?.titulo || "Página"}</small></div>
+
       {site.tipo === 'branco' && site.paginas.every((item) => item.secoes.length === 0) && (
         <section className="bloco modelos" aria-label="Modelos completos">
           <h2>Modelos completos</h2>
@@ -1001,7 +990,7 @@ export default function PainelDeConteudo({ edicao, aoErrar }: { edicao: Edicao; 
             <li key={item.id} className={item.id === secao?.id ? 'is-selecionada' : ''} {...arrastavel('secoes', indice, reordenarSecoes)}>
               <div className="linha">
                 <span className="alca" aria-hidden="true">⠿</span>
-                <button type="button" className="nome" onClick={() => edicao.selecionar(item.id, '')}>
+                <button type="button" className="nome" onClick={() => (edicao.localizarNaPrevia??edicao.selecionar)(item.id, '')}>
                   <span className="editor-secao-linha"><span className="editor-mini-secao editor-mini-secao--linha" data-forma={item.estilo?.apresentacao || item.componentes[0]?.tipo || "comum"} style={{background:item.estilo?.corDeFundo||site.aparencia.corDeFundo,color:item.estilo?.corDoTexto||site.aparencia.corDoTexto}} aria-hidden="true">{(() => {const imagem=todosOsComponentes(item.componentes).find(c=>c.midia && /^(data:image\/(png|jpeg|webp|gif);|https?:\/\/|\/(?!\/))/i.test(c.midia));return imagem?<img src={imagem.midia} alt=""/>:<><i/><i/><i/></>})()}</span><span>{item.titulo || 'Sem nome'}</span></span>
                   <small>{item.visivel ? `${todosOsComponentes(item.componentes).length} elementos` : 'oculta'}{secoes.filter((outra) => outra.titulo.trim().toLowerCase() === item.titulo.trim().toLowerCase()).length > 1 ? ' · nome repetido no menu' : ''}</small>
                 </button>

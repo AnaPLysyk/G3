@@ -1,4 +1,4 @@
-import type { EstiloDoSite, TipoDeComponente, TipoDeSite, FormatoDeLista } from '../../compartilhado/modelo-site'
+import { criarComponente, idNovo, type ComponenteDoSite, type SecaoDoSite, type EstiloDoSite, type TipoDeComponente, type TipoDeSite, type FormatoDeLista } from '../../compartilhado/modelo-site'
 
 // Catálogo declarativo: para acrescentar um elemento novo basta descrevê-lo aqui
 // (categoria, nome e campos). O painel de propriedades monta o formulário sozinho.
@@ -136,6 +136,16 @@ export interface SecaoPronta {
   titulo: string
   estilo?: EstiloDoSite
   componentes: ElementoDeSecaoPronta[]
+}
+
+export function montarSecaoPronta(pronta: SecaoPronta): SecaoDoSite {
+  const montar = (item: ElementoDeSecaoPronta): ComponenteDoSite => ({
+    ...criarComponente(item.tipo), titulo:item.titulo, texto:item.texto??'', subtitulo:item.subtitulo, nota:item.nota, itens:item.itens??[],
+    ...(item.estilo ? {estilo:structuredClone(item.estilo)} : {}),
+    ...(item.formato ? {formato:item.formato} : {}),
+    ...(item.filhos ? {filhos:item.filhos.map(montar)} : {})
+  })
+  return {id:idNovo('secao'),titulo:pronta.titulo,visivel:true,estilo:pronta.estilo?structuredClone(pronta.estilo):undefined,componentes:pronta.componentes.map(montar)}
 }
 
 export const SECOES_PRONTAS: ReadonlyArray<SecaoPronta> = [

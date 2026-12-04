@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import BibliotecaRapida from './BibliotecaRapida'
 import type {
   ComponenteDoSite,
   PaginaDoSite,
@@ -43,6 +44,7 @@ export interface Edicao {
   atualizarSecao: (id: string, alterar: (atual: SecaoDoSite) => SecaoDoSite) => void
   atualizarComponente: (id: string, alterar: (atual: ComponenteDoSite) => ComponenteDoSite) => void
   selecionar: (secaoId: string, componenteId: string) => void
+  localizarNaPrevia?: (secaoId:string,componenteId:string)=>void
   definirPaginaId: (id: string) => void
 }
 
@@ -109,6 +111,22 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     setDispositivoAtual(novo); setPerfil(escolhido); setMenuDispositivo(null)
   }
   const [previsualizandoPublicacao, setPrevisualizandoPublicacao] = useState(false)
+  const [larguraLateral,setLarguraLateral]=useState(()=>{try{const valor=Number(localStorage.getItem('prumo-editor-largura'));return valor>=300&&valor<=720?valor:360}catch{return 360}})
+  const [lateralRecolhida,setLateralRecolhida]=useState(false)
+  const [alturaBarraConta,setAlturaBarraConta]=useState(0)
+  useEffect(()=>{
+    const barra=document.querySelector<HTMLElement>('.barra-conta')
+    if(!barra)return
+    const medir=()=>{const caixa=barra.getBoundingClientRect();setAlturaBarraConta(caixa.height>0?Math.ceil(window.innerHeight-caixa.top+4):0)}
+    const obs=new ResizeObserver(medir)
+    obs.observe(barra);window.addEventListener('resize',medir);medir()
+    return()=>{obs.disconnect();window.removeEventListener('resize',medir)}
+  },[aba,previsualizandoPublicacao])
+  const arrasteLateral=useRef<{x:number;largura:number}|null>(null)
+  const limitarLateral=(valor:number)=>Math.max(300,Math.min(720,window.innerWidth-380,valor))
+  const ajustarLateral=(valor:number)=>setLarguraLateral(limitarLateral(valor))
+  useEffect(()=>{try{localStorage.setItem('prumo-editor-largura',String(larguraLateral))}catch{/* preferências locais opcionais */}},[larguraLateral])
+  const recolherLateral=()=>setLateralRecolhida(v=>!v)
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
   const [componenteId, setComponenteId] = useState('')
@@ -138,6 +156,14 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [conflito, setConflito] = useState<MeuPortfolio | null>(null)
   const moldura = useRef<HTMLDivElement>(null)
   const painelLateral = useRef<HTMLDivElement>(null)
+  const abrirMovimento=()=>{
+    setLateralRecolhida(false)
+    setAba('aparencia')
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const grupo=painelLateral.current?.querySelector<HTMLDetailsElement>('.inspetor-movimento')
+      if(grupo){grupo.open=true;grupo.scrollIntoView({block:'nearest'})}
+    }))
+  }
   const movimentoEmPrevia = useRef<Animation | null>(null)
   useEffect(() => () => { movimentoEmPrevia.current?.cancel(); movimentoEmPrevia.current = null }, [secaoId, componenteId, perfil, aba])
   function reproduzirMovimento() {
@@ -349,6 +375,10 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       }))
     },
     selecionar: (novaSecao, novoComponente) => { setSecaoId(novaSecao); setComponenteId(novoComponente) },
+    localizarNaPrevia: (novaSecao,novoComponente)=> {
+      setSecaoId(novaSecao);setComponenteId(novoComponente)
+      requestAnimationFrame(()=>{const el=Array.from(moldura.current?.querySelectorAll<HTMLElement>(novoComponente?'[data-cid]':'[data-sid]')??[]).find(n=>novoComponente?n.dataset.cid===novoComponente:n.dataset.sid===novaSecao);el?.scrollIntoView({block:'center',inline:'nearest'})})
+    },
     definirPaginaId,
   }
 
@@ -749,7 +779,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     aoImagem={(alvo, arquivo) => { void trocarImagem(alvo, arquivo) }}
   />
   return (
-    <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}${previsualizandoPublicacao ? ' site-editor--previsualizacao' : ''}`} data-tema={tema}>
+    <main className={`site-editor site-editor--${dispositivo}${aba === 'ia' ? ' site-editor--ia' : ''}${previsualizandoPublicacao ? ' site-editor--previsualizacao' : ''}`} data-tema={tema} data-lateral={lateralRecolhida && aba !== 'ia' ? 'recolhida' : 'aberta'} style={{'--largura-lateral':larguraLateral+'px',...(alturaBarraConta?{'--altura-barra-conta':alturaBarraConta+'px'}:{})} as CSSProperties}>
       {aba !== 'ia' && (
         <section className="site-editor__previa" aria-label="Prévia do site">
           {perfil ? <EmuladorDeDispositivos perfil={perfil} moldura={moldura}>
@@ -759,6 +789,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {ferramentasDaEdicao}
           </>}
           <div className="site-editor__ferramentas" role="toolbar" aria-label="Ferramentas da prévia">
+            {!previsualizandoPublicacao && <button type="button" className="site-editor__alternar-lateral" aria-label={lateralRecolhida ? "Expandir painel" : "Recolher painel"} aria-expanded={!lateralRecolhida} onClick={recolherLateral} title={lateralRecolhida?"Expandir painel":"Recolher painel"}>{lateralRecolhida?"‹":"›"}</button>}
             {!previsualizandoPublicacao && (
               <div role="group" aria-label="Histórico de alterações">
                 <button type="button" onClick={desfazer} disabled={!historico.anterior.length} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
@@ -789,6 +820,13 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </section>
       )}
 
+      {aba !== 'ia' && !previsualizandoPublicacao && !lateralRecolhida && <div className="site-editor__divisor" role="separator" aria-label="Redimensionar painel lateral" aria-orientation="vertical" aria-valuemin={300} aria-valuemax={720} aria-valuenow={larguraLateral} tabIndex={0}
+        onPointerDown={e=>{if(e.button!==0)return; e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);arrasteLateral.current={x:e.clientX,largura:e.currentTarget.nextElementSibling?.getBoundingClientRect().width??larguraLateral}}}
+        onPointerMove={e=>{const a=arrasteLateral.current;if(a)ajustarLateral(a.largura+a.x-e.clientX)}}
+        onPointerUp={()=>{arrasteLateral.current=null}} onPointerCancel={()=>{arrasteLateral.current=null}} onLostPointerCapture={()=>{arrasteLateral.current=null}}
+        onDoubleClick={recolherLateral}
+        onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();ajustarLateral(larguraLateral+(e.key==='ArrowLeft'?20:-20))}else if(e.key==='Enter'){e.preventDefault();recolherLateral()}}}
+        title="Arraste para redimensionar; clique duplo para recolher"><span aria-hidden="true">‹›</span></div>}
       <aside className="site-editor__lateral" aria-label="Área de edição">
         <header className="site-editor__cabecalho">
           <MarcaPrumo compacta />
@@ -816,6 +854,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           ))}
         </nav>
 
+        {aba !== 'ia' && <BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
             {aba !== 'ia' && (secaoId || aba === 'aparencia') && <InspetorVisual edicao={edicao} aoReproduzir={reproduzirMovimento} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? () => setAba('conteudo') : undefined} />}

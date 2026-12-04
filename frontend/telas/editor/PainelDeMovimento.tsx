@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import type { Edicao } from './EditorDeSite'
 import type { EstiloDoSite } from '../../compartilhado/modelo-site'
+import TrilhoVisual from './TrilhoVisual'
 
 const entradas = [
   { valor:'nenhuma', nome:'Sem efeito', simbolo:'—' },
@@ -35,11 +36,11 @@ export default function PainelDeMovimento({edicao,aoReproduzir}:{edicao:Edicao;a
   const reproduzir = () => setAviso(aoReproduzir?.() ? '' : 'Prévia indisponível: confira a seleção e as preferências de movimento.')
   return <details className="inspetor-movimento">
     <summary>Estúdio de movimento</summary>
-    <div className="movimento-opcoes" role="group" aria-label="Entrada do elemento">
+    <TrilhoVisual classe="movimento-opcoes" rotulo="Entrada do elemento">
       {entradas.map(e=><button type="button" key={e.valor} aria-pressed={entrada===e.valor} onClick={()=>atualizar({animacaoDeEntrada:e.valor})}>
         <span className="movimento-amostra" data-entrada={e.valor} aria-hidden="true"><i/><b>{e.simbolo}</b></span>{e.nome}
       </button>)}
-    </div>
+    </TrilhoVisual>
     {entrada !== 'nenhuma' && <>
       <div className="movimento-linha-topo"><span>Entrada ao rolar</span><button type="button" onClick={reproduzir} disabled={desligado || !aoReproduzir}>▷ Reproduzir na prévia</button></div>
       <div className="movimento-linha" role="img" aria-label={`Atraso ${atraso} milissegundos; duração ${duracao} milissegundos`} style={{'--atraso':atraso/(atraso+duracao)*100+'%','--duracao':duracao/(atraso+duracao)*100+'%'} as CSSProperties}><i/><b/></div>

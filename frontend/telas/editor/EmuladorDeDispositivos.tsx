@@ -38,7 +38,7 @@ export function EmuladorDeDispositivos({ perfil, moldura, children }: {
   useLayoutEffect(() => {
     const el = area.current
     if (!el) return
-    const medir = () => setEscala(Math.min(1, Math.max(0.05, (el.clientWidth - 16) / perfil.largura), Math.max(0.05, (el.clientHeight - 16) / perfil.altura)))
+    const medir = () => setEscala(Math.min(1, Math.max(0.05, el.clientWidth / perfil.largura), Math.max(0.05, el.clientHeight / perfil.altura)))
     medir()
     const obs = new ResizeObserver(medir)
     obs.observe(el)

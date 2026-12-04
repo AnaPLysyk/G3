@@ -294,7 +294,7 @@ export default function PainelDeAparencia({ edicao, aoErrar }: { edicao: Edicao;
 
   return (
     <div className="aparencia">
-      <div className="editor-painel-titulo"><span>Aparência</span><small>Design</small></div>
+
       <div className="escopo" role="group" aria-label="Aplicar em">
         <button type="button" aria-pressed={escopo === 'site'} onClick={() => edicao.selecionar('', '')}>Site inteiro</button>
         <button type="button" aria-pressed={escopo === 'secao'} disabled={!edicao.pagina?.secoes.length} onClick={() => edicao.selecionar(secao?.id ?? edicao.pagina?.secoes[0]?.id ?? '', '')}>Seção</button>
