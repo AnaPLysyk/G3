@@ -577,7 +577,7 @@
         gerar.type = 'button';
         gerar.className = 'ai-primary-v163';
         gerar.textContent = 'Gerar conversas';
-        gerar.addEventListener('click', () => $('aiGenerateFlowsV163')?.click());
+        gerar.addEventListener('click', () => gerarConversasDoPortfolio().catch(error => showStatus(error.message)));
         const novo = document.createElement('button');
         novo.type = 'button';
         novo.className = 'ai-secondary-v163';
@@ -1355,11 +1355,9 @@
 
   function bindEvents() {
     $('aiNewFlowV163')?.addEventListener('click', () => createFlow().catch(error => showStatus(error.message)));
-    $('aiGenerateFlowsV163')?.addEventListener('click', () => gerarConversasDoPortfolio().catch(error => showStatus(error.message)));
     $('aiFlowSearchV163')?.addEventListener('input', renderFlows);
     $('aiPublishManagerV163')?.addEventListener('click', () => { publishDraft().catch(() => {}); });
     $('aiIconFileV163')?.addEventListener('change', event => { readIconFile(event.target.files?.[0]); event.target.value = ''; });
-    $('aiIconRemoveV163')?.addEventListener('click', () => changeIdentity({avatarUrl:avatarPadrao}, 'Robô Sannsa restaurado.'));
     document.querySelectorAll('[data-avatar-url]').forEach(button => {
       button.addEventListener('click', () => changeIdentity(
         {avatarUrl:button.dataset.avatarUrl},
