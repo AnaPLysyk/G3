@@ -337,3 +337,75 @@ body:has(.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"]:
 .docs-demo__player .docs-demo__direita{order:4;margin:0}
 @media(max-width:1000px){.docs-demo__player>.docs-demo__linha-tempo{flex-basis:100%;order:-1}.docs-demo__player .docs-demo__modo{order:0}.docs-demo__player select.docs-demo__capitulo{flex:1 1 120px;max-width:100%;width:auto}.docs-demo__player .docs-demo__volume{display:none}}
 @media(max-width:420px){.docs-demo__player{gap:3px}.docs-demo__player select.docs-demo__capitulo{min-width:90px}.docs-demo__player .docs-demo__modo button{font-size:11px}.docs-demo__player .docs-demo__direita{gap:0}}
+
+/* Manual: leitura em largura integral, sem áreas de rolagem aninhadas. */
+.site-renderer[data-documentacao="1"]:is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]){
+  --site-content-width:100%;
+}
+.site-renderer[data-documentacao="1"]:is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]) .site-renderer__conteudo{
+  width:100%;max-width:none;margin-inline:0;
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao):is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]) .site-renderer__pagina{
+  width:100%;max-width:none;padding:20px clamp(12px,2vw,32px) 28px;
+  grid-template-columns:clamp(220px,18vw,320px) minmax(0,1fr);
+  align-content:start;align-items:start;grid-auto-rows:min-content;column-gap:clamp(18px,2.3vw,36px);row-gap:14px;
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs^="documentacao-"] .site-renderer__pagina:has(.docs-sumario){
+  grid-template-columns:clamp(220px,18vw,320px) minmax(0,1fr) clamp(160px,15vw,240px);
+  column-gap:clamp(18px,2.3vw,36px);
+}
+.site-renderer[data-documentacao="1"] :is(.docs-navegacao,.docs-sumario){
+  position:static;top:auto;height:auto;max-height:none;overflow:visible;min-width:0;align-self:start;
+}
+.site-renderer[data-documentacao="1"] .docs-navegacao{
+  padding:0 16px 8px 0;border-right:1px solid var(--site-border);font-size:14px;line-height:1.45;
+}
+.site-renderer[data-documentacao="1"] .docs-navegacao details{margin-top:9px}
+.site-renderer[data-documentacao="1"] .docs-navegacao summary{padding:4px 0}
+.site-renderer[data-documentacao="1"] .docs-navegacao a{padding:4px 8px;border-radius:5px;overflow-wrap:anywhere}
+.site-renderer[data-documentacao="1"] .docs-navegacao a:hover,
+.site-renderer[data-documentacao="1"] .docs-navegacao a[aria-current=page]{
+  background:color-mix(in srgb,var(--site-accent) 9%,transparent);color:var(--site-accent)
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao):is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]) .site-renderer__secao{
+  grid-column:2;padding:0;margin:0;min-width:0;width:100%;max-width:none;
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao):is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]) .site-renderer__secao>.site-renderer__componentes{
+  width:100%;max-width:none;min-width:0;
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs="manual"] .site-renderer__secao>.site-renderer__componentes{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 12px;align-items:stretch;justify-items:stretch;
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs="manual"] .site-renderer__secao>.site-renderer__componentes>:not(.site-componente--link){
+  grid-column:1/-1;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="manual"] .site-renderer__secao>.site-renderer__componentes>h1.site-componente--titulo{
+  font-size:clamp(1.9rem,3vw,2.8rem);line-height:1.15;margin:0 0 4px;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="manual"] .site-renderer__secao>.site-renderer__componentes>h2.site-componente--titulo{
+  font-size:clamp(1.2rem,1.5vw,1.55rem);line-height:1.3;margin:6px 0 2px;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="manual"] .site-renderer__secao .site-componente--texto{max-width:100%;font-size:15px}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs="manual"] .site-renderer__secao .site-componente--link{
+  width:100%;max-width:none;min-width:0;min-height:40px;height:auto;justify-content:flex-start;text-align:left;
+  padding:8px 12px;line-height:1.45;font-size:14px;white-space:normal;overflow-wrap:anywhere;
+  border:1px solid var(--site-border);border-radius:7px;box-shadow:none;background:transparent;
+}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs="manual"] .site-renderer__secao .site-componente--link:hover{
+  border-color:var(--site-accent);background:color-mix(in srgb,var(--site-accent) 8%,transparent);
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs^="documentacao-"] .site-componente--titulo[id]{scroll-margin-top:76px}
+@media(max-width:980px){
+  .site-renderer[data-documentacao="1"]:not(.site-renderer--edicao):is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]) .site-renderer__pagina,
+  .site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs^="documentacao-"] .site-renderer__pagina:has(.docs-sumario){
+    grid-template-columns:minmax(0,1fr);gap:16px;
+  }
+  .site-renderer[data-documentacao="1"]:not(.site-renderer--edicao):is([data-pagina-docs="manual"],[data-pagina-docs^="documentacao-"]) .site-renderer__secao{grid-column:1}
+  .site-renderer[data-documentacao="1"] :is(.docs-navegacao,.docs-sumario){grid-column:1;grid-row:auto!important;border:0;border-bottom:1px solid var(--site-border);padding:0 0 12px}
+  .site-renderer[data-documentacao="1"] .docs-navegacao{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .site-renderer[data-documentacao="1"] .docs-navegacao label{grid-column:1/-1}
+}
+@media(max-width:480px){
+  .site-renderer[data-documentacao="1"] .docs-navegacao{grid-template-columns:minmax(0,1fr)}
+  .site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)[data-pagina-docs="manual"] .site-renderer__secao>.site-renderer__componentes{grid-template-columns:minmax(0,1fr)}
+}

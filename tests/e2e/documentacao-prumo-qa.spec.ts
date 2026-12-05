@@ -88,6 +88,17 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   await expect(downloads.locator('.docs-download__alvo a')).toHaveAttribute('href',/\.deb$/)
   await site.locator('header').getByRole('link',{name:'Manual',exact:true}).click()
   await expect(site.getByRole('searchbox')).toBeVisible()
+  const menuManual=site.locator('.docs-navegacao')
+  for(const w of [390,820,1440,1920]){
+    await page.setViewportSize({width:w,height:900})
+    await expect(menuManual).toHaveCSS('overflow-y','visible')
+    await expect.poll(()=>menuManual.evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1)
+    await expect.poll(()=>site.locator('.site-renderer__conteudo').evaluate(e=>e.getBoundingClientRect().width/e.ownerDocument.defaultView!.innerWidth)).toBeGreaterThan(.97)
+    await expect.poll(()=>site.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
+    if(w>=1440) await expect.poll(()=>site.locator('#qa-manual-grupo-1 .site-renderer__componentes').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBeGreaterThanOrEqual(3)
+  }
+  await page.setViewportSize({width:1440,height:900})
+
   await site.getByRole('searchbox').fill('instalar')
   const nav=site.getByRole('complementary',{name:'Navegação do manual'})
   const instalar=nav.getByRole('link',{name:'Como instalar',exact:true})
@@ -96,6 +107,8 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   await expect(site).toHaveAttribute('data-pagina-docs','documentacao-como-instalar')
   const sumario=site.getByRole('complementary',{name:'Sumário do capítulo'})
   await expect(sumario).toBeVisible()
+  await expect(sumario).toHaveCSS('overflow-y','visible')
+  await expect(nav).toHaveCSS('overflow-y','visible')
   const topico=sumario.getByRole('link').last()
   const ancora=await topico.getAttribute('href')
   expect(ancora).toMatch(/^#titulo-/)
