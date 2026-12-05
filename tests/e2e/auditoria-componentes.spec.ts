@@ -1,3 +1,4 @@
+import {configDoWhatsappPadrao} from '../../frontend/compartilhado/pedido'
 import {expect,test} from '@playwright/test'
 import {TIPOS_DE_COMPONENTE,criarSite,criarComponente} from '../../frontend/compartilhado/modelo-site'
 import {ROTULO_COMPONENTE} from '../../frontend/telas/editor/catalogo-de-componentes'
@@ -70,5 +71,35 @@ for(const tipo of TIPOS_DE_COMPONENTE){
   await linha.getByRole('button',{name:/Excluir /}).click()
   await expect(canvas.locator('[data-cid="'+id+'"]')).toHaveCount(0)
   await expect(novos).toHaveCount(1)
+ })
+}
+
+// Contrato de publicacao real, com um site descartavel por tipo e sem galeria publica.
+for (const tipo of TIPOS_DE_COMPONENTE) {
+ test('publicacao individual: '+tipo, async ({request}, info) => {
+  test.skip(!!process.env.BASE_URL, 'Somente servidor local descartavel')
+  const email='auditoria-'+tipo+'-'+Date.now()+'-'+info.retry+'@teste.local'
+  const cadastro=await request.post('/api/v1/auth/register',{data:{nome:'Auditoria QA',email,password:'senha-segura-123'}})
+  expect(cadastro.status()).toBe(202)
+  const confirmacao=await request.post('/api/v1/auth/register/verify',{data:{email,codigo:'123456'}})
+  expect(confirmacao.status()).toBe(200)
+  const headers={Authorization:'Bearer '+(await confirmacao.json()).accessToken}
+  const atual=await request.get('/api/v1/me/portfolio',{headers})
+  expect(atual.status()).toBe(200)
+  const original=await atual.json()
+  const website=criarSite('branco','','Auditoria QA')
+  const componente={...criarComponente(tipo),exemplo:false}
+  if(tipo==='whatsapp') componente.whatsapp=configDoWhatsappPadrao('5511999998888')
+  website.paginas[0].secoes=[{id:'secao-qa',titulo:'Auditoria QA',visivel:true,componentes:[componente]}]
+  const caminho='/api/v1/me/portfolio?endereco='+encodeURIComponent(original.endereco)
+  const publicado=await request.put(caminho,{headers,data:{revisaoEsperada:original.revisao,conteudo:{...original.conteudo,website},publicado:true}})
+  expect(publicado.status(),await publicado.text()).toBe(200)
+  const ocultar=await request.put('/api/v1/me/exemplo?endereco='+encodeURIComponent(original.endereco),{headers,data:{mostrar:false}})
+  expect(ocultar.ok()).toBe(true)
+  const publico=await request.get('/api/v1/portfolios/'+encodeURIComponent(original.endereco))
+  expect(publico.status()).toBe(200)
+  const salvo=(await publico.json()).conteudo.website.paginas[0].secoes[0].componentes
+  expect(salvo).toHaveLength(1)
+  expect(salvo[0]).toMatchObject({id:componente.id,tipo,exemplo:false})
  })
 }
