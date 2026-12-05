@@ -242,3 +242,21 @@ test('aparência individual do produto é isolada e persiste no site publicado',
   await expect(publicado.locator('[data-adicionar]')).toBeVisible()
  }finally{await visitante.close()}
 })
+
+
+test('cardápio responde à largura do próprio componente sem quebrar preços e botões', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900})
+  await criarConta(page)
+  await page.getByRole('region',{name:'Modelos completos'}).getByRole('button',{name:/A.a. da Tha.s/}).click()
+  const cardapio=page.locator('.site-editor__moldura .site-componente--cardapio').first()
+  await expect(cardapio.locator('article[data-produto]').first()).toBeVisible({timeout:20000})
+  for(const largura of [1000,800,550,350,280]){
+    await cardapio.evaluate((el,w)=>{(el as HTMLElement).style.setProperty('width',w+'px','important');(el as HTMLElement).style.setProperty('max-width','none','important')},largura)
+    await expect.poll(()=>cardapio.locator('.cardapio__grade').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(largura>850?2:1)
+    const geometrias=await cardapio.locator('article[data-produto]').evaluateAll(els=>els.map(el=>{
+      const b=el.getBoundingClientRect(),preco=el.querySelector('.cardapio__preco')!,botao=el.querySelector('.cardapio__adicionar')!,p=preco.getBoundingClientRect(),a=botao.getBoundingClientRect()
+      return {preco:p.left>=b.left-1&&p.right<=b.right+1&&preco.scrollWidth<=preco.clientWidth+1,botao:a.left>=b.left-1&&a.right<=b.right+1&&botao.scrollWidth<=botao.clientWidth+1,quebra:getComputedStyle(botao).whiteSpace,altura:a.height}
+    }))
+    for(const g of geometrias){expect(g.preco).toBe(true);expect(g.botao).toBe(true);expect(g.quebra).toBe('nowrap');expect(g.altura).toBeGreaterThanOrEqual(43)}
+  }
+})

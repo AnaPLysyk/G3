@@ -155,3 +155,9 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Formas 3D: sete geometrias compartilhadas com o renderizador. Uma instância WebGL gera as miniaturas estáticas e libera recursos; sem WebGL mantém amostras CSS. A cena na página é a prévia interativa real. Não constitui modelador de malhas ou importador 3D.
 - A cascata de açaí em prévia passa a usar a largura do renderizador, inclusive durante redimensionamento, desde a primeira pintura. As classes CSS das amostras de reação e das partículas importadas são distintas.
 - Auditoria de edição: 40 cenários individuais com biblioteca, inserção, seleção em Camadas, acesso ao inspetor, reordenação, duplicação e exclusão; 40/40 passaram na rodada local anterior ao último ajuste de grade. Junto com cursor e 3D: 42/42. API controlada e documento isolado; não é auditoria integral de cada propriedade nem de publicação real dos 40 tipos. A regressão unitária anterior ao último ajuste visual aprovou 415/415. Nenhuma mudança em produção, dados reais ou monetização.
+
+
+### Cardápio responsivo dentro do editor
+- Grade e resumo adaptados pela largura do próprio componente (container query), não apenas pela janela do navegador; duas colunas quando há espaço e uma coluna abaixo de 850 px. Preços e botões de adicionar permanecem sem quebra de palavras, com alvo de toque mínimo de 44 px.
+- Teste geométrico local passou com larguras do componente de 1000, 800, 550, 350 e 280 px, verificando colunas, limites dos cartões e tamanho do botão.
+- MVP real em homologação (commit 046a73c, antes do ajuste visual): acesso sem login validado em desktop 1440 px e celular 390 px; pequeno 330 ml + banana + granola + Nutella: total R$ 25,90, terceiro complemento incluso indisponível, link WhatsApp bloqueado sem endereço e disponível após endereço fictício ou retirada. Nenhuma mensagem foi enviada.
