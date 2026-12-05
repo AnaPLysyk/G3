@@ -421,7 +421,7 @@ async function mostrar(aba) {
   // Corrida de navegação: cada renderização usa um token e constrói num contêiner separado; só a mais recente é anexada.
   // Sem isso, duas trocas rápidas de aba escreviam no mesmo elemento e misturavam conteúdos ou duplicavam ids.
   const token = (estado.render = (estado.render || 0) + 1); const el = document.createElement('div');
-  const locais = await chamar(api.projetos); const espacos = await chamar(api.espacos);
+  const [locais, espacos] = await Promise.all([chamar(api.projetos), chamar(api.espacos)]);
   // Consulta que falhou não prova que o projeto sumiu: só descarta a seleção quando as duas listas vieram.
   const consultou = !!locais && !!espacos;
   // Seleção por ID evita mistura de projetos que tenham a mesma raiz (ou nenhuma raiz).
@@ -471,19 +471,25 @@ async function mostrar(aba) {
   if (typeof montarSeletorProjeto === 'function') montarSeletorProjeto(espacos, locais);
 }
 
+let demoMontado=false;
+window.PRUMO_DEMO_MONTAR=async function(rota){
+  document.body.classList.remove('com-entrada');
+  if(!demoMontado){
+    demoMontado=true;
+    try { estado.root = localStorage.getItem('raiz'); estado.projetoSelecionadoId = localStorage.getItem('espaco'); } catch {}
+    for (const b of document.querySelectorAll('#nav button[data-aba]')) b.addEventListener('click', () => mostrar(b.dataset.aba));
+    iniciarMenu();
+    iniciarNotificacoes();
+    window.addEventListener('beforeunload', (ev) => { if (window.PrumoGuardaDeSaida) { ev.preventDefault(); ev.returnValue = ''; } });
+    void iniciarAgenda().catch(e=>console.warn('Agenda demo:',e?.message||e));
+  }
+  await mostrar(rota || window.PrumoConta?.telaInicial?.() || 'inicio');
+};
 (async () => {
   // Espera todos os scripts da página terminarem de executar antes de montar a primeira tela.
   if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok, { once: true }));
   const info = await chamar(api.info); if (info) $('#versao').textContent = 'v' + info.version;
   // 2.11: com o login ligado, nada mais carrega antes de a pessoa entrar (a tela de entrada recarrega a janela ao concluir).
   if (window.PrumoConta && !(await window.PrumoConta.iniciar())) return;
-  try { estado.root = localStorage.getItem('raiz'); estado.projetoSelecionadoId = localStorage.getItem('espaco'); } catch { /* ignora */ }
-  for (const b of document.querySelectorAll('#nav button[data-aba]')) b.addEventListener('click', () => mostrar(b.dataset.aba));
-  iniciarMenu();
-  await iniciarAgenda();
-  // Abre diretamente uma tela permitida; não exibe Início bloqueado antes de redirecionar.
-  void mostrar(window.PrumoConta?.telaInicial?.() || 'inicio');
-  iniciarNotificacoes();
-  // Fechar a janela ou recarregar com um guarda ativo (ex.: IA e regras com pendência): o navegador mostra seu próprio aviso nativo.
-  window.addEventListener('beforeunload', (ev) => { if (window.PrumoGuardaDeSaida) { ev.preventDefault(); ev.returnValue = ''; } });
+  await window.PRUMO_DEMO_MONTAR();
 })();

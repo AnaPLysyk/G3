@@ -134,7 +134,7 @@ window.PrumoConta = (() => {
         const r = await api.contaEntrar('conta-demo@prumo.test', 'Demonstracao-2026', idiomaDoEmail());
         if (!r.ok) { senha.input.value = ''; mostrarErro(form, r.error, senha.input); return; }
         if (r.data.duasEtapas) { vistaConfirmarEntrada(r.data); return; }
-        sessao = r.data; if (sessao.usuario?.trocarSenha) vistaTrocar(); else location.reload();
+        sessao = r.data; if (sessao.usuario?.trocarSenha) vistaTrocar(); else if(window.PRUMO_DEMO_MONTAR){if(await iniciar()){dialogo?.close();await window.PRUMO_DEMO_MONTAR()}}else location.reload();
       }, rodape), ...botoesDeLogin(sessao, semContas() ? 'primeira' : 'entrar'));
   }
 
@@ -423,7 +423,9 @@ window.PrumoConta = (() => {
   }
 
   /** Telas sem permissão ficam bloqueadas mesmo se alguém chamar mostrar() direto; telas só de consulta avisam no topo. */
+  let telasProtegidas=false;
   function protegerTelas() {
+    if(telasProtegidas)return;telasProtegidas=true;
     const base = mostrar;
     mostrar = async function (aba) {
       // Nomes que não são módulos do menu valem pela tela onde moram: as rotas virtuais de app.js (Runs, Vínculos e afins) e Evidências ficam em Testes; Contextos, em Agentes.

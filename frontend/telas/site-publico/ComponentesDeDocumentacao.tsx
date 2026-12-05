@@ -159,7 +159,7 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
     let falhou=false
     const fallback=()=>{if(falhou||seq!==geracao.current)return;falhou=true;sintetizar()}
     a.volume=preferencias.current.volume/100;a.muted=!voz.current;a.playbackRate=preferencias.current.velocidade;a.onended=fim;a.onerror=fallback
-    setAviso('');a.src='/telas/site-publico/prumo-qa-media/narracao-natural/'+hashDaNarracao(f.texto)+'.mp3';a.load();a.play().catch(fallback)
+    setAviso('');a.src='/telas/site-publico/prumo-qa-media/narracao-cadu/'+hashDaNarracao(f.texto)+'.mp3';a.load();a.play().catch(fallback)
   }
   useEffect(() => {
     const win = quadro.current?.ownerDocument.defaultView
@@ -201,13 +201,13 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const ir=(n:number,livre=estado.livre,tocar=!livre)=>{if(!pronto)return;const i=Math.max(0,Math.min(estado.total-1,Math.round(n)));previaRef.current=null;setPrevia(null);calar();setErro('');setAviso('');destinoRef.current=i;setDestino(i);enviar('ir-direto',{indice:i,livre,tocar})}
   const confirmarPrevia=()=>{const n=previaRef.current;if(n!==null){previaRef.current=null;setPrevia(null);if(n!==estadoAtual.current.indice)ir(n)}}
   const alternarReproducao=()=>{if(buscando)return;if(tocando){pausarAudio();enviar('pausar-direto')}else if(estado.pausado&&!estado.livre){enviar('retomar-direto')}else ir(estado.indice,false,true)}
-  const capAtual=[...capitulos].reverse().find(c=>c.indice<=Math.min(estado.indice,estado.total-1))
+  const capAtual=[...capitulos].reverse().find(c=>c.indice<=Math.min(previa??destino??estado.indice,estado.total-1))
   const fullscreen=async()=>{const el=player.current;if(!el)return;try{const doc=el.ownerDocument;if(doc.fullscreenElement)await doc.exitFullscreen();else await el.requestFullscreen()}catch{setAviso('Use F11 para ampliar a janela do navegador.')}}
   return <div ref={player} className="docs-demo" data-pronto={pronto?'sim':'nao'} data-buscando={buscando?'sim':'nao'}>
     <div className="docs-demo__janela"><iframe key={tentativa} ref={quadro} title="Demonstração interativa do Prumo QA" src={origemDemo}
       sandbox="allow-scripts allow-forms" allow="microphone 'none'; camera 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"
       referrerPolicy="no-referrer" onLoad={configurar}/>
-    {!pronto&&(estado.total===0||demorou||erro)&&<div className="docs-demo__carregamento" role="status"><strong>{erro?'Não foi possível concluir a etapa.':buscando?'Reconstruindo a etapa '+((destino??estado.buscando??0)+1)+'…':demorou?'A demonstração está demorando para responder.':'Carregando a demonstração…'}</strong><span>{erro?erro:buscando?'Etapa '+(estado.indice+1)+' de '+estado.total+' · preparando as telas anteriores sem narração.':demorou?'Tente novamente.':'Preparando os dados fictícios.'}</span>{(demorou||erro||buscando)&&<button type="button" onClick={tentarNovamente}>{buscando?'Cancelar e voltar ao início':'Tentar novamente'}</button>}</div>}
+    {!pronto&&<div className="docs-demo__carregamento" role="status"><strong>{erro?'Não foi possível concluir a etapa.':buscando?'Abrindo a etapa '+((destino??estado.buscando??0)+1)+'…':demorou?'A demonstração está demorando para responder.':'Carregando a demonstração…'}</strong><span>{erro?erro:buscando?'Abrindo a seção selecionada.':demorou?'Tente novamente.':'Preparando os dados fictícios.'}</span>{(demorou||erro||buscando)&&<button type="button" onClick={tentarNovamente}>{buscando?'Cancelar e voltar ao início':'Tentar novamente'}</button>}</div>}
     </div>
     <audio ref={audio} preload="none" aria-hidden="true" />
     <div className="docs-demo__player">
@@ -230,7 +230,7 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
           <button type="button" aria-label="Legendas" title="Legendas" aria-pressed={mostrarLegenda} onClick={()=>setMostrarLegenda(v=>!v)}><IconePlayer tipo="caption"/></button>
           <details className="docs-demo__config"><summary title="Configurações" aria-label="Configurações da reprodução"><IconePlayer tipo="settings"/></summary><div className="docs-demo__audio">
 
-            <label>Voz (próxima fala)<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value,volume,velocidade);}}><option value="natural">Faber · Português brasileiro</option><option value="">Português (navegador)</option>{vozesDisponiveis.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
+            <label>Voz (próxima fala)<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value,volume,velocidade);}}><option value="natural">Cadu · Português brasileiro</option><option value="">Português (navegador)</option>{vozesDisponiveis.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Velocidade<select aria-label="Velocidade da voz" value={velocidade} onChange={e=>atualizarAudio(vozEscolhida,volume,Number(e.target.value))}>{[.75,1,1.25,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label>
             <button type="button" disabled={!pronto||estado.livre||!ultimaFala.current} onClick={()=>{const f=ultimaFala.current;if(f){if(estado.pausado){ir(estado.indice,false,true)}else narrar(f,tocando)}}}>Repetir fala atual</button>
           </div></details>

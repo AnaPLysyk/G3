@@ -116,9 +116,9 @@
     const respostas = GRAVACAO[nome + '|' + normalizar(nome, args)];
     if (!respostas) {
       const fluxo = nome === 'prumo:agenda:salvar' ? salvarFluxoDaDemonstracao(args) : null;
-      if (fluxo) return new Promise((ok) => setTimeout(() => ok(copia(fluxo)), 25));
+      if (fluxo) return Promise.resolve(copia(fluxo));
       const derivada = derivar(nome, args);
-      if (derivada) return new Promise((ok) => setTimeout(() => ok(copia(derivada)), 25));
+      if (derivada) return Promise.resolve(copia(derivada));
       window.PRUMO_DEMO_PONTE.naoGravados.push(canal); return Promise.resolve(copia(aviso));
     }
     // Entre as respostas da mesma pergunta vale a do estado atual: a mais específica cujas mutações já aconteceram (depois de registrar um resultado ou salvar
@@ -126,11 +126,13 @@
     // Entrar com qualquer e-mail e senha vale como entrar de verdade: a gravação só tem a sessão aberta depois de cadastro e saída, então quem entra direto
     // (sem ter feito o cadastro antes) recebe o mesmo estado de quem os fez. O que a pessoa digitou nunca é lido.
     if (nome === 'prumo:conta:entrar') for (const previo of ['prumo:usuarios:ativar', 'prumo:conta:sair']) contagem[previo] = Math.max(contagem[previo] || 0, 1);
+    if(nome==='prumo:conta:sessao'&&typeof memoria().autenticado==='boolean'){const sessao=[...respostas].reverse().find(x=>x.r?.ok&&x.r.data?.loginAtivo&&Boolean(x.r.data.usuario)===memoria().autenticado);if(sessao)return Promise.resolve(copia(sessao.r));}
     const compativeis = respostas.filter((x) => Object.entries(x.e).every(([c, n]) => (contagem[c] || 0) >= n));
     const peso = (x) => Object.values(x.e).reduce((t, n) => t + n, 0);
     const escolhida = compativeis.length ? compativeis.reduce((m, x) => (peso(x) >= peso(m) ? x : m)) : respostas[0];
     if (MUTACOES.includes(nome)) { contagem[nome] = (contagem[nome] || 0) + 1; guardar({ contagem }); }
-    return new Promise((ok) => setTimeout(() => ok(copia(aplicarFluxoNaAgenda(nome, escolhida.r))), 25));
+    if(escolhida.r?.ok&&['prumo:conta:entrar','prumo:conta:sair','prumo:usuarios:ativar'].includes(nome))guardar({autenticado:nome!=='prumo:conta:sair'});
+    return Promise.resolve(copia(aplicarFluxoNaAgenda(nome, escolhida.r)));
   };
   const funcoes = {
   espacos: () => chamar('espacos:listar', {}),

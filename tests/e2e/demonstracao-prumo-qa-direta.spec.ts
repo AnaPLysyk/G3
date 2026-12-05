@@ -15,13 +15,25 @@ test('navegação direta da demonstração: capítulos em modo livre e fala da e
   const quadro=page.frameLocator('iframe')
   const enviar=(tipo:string,extra:Record<string,unknown>={})=>page.evaluate(({tipo,extra})=>document.querySelector('iframe')!.contentWindow!.postMessage({prumoDemo:1,tipo,...extra},'*'),{tipo,extra})
   const chegou=async(indice:number,livre:boolean)=>page.waitForFunction(({indice,livre})=>{const e=(window as any).last;return e?.pronto&&e.indice===indice&&e.buscando===null&&e.livre===livre},{indice,livre},{timeout:12000})
+  let navegacoes=0
+  page.on('framenavigated',f=>{if(f.url().includes('/prumo-qa-demo/index.html'))navegacoes++})
   const rotas:[number,string][]=[[19,'projetos'],[25,'ide'],[44,'agentes'],[60,'conversas'],[66,'documentos'],[72,'testes'],[79,'testes'],[86,'agenda'],[92,'metricas'],[108,'logs'],[111,'suporte'],[113,'ajuda'],[115,'inicio'],[159,'conversas'],[169,'inicio'],[190,'agenda'],[202,'tickets']]
   for(const [indice,rota] of rotas){
+    const inicio=Date.now()
     await enviar('ir-direto',{indice,livre:true,tocar:false})
     await chegou(indice,true)
     await expect(quadro.locator('#nav [data-aba="'+rota+'"]')).toHaveAttribute('aria-current','page')
     expect(await page.evaluate(()=>(window as any).fala)).toBe('')
+    await expect(quadro.locator('#conteudo')).toHaveAttribute('data-tela-renderizada',rota)
+    console.log('TEMPO',indice+1,rota,Date.now()-inicio)
   }
+  // Saltos concorrentes: somente a seleção mais recente deve prevalecer.
+  await enviar('ir-direto',{indice:79,livre:true,tocar:false})
+  await enviar('ir-direto',{indice:25,livre:true,tocar:false})
+  await chegou(25,true)
+  await expect(quadro.locator('#conteudo')).toHaveAttribute('data-tela-renderizada','ide')
+  await expect(quadro.locator('#nav [data-aba="ide"]')).toBeVisible()
+  expect(navegacoes).toBe(0)
   await enviar('som',{ligado:true})
   await enviar('ir-direto',{indice:44,livre:false,tocar:true})
   await chegou(44,false)
@@ -50,5 +62,6 @@ test('navegação direta da demonstração: capítulos em modo livre e fala da e
   await enviar('ir-direto',{indice:0,livre:true,tocar:false})
   await chegou(0,true)
   await expect(quadro.locator('#entrada-login')).toBeVisible()
+  expect(navegacoes).toBe(0)
   await expect.poll(()=>page.url()).not.toContain('prumo-qa-docs.onrender.com')
 })

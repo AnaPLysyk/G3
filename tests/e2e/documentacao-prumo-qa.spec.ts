@@ -162,7 +162,7 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   const audioTeste=Buffer.alloc(44+16000*2*60)
   audioTeste.write('RIFF',0);audioTeste.writeUInt32LE(audioTeste.length-8,4);audioTeste.write('WAVEfmt ',8);audioTeste.writeUInt32LE(16,16);audioTeste.writeUInt16LE(1,20);audioTeste.writeUInt16LE(1,22);audioTeste.writeUInt32LE(16000,24);audioTeste.writeUInt32LE(32000,28);audioTeste.writeUInt16LE(2,32);audioTeste.writeUInt16LE(16,34);audioTeste.write('data',36);audioTeste.writeUInt32LE(audioTeste.length-44,40)
   let pedidosAudio=0
-  await page.route('**/telas/site-publico/prumo-qa-media/narracao-natural/**',r=>{pedidosAudio++;return r.fulfill({status:200,contentType:'audio/wav',body:audioTeste})})
+  await page.route('**/telas/site-publico/prumo-qa-media/narracao-cadu/**',r=>{pedidosAudio++;return r.fulfill({status:200,contentType:'audio/wav',body:audioTeste})})
   const linhaTempo=demo.getByRole('slider',{name:'Progresso da apresentação'})
   await linhaTempo.focus()
   await linhaTempo.press('End')
@@ -182,7 +182,7 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   await demo.getByLabel('Volume da voz').fill('65')
   await demo.getByLabel('Velocidade da voz').selectOption('1.25')
   await expect(demo.getByRole('button',{name:'Desligar voz'})).toBeVisible()
-  const pedidoAudio=page.waitForRequest(r=>/narracao-natural\/[a-f0-9]{8}\.mp3$/.test(r.url()))
+  const pedidoAudio=page.waitForRequest(r=>/narracao-cadu\/[a-f0-9]{8}\.mp3$/.test(r.url()))
   await demo.locator('.docs-demo__config summary').click()
   await demo.getByRole('button',{name:'Guia robô'}).click()
   await pedidoAudio

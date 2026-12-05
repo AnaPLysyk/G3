@@ -184,7 +184,7 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
   const limparDireto = () => { sequenciaDireta++; clearTimeout(timerDireto); pendente=null; restanteDireto=0; };
   const telaEntrada = () => !!document.querySelector('#entrada[open]');
   const preencherFicticio=(el,valor)=>{if(!el||valor===undefined)return;const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value')?.set?.call(el,valor);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
-  const esperaCurta = async (fn, token, max=700) => {for(let t=0;t<max;t+=50){if(token!==sequenciaDireta)return null;const el=fn();if(el)return el;await espera(50)}return null};
+  const esperaCurta = async (fn, token, max=350) => {for(let t=0;t<max;t+=25){if(token!==sequenciaDireta)return null;const el=fn();if(el)return el;await espera(25)}return null};
   function rotaDaEtapa(i) {
     const p=ROTEIRO[i];let rota=bases[p.cap]||'inicio';
     for(let j=i;j>=0&&ROTEIRO[j].cap===p.cap;j--){
@@ -198,11 +198,8 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
   async function abrirContexto(i,token,mesmaRota=false){
     const entrada=i<9||(i>=12&&i<=14);
     if(entrada!==telaEntrada()){
-      const login=entrada?null:document.querySelector('#entrada-enviar');
-      persistirDireto({indice:i,livre:estado.livre,tocar:estado.ativo&&!estado.pausado});
-      if(entrada){window.name='';persistirDireto({indice:i,livre:estado.livre,tocar:estado.ativo&&!estado.pausado});location.reload();return false}
-      if(login&&document.querySelector('#entrada-login,#entrada-email-remoto')){login.click();return false}
-      await api.contaEntrar('conta-demo@prumo.test','Demonstracao-2026','pt');if(token===sequenciaDireta)location.reload();return false
+      if(entrada){window.PrumoGuardaDeSaida=null;await api.contaSair();if(token!==sequenciaDireta)return false;await window.PrumoConta.iniciar();if(!telaEntrada())throw Error('Entrada fictícia não abriu');}
+      else {const r=await api.contaEntrar('conta-demo@prumo.test','Demonstracao-2026','pt');if(token!==sequenciaDireta)return false;if(!r?.ok||!await window.PrumoConta.iniciar())throw Error('Sessão fictícia indisponível');if(token!==sequenciaDireta)return false;document.querySelector('#entrada[open]')?.close();await window.PRUMO_DEMO_MONTAR(rotaDaEtapa(i));if(token!==sequenciaDireta)return false;}
     }
     if(entrada){
       if(i>=1&&i<=8&&!document.querySelector('#primeiro-nome,#confirmar-codigo'))document.querySelector('#entrada-ir-cadastro')?.click();
@@ -210,7 +207,12 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
       return token===sequenciaDireta;
     }
     const rota=rotaDaEtapa(i);
-    if(!mesmaRota){fecharCamada();window.PrumoGuardaDeSaida=null;await Promise.race([Promise.resolve(mostrar(rota)),espera(3500)]);}
+    const tela=rotasVirtuais[rota]?.[0]||rota;
+    const conteudo=document.querySelector('#conteudo');
+    const sub=rotasVirtuais[rota]?.[1];
+    const subAtiva=!sub||!!document.querySelector('[data-sub="'+sub+'"][aria-selected="true"], [data-sub="'+sub+'"].ativo, [data-sub="'+sub+'"].active');
+    if(!mesmaRota&&(!conteudo?.children.length||conteudo.dataset.telaRenderizada!==tela||!subAtiva)){fecharCamada();window.PrumoGuardaDeSaida=null;await Promise.race([Promise.resolve(mostrar(rota)),espera(6000).then(()=>{throw Error('Tempo excedido ao abrir seção')})]);}
+    if(token===sequenciaDireta&&(!conteudo?.children.length||conteudo.dataset.telaRenderizada!==tela))throw Error('Tela não renderizada');
     if(token!==sequenciaDireta)return false;
     const abrir=async(sel)=>{const el=await esperaCurta(()=>[...document.querySelectorAll(sel)].find(visivel),token);if(el&&token===sequenciaDireta){el.click();await espera(70)}};
     // Prepare the relevant panel without saving, publishing or replaying the preceding chapters.

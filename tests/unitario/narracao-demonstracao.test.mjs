@@ -6,7 +6,7 @@ const base='frontend/telas/site-publico'
 const source=readFileSync(join(base,'prumo-qa-demo/jogador.js'),'utf8')
 const match=source.match(/window.PRUMO_ROTEIRO_REAL=(.*?);window.PRUMO_CAPITULOS_REAL=(.*?);/)
 const roteiro=JSON.parse(match[1]), capitulos=JSON.parse(match[2])
-const pasta=join(base,'prumo-qa-media/narracao-natural')
+const pasta=join(base,'prumo-qa-media/narracao-cadu')
 const hash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 test('roteiro de produto: 219 falas independentes, 16 capitulos e legendas sincronizadas',()=>{
  assert.equal(roteiro.length,219);assert.equal(capitulos.length,16)
