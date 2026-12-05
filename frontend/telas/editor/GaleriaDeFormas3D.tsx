@@ -1,3 +1,4 @@
+import TrilhoVisual from './TrilhoVisual'
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {FORMAS_3D,type Forma3D} from '../../compartilhado/cena-3d'
 import {miniaturasCena3D} from '../site-publico/Cena3D'
@@ -15,5 +16,5 @@ export default function GaleriaDeFormas3D({cor,valor,aoMudar}:{cor:string;valor:
   },250)
   return()=>{cancelado=true;clearTimeout(timer)}
  },[cor])
- return <div ref={ref} className="editor-cartoes-opcoes" role="group" aria-label="Galeria de formas 3D" data-miniaturas-3d={modo}>{FORMAS_3D.map(f=><button key={f} type="button" aria-pressed={valor===f} onClick={()=>aoMudar(f)}><span className="forma3d-amostra" aria-hidden="true" data-forma3d={f} style={{'--forma-cor':cor} as CSSProperties}>{imagens[f]?<img src={imagens[f]} alt=""/>:<i/>}</span>{nomes[f]}</button>)}</div>
+ return <div ref={ref}><TrilhoVisual grade atributos={{"data-miniaturas-3d":modo}} classe="editor-cartoes-opcoes" rotulo="Galeria de formas 3D">{FORMAS_3D.map(f=><button key={f} type="button" aria-pressed={valor===f} onClick={()=>aoMudar(f)}><span className="forma3d-amostra" aria-hidden="true" data-forma3d={f} style={{'--forma-cor':cor} as CSSProperties}>{imagens[f]?<img src={imagens[f]} alt=""/>:<i/>}</span>{nomes[f]}</button>)}</TrilhoVisual></div>
 }

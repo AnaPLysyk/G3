@@ -1,3 +1,4 @@
+import TrilhoVisual from './TrilhoVisual'
 import { useEffect, useRef, useState } from 'react'
 import type { ComponenteDoSite } from '../../compartilhado/modelo-site'
 import { configDoFluxoPadrao, fluxoNormalizado, medirContornoDoLiquido, type ConfigDoFluxo } from '../../compartilhado/fluxo'
@@ -139,7 +140,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
   const cardapio: ConfigDoCardapio = componente.cardapio ?? cardapioVazio()
   const [categoriaId, definirCategoria] = useState(cardapio.categorias[0]?.id ?? '')
   const [busca, setBusca] = useState('')
-  const [limiteGaleria,setLimiteGaleria]=useState(12)
+
   const painel = useRef<HTMLDivElement>(null)
   const produtoSelecionado = cardapio.produtos.find(p => p.id === edicao.produtoId)
   const categoriaAtual = cardapio.categorias.find((c) => c.id === (produtoSelecionado?.categoriaId ?? categoriaId)) ?? cardapio.categorias[0]
@@ -197,12 +198,12 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
     <>
       <section className="editor-vitrine-produtos" aria-label="Vitrine de produtos">
         <header><div><strong>Produtos do cardápio</strong><small>{produtos.length} nesta categoria</small></div><button className="editor-vitrine-novo" type="button" disabled={!categoriaAtual||cardapio.produtos.length>=200} onClick={adicionarProduto}>Criar produto +</button></header>
-        <div className="editor-vitrine-categorias" role="group" aria-label="Categorias da vitrine">
-          {cardapio.categorias.map(c=><button key={c.id} type="button" aria-pressed={c.id===categoriaAtual?.id} onClick={()=>{definirCategoria(c.id);selecionar(cardapio.produtos.find(p=>p.categoriaId===c.id)?.id??'');setBusca('');setLimiteGaleria(12)}}>{c.nome} <small>{cardapio.produtos.filter(p=>p.categoriaId===c.id).length}</small></button>)}
-        </div>
+        <TrilhoVisual rotulo="Categorias da vitrine" classe="editor-vitrine-categorias">
+          {cardapio.categorias.map(c=><button key={c.id} type="button" aria-pressed={c.id===categoriaAtual?.id} onClick={()=>{definirCategoria(c.id);selecionar(cardapio.produtos.find(p=>p.categoriaId===c.id)?.id??'');setBusca('')}}>{c.nome} <small>{cardapio.produtos.filter(p=>p.categoriaId===c.id).length}</small></button>)}
+        </TrilhoVisual>
         <label className="campo">Buscar produtos desta categoria<input id="buscar-produtos-cardapio" type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Nome, tamanho ou descrição" /></label>
-        <div className="editor-galeria-produtos" role="group" aria-label="Galeria visual de produtos">
-          {encontrados.filter((p,i)=>i<limiteGaleria||p.id===edicao.produtoId).map(produto=>{
+        <TrilhoVisual grade rotulo="Galeria visual de produtos" classe="editor-galeria-produtos">
+          {encontrados.map(produto=>{
             const indice=produtos.findIndex(p=>p.id===produto.id)
             return <div className="editor-galeria-produto" key={produto.id} data-produto-miniatura={produto.id} data-selecionado={edicao.produtoId===produto.id}>
               <button type="button" className="editor-galeria-produto__selecionar" aria-label={'Editar na galeria: '+produto.nome+' '+produto.tamanho} onClick={()=>{selecionar(produto.id);const detalhe=painel.current?.querySelector<HTMLDetailsElement>('[data-produto-editor="'+CSS.escape(produto.id)+'"]');if(detalhe){detalhe.open=true;detalhe.scrollIntoView({block:'nearest'})}}}>
@@ -216,8 +217,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
               </div>
             </div>
           })}
-        </div>
-        {encontrados.length>limiteGaleria&&<button type="button" onClick={()=>setLimiteGaleria(n=>n+12)}>Ver mais produtos ({encontrados.length-limiteGaleria})</button>}
+        </TrilhoVisual>
         {!encontrados.length&&<p className="dica">Nenhum produto encontrado nesta categoria.</p>}
       </section>
       <label className="campo">Texto de apoio do cardápio (opcional)
@@ -436,7 +436,7 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
         </select>
       </label>
       <label className="marcar"><input type="checkbox" checked={config.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} /> Ativo no site</label>
-      <div className="composicao-opcoes" role="group" aria-label="Partes do movimento contínuo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={ativa===o.id} onClick={()=>edicao.selecionarParteFluxo?.(edicao.secao?.id??'',componente.id,o.id)}><span className="composicao-miniatura" aria-hidden="true">{'imagem' in o&&o.imagem&&/^(data:image\/|https?:\/\/|\/[^/])/.test(o.imagem)?<img src={o.imagem} alt=""/>:o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</div>
+      <TrilhoVisual grade classe="composicao-opcoes" rotulo="Partes do movimento contínuo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={ativa===o.id} onClick={()=>edicao.selecionarParteFluxo?.(edicao.secao?.id??'',componente.id,o.id)}><span className="composicao-miniatura" aria-hidden="true">{'imagem' in o&&o.imagem&&/^(data:image\/|https?:\/\/|\/[^/])/.test(o.imagem)?<img src={o.imagem} alt=""/>:o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</TrilhoVisual>
       <fieldset {...parte('origem')}><legend>Origem visual</legend><CampoDeImagem rotulo={config.modo==='cascata'?(config.imagemMao===undefined?'Imagem de origem (mão e copo)':'Copo e líquido de origem'):'Mídia de origem'} valor={componente.midia} aoMudar={(midia) => edicao.atualizarComponente(componente.id, atual => ({ ...atual, midia, exemplo: false }))} aoErrar={aoErrar} />
       {config.modo==='cascata'&&config.imagemMao===undefined&&<><button className="composicao-acao" type="button" onClick={()=>mudar({imagemMao:''})}>Adicionar camada sobreposta</button><button className="composicao-acao" type="button" onClick={()=>void separarOrigem()}>Separar mão e copo (foto do modelo)</button><small className="dica">Recorta os pixels visíveis da foto original, sem reconstruir regiões encobertas.</small></>}
       </fieldset>

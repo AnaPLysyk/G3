@@ -1,3 +1,4 @@
+import TrilhoVisual from './TrilhoVisual'
 import { useEffect, useRef, useState } from 'react'
 import type { Edicao } from './EditorDeSite'
 import { CampoDeImagem } from './PainelDeConteudo'
@@ -7,7 +8,6 @@ import MiniaturaDeComponente from './MiniaturaDeComponente'
 export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(msg:string)=>void}) {
   const c=edicao.componente
   const [busca,setBusca]=useState('')
-  const [limiteVisivel,setLimiteVisivel]=useState(12)
   const [adicionando,setAdicionando]=useState(false)
   const [novaImagem,setNovaImagem]=useState('')
   const painel=useRef<HTMLElement>(null)
@@ -32,7 +32,6 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
   const normalizar=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const nomeItem=(v:string,i:number)=>fotos?'Imagem '+(i+1):v.slice(0,100)||'Item '+(i+1)
   const encontrados=valores.map((v,i)=>({v,i,nome:nomeItem(v,i)})).filter(x=>normalizar(x.nome).includes(normalizar(busca))||(principal?x.i-1:x.i)===edicao.itemIndice)
-  const visiveis=encontrados.filter((x,j)=>j<limiteVisivel||(principal?x.i-1:x.i)===edicao.itemIndice)
   const selecionar=(i:number)=>{
     const indice=principal?i-1:i
     if(edicao.secao)edicao.selecionarItem?.(edicao.secao.id,c.id,indice)
@@ -46,8 +45,8 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
     <>
       <label className="campo">Buscar itens<input type="search" value={busca} onChange={e=>setBusca(e.target.value)} /></label>
       {campo.dica&&<small>{campo.dica}</small>}
-      <div className="editor-galeria-produtos editor-galeria-itens" role="group" aria-label="Galeria visual de itens">
-        {visiveis.map(({v,i,nome})=><div key={i} className="editor-galeria-produto" data-item-miniatura={principal?i-1:i} data-selecionado={(principal?i-1:i)===edicao.itemIndice}>
+      <TrilhoVisual grade classe="editor-galeria-produtos editor-galeria-itens" rotulo="Galeria visual de itens">
+        {encontrados.map(({v,i,nome})=><div key={i} className="editor-galeria-produto" data-item-miniatura={principal?i-1:i} data-selecionado={(principal?i-1:i)===edicao.itemIndice}>
           <button type="button" className="editor-galeria-produto__selecionar" aria-label={'Editar item na galeria: '+nome} onClick={()=>selecionar(i)}>
             <MiniaturaDeComponente c={{...c,tipo:fotos?'imagem':'texto',midia:fotos?v:'',titulo:nome,texto:fotos?'':v,itens:[]}}/>
             <strong>{nome}</strong>
@@ -58,8 +57,7 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
             <button type="button" aria-label={'Mover item depois na galeria: '+nome} disabled={i===valores.length-1} onClick={()=>acao(i,'descer')}>↓</button>
           </div>
         </div>)}
-      </div>
-      {encontrados.length>visiveis.length&&<button type="button" onClick={()=>setLimiteVisivel(n=>n+12)}>Ver mais itens ({encontrados.length-visiveis.length})</button>}
+      </TrilhoVisual>
       {encontrados.filter(x=>(principal?x.i-1:x.i)===edicao.itemIndice).map(({v,i,nome})=>{return <details key={i} className="detalhes" open data-item-editor={principal?i-1:i}>
         <summary>{nome}</summary>
         <button type="button" onClick={()=>edicao.secao&&edicao.selecionarItem?.(edicao.secao.id,c.id,principal?i-1:i)}>Selecionar item</button>

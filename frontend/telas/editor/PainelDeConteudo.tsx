@@ -303,11 +303,11 @@ export function PropriedadesDoElemento({ edicao, componente, aoErrar, compacto=f
       <div className="conteudo-caminho" aria-label="Caminho do elemento"><button type="button" className="voltar conteudo-voltar" onClick={()=>edicao.localizarNaPrevia?.(edicao.secao?.id??'','')}>← Voltar à seção</button>{pai&&<button type="button" className="voltar conteudo-voltar" aria-label="Voltar ao elemento pai" title={nomeDoComponente(pai)} onClick={()=>edicao.localizarNaPrevia?.(edicao.secao?.id??'',pai.id)}>← {nomeDoComponente(pai)}</button>}</div>
       <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">{SIMBOLO_COMPONENTE[componente.tipo]}</span><div><h4>{ROTULO_COMPONENTE[componente.tipo]}</h4><p>{edicao.secao?.titulo||'Seção'} · {nomeDoElemento}</p></div></header>
       <div className="conteudo-miniatura"><MiniaturaDeComponente c={componente}/></div>
-      {opcoes.length>0&&<div className="composicao-opcoes" role="group" aria-label="Opções de conteúdo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={campoAtivo===o.id} onClick={()=>setCampoAtivo(v=>v===o.id?'':o.id)}><span className="composicao-miniatura" aria-hidden="true">{o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</div>}
+      {opcoes.length>0&&<TrilhoVisual grade classe="composicao-opcoes" rotulo="Opções de conteúdo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={campoAtivo===o.id} onClick={()=>setCampoAtivo(v=>v===o.id?'':o.id)}><span className="composicao-miniatura" aria-hidden="true">{o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</TrilhoVisual>}
       {escolhido&&<fieldset className="conteudo-ajuste"><legend>{escolhido.rotulo}</legend>{campo(escolhido)}</fieldset>}
       {campoAtivo==='acessibilidade'&&<fieldset className="conteudo-ajuste"><legend>Acessibilidade</legend><label className="marcar"><input type="checkbox" checked={Boolean(componente.decorativa)} onChange={e=>mudar({decorativa:e.target.checked})}/> Imagem decorativa</label><label className="campo">Texto alternativo<input value={componente.alt??''} maxLength={300} disabled={Boolean(componente.decorativa)} onChange={e=>mudar({alt:e.target.value})}/></label></fieldset>}
-      {campoAtivo==='formato'&&<fieldset className="formatos"><legend>Formato de apresentação</legend>{FORMATOS.filter(f=>f.valor!=='bento'||componente.tipo==='grade').map(f=><button key={f.valor} type="button" className={'formato formato--'+f.valor} aria-pressed={(componente.formato??'grade')===f.valor} onClick={()=>mudar({formato:f.valor})}><i aria-hidden="true"><b/><b/><b/></i>{f.rotulo}</button>)}</fieldset>}
-      {filhos.length>0&&<><div className="composicao-secao-titulo">Elementos internos <span>{filhos.length}</span></div><div className="composicao-opcoes" role="group" aria-label="Elementos internos">{filhos.map(f=><button type="button" key={f.id} data-conteudo-filho={f.id} aria-label={'Selecionar '+nomeDoComponente(f)} onClick={()=>edicao.localizarNaPrevia?.(edicao.secao?.id??'',f.id)}><MiniaturaDeComponente c={f}/><strong>{f.titulo||ROTULO_COMPONENTE[f.tipo]}</strong><small>{ROTULO_COMPONENTE[f.tipo]}</small></button>)}</div></>}
+      {campoAtivo==='formato'&&<fieldset className="formatos"><legend>Formato de apresentação</legend><TrilhoVisual grade rotulo="Formatos do elemento" classe="formatos-trilho">{FORMATOS.filter(f=>f.valor!=='bento'||componente.tipo==='grade').map(f=><button key={f.valor} type="button" className={'formato formato--'+f.valor} aria-pressed={(componente.formato??'grade')===f.valor} onClick={()=>mudar({formato:f.valor})}><i aria-hidden="true"><b/><b/><b/></i>{f.rotulo}</button>)}</TrilhoVisual></fieldset>}
+      {filhos.length>0&&<><div className="composicao-secao-titulo">Elementos internos <span>{filhos.length}</span></div><TrilhoVisual grade classe="composicao-opcoes" rotulo="Elementos internos">{filhos.map(f=><button type="button" key={f.id} data-conteudo-filho={f.id} aria-label={'Selecionar '+nomeDoComponente(f)} onClick={()=>edicao.localizarNaPrevia?.(edicao.secao?.id??'',f.id)}><MiniaturaDeComponente c={f}/><strong>{f.titulo||ROTULO_COMPONENTE[f.tipo]}</strong><small>{ROTULO_COMPONENTE[f.tipo]}</small></button>)}</TrilhoVisual></>}
       {componente.exemplo&&<p className="dica dica--exemplo">Exemplo: edite o conteúdo para incluí-lo na publicação.</p>}
       {!opcoes.length&&!filhos.length&&<p className="dica">Use os ajustes específicos do elemento ou a aba Aparência.</p>}
       <button type="button" className="composicao-acao" onClick={()=>edicao.abrirAjusteVisual?.(edicao.secao?.id??'',componente.id,'Este elemento')}>Ajustar aparência</button>
@@ -364,7 +364,7 @@ export function PropriedadesDoElemento({ edicao, componente, aoErrar, compacto=f
       </details>
       {TIPOS_COM_FORMATO.has(componente.tipo) && (
         <fieldset className="formatos">
-          <legend>Formato de apresentação</legend>
+          <legend>Formato de apresentação</legend><TrilhoVisual grade rotulo="Formatos do elemento" classe="formatos-trilho">
           {FORMATOS.filter(f => f.valor !== 'bento' || componente.tipo === 'grade').map((formato) => (
             <button
               key={formato.valor}
@@ -377,7 +377,7 @@ export function PropriedadesDoElemento({ edicao, componente, aoErrar, compacto=f
               {formato.rotulo}
             </button>
           ))}
-        </fieldset>
+        </TrilhoVisual></fieldset>
       )}
       {todos.length === 0 && <p className="dica">Este elemento não tem conteúdo. Ajuste o visual na aba Aparência.</p>}
       {TIPOS_QUE_ACEITAM_FILHOS.has(componente.tipo) && (
@@ -416,7 +416,7 @@ export function ConteudoGlobal({edicao,regiao,aoSelecionar,aoErrar}:{edicao:Edic
  const loja=estruturaDoSite(site.aparencia,site.paginas.flatMap(p=>p.secoes))==='loja-de-cardapio'
  return <section className="editor-composicao" aria-label="Conteúdo global do site">
  <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">▤</span><div><h4>Partes do site</h4><p>Conteúdo compartilhado entre as páginas.</p></div></header>
- <div className="composicao-opcoes" role="group" aria-label="Regiões do site">{(['cabecalho','rodape'] as const).map(r=><button key={r} type="button" aria-label={r==='cabecalho'?'Editar cabeçalho':'Editar rodapé'} aria-pressed={regiao===r} onClick={()=>aoSelecionar(regiao===r?null:r)}><span aria-hidden="true" className="composicao-miniatura">{r==='cabecalho'?'▔':'▁'}</span><strong>{r==='cabecalho'?'Cabeçalho':'Rodapé'}</strong><small>{r==='cabecalho'?'Marca, menu e botão':'Textos e assinatura'}</small></button>)}</div>
+ <TrilhoVisual grade classe="composicao-opcoes" rotulo="Regiões do site">{(['cabecalho','rodape'] as const).map(r=><button key={r} type="button" aria-label={r==='cabecalho'?'Editar cabeçalho':'Editar rodapé'} aria-pressed={regiao===r} onClick={()=>aoSelecionar(regiao===r?null:r)}><span aria-hidden="true" className="composicao-miniatura">{r==='cabecalho'?'▔':'▁'}</span><strong>{r==='cabecalho'?'Cabeçalho':'Rodapé'}</strong><small>{r==='cabecalho'?'Marca, menu e botão':'Textos e assinatura'}</small></button>)}</TrilhoVisual>
  {regiao==='cabecalho'&&<fieldset className="conteudo-ajuste"><legend>Cabeçalho</legend>
  <CampoDeImagem perfil="logotipo" rotulo="Logotipo ou foto" valor={site.logo??''} aoMudar={logo=>edicao.atualizarSite(s=>({...s,logo}))} aoErrar={aoErrar}/>
  <label className="campo">Nome do site<input maxLength={120} value={site.nome} onChange={e=>edicao.atualizarSite(s=>({...s,nome:e.target.value}))}/></label>
@@ -458,7 +458,7 @@ export function ConteudoDaSecao({edicao}:{edicao:Edicao}){
  {acabamento?.apresentacao==='fechamento-em-faixa'&&<><label className="campo">Crédito à esquerda<input maxLength={60} value={acabamento.faixaEsquerda??''} onChange={e=>alterarAcabamento({faixaEsquerda:e.target.value})}/></label><label className="campo">Crédito à direita<input maxLength={60} value={acabamento.faixaDireita??''} onChange={e=>alterarAcabamento({faixaDireita:e.target.value})}/></label></>}
  </details>
  <button type="button" className="composicao-acao" onClick={()=>edicao.abrirAjusteVisual?.(s.id,'','Esta seção')}>Ajustar aparência da seção</button>
- <div className="composicao-opcoes" role="group" aria-label="Elementos da seção">{s.componentes.map(c=><button type="button" key={c.id} data-conteudo-filho={c.id} aria-label={'Selecionar '+nomeDoComponente(c)} onClick={()=>edicao.localizarNaPrevia?.(s.id,c.id)}><MiniaturaDeComponente c={c}/><strong>{c.titulo||ROTULO_COMPONENTE[c.tipo]}</strong><small>{ROTULO_COMPONENTE[c.tipo]}</small></button>)}</div>
+ <TrilhoVisual grade classe="composicao-opcoes" rotulo="Elementos da seção">{s.componentes.map(c=><button type="button" key={c.id} data-conteudo-filho={c.id} aria-label={'Selecionar '+nomeDoComponente(c)} onClick={()=>edicao.localizarNaPrevia?.(s.id,c.id)}><MiniaturaDeComponente c={c}/><strong>{c.titulo||ROTULO_COMPONENTE[c.tipo]}</strong><small>{ROTULO_COMPONENTE[c.tipo]}</small></button>)}</TrilhoVisual>
  </section>
 }
 
@@ -506,25 +506,25 @@ function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp, dentroDe
       {modo === 'elementos' ? (
         <>
           {!termo && (
-            <div className="biblioteca__categorias">
+            <TrilhoVisual classe="biblioteca__categorias" rotulo="Categorias da biblioteca">
               {CATEGORIAS_DE_COMPONENTES.map((item) => (
                 <button key={item.rotulo} type="button" aria-pressed={item.rotulo === atual.rotulo} onClick={() => definirCategoria(item.rotulo)}>{item.rotulo}</button>
               ))}
-            </div>
+            </TrilhoVisual>
           )}
-          <div className="biblioteca__elementos">
+          <TrilhoVisual grade classe="biblioteca__elementos" rotulo="Elementos da biblioteca">
             {tipos.map((tipo) => (
               <button key={tipo} type="button" onClick={() => (tipo === 'whatsapp' ? definirConfigurandoWhatsapp(true) : aoEscolher(tipo))}>
                 <span aria-hidden="true">{SIMBOLO_COMPONENTE[tipo]}</span>{ROTULO_COMPONENTE[tipo]}
               </button>
             ))}
             {tipos.length === 0 && <p className="dica">Nenhum elemento com esse nome.</p>}
-          </div>
+          </TrilhoVisual>
         </>
       ) : (
         <>
-        {!termo && <div className="biblioteca__categorias" role="group" aria-label="Tipos de seção">{["Todas", ...Object.keys(gruposDeSecoes)].map(grupo => <button type="button" key={grupo} aria-pressed={grupoDeSecoes === grupo} onClick={() => definirGrupoDeSecoes(grupo)}>{grupo}</button>)}</div>}
-        <ul className="biblioteca__secoes">
+        {!termo && <TrilhoVisual classe="biblioteca__categorias" rotulo="Tipos de seção">{["Todas", ...Object.keys(gruposDeSecoes)].map(grupo => <button type="button" key={grupo} aria-pressed={grupoDeSecoes === grupo} onClick={() => definirGrupoDeSecoes(grupo)}>{grupo}</button>)}</TrilhoVisual>}
+        <TrilhoVisual grade lista classe="biblioteca__secoes" rotulo="Modelos de seção">
           {prontas.map((item) => (
             <li key={item.chave}>
               <button type="button" onClick={() => aoEscolherSecao(item)}>
@@ -535,7 +535,7 @@ function Biblioteca({ aoEscolher, aoEscolherSecao, aoAdicionarWhatsapp, dentroDe
             </li>
           ))}
           {prontas.length === 0 && <li className="dica">Nenhuma seção com esse nome.</li>}
-        </ul>
+        </TrilhoVisual>
         </>
       )}
     </div>

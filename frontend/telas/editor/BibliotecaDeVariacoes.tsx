@@ -1,3 +1,4 @@
+import TrilhoVisual from './TrilhoVisual'
 import { useEffect,useMemo,useRef,useState } from 'react'
 import type {Edicao} from './EditorDeSite'
 import {acompanharFundo,estruturaDoSite,type AparenciaDoSite,type ComponenteDoSite,type SecaoDoSite,type EstiloDoSite,type FormatoDeLista} from '../../compartilhado/modelo-site'
@@ -47,7 +48,6 @@ export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExter
  useEffect(()=>{if(ampliada&&!dialogo.current?.open)dialogo.current?.showModal()},[ampliada])
  function fecharGaleria(){dialogo.current?.close();setAmpliada(false);requestAnimationFrame(()=>ampliar.current?.focus())}
  const [destino,setDestino]=useState('')
- const [limites,setLimites]=useState<Record<string,number>>({})
  const propria=useMemo(()=>[{id:'atual',nome:'Este site',site:edicao.site},...fontes],[edicao.site,fontes])
  const pessoais=useMemo<Conteudo[]>(()=>inventariarFontes(propria).flatMap((i):Conteudo[]=>{
   const b={chave:'proprio-'+i.chave,rotulo:i.nome,categoria:i.elemento?categoria(i.elemento):'Seções · '+i.fonte,fonte:i.fonte,termos:[i.pagina,i.secao,i.fonte,i.elemento?.tipo??'',i.elemento?.texto??'',i.elemento?APELIDOS[i.elemento.tipo]??'':'',...(i.elemento?.itens??[]).filter(v=>!v.startsWith('data:')).map(v=>v.slice(0,500))].join(' ')}
@@ -132,15 +132,15 @@ export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExter
    <button type="button" disabled={!quantidade||!edicao.pagina} onClick={()=>inserir()}>Inserir selecionados ({quantidade})</button>
    {quantidade>0&&<button type="button" onClick={()=>setSelecionados({})}>Limpar seleção da biblioteca</button>}
   </div>}
-  {grupos.map(g=><section key={g} className="biblioteca-categoria"><h3>{g}</h3><div className="bv-grid" role="group" aria-label={'Modelos: '+g}>
-  {filtrados.filter(i=>i.categoria===g).slice(0,consulta||filtro?undefined:limites[g]??6).map(i=>modo==='conteudo'?(()=>{
+  {grupos.map(g=><section key={g} className="biblioteca-categoria"><h3>{g}</h3><TrilhoVisual grade classe="bv-grid" rotulo={'Modelos: '+g}>
+  {filtrados.filter(i=>i.categoria===g).map(i=>modo==='conteudo'?(()=>{
     const c=i as Conteudo,q=selecionados[c.chave]?.q??0
     return <div key={c.chave} className="bv-card" data-selecionado={q>0}><button type="button" aria-label={'Adicionar à seleção: '+c.rotulo} onClick={()=>escolher(c,1)}><Miniatura item={c}/><small>{c.rotulo}</small><span className="bv-origem">{c.fonte}</span></button><button type="button" className="bv-inserir-direto" aria-label={'Inserir modelo: '+c.rotulo} disabled={!edicao.pagina} onClick={()=>inserir(c)}>Inserir +</button><div className="bv-q"><button type="button" aria-label={'Diminuir quantidade: '+c.rotulo} disabled={!q} onClick={()=>escolher(c,-1)}>−</button><span>{q}</span><button type="button" aria-label={'Aumentar quantidade: '+c.rotulo} onClick={()=>escolher(c,1)}>+</button></div></div>
   })():(()=>{
    const v=i as Visual,a={...v.receita,...v.estiloLocal}
    return <button key={v.chave} type="button" className="bv-card bv-tema" aria-label={'Aplicar estilo: '+v.rotulo} onClick={()=>aplicar(v)}>{v.estiloLocal&&edicao.componente?<MiniaturaDeComponente c={{...edicao.componente,estilo:{...edicao.componente.estilo,...v.estiloLocal},formato:v.formatoLocal??edicao.componente.formato}}/>:v.estiloLocal&&edicao.secao?<MiniaturaDeSecao secao={{...edicao.secao,estilo:{...edicao.secao.estilo,...v.estiloLocal}}}/>:<span className="bv-mini bv-mini-tema" aria-hidden="true" style={{background:a.tipoDeFundo==='degrade'?'linear-gradient(135deg,'+a.inicioDoDegrade+','+a.fimDoDegrade+')':a.corDeFundo??'transparent',color:a.corDosTitulos??'currentColor'}}><b>Aa</b><span className="bv-amostra-texto">Título e texto</span><span className="bv-amostra-botao" style={{background:a.corDeDestaque??'#086570'}}>Botão</span><span className="bv-amostra-paleta">{[a.corDeFundo,a.corDosTitulos,a.corDeDestaque].map((cor,j)=><i key={j} style={{background:cor??['#fff','#1c2932','#086570'][j]}}/>)}</span></span>}<small>{v.rotulo}</small><span className="bv-origem">{v.fonte}</span></button>
   })())}
-  </div>{!consulta&&!filtro&&filtrados.filter(i=>i.categoria===g).length>(limites[g]??6)&&<button type="button" className="bv-mais" onClick={()=>setLimites(a=>({...a,[g]:(a[g]??6)+12}))}>Ver mais em {g}</button>}</section>)}
+  </TrilhoVisual></section>)}
   {!filtrados.length&&<small>Nenhum modelo corresponde aos filtros.</small>}
   {mensagem&&<small role="status">{mensagem}</small>}
  </section>

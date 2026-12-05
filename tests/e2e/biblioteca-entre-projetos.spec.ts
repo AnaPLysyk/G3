@@ -82,7 +82,7 @@ test('reutilização entre sites da própria conta preserva origem e rejeita con
 // O modelo serve apenas como fonte de um projeto próprio. O destino nasce vazio;
 // as seções e a aparência são inseridas pela interface, sem gravar o documento de destino por API.
 for(const modelo of ['portfolio','cardapio','institucional'] as const){
- test('remontagem de seções pela biblioteca: '+modelo,async({page,request})=>{
+ test('remontagem de seções pela biblioteca: '+modelo,async({page,request,browser})=>{
   test.skip(!!process.env.BASE_URL,'Somente servidor local descartável')
   test.setTimeout(180000)
   const headers=await criarConta(request,'remontagem-'+modelo)
@@ -93,7 +93,7 @@ for(const modelo of ['portfolio','cardapio','institucional'] as const){
   const website=modelo==='portfolio'?(await import('../../frontend/telas/editor/modelo-portfolio-profissional')).criarSitePortfolioProfissional():modelo==='cardapio'?(await import('../../frontend/telas/editor/modelo-acai-da-thais')).criarSiteAcaiDaThais():(await import('../../frontend/telas/editor/modelo-g3-institucional')).criarSiteG3Institucional()
   // Nome identificável, exclusivo desta conta descartável.
   website.nome='Fonte de composição '+modelo
-  const gravado=await request.put(url(origem),{headers,data:{revisaoEsperada:original.revisao,conteudo:{...original.conteudo,website},publicado:false}})
+  const gravado=await request.put(url(origem),{headers,data:{revisaoEsperada:original.revisao,conteudo:{...original.conteudo,website},publicado:true}})
   expect(gravado.status(),await gravado.text()).toBe(200)
   const fonte=await gravado.json()
   const base=fonte.conteudo.website
@@ -114,6 +114,39 @@ for(const modelo of ['portfolio','cardapio','institucional'] as const){
   for(const s of seções)await biblioteca.getByRole('button',{name:'Adicionar à seleção: '+s.titulo,exact:true}).click()
   await biblioteca.getByRole('button',{name:'Inserir selecionados ('+seções.length+')',exact:true}).click()
   await expect(canvas.locator('main.site-renderer__pagina > section.site-renderer__secao[data-sid]')).toHaveCount(seções.length)
+  await page.getByRole('button',{name:'Gerenciar páginas e seções',exact:true}).click()
+  const config=page.getByRole('dialog',{name:'Configurações no site'}).locator('details.detalhes--site')
+  if(!await config.evaluate(el=>(el as HTMLDetailsElement).open))await config.locator('summary').first().click()
+  const identidade=config.getByRole('region',{name:'Identificação do site'})
+  const abrirGrupo=async(nome:string)=>{
+   const grupo=identidade.locator('details').filter({has:page.locator('summary').getByText(nome,{exact:true})}).first()
+   if(!await grupo.evaluate(el=>(el as HTMLDetailsElement).open))await grupo.locator('summary').click()
+  }
+  await abrirGrupo('Tipo e segmento')
+  page.on('dialog',d=>d.accept())
+  await identidade.getByRole('combobox',{name:'Tipo',exact:true}).selectOption(base.tipo)
+  const segmento=identidade.getByRole('combobox',{name:'Segmento',exact:true})
+  if(await segmento.locator('option').evaluateAll((es,v)=>es.some(e=>(e as HTMLOptionElement).value===v),base.segmento))await segmento.selectOption(base.segmento)
+  await abrirGrupo('Marca')
+  await identidade.getByLabel('Nome do site',{exact:true}).fill(base.nome)
+  await identidade.getByLabel('Legenda ao lado do nome (opcional)',{exact:true}).fill(base.legenda??'')
+  for(const [rotulo,valor] of [['Logotipo ou foto',base.logo],['Ícone da aba do navegador (opcional)',base.icone]]){
+   if(valor)await identidade.getByRole('textbox',{name:rotulo+' — endereço',exact:true}).fill(valor)
+  }
+  await abrirGrupo('Cabeçalho e rodapé')
+  if(base.chamada){
+   const ids=await canvas.locator('main.site-renderer__pagina > section.site-renderer__secao[data-sid]').evaluateAll(es=>es.map(e=>e.id))
+   const i=seções.findIndex(s=>'#'+s.id===base.chamada.link)
+   await identidade.getByLabel('Botão do cabeçalho',{exact:true}).fill(base.chamada.texto)
+   await identidade.getByLabel('Link do botão',{exact:true}).fill(i>=0?'#'+ids[i]:base.chamada.link)
+  }
+  await identidade.getByLabel('Rodapé, à esquerda',{exact:true}).fill(base.rodape?.esquerda??'')
+  await identidade.getByLabel('Rodapé, à direita',{exact:true}).fill(base.rodape?.direita??'')
+  if(base.whatsapp){
+   await abrirGrupo('Contato')
+   await identidade.getByLabel('WhatsApp (com DDD)',{exact:false}).fill(base.whatsapp)
+  }
+  await page.getByRole('button',{name:'Fechar configurações',exact:true}).click()
   await page.getByRole('button',{name:'Aparência',exact:true}).click()
   await page.getByRole('button',{name:'Site inteiro',exact:true}).click()
   await page.getByRole('button',{name:/Biblioteca de estilos e temas/}).click()
@@ -161,5 +194,27 @@ for(const modelo of ['portfolio','cardapio','institucional'] as const){
   const depois=await (await request.get(url(origem),{headers})).json()
   expect(depois.revisao).toBe(fonte.revisao)
   expect(depois.conteudo.website).toEqual(base)
+  const visitante=await browser.newContext({baseURL:test.info().project.use.baseURL,reducedMotion:'reduce',viewport:{width:1440,height:900}})
+  try{
+   const a=await visitante.newPage(),b=await visitante.newPage()
+   await Promise.all([a.goto('/p/'+origem),b.goto('/p/'+destino)])
+   const raiz=(p)=>p.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+   await expect(raiz(a)).toBeVisible({timeout:20000})
+   await expect(raiz(b)).toBeVisible({timeout:20000})
+   const medir=async(p)=>raiz(p).evaluate(el=>{
+    const props=['display','color','background-color','background-image','font-family','font-size','font-weight','line-height','padding','margin','gap','grid-template-columns','border-radius','box-shadow']
+    return [el,...el.querySelectorAll('header,footer,main,.site-renderer__secao,.site-componente')].map(n=>{
+     const c=getComputedStyle(n),r=n.getBoundingClientRect()
+     return {classe:n.className.toString(),texto:n.textContent?.replace(/\s+/g,' ').trim(),largura:Math.round(r.width),altura:Math.round(r.height),estilos:props.map(k=>c.getPropertyValue(k))}
+    })
+   })
+   for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844]]){
+    await Promise.all([a.setViewportSize({width,height}),b.setViewportSize({width,height})])
+    for(const p of [a,b])await raiz(p).evaluate(async el=>{await el.ownerDocument.fonts.ready;await Promise.all(Array.from(el.querySelectorAll('img')).map(i=>i.decode().catch(()=>{})))})
+    await expect.poll(async()=>JSON.stringify(await medir(a))===JSON.stringify(await medir(b)),{timeout:10000}).toBe(true)
+    await a.screenshot({path:test.info().outputPath('origem-'+width+'.png'),animations:'disabled'})
+    await b.screenshot({path:test.info().outputPath('remontado-'+width+'.png'),animations:'disabled'})
+   }
+  }finally{await visitante.close()}
  })
 }

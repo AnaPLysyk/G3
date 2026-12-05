@@ -282,7 +282,7 @@ test('galeria visual dos produtos seleciona, duplica e reordena a mesma categori
  await detalhe.getByLabel('Nome',{exact:true}).fill('Copo escolhido na galeria')
  await expect(produtos.first()).toContainText('Copo escolhido na galeria')
  await page.setViewportSize({width:390,height:844})
- expect(await galeria.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+ expect(await galeria.evaluate(el=>{const trilho=el.parentElement!;return trilho.scrollWidth-trilho.clientWidth})).toBeLessThanOrEqual(1)
  await galeria.scrollIntoViewIfNeeded()
  await page.screenshot({path:'test-results/evidencias/galeria-produtos-mobile.png'})
  const vitrine=page.getByRole('region',{name:'Vitrine de produtos'})
