@@ -91,10 +91,10 @@ export default function Cena3D({config,modoEdicao,semMovimento=false,aoSeleciona
      if(hit){e.stopPropagation();selecionarRef.current(hit.object.userData.indiceObjeto)}
     }
     el.addEventListener('click',selecionar)
-    const down=(e:PointerEvent)=>{if(modoEdicao||!c.interativo)return;pressionado=true;x=e.clientX;y=e.clientY;el.setPointerCapture(e.pointerId)}
+    const down=(e:PointerEvent)=>{if(modoEdicao||!c.interativo)return;el.dispatchEvent(new CustomEvent("prumo:cena-interacao",{bubbles:true}));pressionado=true;x=e.clientX;y=e.clientY;el.setPointerCapture(e.pointerId)}
     const move=(e:PointerEvent)=>{if(!pressionado)return;grupo.rotation.y+=(e.clientX-x)*.012;grupo.rotation.x+=(e.clientY-y)*.012;x=e.clientX;y=e.clientY;desenhar()}
     const up=()=>{pressionado=false}
-    const key=(e:KeyboardEvent)=>{if(modoEdicao||!c.interativo||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();grupo.rotation.y+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0;grupo.rotation.x+=e.key==='ArrowUp'?-.15:e.key==='ArrowDown'?.15:0;desenhar()}
+    const key=(e:KeyboardEvent)=>{if(modoEdicao||!c.interativo||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();el.dispatchEvent(new CustomEvent('prumo:cena-interacao',{bubbles:true}));grupo.rotation.y+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0;grupo.rotation.x+=e.key==='ArrowUp'?-.15:e.key==='ArrowDown'?.15:0;desenhar()}
     const perdeuContexto=(evento:Event)=>{evento.preventDefault();if(!cancelado){limpar();limpar=()=>{};setEstado('alternativo')}}
     renderer.domElement.addEventListener('webglcontextlost',perdeuContexto)
     el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('keydown',key)

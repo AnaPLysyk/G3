@@ -1,4 +1,6 @@
-import { registrarDesempenho } from './desempenho-publico'
+import {acoesDoComponente} from '../../../backend/site-publico/contrato-monitoramento'
+import {monitorarComponentes} from './monitoramento-componentes'
+import { registrarDesempenho, acompanharPermanencia } from './desempenho-publico'
 import EfeitoDoCursor from './EfeitoDoCursor'
 import {resolverColecao} from '../../compartilhado/colecoes-do-site'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
@@ -1199,7 +1201,7 @@ function Componente(props: PropsDoComponente) {
     'data-card-formato': ['cartao','produto','projeto'].includes(props.componente.tipo) ? props.componente.formato : undefined,
     'data-botao-local': props.componente.estilo?.estiloDosBotoes,
   }
-  if (!props.modoEdicao && props.enderecoPublico) extra['data-desempenho-componente'] = props.componente.id
+  if (!props.modoEdicao && props.enderecoPublico) {extra['data-desempenho-componente']=props.componente.id;const acoes=acoesDoComponente(props.componente,props.linkPadrao);if(acoes.length)extra['data-desempenho-acoes']=acoes.join(' ')}
   if (props.modoEdicao) {
     extra['data-cid'] = props.componente.id
     if(props.componente.bloqueadoEdicao)extra['data-bloqueado-edicao']='true'
@@ -1335,6 +1337,8 @@ export default function RenderizadorDeSite({
   const raiz = useRef<HTMLDivElement>(null)
   const ultimaPaginaDeDesempenho=useRef('')
   useEffect(()=>{if(modoEdicao||!enderecoPublico||!pagina?.id)return;const chave=enderecoPublico+':'+pagina.id;if(ultimaPaginaDeDesempenho.current===chave)return;ultimaPaginaDeDesempenho.current=chave;registrarDesempenho(enderecoPublico,pagina.id,'acesso')},[modoEdicao,enderecoPublico,pagina?.id])
+  useEffect(()=>{if(modoEdicao||!enderecoPublico||!pagina?.id||!raiz.current)return;return acompanharPermanencia(raiz.current.ownerDocument,enderecoPublico,pagina.id)},[modoEdicao,enderecoPublico,pagina?.id])
+  useEffect(()=>{if(modoEdicao||!enderecoPublico||!pagina?.id||!raiz.current)return;return monitorarComponentes(raiz.current,enderecoPublico,pagina.id)},[modoEdicao,enderecoPublico,pagina?.id])
   const semMovimento = aparencia.movimento === 'nenhum'
     || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const entradaDoSite = aparencia.animacaoDeEntrada ?? DINAMISMO_NEUTRO.animacaoDeEntrada
@@ -1503,7 +1507,7 @@ export default function RenderizadorDeSite({
       ref={raiz}
       data-desempenho-site={!modoEdicao?enderecoPublico:undefined}
       data-desempenho-pagina={!modoEdicao?pagina?.id:undefined}
-      onClickCapture={!modoEdicao&&enderecoPublico&&pagina?.id ? (evento)=>{const alvo=evento.target instanceof Element?evento.target:null;const acao=alvo?.closest("a,button");const componente=acao?.closest<HTMLElement>("[data-desempenho-componente]")?.dataset.desempenhoComponente;if(componente)registrarDesempenho(enderecoPublico,pagina.id,"interacao",{componente})} : modoEdicao&&aoSelecionarCamada ? (evento)=>{
+      onClickCapture={modoEdicao&&aoSelecionarCamada ? (evento)=>{
         const alvo=evento.target as HTMLElement
         if(!alvo.closest||alvo.closest('[data-cid],a,button,input,textarea,select,[contenteditable],header,footer'))return
         const secao=alvo.closest<HTMLElement>('.site-renderer__secao')

@@ -7895,6 +7895,8 @@ paths:
                     - interacao
                     - pedido
                     - whatsapp
+                    - permanencia
+                    - observacao
                 pagina:
                   type: string
                   maxLength: 160
@@ -7906,6 +7908,25 @@ paths:
                     - WhatsApp
                     - Busca
                     - Outros
+                acao:
+                  type: string
+                  enum:
+                    - clique
+                    - whatsapp_link
+                    - exibicao
+                    - navegacao
+                    - video_reproducao
+                    - video_conclusao
+                    - video_tempo
+                    - formulario_encaminhado
+                    - faq_abertura
+                    - missao_concluida
+                    - cena_interacao
+                    - marca_controle
+                duracaoMs:
+                  type: integer
+                  minimum: 1
+                  maximum: 30000
                 componente:
                   type: string
                   maxLength: 160

@@ -16,8 +16,8 @@ test('grafico atribui madrugada ao dia inicial do turno e agrupa visitantes por 
  const intervalos=periodoSite({data,horaInicio:'22:00',horaFim:'03:00'},agora)
  const evento={id:'1',portfolioId:'site1',visita:'v1',tipo:'acesso',rotulo:'Pagina',origem:'Busca',criadoEm:'2026-12-06T04:00:00.000Z'}
  const r=resumirEventos([evento,{...evento,id:'2',portfolioId:'site2'}],true,100,intervalos)
- assert.deepEqual(r.dias,[{dia:data,acessos:2}])
- assert.deepEqual(r.horas,[{hora:1,acessos:2}])
+ assert.deepEqual(r.dias,[{dia:data,acessos:2,visitantes:2,interacoes:0,pedidos:0,contatosWhatsapp:0,tempoMedioMs:null}])
+ assert.deepEqual(r.horas,[{hora:1,acessos:2,visitantes:2,interacoes:0,pedidos:0,contatosWhatsapp:0,tempoMedioMs:null}])
  assert.equal(r.visitantes,2)
 })
 const cardapio={categorias:[],produtos:[{id:'p',nome:'Produto',tamanho:'500 ml',precoCentavos:2000,visivel:true,disponivel:true,quantidadeMaxima:3,complementosInclusos:1}],complementos:[{id:'c',nome:'Extra',precoCentavos:300,disponivel:true},{id:'a',nome:'Incluso',precoCentavos:0,disponivel:true},{id:'b',nome:'Outro',precoCentavos:0,disponivel:true}]}
@@ -62,4 +62,17 @@ test('referencia opaca nao revela telefone do visitante e CSV de contatos permit
  assert.equal(linkComReferenciaPrumo('https://example.com',id),'https://example.com')
  const csv=csvDosContatos('site-qa',[{id,criadoEm:agora.toISOString(),origem:'Busca',tipo:'whatsapp'}])
  assert.ok(csv.includes(id));assert.match(csv,/"Busca";"";"";"Encaminhado/)
+})
+
+test('visitantes nao duplicam ao recarregar e tempo mede somente sessoes observadas',()=>{
+ const base={id:'1',portfolioId:'site',visita:'v1',tipo:'acesso',rotulo:'Pagina',origem:'Busca',criadoEm:agora.toISOString()}
+ const r=resumirEventos([base,{...base,id:'2',origem:'Outros',criadoEm:'2026-12-05T18:01:00Z'},{...base,id:'3',visita:'v2'},{...base,id:'4',visita:'v3'},
+ {...base,id:'5',tipo:'permanencia',duracaoMs:15000},{...base,id:'6',tipo:'permanencia',duracaoMs:5000},{...base,id:'7',visita:'v2',tipo:'permanencia',duracaoMs:10000}])
+ assert.equal(r.acessos,4)
+ assert.equal(r.visitantes,3)
+ assert.equal(r.sessoesComTempo,2)
+ assert.equal(r.tempoMedioMs,15000)
+ assert.deepEqual(r.origens,[{rotulo:'Busca',quantidade:3}])
+ assert.equal(r.horas[0].visitantes,3)
+ assert.equal(resumirEventos([base]).tempoMedioMs,null)
 })

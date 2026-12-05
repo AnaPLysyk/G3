@@ -8,10 +8,11 @@ export default function JornadaDeMissoes({itens,endereco,componenteId}:{itens:st
  const [feedback,setFeedback]=useState<Record<number,string>>({})
  useEffect(()=>{if(chave)try{localStorage.setItem(chave,JSON.stringify(concluidas))}catch{/* armazenamento opcional */}},[chave,concluidas])
  const resumo=progressoMissoes(missoes,concluidas)
- function responder(m:Desafio){
+ function evento(el:HTMLElement){el.dispatchEvent(new CustomEvent("prumo:missao-concluida",{bubbles:true}))}
+ function responder(m:Desafio,el:HTMLElement){
   if(concluidas.includes(m.id))return
   if(!respostaCorreta(m,respostas[m.id]??'')){setFeedback(f=>({...f,[m.id]:'Ainda não. Tente novamente.'}));return}
-  setConcluidas(a=>concluirMissao(missoes,a,m.id));setFeedback(f=>({...f,[m.id]:'Resposta correta!'}))
+  evento(el);setConcluidas(a=>concluirMissao(missoes,a,m.id));setFeedback(f=>({...f,[m.id]:'Resposta correta!'}))
  }
  if(!missoes.length)return null
  return <div className="site-missoes">
@@ -19,10 +20,10 @@ export default function JornadaDeMissoes({itens,endereco,componenteId}:{itens:st
  <progress aria-label="Progresso das missões" value={resumo.pontos} max={resumo.maximo}/>
  <ul className="site-missoes__lista">{missoes.map(m=><li key={m.id}>
  {m.pergunta?<div className="site-desafio"><strong>{m.titulo} · {m.pontos} XP</strong><p>{m.pergunta}</p>
- {concluidas.includes(m.id)?<span>Concluída</span>:<form onSubmit={e=>{e.preventDefault();responder(m)}}>
+ {concluidas.includes(m.id)?<span>Concluída</span>:<form onSubmit={e=>{e.preventDefault();responder(m,e.currentTarget)}}>
  {m.opcoes?<fieldset><legend>Escolha uma resposta</legend>{m.opcoes.map(o=><label key={o}><input type="radio" name={'desafio-'+componenteId+'-'+m.id} checked={respostas[m.id]===o} onChange={()=>setRespostas(a=>({...a,[m.id]:o}))}/>{o}</label>)}</fieldset>:<input aria-label={'Resposta: '+m.titulo} value={respostas[m.id]??''} maxLength={500} onChange={e=>setRespostas(a=>({...a,[m.id]:e.target.value}))}/>}
  <button type="submit" disabled={!respostas[m.id]?.trim()}>Responder {m.titulo}</button></form>}
- {feedback[m.id]&&<small role="status">{feedback[m.id]}</small>}</div>:<button type="button" disabled={concluidas.includes(m.id)} aria-label={'Concluir '+m.titulo} onClick={()=>setConcluidas(a=>concluirMissao(missoes,a,m.id))}><span>{m.titulo}</span><strong>{concluidas.includes(m.id)?'Concluída':'+'+m.pontos+' XP'}</strong></button>}
+ {feedback[m.id]&&<small role="status">{feedback[m.id]}</small>}</div>:<button type="button" disabled={concluidas.includes(m.id)} aria-label={'Concluir '+m.titulo} onClick={e=>{if(concluidas.includes(m.id))return;evento(e.currentTarget);setConcluidas(a=>concluirMissao(missoes,a,m.id))}}><span>{m.titulo}</span><strong>{concluidas.includes(m.id)?'Concluída':'+'+m.pontos+' XP'}</strong></button>}
  </li>)}</ul>
  {resumo.conquista&&<div role="status" className="site-missoes__conquista">Conquista desbloqueada!</div>}
  {resumo.feitas>0&&<button type="button" className="site-missoes__reiniciar" onClick={()=>{setConcluidas([]);setRespostas({});setFeedback({})}}>Reiniciar jornada</button>}

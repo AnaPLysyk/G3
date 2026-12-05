@@ -1,3 +1,4 @@
+import type {AcaoMonitorada} from '../../../backend/site-publico/contrato-monitoramento'
 // A telemetria pode ser importada pelo renderizador tamb?m em testes Node.
 const api=(caminho:string)=>{const local=['localhost','127.0.0.1','::1'].includes(window.location.hostname)&&window.location.port==='5173';return (local?'http://127.0.0.1:3333':'')+'/api/v1'+caminho}
 
@@ -6,7 +7,7 @@ const ultimos = new Map<string,{hora:number;id:string}>()
 function origem(){
  try { const host=new URL(document.referrer).hostname.toLowerCase();if(host===location.hostname)return 'Direto / desconhecido';if(/(^|\.)whatsapp\.(com|net)$/.test(host)||host==='wa.me')return 'WhatsApp';if(/(^|\.)(instagram|facebook|linkedin|tiktok)\.com$/.test(host))return 'Redes sociais';if(/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(host))return 'Busca';return 'Outros' }catch{return 'Direto / desconhecido'}
 }
-export function registrarDesempenho(endereco:string,pagina:string,tipo:'acesso'|'interacao'|'pedido'|'whatsapp',dados:{componente?:string;itens?:{produtoId:string;quantidade:number;complementoIds?:string[];copos?:{produtoId:string;complementoIds:string[]}[]}[];entrega?:'entrega'|'retirada';bairroEntregaId?:string;whatsappId?:string}={}){
+export function registrarDesempenho(endereco:string,pagina:string,tipo:'acesso'|'interacao'|'pedido'|'whatsapp'|'permanencia'|'observacao',dados:{componente?:string;itens?:{produtoId:string;quantidade:number;complementoIds?:string[];copos?:{produtoId:string;complementoIds:string[]}[]}[];entrega?:'entrega'|'retirada';bairroEntregaId?:string;whatsappId?:string;duracaoMs?:number;acao?:AcaoMonitorada}={}){
  if(!endereco||!pagina||!crypto.randomUUID)return
  try{
   let visita=visitas.get(endereco)
@@ -26,4 +27,25 @@ export function registrarDesempenho(endereco:string,pagina:string,tipo:'acesso'|
 export function linkComReferenciaPrumo(link:string,id:string){
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return link
  try{const u=new URL(link);if(u.protocol!=='https:'||u.hostname!=='wa.me')return link;u.searchParams.set('text',(u.searchParams.get('text')??'')+'\n\nReferencia Prumo: '+id);return u.toString()}catch{return link}
+}
+
+// Mede somente intervalos visiveis observados. Nao mede atencao, nem tenta identificar pessoas.
+export function acompanharPermanencia(doc:Document,endereco:string,pagina:string){
+ const janela=doc.defaultView
+ if(!janela)return ()=>{}
+ let inicio:number|null=doc.visibilityState==='visible'?performance.now():null
+ function flush(){
+  if(inicio===null)return
+  const agora=performance.now(),duracaoMs=Math.min(30000,Math.floor(agora-inicio))
+  inicio=agora
+  if(duracaoMs>0)registrarDesempenho(endereco,pagina,'permanencia',{duracaoMs})
+ }
+ function visibilidade(){flush();inicio=doc.visibilityState==='visible'?performance.now():null}
+ function esconder(){flush();inicio=null}
+ function mostrar(){inicio=doc.visibilityState==='visible'?performance.now():null}
+ doc.addEventListener('visibilitychange',visibilidade)
+ janela.addEventListener('pagehide',esconder)
+ janela.addEventListener('pageshow',mostrar)
+ const timer=janela.setInterval(()=>{if(doc.visibilityState==='visible')flush();else esconder()},15000)
+ return ()=>{esconder();janela.clearInterval(timer);doc.removeEventListener('visibilitychange',visibilidade);janela.removeEventListener('pagehide',esconder);janela.removeEventListener('pageshow',mostrar)}
 }

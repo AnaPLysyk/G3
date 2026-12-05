@@ -21,8 +21,10 @@ test('entradas públicas carregam o editor só sob demanda', () => {
       `${caminho}: import estático do editor faz login, exemplos e sites publicados baixarem o editor junto`,
     )
     assert.ok(
-      /const EditorDeSite = lazy\(\(\) => import\(/.test(fonte),
-      `${caminho}: o editor precisa entrar por lazy(() => import(...))`,
+      /const EditorDeSite = lazy\(\(\) => import\(/.test(fonte) ||
+      (/const carregarEditor = \(\) => import\(['"][^'"]*\/EditorDeSite['"]\)/.test(fonte) &&
+       /const EditorDeSite = lazy\(carregarEditor\)/.test(fonte)),
+      `${caminho}: o editor precisa usar lazy com import dinâmico, direto ou por função de carregamento`,
     )
     assert.ok(fonte.includes('<Suspense'), `${caminho}: falta o Suspense com fallback enquanto o editor carrega`)
   }

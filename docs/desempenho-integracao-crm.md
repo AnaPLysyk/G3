@@ -40,3 +40,28 @@ Projeto Neon G3, branch dev, banco g3: migracao 027 aplicada em transacao e conf
 ## Limitacoes operacionais
 
 O link nativo continua funcionando se a telemetria estiver indisponivel. A referencia adicionada no clique pode ser editada ou removida antes de enviar a mensagem; um encaminhamento nunca equivale a mensagem recebida. Aberturas por menu de contexto ou outros links externos podem nao ser registradas. A integracao com Meta/CRM depende da vinculacao autorizada do estabelecimento e do canal comercial; nenhuma credencial ou telefone de cliente deve ser armazenado no CSV atual.
+
+## Indicadores de visitantes e permanencia (revisao ECharts)
+
+- O total principal e o numero de sessoes de navegador distintas por site no intervalo. Nao representa pessoas identificadas; recarregar na mesma aba nao cria novo visitante.
+- As series de visitantes contam sessoes distintas em cada intervalo de hora/dia; nao somar os pontos para inferir o total unico do periodo. A origem corresponde ao primeiro acesso observado da sessao no periodo.
+- A permanencia soma intervalos de visibilidade observados e calcula a media apenas das sessoes com medicao. A coleta pausa em segundo plano e tenta enviar o ultimo intervalo na saida. Falhas de rede, encerramento abrupto, fronteiras de turno e suspensao do navegador podem afetar a estimativa. Nao representa atencao humana.
+- Os cliques de WhatsApp incluem os encaminhamentos com pedido; nao somar os dois indicadores. Mensagens recebidas, telefone e vendas confirmadas exigem integracao autorizada.
+- Os indicadores comerciais dependem dos componentes publicados, nao do modelo inicial. Eventos anteriores continuam preservados. Formulario, video, agendamento e checkout requerem medicao especifica antes de aparecer.
+- ECharts 6.1.0 (Apache-2.0), com importacao modular e lazy loading quando existem dados. Usa os tokens do Design System, reduz animacoes conforme preferencia de acessibilidade e oferece seletor de pontos para teclado.
+- Migracao 029 cria duracao_ms e permite evento permanencia, sem reescrever historico. Validacao SQL com tabelas temporarias no Neon: 3 aberturas, 2 visitantes, 15 segundos de media nas 2 sessoes medidas. A migracao definitiva e a homologacao ainda exigem validacao.
+
+## Monitoramento universal dos componentes publicados
+
+O contrato `backend/site-publico/contrato-monitoramento.ts` cobre todos os tipos do catálogo do editor. A verificação de paridade entre catálogo e contrato é obrigatória nos testes. Cada capacidade depende da configuração publicada, não do tipo de site escolhido inicialmente. A API resolve coleções e componentes aninhados, rejeita ações incompatíveis, preserva o histórico e retorna detalhes dos componentes atuais somente ao proprietário.
+
+- Botões, links, contatos, CTAs, projetos e produtos: cliques em controles efetivos, com links WhatsApp contabilizados no canal WhatsApp sem duplicação em interações gerais.
+- Imagens, galerias, catálogos e outros conteúdos não decorativos: exibição observada no viewport, uma vez por montagem/página; não significa atenção ou leitura. Rolagem horizontal da galeria: deslocamentos observados.
+- Vídeos nativos: início/retomada, conclusão e tempo de reprodução visível observado; não representa tempo exato assistido.
+- Formulários genéricos: encaminhamento ao cliente de e-mail (mailto), nunca mensagem entregue. A rota de contato persistido do produto é uma funcionalidade separada.
+- FAQ: abertura de pergunta. Missões: conclusão validada pelo código local da jornada. Cena 3D: interação real no motor quando disponível. Marca animada: uso dos controles configurados.
+- Textos, fundos, fluxos decorativos, ícones, divisórias e contêineres não recebem indicadores próprios; seus filhos monitoráveis são avaliados individualmente.
+- A aba Componentes apresenta o nome da página, indicadores disponíveis, resultados e gráfico comparativo com ECharts. Componentes removidos ou exemplos ocultos deixam de aparecer após republicação, sem apagar eventos históricos. Os agregados gerais do intervalo preservam o histórico.
+- Não capturamos conteúdo digitado, resposta de missão, URL completa clicada, telefone ou identidade do visitante. A coleta de navegador é best effort; não comprova recebimento, download concluído, pagamento, agendamento externo, visualização humana ou conversão. Links indiretos/externos fora dos componentes nativos podem não ser atribuídos.
+- Migrações 029 e 040: adicionam duração, ações e identificadores de componente/página sem reescrever eventos antigos. Eventos legados sem identificadores não são atribuídos retroativamente a um componente.
+- Testes: paridade do catálogo, ações válidas/inválidas, isolamento, exclusão de exemplos, publicação e republicação, eventos de FAQ/visibilidade/missões, vínculo de vídeo com eventos DOM simulados, gráficos, filtros e WhatsApp simulado. Consultas SQL verificadas em tabelas temporárias do Neon. Não houve envio real de mensagem nem validação de todos os componentes individualmente em navegador real.
