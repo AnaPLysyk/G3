@@ -30,10 +30,10 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
 
   const marca = page.locator('.site-renderer__marca > .site-editavel')
   const situacao = page.locator('.site-editor__cabecalho')
-  const linkDoSite = async () => {
+  const linkDoSite = async (publicado = true) => {
     await page.getByRole('button', { name: 'Compartilhar' }).click()
     const aviso = page.locator('.barra-aviso')
-    await expect(aviso).toContainText(/Ainda não publicado|http/)
+    await expect(aviso).toContainText(publicado ? /(?:Link personalizado copiado:|Endereço:) https?:\/\/\S+/ : /Ainda não publicado/)
     return ((await aviso.innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
   }
 
@@ -44,7 +44,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await expect(page.getByRole('status').filter({ hasText: 'Rascunho salvo' })).toBeVisible()
   await expect(situacao).toContainText('ainda não publicado')
   await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
-  await expect(await linkDoSite()).toBe('')
+  await expect(await linkDoSite(false)).toBe('')
   const caminho = `/${(await page.evaluate(async () => {
     const token = sessionStorage.getItem('portfolio_access_token')
     const resposta = await fetch('/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${token}` } })
