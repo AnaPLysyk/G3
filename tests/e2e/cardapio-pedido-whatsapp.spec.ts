@@ -684,6 +684,7 @@ test('vitrine de loja: grade por modelo, estoque, promoção e expiração', asy
   const website=siteComWhatsapp(null,'Loja de teste')
   const c=website.paginas[0].secoes[1].componentes[0]
   const base={id:'neon-38',categoriaId:'tenis',nome:'Tênis Neon',descricao:'Modelo esportivo',tamanho:'38',precoCentavos:20000,imagem:'',disponivel:true,visivel:true,quantidadeMaxima:10,estoque:2,modeloId:'neon',semComplementos:true,promocao:{etiqueta:'Liquidação',descontoPercentual:20,terminaEm:'2099-12-15'}}
+  c.texto='Loja demonstrativa do Prumo G3. Produtos, imagens, estoques e preços ilustrativos. Nenhuma compra ou cobrança será realizada.'
   c.cardapio={vitrineLoja:true,compraDemonstrativa:true,cupomDemonstrativo:{codigo:'VESTA10',descontoPercentual:10,terminaEm:'2099-12-20'},categorias:[{id:'tenis',nome:'Tênis'}],produtos:[base,{...base,id:'neon-39',tamanho:'39',estoque:0},{...base,id:'expirado',nome:'Tênis Clássico',modeloId:'classico',estoque:5,promocao:{etiqueta:'Oferta antiga',descontoPercentual:50,terminaEm:'2000-01-01'}}],complementos:[]}
   const salvo=await publicar(request,token,primeiro,website)
   expect(salvo.status(),await salvo.text()).toBe(200)
@@ -706,6 +707,9 @@ test('vitrine de loja: grade por modelo, estoque, promoção e expiração', asy
         const r=el.getBoundingClientRect(),p=el.querySelector('.cardapio__preco')!.getBoundingClientRect(),b=el.querySelector('.cardapio__adicionar')!.getBoundingClientRect()
         return {y:r.y,altura:r.height,preco:p.y,botao:b.y,fim:b.bottom,limite:r.bottom,overflow:el.scrollWidth-el.clientWidth}
       }))
+      const aviso=await cat.locator('.cardapio__nota p').evaluate(el=>({largura:el.getBoundingClientRect().width,altura:el.getBoundingClientRect().height,linha:parseFloat(getComputedStyle(el).lineHeight)}))
+      expect(aviso.largura).toBeGreaterThan(width>540?225:180)
+      expect(aviso.altura/aviso.linha).toBeLessThanOrEqual(width>540?3.1:7.1)
       for(const a of medidas){
         expect(a.overflow).toBeLessThanOrEqual(2)
         expect(a.fim).toBeLessThanOrEqual(a.limite+1)

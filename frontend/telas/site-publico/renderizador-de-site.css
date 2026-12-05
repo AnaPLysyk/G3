@@ -4057,6 +4057,7 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 [data-vitrine-loja=sim] .cardapio__texto{width:100%;padding:18px;box-sizing:border-box}
 [data-vitrine-loja=sim] .cardapio__produto h3{font-size:clamp(1.1rem,1.6vw,1.55rem);line-height:1.2}
 [data-vitrine-loja=sim] .cardapio__nota{grid-column:1/-1;min-height:auto;padding:14px}
+[data-vitrine-loja=sim] .cardapio__nota p{width:100%;max-width:80ch;line-height:1.5;overflow-wrap:break-word}
 .loja-demo__tamanhos{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .loja-demo__tamanhos button{border:1px solid var(--produto-borda,#65706f);background:transparent;color:inherit;padding:7px 10px;min-width:38px;min-height:38px;border-radius:4px;cursor:pointer}
 .loja-demo__tamanhos button[aria-pressed=true]{background:var(--produto-destaque,#c7f342);color:#101315;border-color:transparent;font-weight:700}
