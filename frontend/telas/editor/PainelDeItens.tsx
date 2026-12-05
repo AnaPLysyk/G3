@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Edicao } from './EditorDeSite'
 import { CampoDeImagem } from './PainelDeConteudo'
-import { camposDoComponente } from './catalogo-de-componentes'
+import { camposDoComponente,ROTULO_COMPONENTE } from './catalogo-de-componentes'
 import MiniaturaDeComponente from './MiniaturaDeComponente'
 
 export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(msg:string)=>void}) {
   const c=edicao.componente
   const [busca,setBusca]=useState('')
   const [limiteVisivel,setLimiteVisivel]=useState(12)
+  const [adicionando,setAdicionando]=useState(false)
+  const [novaImagem,setNovaImagem]=useState('')
   const painel=useRef<HTMLElement>(null)
   useEffect(()=>{if(edicao.itemIndice===undefined)return;setBusca('');const alvo=painel.current?.querySelector<HTMLDetailsElement>('[data-item-editor="'+edicao.itemIndice+'"]');if(alvo)alvo.open=true},[edicao.itemIndice])
   if(!c)return null
@@ -38,9 +40,10 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
     if(alvo){alvo.open=true;alvo.scrollIntoView({block:'nearest'})}
   }
   return <section ref={painel} className="editor-produtos-cardapio editor-itens" aria-label="Itens do elemento selecionado">
-    <strong>{campo.rotulo}</strong>
+    <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">▥</span><div><h4>{ROTULO_COMPONENTE[c.tipo]} · {campo.rotulo}</h4><p>{valores.length} {fotos?'imagens':'itens'} · selecione para editar</p></div></header>
     {edicao.itemIndice!==undefined&&<button type="button" onClick={()=>edicao.secao&&edicao.selecionar(edicao.secao.id,c.id)}>Selecionar elemento inteiro</button>}
-    {c.colecaoId?<p className="dica">Este elemento usa uma coleção dinâmica. Edite os itens na coleção de origem.</p>:<>
+    {c.colecaoId&&<p className="dica">Coleção vinculada: {edicao.site.colecoes?.find(f=>f.id===c.colecaoId)?.nome??'Coleção dinâmica'}. Alterar os registros aqui também atualiza os outros elementos vinculados.</p>}
+    <>
       <label className="campo">Buscar itens<input type="search" value={busca} onChange={e=>setBusca(e.target.value)} /></label>
       {campo.dica&&<small>{campo.dica}</small>}
       <div className="editor-galeria-produtos editor-galeria-itens" role="group" aria-label="Galeria visual de itens">
@@ -57,10 +60,10 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
         </div>)}
       </div>
       {encontrados.length>visiveis.length&&<button type="button" onClick={()=>setLimiteVisivel(n=>n+12)}>Ver mais itens ({encontrados.length-visiveis.length})</button>}
-      {encontrados.map(({v,i,nome})=>{return <details key={i} className="detalhes" data-item-editor={principal?i-1:i}>
+      {encontrados.filter(x=>(principal?x.i-1:x.i)===edicao.itemIndice).map(({v,i,nome})=>{return <details key={i} className="detalhes" open data-item-editor={principal?i-1:i}>
         <summary>{nome}</summary>
         <button type="button" onClick={()=>edicao.secao&&edicao.selecionarItem?.(edicao.secao.id,c.id,principal?i-1:i)}>Selecionar item</button>
-        {fotos?<CampoDeImagem rotulo={'Imagem '+(i+1)} valor={v} aoErrar={aoErrar} aoMudar={valor=>atualizar(valores.map((x,j)=>i===j?valor:x))}/>:<label className="campo">Conteúdo do item<textarea value={v} maxLength={10000} onChange={e=>atualizar(valores.map((x,j)=>i===j?e.target.value:x))}/></label>}
+        {fotos?<CampoDeImagem rotulo={'Imagem '+(i+1)} valor={v} aoErrar={aoErrar} aoMudar={valor=>atualizar(valores.map((x,j)=>i===j?valor:x))}/>:<label className="campo">Conteúdo do item<textarea value={v} maxLength={c.colecaoId?500:10000} onChange={e=>atualizar(valores.map((x,j)=>i===j?e.target.value:x))}/></label>}
         <div className="editor-itens-acoes">
           <button type="button" disabled={valores.length>=limite} onClick={()=>acao(i,'duplicar')}>Duplicar item</button>
           <button type="button" disabled={i===0} onClick={()=>acao(i,'subir')}>Subir item</button>
@@ -68,7 +71,7 @@ export default function PainelDeItens({edicao,aoErrar}:{edicao:Edicao;aoErrar:(m
           <button type="button" onClick={()=>acao(i,'excluir')}>Excluir item</button>
         </div>
       </details>})}
-      {!fotos&&<button type="button" disabled={valores.length>=limite} onClick={()=>atualizar([...valores,'Novo item'])}>Adicionar item</button>}
-    </>}
+      {fotos?<><button type="button" className="composicao-acao" disabled={valores.length>=limite} aria-expanded={adicionando} onClick={()=>setAdicionando(v=>!v)}>+ Adicionar imagem</button>{adicionando&&<div className="conteudo-ajuste"><CampoDeImagem rotulo="Nova imagem" valor={novaImagem} aoMudar={setNovaImagem} aoErrar={aoErrar}/><button type="button" disabled={!novaImagem.trim()||valores.length>=limite} onClick={()=>{atualizar([...valores,novaImagem.trim()]);setNovaImagem('');setAdicionando(false);if(edicao.secao)edicao.selecionarItem?.(edicao.secao.id,c.id,principal?valores.length-1:valores.length)}}>Incluir imagem</button></div>}</>:<button type="button" disabled={valores.length>=limite} onClick={()=>{atualizar([...valores,'Novo item']);if(edicao.secao)edicao.selecionarItem?.(edicao.secao.id,c.id,valores.length)}}>Adicionar item</button>}
+    </>
   </section>
 }

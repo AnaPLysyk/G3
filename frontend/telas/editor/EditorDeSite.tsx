@@ -26,7 +26,7 @@ import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/Renderizad
 import { AssinaturaNecessariaError, buscarMeuPortfolio, ConflitoDeRevisaoError, ContaSuspensaError, esperaDaTentativa, salvarMeuPortfolio, ServicoIndisponivelError, TENTATIVAS_AUTOMATICAS, type MeuPortfolio } from '../login/sessao'
 import { apagarRascunho, guardarRascunho, lerRascunho, type RascunhoLocal } from './rascunho-local'
 import ContratarParaPublicar from '../assinatura/ContratarParaPublicar'
-import PainelDeConteudo from './PainelDeConteudo'
+import PainelDeConteudo, {PropriedadesDoElemento,ConteudoDaSecao,ConteudoGlobal} from './PainelDeConteudo'
 import InspetorVisual from './InspetorVisual'
 import PreviaInterativa, { type AcaoDoElemento, type AlvoDeImagem } from './PreviaInterativa'
 import { importarImagem } from './importar-imagem'
@@ -153,6 +153,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const recolherLateral=()=>setLateralRecolhida(v=>!v)
   const [paginaId, definirPaginaId] = useState(site.paginas.find((item) => item.inicial)?.id ?? site.paginas[0]?.id ?? '')
   const [secaoId, setSecaoId] = useState('')
+  const [regiaoConteudo,setRegiaoConteudo]=useState<'cabecalho'|'rodape'|null>(null)
   const [componenteId, setComponenteId] = useState('')
   const [itemAlvo,setItemAlvo]=useState<{cid:string;indice:number}>()
   const [parteFluxo,setParteFluxo]=useState<{cid:string;parte:string}>()
@@ -161,7 +162,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   useEffect(() => { setProdutoAlvo(undefined) }, [previsualizandoPublicacao])
   function selecionarItem(sid:string,cid:string,indice:number) {
     if(elementoBloqueado(site,cid))return
-    setItemAlvo({cid,indice});setSecaoId(sid);setComponenteId(cid);setProdutoAlvo(undefined);setSelecaoLote([]);setCamada(null);setLateralRecolhida(false);setConfigurarNoCanvas(false)
+    setItemAlvo({cid,indice});setParteFluxo(undefined);setSecaoId(sid);setComponenteId(cid);setProdutoAlvo(undefined);setSelecaoLote([]);setCamada(null);setLateralRecolhida(false);setConfigurarNoCanvas(false);setAba('conteudo')
   }
   function selecionarProduto(sid: string, cid: string, pid: string) {
     if (elementoBloqueado(site, cid)) return
@@ -490,7 +491,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
       const regiao=alvo?.closest?.('[data-regiao-editavel]')
       if(!regiao||alvo?.closest('a,button,input,select,textarea,[contenteditable],[data-cid]')||modoRetangulo||e.shiftKey||e.ctrlKey||e.metaKey)return
       e.preventDefault();e.stopImmediatePropagation()
-      setSelecaoLote([]);setComponenteId('');setSecaoId('');setCamada(null);setAba('aparencia');setLateralRecolhida(false)
+      setSelecaoLote([]);setComponenteId('');setSecaoId('');setCamada(null);setLateralRecolhida(false);setConfigurarNoCanvas(false)
+      if(aba==='conteudo'){setRegiaoConteudo(regiao.getAttribute('data-regiao-editavel')==='rodape'?'rodape':'cabecalho');return}
+      setAba('aparencia')
       const rotulo=regiao.getAttribute('data-regiao-editavel')==='rodape'?'Rodapé':'Cabeçalho'
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         const legenda=Array.from(document.querySelectorAll('.site-editor__lateral legend')).find(el=>el.textContent?.trim()===rotulo)
@@ -1276,11 +1279,15 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </>}
         <div ref={painelLateral} className="site-editor__corpo-lateral">
           <section className="site-editor__painel" aria-label={aba === 'conteudo' ? 'Conteúdo' : aba === 'aparencia' ? 'Aparência' : 'Inteligência artificial'}>
+            {aba==='conteudo'&&!camada&&!configurarNoCanvas&&!previsualizandoPublicacao&&!secao&&!componente&&site.paginas.some(p=>p.secoes.length>0)&&<ConteudoGlobal edicao={edicao} regiao={regiaoConteudo} aoSelecionar={setRegiaoConteudo} aoErrar={setErro}/>}
+            {aba==='conteudo'&&!camada&&!configurarNoCanvas&&!previsualizandoPublicacao&&secao&&!componente&&<ConteudoDaSecao edicao={edicao}/>}
+            {aba==='conteudo'&&!camada&&!configurarNoCanvas&&!previsualizandoPublicacao&&componente&&!elementoBloqueado(site,componente.id)&&<PropriedadesDoElemento key={'conteudo:'+componente.id} compacto edicao={edicao} componente={componente} aoErrar={setErro}/>}
             {aba === 'aparencia' && !camada && !configurarNoCanvas && !previsualizandoPublicacao && componente?.tipo==='cardapio' && !elementoBloqueado(site,componente.id) && componente.cardapio?.produtos.filter(p=>p.id===edicao.produtoId).map(p=><AparenciaDoProduto key={p.id} edicao={edicao} produto={p}/>)}
             {aba !== 'ia' && !previsualizandoPublicacao && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && <FluxoComercialDoSite key={paginaId} edicao={edicao}/>}
             {aba !== 'ia' && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <div className="editor-produtos-cardapio" aria-label="Produtos do elemento selecionado"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></div>}
+            {aba==='conteudo'&&!previsualizandoPublicacao&&componente?.tipo==='missoes'&&!camada&&!configurarNoCanvas&&!elementoBloqueado(site,componente.id)&&<PainelDeRecursos key={'missoes:'+componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/>}
             {aba === 'conteudo' && !previsualizandoPublicacao && componente?.tipo==='fluxo' && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <section aria-label="Composicao do movimento continuo"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></section>}
-            {aba !== 'ia' && componente && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <PainelDeItens key={componente.id} edicao={edicao} aoErrar={setErro}/>}
+            {aba === 'conteudo' && !previsualizandoPublicacao && componente && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <PainelDeItens key={'itens:'+componente.id} edicao={edicao} aoErrar={setErro}/>}
             {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}
             {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}{!configurarNoCanvas&&site.tipo==='branco'&&site.paginas.every(p=>p.secoes.length===0)&&<PainelDeConteudo somenteModelos edicao={edicao} aoErrar={setErro}/>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/></>}
             {aba === 'aparencia' && <><div className="editor-camadas"><h3>Camadas</h3><TrilhoVisual rotulo="Camadas do site" classe="editor-trilho-secoes"><button type="button" aria-pressed={camada==='fundo'&&!secao} onClick={()=>selecionarCamada('','fundo')}>Fundo do site</button><button type="button" aria-pressed={camada==='particulas'&&!secao} onClick={()=>selecionarCamada('','particulas')}>Partículas do site</button>{secao&&<><button type="button" aria-pressed={camada==='fundo'} onClick={()=>selecionarCamada(secao.id,'fundo')}>Fundo da seção</button><button type="button" aria-pressed={camada==='particulas'} onClick={()=>selecionarCamada(secao.id,'particulas')}>Partículas da seção</button></>}</TrilhoVisual>{camada&&<button type="button" className="inspetor-reset" onClick={()=>setCamada(null)}>Todos os ajustes</button>}</div><PainelDeAparencia edicao={edicao} aoErrar={setErro} camada={camada}/></>}

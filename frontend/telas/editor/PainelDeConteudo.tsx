@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
+import MiniaturaDeComponente from './MiniaturaDeComponente'
 import './modelos-na-biblioteca.css'
 import type {
   ComponenteDoSite,
@@ -217,16 +218,18 @@ function colocarDentroDe(edicao: Edicao, recipiente: ComponenteDoSite, novo: Com
   edicao.selecionar(edicao.secao.id, novo.id)
 }
 
-function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
+export function PropriedadesDoElemento({ edicao, componente, aoErrar, compacto=false }: {
   edicao: Edicao
   componente: ComponenteDoSite
   aoErrar: (mensagem: string) => void
+  compacto?: boolean
 }) {
+  const [campoAtivo,setCampoAtivo]=useState('')
   const [adicionandoDentro, definirAdicionandoDentro] = useState(false)
   const caminho = edicao.secao ? caminhoDoComponente(edicao.secao.componentes, componente.id) : []
   const pai = caminho.length > 1 ? caminho[caminho.length - 2] : undefined
   const filhos = componente.filhos ?? []
-  const nomeDoElemento = componente.titulo || ROTULO_COMPONENTE[componente.tipo]
+  const nomeDoElemento = componente.titulo || componente.texto?.slice(0,70) || ROTULO_COMPONENTE[componente.tipo]
   const todos = camposDoComponente(componente.tipo, edicao.site.tipo)
   const campos = todos
   const camposDeItens = campos.filter((definicao) => definicao.forma === 'itens')
@@ -292,6 +295,24 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
     )
   }
 
+  if(compacto){
+    const camposVisuais=camposDoPainel.filter(f=>f.forma!=='imagens'&&!(componente.tipo==='fluxo'&&f.chave==='midia'))
+    const opcoes=[...camposVisuais.map(f=>({id:f.chave,nome:f.rotulo,icone:f.forma==='imagem'?'▧':f.forma==='url'?'↗':f.forma==='nota'?'★':'T',apoio:f.forma==='imagem'?'Mídia':f.forma==='url'?'Destino':String(componente[f.chave]??'').slice(0,45)||'Editar'})),...(temImagem?[{id:'acessibilidade',nome:'Acessibilidade',icone:'◉',apoio:'Texto alternativo'}]:[]),...(TIPOS_COM_FORMATO.has(componente.tipo)?[{id:'formato',nome:'Apresentação',icone:'▦',apoio:componente.formato??'grade'}]:[])]
+    const escolhido=camposVisuais.find(f=>f.chave===campoAtivo)
+    return <section className="editor-composicao editor-elemento-contextual" aria-label="Conteúdo do elemento selecionado" data-tipo-conteudo={componente.tipo} data-conteudo-cid={componente.id}>
+      <button type="button" className="voltar conteudo-voltar" onClick={()=>edicao.localizarNaPrevia?.(edicao.secao?.id??'','')}>← Voltar à seção</button>
+      <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">{SIMBOLO_COMPONENTE[componente.tipo]}</span><div><h4>{ROTULO_COMPONENTE[componente.tipo]}</h4><p>{edicao.secao?.titulo||'Seção'} · {nomeDoElemento}</p></div></header>
+      <div className="conteudo-miniatura"><MiniaturaDeComponente c={componente}/></div>
+      {opcoes.length>0&&<div className="composicao-opcoes" role="group" aria-label="Opções de conteúdo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={campoAtivo===o.id} onClick={()=>setCampoAtivo(v=>v===o.id?'':o.id)}><span className="composicao-miniatura" aria-hidden="true">{o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</div>}
+      {escolhido&&<fieldset className="conteudo-ajuste"><legend>{escolhido.rotulo}</legend>{campo(escolhido)}</fieldset>}
+      {campoAtivo==='acessibilidade'&&<fieldset className="conteudo-ajuste"><legend>Acessibilidade</legend><label className="marcar"><input type="checkbox" checked={Boolean(componente.decorativa)} onChange={e=>mudar({decorativa:e.target.checked})}/> Imagem decorativa</label><label className="campo">Texto alternativo<input value={componente.alt??''} maxLength={300} disabled={Boolean(componente.decorativa)} onChange={e=>mudar({alt:e.target.value})}/></label></fieldset>}
+      {campoAtivo==='formato'&&<fieldset className="formatos"><legend>Formato de apresentação</legend>{FORMATOS.filter(f=>f.valor!=='bento'||componente.tipo==='grade').map(f=><button key={f.valor} type="button" className={'formato formato--'+f.valor} aria-pressed={(componente.formato??'grade')===f.valor} onClick={()=>mudar({formato:f.valor})}><i aria-hidden="true"><b/><b/><b/></i>{f.rotulo}</button>)}</fieldset>}
+      {filhos.length>0&&<><div className="composicao-secao-titulo">Elementos internos <span>{filhos.length}</span></div><div className="composicao-opcoes" role="group" aria-label="Elementos internos">{filhos.map(f=><button type="button" key={f.id} data-conteudo-filho={f.id} aria-label={'Selecionar '+nomeDoComponente(f)} onClick={()=>edicao.localizarNaPrevia?.(edicao.secao?.id??'',f.id)}><MiniaturaDeComponente c={f}/><strong>{f.titulo||ROTULO_COMPONENTE[f.tipo]}</strong><small>{ROTULO_COMPONENTE[f.tipo]}</small></button>)}</div></>}
+      {componente.exemplo&&<p className="dica dica--exemplo">Exemplo: edite o conteúdo para incluí-lo na publicação.</p>}
+      {!opcoes.length&&!filhos.length&&<p className="dica">Use os ajustes específicos do elemento ou a aba Aparência.</p>}
+      <button type="button" className="composicao-acao" onClick={()=>edicao.abrirAjusteVisual?.(edicao.secao?.id??'',componente.id,'Este elemento')}>Ajustar aparência</button>
+    </section>
+  }
   return (
     <div className="propriedades">
       <div className="propriedades__topo">
@@ -387,6 +408,38 @@ function PropriedadesDoElemento({ edicao, componente, aoErrar }: {
       )}
     </div>
   )
+}
+
+export function ConteudoGlobal({edicao,regiao,aoSelecionar,aoErrar}:{edicao:Edicao;regiao:'cabecalho'|'rodape'|null;aoSelecionar:(r:'cabecalho'|'rodape'|null)=>void;aoErrar:(s:string)=>void}){
+ const {site}=edicao
+ const rodape=(campo:'esquerda'|'direita'|'lema'|'complemento'|'aviso',valor:string)=>edicao.atualizarSite(s=>({...s,rodape:{esquerda:'',direita:'',...s.rodape,[campo]:valor}}))
+ const loja=estruturaDoSite(site.aparencia,site.paginas.flatMap(p=>p.secoes))==='loja-de-cardapio'
+ return <section className="editor-composicao" aria-label="Conteúdo global do site">
+ <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">▤</span><div><h4>Partes do site</h4><p>Conteúdo compartilhado entre as páginas.</p></div></header>
+ <div className="composicao-opcoes" role="group" aria-label="Regiões do site">{(['cabecalho','rodape'] as const).map(r=><button key={r} type="button" aria-label={r==='cabecalho'?'Editar cabeçalho':'Editar rodapé'} aria-pressed={regiao===r} onClick={()=>aoSelecionar(regiao===r?null:r)}><span aria-hidden="true" className="composicao-miniatura">{r==='cabecalho'?'▔':'▁'}</span><strong>{r==='cabecalho'?'Cabeçalho':'Rodapé'}</strong><small>{r==='cabecalho'?'Marca, menu e botão':'Textos e assinatura'}</small></button>)}</div>
+ {regiao==='cabecalho'&&<fieldset className="conteudo-ajuste"><legend>Cabeçalho</legend>
+ <CampoDeImagem perfil="logotipo" rotulo="Logotipo ou foto" valor={site.logo??''} aoMudar={logo=>edicao.atualizarSite(s=>({...s,logo}))} aoErrar={aoErrar}/>
+ <label className="campo">Nome do site<input maxLength={120} value={site.nome} onChange={e=>edicao.atualizarSite(s=>({...s,nome:e.target.value}))}/></label>
+ <label className="campo">Legenda da marca<input maxLength={80} value={site.legenda??''} onChange={e=>edicao.atualizarSite(s=>({...s,legenda:e.target.value}))}/></label>
+ <label className="campo">Texto do botão<input maxLength={60} value={site.chamada?.texto??''} onChange={e=>edicao.atualizarSite(s=>({...s,chamada:e.target.value?{texto:e.target.value,link:s.chamada?.link??''}:undefined}))}/></label>
+ <label className="campo">Link do botão<input type="url" maxLength={2048} disabled={!site.chamada} value={site.chamada?.link??''} onChange={e=>edicao.atualizarSite(s=>s.chamada?{...s,chamada:{...s.chamada,link:e.target.value}}:s)}/></label>
+ <div className="composicao-secao-titulo">Menu desta página</div>
+ {edicao.pagina?.secoes.map(s=><label key={s.id} className="marcar"><input type="checkbox" checked={s.visivel&&!s.noMenu} disabled={!s.visivel} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,noMenu:!e.target.checked}))}/>{s.titulo||'Seção'}</label>)}
+ <button type="button" onClick={()=>edicao.abrirAjusteVisual?.('','','Cabeçalho')}>Aparência do cabeçalho</button></fieldset>}
+ {regiao==='rodape'&&<fieldset className="conteudo-ajuste"><legend>Rodapé</legend>
+ <label className="campo">Texto esquerdo<input maxLength={80} value={site.rodape?.esquerda??''} onChange={e=>rodape('esquerda',e.target.value)}/></label>
+ <label className="campo">Texto direito<input maxLength={80} value={site.rodape?.direita??''} onChange={e=>rodape('direita',e.target.value)}/></label>
+ {loja&&<><label className="campo">Frase abaixo da marca<input maxLength={120} value={site.rodape?.lema??''} onChange={e=>rodape('lema',e.target.value)}/></label><label className="campo">Complemento da assinatura<input maxLength={40} value={complementoEAvisoDoRodape(site).complemento} onChange={e=>rodape('complemento',e.target.value)}/></label><label className="campo">Aviso final<input maxLength={80} value={complementoEAvisoDoRodape(site).aviso} onChange={e=>rodape('aviso',e.target.value)}/></label></>}
+ <button type="button" onClick={()=>edicao.abrirAjusteVisual?.('','','Rodapé')}>Aparência do rodapé</button></fieldset>}
+ </section>
+}
+
+export function ConteudoDaSecao({edicao}:{edicao:Edicao}){
+ const s=edicao.secao
+ if(!s)return null
+ return <section className="editor-composicao" aria-label="Conteúdo da seção selecionada" data-conteudo-sid={s.id}><header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">▤</span><div><h4>{s.titulo||'Seção'}</h4><p>{s.componentes.length} elementos · escolha o que editar</p></div></header>
+ <div className="composicao-opcoes" role="group" aria-label="Elementos da seção">{s.componentes.map(c=><button type="button" key={c.id} data-conteudo-filho={c.id} aria-label={'Selecionar '+nomeDoComponente(c)} onClick={()=>edicao.localizarNaPrevia?.(s.id,c.id)}><MiniaturaDeComponente c={c}/><strong>{c.titulo||ROTULO_COMPONENTE[c.tipo]}</strong><small>{ROTULO_COMPONENTE[c.tipo]}</small></button>)}</div>
+ </section>
 }
 
 // ---------- Biblioteca: elementos agrupados por categoria ----------

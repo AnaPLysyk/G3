@@ -44,3 +44,65 @@ test('itens de lista e galeria: seleção individual, duplicação, ordem e pré
   await expect(canvas.locator('.site-componente--galeria figure')).toHaveCount(3)
   await expect(canvas.locator('[data-item-edicao]')).toHaveCount(0)
 })
+
+
+test('carrossel identificado no conteúdo: editar título, adicionar e selecionar imagens',async({page})=>{
+ const website=criarSite('branco')
+ const foto='/favicon.ico'
+ const carrossel={...criarComponente('carrossel'),id:'carrossel-qa',titulo:'Fotos do projeto',midia:foto,itens:[foto+'?b'],exemplo:false}
+ website.paginas[0].secoes=[{id:'secao-qa',titulo:'Portfólio QA',visivel:true,componentes:[carrossel]}]
+ await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>r.fulfill({json:{endereco:'qa-carrossel',publicado:false,revisao:1,conteudo:{website,profile:{name:''}}}}))
+ await page.goto('/')
+ await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
+ await page.reload()
+ const canvas=page.locator('.site-editor__moldura')
+ await canvas.locator('[data-cid="carrossel-qa"] figure img').first().click()
+ const contexto=page.getByRole('region',{name:'Conteúdo do elemento selecionado'})
+ await expect(contexto).toHaveAttribute('data-tipo-conteudo','carrossel')
+ await expect(contexto.getByRole('heading',{name:'Carrossel',exact:true})).toBeVisible()
+ await contexto.getByRole('button',{name:'Editar Título',exact:true}).click()
+ await contexto.getByRole('textbox',{name:'Título',exact:true}).fill('Carrossel editado')
+ const painel=page.getByRole('region',{name:'Itens do elemento selecionado'})
+ await expect(painel.getByRole('group',{name:'Galeria visual de itens'}).locator('[data-item-miniatura]')).toHaveCount(2)
+ await painel.getByRole('button',{name:'+ Adicionar imagem',exact:true}).click()
+ await painel.getByRole('textbox',{name:/Nova imagem.*endere/}).fill(foto+'?c')
+ await painel.getByRole('button',{name:'Incluir imagem',exact:true}).click()
+ await expect(canvas.locator('[data-cid="carrossel-qa"] figure')).toHaveCount(3)
+ await expect(painel.locator('[data-item-editor]')).toHaveCount(1)
+ await expect(painel.locator('[data-item-editor="1"]')).toBeVisible()
+ await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+ await expect(canvas.locator('.site-componente--carrossel')).toHaveAttribute('aria-label','Carrossel editado')
+ await expect(canvas.locator('.site-componente--carrossel figure')).toHaveCount(3)
+})
+
+
+for(const modelo of ['portfolio','cardapio','institucional'] as const){
+ test('conteúdo contextual das seções e elementos do modelo '+modelo,async({page})=>{
+  test.setTimeout(180000)
+  const website=modelo==='portfolio'?(await import('../../frontend/telas/editor/modelo-portfolio-profissional')).criarSitePortfolioProfissional():modelo==='cardapio'?(await import('../../frontend/telas/editor/modelo-acai-da-thais')).criarSiteAcaiDaThais():(await import('../../frontend/telas/editor/modelo-g3-institucional')).criarSiteG3Institucional()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>r.fulfill({json:{endereco:'qa-contexto-'+modelo,publicado:false,revisao:1,conteudo:{website,profile:{name:''}}}}))
+  await page.goto('/')
+  await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
+  await page.reload()
+  await expect(page.locator('.site-editor')).toBeVisible({timeout:20000})
+  const contexto=page.getByRole('region',{name:'Conteúdo do elemento selecionado'})
+  const secao=page.getByRole('region',{name:'Conteúdo da seção selecionada'})
+  for(const p of website.paginas){
+   await page.getByLabel('Página atual',{exact:true}).selectOption(p.id)
+   for(const [i,s] of p.secoes.entries()){
+    await page.getByRole('group',{name:'Seções desta página'}).getByRole('button').nth(i).click()
+    await expect(secao).toHaveAttribute('data-conteudo-sid',s.id)
+    await expect(secao.locator('[data-conteudo-filho]')).toHaveCount(s.componentes.length)
+    for(const c of s.componentes){
+     if(c.bloqueadoEdicao)continue
+     await secao.locator('[data-conteudo-filho="'+c.id+'"]').click()
+     await expect(contexto).toHaveAttribute('data-conteudo-cid',c.id)
+     await expect(contexto).toHaveAttribute('data-tipo-conteudo',c.tipo)
+     await contexto.getByRole('button',{name:'Voltar à seção',exact:false}).click()
+     await expect(secao).toHaveAttribute('data-conteudo-sid',s.id)
+    }
+   }
+  }
+ })
+}

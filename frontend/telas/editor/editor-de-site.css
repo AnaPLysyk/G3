@@ -1579,3 +1579,14 @@
 .site-editor .composicao-objetos button{min-height:52px}
 .site-editor .composicao-objeto-forma{font-size:22px}
 .site-editor .camadas-subparte .mini-preview--compacta{width:22px;height:22px}
+
+.site-editor .conteudo-miniatura{max-height:110px;min-width:0;overflow:hidden;border-radius:7px}
+.site-editor .conteudo-miniatura .mini-preview{width:100%;height:90px}
+.site-editor .editor-elemento-contextual .composicao-opcoes .mini-preview{width:100%;height:50px;min-width:0}
+.site-editor .conteudo-ajuste{display:grid;gap:8px;min-width:0;padding:8px;border:1px solid var(--linha-suave);border-radius:7px}
+.site-editor .conteudo-ajuste legend{font-size:.73rem;font-weight:600;padding:0 4px}
+.site-editor .editor-itens{display:grid;gap:8px;min-width:0}
+.site-editor .editor-itens .composicao-cabecalho{padding:4px 0}
+
+.site-editor .conteudo-voltar{justify-self:start;font-size:.7rem;padding:3px 5px;background:transparent;border:0;color:var(--texto-suave);min-height:26px}
+.site-editor .conteudo-voltar:hover{color:var(--acento)}

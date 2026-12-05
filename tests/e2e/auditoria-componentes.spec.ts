@@ -36,6 +36,7 @@ for(const tipo of TIPOS_DE_COMPONENTE){
   const camada=camadas.locator('[data-camada-cid="'+id+'"] > .camadas-linha > .camadas-alvo')
   await camada.click()
   await expect(camada).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('region',{name:'Conteúdo do elemento selecionado'})).toHaveAttribute('data-tipo-conteudo',tipo)
   await page.getByRole('button',{name:'Aparência',exact:true}).click()
   await expect(page.getByRole('region',{name:'Inspetor visual'})).toBeVisible()
   const aparencia=page.locator('.aparencia')

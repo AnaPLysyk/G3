@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { criarComponente,idNovo,inserirComponenteNaArvore,TIPOS_QUE_ACEITAM_FILHOS,caminhoDoComponente,todosOsComponentes,LIMITE_DE_NIVEIS_DE_ELEMENTOS,LIMITE_DE_FILHOS_POR_ELEMENTO,LIMITE_DE_ELEMENTOS_POR_PAGINA, type ComponenteDoSite,type TipoDeComponente } from '../../compartilhado/modelo-site'
 import { CATEGORIAS_DE_COMPONENTES,ROTULO_COMPONENTE,SECOES_PRONTAS,montarSecaoPronta,type SecaoPronta } from './catalogo-de-componentes'
-import { FormularioNovoWhatsapp,PainelDeRecursos } from './PainelDeRecursos'
+import { FormularioNovoWhatsapp } from './PainelDeRecursos'
 import type { Edicao } from './EditorDeSite'
 import MiniaturaDeComponente,{MiniaturaDeSecao} from './MiniaturaDeComponente'
 import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
@@ -84,7 +84,6 @@ export default function BibliotecaRapida({edicao,aoConteudo,aoMovimento}:{edicao
     <div className="biblioteca-destino" title={edicao.componente&&TIPOS_QUE_ACEITAM_FILHOS.has(edicao.componente.tipo)?edicao.componente.titulo:edicao.secao?.titulo}><span>Em:</span> {edicao.componente&&TIPOS_QUE_ACEITAM_FILHOS.has(edicao.componente.tipo)?edicao.componente.titulo||ROTULO_COMPONENTE[edicao.componente.tipo]:edicao.secao?.titulo||"Nova seção"}</div>
     <div className="biblioteca-busca"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="busca-universal-editor" type="search" aria-label="Buscar ou criar no editor" placeholder="Buscar ou criar..." maxLength={100} value={busca} onChange={e=>setBusca(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setBusca('')}}/>{consulta&&<button type="button" aria-label="Limpar busca" onClick={()=>setBusca('')}>×</button>}</div>
     {consulta&&<><div className="busca-editor-resultados" role="status">{totalResultados} resultados</div>{grupos.map(g=>{const itens=globais.filter(r=>r.grupo===g);return itens.length?<section className="biblioteca-categoria" key={g} data-grupo={g}><h3>{ROTULO_DO_GRUPO[g]}</h3>{itens.map(r=><button key={r.chave} type="button" className="busca-editor-item" data-destino={r.grupo} onClick={()=>irPara(r)}><span>{r.rotulo}</span><small>{r.detalhe} ↗</small></button>)}</section>:null})}{acoes.length>0&&<section className="biblioteca-categoria"><h3>Ajustar</h3>{acoes.map(a=><button key={a.nome} type="button" className="busca-editor-item" onClick={a.acao}>{a.nome}<small>↗</small></button>)}</section>}</>}
-    {edicao.componente?.tipo==='missoes'&&<PainelDeRecursos edicao={edicao} componente={edicao.componente} aoErrar={setAviso}/>}
     {edicao.componente && <button type="button" className="busca-editor-item" onClick={()=>setBusca(ROTULO_COMPONENTE[edicao.componente!.tipo])}>Buscar elementos semelhantes <small>{ROTULO_COMPONENTE[edicao.componente.tipo]}</small></button>}
     <BibliotecaDeVariacoes edicao={edicao} buscaExterna={consulta}/>
     {mostrarDestaques&&<section className="biblioteca-categoria biblioteca-destaques"><h3>Mais usados</h3><div className="biblioteca-grid-visual" onKeyDown={navegarGrade} role="group" aria-label="Elementos mais usados">{DESTAQUES.map(card)}</div></section>}
