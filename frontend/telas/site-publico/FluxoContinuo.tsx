@@ -57,12 +57,14 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false, i
     const canvas = tela.current
     const ctx = canvas?.getContext('2d', { alpha: true })
     if (!canvas || !ctx) return
-    const moldura = canvas.closest<HTMLElement>('.site-editor__moldura')
+    const janela = canvas.ownerDocument.defaultView ?? window
+    const documento = canvas.ownerDocument
+    const moldura = canvas.closest<HTMLElement>('.site-editor__moldura, #prumo-emulador-conteudo')
     const raiz = canvas.closest<HTMLElement>('.site-renderer')
-    const rolagemAtual = () => moldura && raiz ? Math.max(0, moldura.getBoundingClientRect().top - raiz.getBoundingClientRect().top) : window.scrollY
-    const foto = new Image()
-    const textura = new Image()
-    const mao = config.imagemMao ? new Image() : null
+    const rolagemAtual = () => moldura && raiz ? Math.max(0, moldura.getBoundingClientRect().top - raiz.getBoundingClientRect().top) : janela.scrollY
+    const foto = new janela.Image()
+    const textura = new janela.Image()
+    const mao = config.imagemMao ? new janela.Image() : null
     const totalDeImagens = mao ? 3 : 2
     const corte = config.corte
     const limitesDe = lerLimites(config)
@@ -117,7 +119,7 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false, i
       if (!config.movimentoInterno) return
       const nw = foto.naturalWidth, nh = Math.round((corte * nw) / LARGURA_DA_FOTO)
       const escala = nw / LARGURA_DA_FOTO
-      const nova = () => { const c = document.createElement('canvas'); c.width = nw; c.height = nh; return c }
+      const nova = () => { const c = documento.createElement('canvas'); c.width = nw; c.height = nh; return c }
       const origem = nova(); const go = origem.getContext('2d', { willReadFrequently: true })!
       go.drawImage(foto, 0, 0, nw, nh, 0, 0, nw, nh)
       const dados = go.getImageData(0, 0, nw, nh)
@@ -264,10 +266,10 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false, i
     }
 
     function medir() {
-      W = (moldura && raiz?.clientWidth) || moldura?.clientWidth || window.innerWidth
-      H = moldura?.clientHeight || window.innerHeight
+      W = (moldura && raiz?.clientWidth) || moldura?.clientWidth || janela.innerWidth
+      H = moldura?.clientHeight || janela.innerHeight
       if (moldura) { canvas!.style.position = 'absolute'; canvas!.style.bottom = 'auto'; canvas!.style.width = W + 'px'; canvas!.style.height = H + 'px' }
-      dpr = Math.min(window.devicePixelRatio || 1, W <= 800 ? 1.25 : 1.5)
+      dpr = Math.min(janela.devicePixelRatio || 1, W <= 800 ? 1.25 : 1.5)
       canvas!.width = Math.round(W * dpr)
       canvas!.height = Math.round(H * dpr)
       pintar(t)
@@ -277,7 +279,7 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false, i
     function laco(agora: number) {
       if (!vivo) return
       // Aba oculta ou pausa: o tempo para e nada é redesenhado (só a rolagem repinta).
-      if (!pausadoRef.current && !document.hidden) {
+      if (!pausadoRef.current && !documento.hidden) {
         const decorrido = agora - (ultimo || agora)
         tempoMedioDoQuadro = tempoMedioDoQuadro * 0.95 + Math.min(200, decorrido) * 0.05
         if (tempoMedioDoQuadro > 45 && grossura < 4) grossura = 4
@@ -286,10 +288,10 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false, i
         pintar(t)
       }
       ultimo = agora
-      quadro = requestAnimationFrame(laco)
+      quadro = janela.requestAnimationFrame(laco)
     }
 
-    const aoCarregar = () => { if(!vivo)return; carregadas += 1; if (carregadas === totalDeImagens) { try { prepararMovimento() } catch { camada = null } medir(); quadro = requestAnimationFrame(laco) } }
+    const aoCarregar = () => { if(!vivo)return; carregadas += 1; if (carregadas === totalDeImagens) { try { prepararMovimento() } catch { camada = null } medir(); quadro = janela.requestAnimationFrame(laco) } }
     foto.onload = aoCarregar
     textura.onload = aoCarregar
     if(mao){mao.onload=aoCarregar;mao.onerror=aoCarregar;mao.src=config.imagemMao!}
@@ -298,16 +300,16 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false, i
     const aoRolar = () => pintar(t)
     const observador = moldura && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null
     if (moldura) { observador?.observe(moldura); if(raiz)observador?.observe(raiz); moldura.addEventListener('scroll', aoRolar, { passive: true }); medir() }
-    window.addEventListener('resize', medir)
-    window.addEventListener('scroll', aoRolar, { passive: true })
+    janela.addEventListener('resize', medir)
+    janela.addEventListener('scroll', aoRolar, { passive: true })
     return () => {
       vivo = false
       maosNaEdicao.delete(canvas)
       observador?.disconnect()
       moldura?.removeEventListener('scroll', aoRolar)
-      cancelAnimationFrame(quadro)
-      window.removeEventListener('resize', medir)
-      window.removeEventListener('scroll', aoRolar)
+      janela.cancelAnimationFrame(quadro)
+      janela.removeEventListener('resize', medir)
+      janela.removeEventListener('scroll', aoRolar)
       repintar.current = () => {}
     }
   }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha, config.imagemMao, modoEdicao])

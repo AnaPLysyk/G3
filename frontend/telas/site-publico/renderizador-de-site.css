@@ -3994,7 +3994,7 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 @media(prefers-reduced-motion:reduce),(any-pointer:coarse) and (not (any-pointer:fine)){.site-efeito-cursor{display:none!important}}
 
 /* A cascata ocupa a prévia, não a janela inteira, desde a primeira pintura. */
-.site-editor__moldura .site-fluxo-cascata{position:absolute;inset:0 0 auto;width:100%;height:100%}
+.site-editor__moldura .site-fluxo-cascata,#prumo-emulador-conteudo .site-fluxo-cascata{position:absolute;inset:0 0 auto;width:100%;height:100%}
 
 /* Cardápio: o espaço disponível no componente governa tanto a prévia quanto o publicado. */
 .site-componente--cardapio{container:cardapio / inline-size;min-width:0}
@@ -4028,3 +4028,6 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-vitrine-camadas{display:grid;isolation:isolate;position:relative;overflow:hidden}.site-vitrine-camadas__video,.site-vitrine-camadas__texto{grid-area:1/1;min-width:0}.site-vitrine-camadas__video{position:relative;z-index:1}.site-vitrine-camadas__video .site-passarela{background:transparent!important}.site-vitrine-camadas__texto{align-self:center;justify-self:center;text-align:center;width:100%;padding:clamp(12px,4vw,48px);box-sizing:border-box;pointer-events:none;z-index:2}.site-vitrine-camadas[data-texto-camada=atras] .site-vitrine-camadas__texto{z-index:0}.site-vitrine-camadas__texto figcaption{font-size:clamp(24px,8vw,100px);line-height:.98;overflow-wrap:anywhere;margin:0}.site-vitrine-camadas__texto p{font-size:clamp(12px,2vw,20px);margin:.8em 0 0}.site-vitrine-camadas[data-vitrine-edicao=sim] .site-vitrine-camadas__texto{pointer-events:auto}.site-vitrine-camadas[data-vitrine-edicao=sim][data-texto-camada=atras] .site-vitrine-camadas__video{pointer-events:none}
 
 .site-vitrine-modelos{display:grid;position:relative;isolation:isolate}.site-vitrine-modelos>.site-passarela{grid-area:1/1}.site-passarela--secundaria{pointer-events:none}.site-passarela--secundaria .site-passarela-pausa,.site-passarela--secundaria .site-vitrine-ponto{pointer-events:auto}.site-passarela--secundaria .site-passarela-pausa{right:auto;left:14px}.site-vitrine-ponto{position:absolute;transform:translate(-50%,-50%);z-index:3;display:grid;place-items:center}.site-vitrine-ponto>a,.site-vitrine-ponto>span{display:grid;place-items:center;background:#242425ed;color:#fff;border:2px solid #fff;border-radius:50%;width:34px;height:34px;text-decoration:none;font:600 13px system-ui;box-shadow:0 2px 10px #0005}.site-vitrine-ponto a span{position:absolute;bottom:100%;width:max-content;max-width:150px;padding:5px 9px;background:#242425;color:#fff;border-radius:4px;opacity:0;pointer-events:none}.site-vitrine-ponto a:hover span,.site-vitrine-ponto a:focus-visible span{opacity:1}.site-vitrine-ponto a:focus-visible{outline:3px solid #72c4c8;outline-offset:3px}
+
+/* O emulador tem viewport real: nao reduzir a altura da abertura por estar editando. */
+#prumo-emulador-conteudo .site-renderer--edicao[data-estrutura="loja-de-cardapio"]{--site-altura-tela:100svh}

@@ -610,3 +610,70 @@ test('MVP Acai: editor e publicado exibem uma marca e o mesmo titulo formatado',
     expect(await editado.evaluate(medir)).toEqual(await publicado.evaluate(medir))
   } finally { await visitante.pagina.context().close() }
 })
+
+test('MVP Acai: cascata acompanha rolagem em todos os 12 dispositivos e na publicacao', async ({ request, page, browser }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente local.')
+  test.setTimeout(240000)
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  expect((await publicar(request, token, primeiro, criarSiteMvpAcai(NUMERO_A))).status()).toBe(200)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.evaluate(t => sessionStorage.setItem('portfolio_access_token', t), token)
+  await page.reload()
+  await expect(page.locator('.site-editor')).toBeVisible({timeout: 20000})
+  const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL, reducedMotion: 'reduce', viewport: {width:360,height:800} })
+  const visitante = await contexto.newPage()
+  const perfis = [
+    ['Celular','Android compacto',360,800], ['Celular','iPhone 13 / 14',390,844],
+    ['Celular','Android amplo',412,915], ['Celular','iPhone 15 Pro Max',430,932], ['Celular','iPhone SE',375,667],
+    ['Tablet','iPad 9,7',768,1024], ['Tablet','iPad Air',820,1180], ['Tablet','iPad Pro 12,9',1024,1366],
+    ['Computador','Notebook compacto',1280,800], ['Computador','Notebook HD',1366,768],
+    ['Computador','Notebook amplo',1440,900], ['Computador','Desktop Full HD',1920,1080],
+  ] as const
+  const dimensoes = (el: Element) => {
+    const c = el as HTMLCanvasElement
+    return [c.clientWidth, c.clientHeight]
+  }
+  const fotoNaTela = (el: Element) => {
+    const c = el as HTMLCanvasElement
+    const g = c.getContext('2d')!
+    const d = g.getImageData(0,0,c.width,c.height).data
+    let pixels = 0, total = 0
+    for (let y=0;y<c.height;y+=12) for(let x=0;x<Math.floor(c.width*.24);x+=12) {
+      total++; if(d[(y*c.width+x)*4+3]>100) pixels++
+    }
+    return pixels/total
+  }
+  try {
+    await visitante.goto('/'+primeiro)
+    const publicado = visitante.frameLocator('iframe.prototype-frame')
+    const canvasPublico = publicado.locator('canvas.site-fluxo-cascata')
+    for (const [categoria,nome,largura,altura] of perfis) {
+      await test.step(nome + ' '+largura+'x'+altura, async () => {
+        await page.getByRole('button',{name:categoria,exact:true}).hover()
+        await page.getByRole('button',{name:new RegExp(nome)}).click()
+        const quadro = page.frameLocator('.site-editor__emulador iframe')
+        const canvas = quadro.locator('canvas.site-fluxo-cascata')
+        await expect(canvas).toHaveCount(1)
+        await expect.poll(()=>canvas.evaluate(dimensoes)).toEqual([largura,altura])
+        const moldura = quadro.locator('#prumo-emulador-conteudo')
+        await moldura.evaluate(e=>e.scrollTop=0)
+        await expect.poll(()=>canvas.evaluate(fotoNaTela)).toBeGreaterThan(.02)
+        await moldura.evaluate(e=>e.scrollTop=e.scrollHeight)
+        await expect.poll(()=>canvas.evaluate(e=>({topo:parseFloat((e as HTMLElement).style.top),rolagem:e.closest('#prumo-emulador-conteudo')!.scrollTop}))).toEqual(await moldura.evaluate(e=>({topo:e.scrollTop,rolagem:e.scrollTop})))
+        await expect.poll(()=>canvas.evaluate(fotoNaTela)).toBeLessThan(.01)
+        await expect(quadro.locator('.site-renderer__rodape')).toBeVisible()
+        await expect.poll(()=>moldura.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
+        await visitante.setViewportSize({width:largura,height:altura})
+        await expect.poll(()=>canvasPublico.evaluate(dimensoes)).toEqual([largura,altura])
+        await canvasPublico.evaluate(e=>e.ownerDocument.defaultView!.scrollTo(0,0))
+        await expect.poll(()=>canvasPublico.evaluate(fotoNaTela)).toBeGreaterThan(.02)
+        await canvasPublico.evaluate(e=>e.ownerDocument.defaultView!.scrollTo(0,e.ownerDocument.documentElement.scrollHeight))
+        await expect.poll(()=>canvasPublico.evaluate(fotoNaTela)).toBeLessThan(.01)
+        await expect.poll(()=>canvasPublico.evaluate(e=>e.ownerDocument.documentElement.scrollWidth-e.ownerDocument.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+        await expect(publicado.locator('.site-renderer__rodape')).toBeVisible()
+      })
+    }
+  } finally { await contexto.close() }
+})
