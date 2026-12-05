@@ -1401,7 +1401,13 @@ h1.site-componente--titulo { margin-block: 0; }
   font: italic 34px/.88 Georgia, 'Times New Roman', serif;
   letter-spacing: -1.8px;
 }
-/* Marca publicada: duas linhas reais ("Açaí" / "da Thaís"), sem depender de pseudo-conteúdo. */
+/* A imagem e a marca textual compartilham o mesmo espaço no editor e na publicação. */
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca:has(img) { width: auto; flex: 0 0 auto; }
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > img { width: 56px; height: 56px; flex: none; object-fit: contain; }
+@media (max-width: 800px) {
+  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > img { width: 48px; height: 48px; }
+}
+/* Marca publicada: duas linhas reais na ordem do nome cadastrado. */
 .site-renderer[data-estrutura='loja-de-cardapio'] .acai-thais__marca {
   display: block;
   width: 79px;

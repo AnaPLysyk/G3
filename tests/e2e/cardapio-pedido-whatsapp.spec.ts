@@ -330,6 +330,7 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   const { token } = await contaDoArquivo(request)
   const { primeiro } = await enderecosDaConta(request, token)
   const site = criarSiteMvpAcai()
+  site.logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR0YAAAAASUVORK5CYII='
   site.paginas[0].secoes[1].componentes.push({ id: 'whatsapp-da-loja', tipo: 'whatsapp', titulo: 'WhatsApp', texto: '', link: '', midia: '', itens: [], preco: '', whatsapp: { ...configDoWhatsappPadrao(NUMERO_A), solicitarEndereco: true } })
   expect((await publicar(request, token, primeiro, site)).status()).toBe(200)
 
@@ -337,6 +338,14 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   const marca = publicado.locator('.acai-thais__marca')
   await expect(marca).toHaveText(/^MVP\s*Açaí$/)
   await expect(marca.locator('small')).toHaveText('Açaí')
+  const logo = publicado.locator('.site-renderer__marca > img')
+  await expect(logo).toHaveCSS('width', '56px')
+  await expect(logo).toHaveCSS('height', '56px')
+  await pagina.setViewportSize({width:390,height:844})
+  await expect(logo).toHaveCSS('width', '48px')
+  await expect(logo).toHaveCSS('height', '48px')
+  await expect(marca).toHaveText(/^MVP\s*Açaí$/)
+  await pagina.setViewportSize({width:1440,height:900})
   await expect(publicado.locator('[data-apresentacao="abertura-de-loja"] .site-componente--titulo')).toHaveText(/Chuva de sabor\s+em cada copo\./, { useInnerText: true })
   await expect(publicado.locator('.cardapio__produto')).toHaveCount(4) // 3 tamanhos + o aviso "Entrega grátis"
   await expect(publicado.locator('.cardapio__nota')).toContainText('Entrega grátis')
