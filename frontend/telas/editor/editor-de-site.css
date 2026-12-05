@@ -1071,8 +1071,8 @@
 .site-editor .site-editor__abas button{flex-direction:row;min-height:32px;min-width:0;padding:0 3px;gap:5px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;font-size:.75rem;font-weight:550;white-space:nowrap}
 .site-editor .site-editor__abas button .site-editor__aba-icone{width:14px;height:14px}
 .site-editor .site-editor__abas button[aria-pressed=true],.site-editor[data-tema=claro] .site-editor__abas button[aria-pressed=true]{background:none;color:var(--acento);border:0;border-bottom:2px solid var(--acento);box-shadow:none;font-weight:650}
-.site-editor:not(.site-editor--ia) .site-editor__corpo-lateral{padding:4px 10px 10px;min-width:0}
-.site-editor:not(.site-editor--ia) .site-editor__rodape{gap:5px;padding:5px 10px;flex-wrap:nowrap}
+.site-editor:not(.site-editor--ia) .site-editor__corpo-lateral{padding:4px 10px 10px;min-width:0;min-height:0;flex:1 1 0px;overflow-y:auto;overscroll-behavior-y:contain}
+.site-editor:not(.site-editor--ia) .site-editor__rodape{gap:5px;padding:5px 10px;flex-wrap:nowrap;flex:0 0 auto;margin-block:auto 0;position:relative;inset:auto}
 .site-editor:not(.site-editor--ia) .site-editor__rodape button{min-width:0;min-height:29px;padding:0 9px;font-size:.72rem;border-radius:4px}
 .site-editor:not(.site-editor--ia) .site-editor__botao-principal{flex:0 1 96px}
 .site-editor__divisor{position:relative;flex:0 0 7px;min-width:7px;cursor:ew-resize;touch-action:none;background:var(--fundo2);outline-offset:-1px;z-index:6}
@@ -1121,7 +1121,7 @@
  .site-editor:not(.site-editor--ia){padding:0;gap:0}
  .site-editor:not(.site-editor--ia) .site-editor__previa{height:38dvh;min-height:190px;flex:none}
  .site-editor:not(.site-editor--ia) .site-editor__lateral{width:100%;min-height:0;flex:1 1 auto;overflow:hidden;border-left:0;border-top:1px solid var(--linha)}
- .site-editor:not(.site-editor--ia) .site-editor__corpo-lateral{overflow:auto;flex:1 1 auto}
+ .site-editor:not(.site-editor--ia) .site-editor__corpo-lateral{overflow:auto;flex:1 1 0px}
  .site-editor__divisor{display:none}
  .site-editor[data-lateral=recolhida] .site-editor__previa,.site-editor.site-editor--previsualizacao .site-editor__previa{height:auto;min-height:0;flex:1 1 auto}
  .site-editor .biblioteca-rapida{max-height:42%}

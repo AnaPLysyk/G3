@@ -210,3 +210,32 @@ test('gamificação: inserir, editar e experimentar jornada sem pontuar duas vez
  await page.getByRole('button',{name:'Voltar à edição'}).click()
  await expect(jogo.locator('h3 .site-editavel')).toHaveText('Minha jornada')
 })
+
+
+for(const [width,height] of [[1440,900],[1366,636],[1024,600],[390,844]]){
+ test('rodape fixo e rolagem integral do menu '+width+'x'+height,async({page})=>{
+  await page.setViewportSize({width,height})
+  await abrir(page)
+  const lateral=page.locator('.site-editor__lateral')
+  const corpo=lateral.locator('.site-editor__corpo-lateral')
+  const rodape=lateral.locator('.site-editor__rodape')
+  const medir=()=>lateral.evaluate(el=>{
+   const r=el.getBoundingClientRect(),b=el.querySelector('.site-editor__corpo-lateral')!,f=el.querySelector('.site-editor__rodape')!,br=b.getBoundingClientRect(),fr=f.getBoundingClientRect()
+   return {lateral:r.bottom,corpo:br.bottom,rodape:fr.bottom,topoRodape:fr.top,alturaRodape:fr.height,rolagem:b.scrollHeight-b.clientHeight,alturaCorpo:b.clientHeight,flex:getComputedStyle(b).flex}
+  })
+  for(const aba of ['Conteúdo','Aparência','Conteúdo']){
+   await page.getByRole('navigation',{name:'Áreas do editor'}).getByRole('button',{name:aba,exact:true}).click()
+   const m=await medir()
+   expect(m.flex).toBe('1 1 0px')
+   expect(Math.abs(m.rodape-m.lateral)).toBeLessThanOrEqual(2)
+   expect(Math.abs(m.corpo-m.topoRodape)).toBeLessThanOrEqual(2)
+   expect(m.alturaRodape).toBeLessThan(65)
+   expect(m.alturaCorpo).toBeGreaterThan(30)
+   await corpo.evaluate(el=>el.scrollTop=el.scrollHeight)
+   await expect.poll(()=>corpo.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop))).toBeLessThanOrEqual(2)
+   await expect(rodape.getByRole('button',{name:'Publicar',exact:true})).toBeInViewport()
+   if(aba==='Conteúdo')await expect(corpo.getByRole('button',{name:/Recursos externos/})).toBeInViewport()
+   expect(Math.abs((await medir()).rodape-m.rodape)).toBeLessThanOrEqual(2)
+  }
+ })
+}
