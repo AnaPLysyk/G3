@@ -18,6 +18,7 @@ import { registerAppearanceRoutes } from '../editor/controlador-aparencia.js'
 import { registerAssistantRoutes } from '../assistente/controlador.js'
 import { registerAuthRoutes } from '../autenticacao/controlador.js'
 import { origemDoCookieValida, solicitaCookie, tokenDoCookie } from '../autenticacao/sessao-http.js'
+import { mfaAdminObrigatoria } from '../autenticacao/mfa-admin.js'
 import { registerContentRoutes } from '../editor/controlador-conteudo.js'
 import { registerEditorRoutes } from '../editor/controlador-editor.js'
 import { registerGeracaoIARoutes } from '../editor/controlador-geracao-ia.js'
@@ -144,6 +145,7 @@ export const buildApp = async (options: {
       return Boolean(
         usuarioId &&
           sessaoId &&
+          (!mfaAdminObrigatoria() || token.papel !== 'administradora' || token.mfaConfirmada === true) &&
           (!solicitaCookie(request) || request.headers['x-prumo-session-id'] === sessaoId) &&
           (await repositorioPlataforma.sessaoAtiva(sessaoId, usuarioId)),
       )

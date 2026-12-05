@@ -4050,6 +4050,13 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+        "202":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4103,6 +4110,12 @@ paths:
                 code: UNAUTHORIZED
                 message: Autenticação obrigatória ou token inválido.
         "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
           description: Formato padrão de erro da API.
           content:
             application/json:
@@ -4220,6 +4233,13 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+        "202":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         "400":
           description: Algum dado enviado está incorreto ou faltando.
           content:
@@ -4273,6 +4293,12 @@ paths:
                 code: UNAUTHORIZED
                 message: Autenticação obrigatória ou token inválido.
         "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
           description: Formato padrão de erro da API.
           content:
             application/json:
@@ -4623,6 +4649,117 @@ paths:
                   type: string
                   minLength: 32
                   maxLength: 128
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "202":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "429":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/auth/mfa/verify:
+    post:
+      summary: Confirma o segundo fator administrativo
+      tags:
+        - Auth
+      description: >-
+        🔓 **Não precisa de login.**
+
+
+        Exige desafio de autenticação primária ainda válido e código do
+        aplicativo autenticador. Máximo cinco tentativas; códigos e desafios não
+        podem ser reutilizados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - desafio
+                - codigo
+              additionalProperties: false
+              properties:
+                desafio:
+                  type: string
+                  minLength: 43
+                  maxLength: 43
+                  pattern: ^[A-Za-z0-9_-]+$
+                codigo:
+                  type: string
+                  pattern: ^\d{6}$
+                  description: Código de seis dígitos recebido por e-mail.
       responses:
         "200":
           description: Default Response

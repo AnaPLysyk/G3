@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   confirmarCadastro,
+  confirmarMfa,
+  MfaPendente,
   criarConta,
   entrar,
   entrarComCodigo,
@@ -20,6 +22,7 @@ const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type EtapaAcesso =
   | 'credenciais'
+  | 'mfa'
   | 'confirmar-cadastro'
   | 'codigo-login'
   | 'recuperar-senha'
@@ -43,6 +46,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [codigo, setCodigo] = useState('')
+  const [desafioMfa, setDesafioMfa] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [etapa, setEtapa] = useState<EtapaAcesso>('credenciais')
@@ -53,6 +57,18 @@ export default function TelaInicial({ aoEntrar }: Props) {
     return aviso
   })
   const [enviando, setEnviando] = useState(false)
+
+  function tratarMfa(falha: unknown) {
+    if (!(falha instanceof MfaPendente)) return false
+    setDesafioMfa(falha.desafio)
+    setModo('entrar')
+    setEmail(falha.email)
+    setSenha('')
+    setCodigo('')
+    setEtapa('mfa')
+    setMensagem('Abra seu aplicativo autenticador e informe o código de seis dígitos.')
+    return true
+  }
 
   // A aba inicial é do Prumo; cada site publicado define o próprio título ao carregar.
   useEffect(() => {
@@ -79,7 +95,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           await solicitarRedefinicaoSenha(usuario.email)
           setMensagem('Enviamos um código ao seu e-mail. Crie uma senha do Prumo para entrar sem usar o Google.')
         })
-        .catch((falha) => setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir o login Google.'))
+        .catch((falha) => { if (!tratarMfa(falha)) setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir o login Google.') })
         .finally(() => setEnviando(false))
     } else if (erroGoogle) {
       window.history.replaceState({}, '', '/')
@@ -108,6 +124,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
       if (criando && senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
       if (senha.length > 128) return setErro('Senha muito longa (máximo 128 caracteres).')
     }
+    if (etapa === 'mfa' && !/^\d{6}$/.test(codigo)) return setErro('Informe os seis dígitos do autenticador.')
     if (etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') {
       if (!/^\d{6}$/.test(codigo)) return setErro('Informe o código de seis dígitos recebido por e-mail.')
     }
@@ -118,7 +135,11 @@ export default function TelaInicial({ aoEntrar }: Props) {
 
     setEnviando(true)
     try {
-      if (etapa === 'credenciais' && criando) {
+      if (etapa === 'mfa') {
+        await confirmarMfa(desafioMfa, codigo)
+        setDesafioMfa('')
+        aoEntrar()
+      } else if (etapa === 'credenciais' && criando) {
         await criarConta(nome, email, senha)
         setEtapa('confirmar-cadastro')
         setMensagem('Se o e-mail puder ser cadastrado, enviaremos um código de confirmação.')
@@ -155,7 +176,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
         setMensagem(resultado.message)
       }
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir.')
+      if (!tratarMfa(falha)) setErro(falha instanceof Error ? falha.message : 'Não foi possível concluir.')
     } finally {
       setEnviando(false)
     }
@@ -163,6 +184,8 @@ export default function TelaInicial({ aoEntrar }: Props) {
 
   function escolherModo(novo: 'entrar' | 'criar') {
     setModo(novo)
+    setDesafioMfa('')
+    setCodigo('')
     setEtapa('credenciais')
     setErro('')
     setMensagem('')
@@ -297,7 +320,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </div>
 
           <h2>
-            {etapa === 'confirmar-cadastro'
+            {etapa === 'mfa' ? 'Verificação em dois fatores' : etapa === 'confirmar-cadastro'
               ? 'Confirme seu e-mail'
               : etapa === 'codigo-login'
                 ? 'Entre com seu código'
@@ -327,7 +350,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               placeholder="seu@email.com"
-              readOnly={etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google'}
+              readOnly={etapa === 'mfa' || etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google'}
             />
           </label>
 
@@ -349,9 +372,9 @@ export default function TelaInicial({ aoEntrar }: Props) {
             </label>
           )}
 
-          {(etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') && (
+          {(etapa === 'mfa' || etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') && (
             <label>
-              Código recebido por e-mail
+              {etapa === 'mfa' ? 'Código do autenticador' : 'Código recebido por e-mail'}
               <input
                 type="text"
                 inputMode="numeric"
@@ -384,7 +407,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           <button className="inicio-enviar" type="submit" disabled={enviando}>
             {enviando
               ? 'Aguarde…'
-              : etapa === 'confirmar-cadastro'
+              : etapa === 'mfa' ? 'Confirmar verificação' : etapa === 'confirmar-cadastro'
                 ? 'Confirmar e criar conta'
                 : etapa === 'codigo-login'
                   ? 'Confirmar e entrar'
@@ -400,6 +423,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </button>
 
           {mensagem && <p className="inicio-rodape" role="status">{mensagem}</p>}
+          {etapa === 'mfa' && <p className="inicio-rodape"><button type="button" className="inicio-link" onClick={() => escolherModo('entrar')} disabled={enviando}>Voltar ao login</button></p>}
 
           {etapa === 'credenciais' && !criando && (
             <>

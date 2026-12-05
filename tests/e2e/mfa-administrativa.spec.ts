@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+import { codigoTotp } from '../../backend/autenticacao/mfa-admin'
+
+test('segundo fator administrativo protege Comercial e não grava JWT no navegador', async ({ page, context }) => {
+  test.skip(Boolean(process.env.BASE_URL) || process.env.E2E_MFA_ADMIN !== '1' || process.env.VITE_PRUMO_SESSAO_HTTP !== 'true', 'Exige piloto local de MFA e HttpOnly')
+  await page.goto('/')
+  await page.getByLabel('E-mail').fill('admin-e2e@teste.local')
+  await page.getByLabel('Senha').fill('senha-e2e-da-admin')
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Verificação em dois fatores' })).toBeVisible()
+  await expect(page.locator('.site-editor')).toHaveCount(0)
+  expect(await page.evaluate(()=>sessionStorage.getItem('portfolio_access_token'))).toBeNull()
+  expect((await context.cookies()).some(c=>c.name.includes('prumo_sessao'))).toBe(false)
+  const segredo = Buffer.from('12345678901234567890')
+  const passo = Math.floor(Date.now()/30000)
+  const validos = new Set([passo-1,passo,passo+1].map(p=>codigoTotp(segredo,p)))
+  let errado = '000000'
+  while(validos.has(errado)) errado = String(Number(errado)+1).padStart(6,'0')
+  await page.getByLabel('Código do autenticador').fill(errado)
+  await page.getByRole('button', {name:'Confirmar verificação'}).click()
+  await expect(page.getByRole('alert')).toContainText('Código inválido')
+  await page.getByLabel('Código do autenticador').fill(codigoTotp(segredo,Math.floor(Date.now()/30000)))
+  await page.getByRole('button', {name:'Confirmar verificação'}).click()
+  await expect(page.locator('.site-editor')).toBeVisible({timeout:20000})
+  expect(await page.evaluate(()=>sessionStorage.getItem('portfolio_access_token'))).toBeNull()
+  const cookie=(await context.cookies()).find(c=>c.name.includes('prumo_sessao'))
+  expect(cookie?.httpOnly).toBe(true)
+  await page.getByRole('button',{name:'Comercial',exact:true}).click()
+  await expect(page.getByRole('region',{name:'Comercial'})).toBeVisible()
+})

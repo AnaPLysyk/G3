@@ -48,3 +48,7 @@ jobs:
 
       - name: Run commercial end-to-end tests (real publishing rule)
         run: E2E_COM_ASSINATURA=1 npx playwright test tests/e2e/comercial-g3.spec.ts
+
+
+      - name: Validate HttpOnly and administrative MFA pilots
+        run: VITE_PRUMO_SESSAO_HTTP=true E2E_MFA_ADMIN=1 npx playwright test tests/e2e/sessao-http.spec.ts tests/e2e/mfa-administrativa.spec.ts --workers=1

@@ -161,7 +161,7 @@ const solicitar = async (caminho: string, dados: Record<string, string>, autenti
       headers: {
         'Content-Type': 'application/json',
         ...(autenticada ? cabecalho() : {}),
-        ...(modoHttp && ['/auth/login','/auth/register/verify','/auth/login/code/verify','/auth/google/session'].includes(caminho) ? { 'X-Prumo-Session':'cookie' } : {}),
+        ...(modoHttp && ['/auth/login','/auth/register/verify','/auth/login/code/verify','/auth/google/session','/auth/mfa/verify'].includes(caminho) ? { 'X-Prumo-Session':'cookie' } : {}),
       },
       body: JSON.stringify(dados),
     })
@@ -172,7 +172,16 @@ const solicitar = async (caminho: string, dados: Record<string, string>, autenti
   return resposta
 }
 
+export class MfaPendente extends Error {
+  constructor(readonly desafio: string, readonly email: string) {
+    super('Confirme o código do aplicativo autenticador.')
+  }
+}
+
 interface SessaoDaApi {
+  mfaPendente?: boolean
+  desafio?: string
+  email?: string
   accessToken?: string
   tokenType?: 'Bearer'|'Cookie'
   sessionId?: string
@@ -182,6 +191,9 @@ interface SessaoDaApi {
 
 const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
   const sessao = await resposta.json() as SessaoDaApi
+  if (sessao.mfaPendente === true && typeof sessao.desafio === 'string' && typeof sessao.email === 'string') {
+    throw new MfaPendente(sessao.desafio, sessao.email)
+  }
   // As chaves do protótipo ainda são compartilhadas pelo navegador. Remove o
   // perfil anterior antes de montar o iframe da nova sessão.
   limparCacheDoPortfolio()
@@ -194,6 +206,10 @@ const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
   sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
   guardarSessaoNoNavegador(ref, JSON.stringify(sessao.usuario ?? {}))
   return sessao
+}
+
+export async function confirmarMfa(desafio: string, codigo: string) {
+  await guardarSessao(await solicitar('/auth/mfa/verify', { desafio, codigo }))
 }
 
 export async function entrar(email: string, senha: string) {

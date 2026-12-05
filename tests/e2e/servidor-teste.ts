@@ -11,8 +11,9 @@ class RepositorioDosTestes extends RepositorioPlataformaEmMemoria {
 
 // Os testes que não tratam de planos publicam livremente; com E2E_COM_ASSINATURA=1 vale a regra real
 // (publicar exige assinatura ou cortesia), usada pelos testes de assinatura.
+const repositorio = new RepositorioDosTestes()
 const app = await buildApp({
-  repositorioPlataforma: new RepositorioDosTestes(),
+  repositorioPlataforma: repositorio,
   publicacaoSemAssinatura: process.env.E2E_COM_ASSINATURA !== '1',
   autenticacao: {
     enviadorEmail: {
@@ -22,5 +23,14 @@ const app = await buildApp({
     gerarCodigo: () => '123456',
   },
 })
+
+// Fixture exclusivamente local: segredo público de teste, nunca uma conta real.
+if (process.env.E2E_MFA_ADMIN === '1') {
+  if (process.env.NODE_ENV !== 'test' || process.env.DATABASE_URL) throw new Error('MFA de teste exige ambiente descartável.')
+  const admin = await repositorio.buscarUsuarioPorEmail(config.adminEmail ?? '')
+  if (!admin) throw new Error('Fixture administrativa não encontrada.')
+  process.env.AUTH_MFA_ADMIN_SEGREDOS = JSON.stringify({ [admin.id]: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' })
+  process.env.AUTH_MFA_ADMIN_OBRIGATORIA = 'true'
+}
 
 await app.listen({ host: config.host, port: config.port })

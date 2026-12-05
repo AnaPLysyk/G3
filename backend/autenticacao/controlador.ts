@@ -6,6 +6,7 @@ import { config } from '../compartilhado/configuracao.js'
 import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 import { AutenticacaoService, ErroAutenticacao } from './servico-autenticacao.js'
 import { apagarCookie, emitirCookie, solicitaCookie } from './sessao-http.js'
+import { mfaAdminObrigatoria, segredoMfaAdmin, passoTotpValido } from './mfa-admin.js'
 import { BrevoEmailSender, type EnviadorEmail } from './servico-email.js'
 import { criarDesafioPkce, criarSegredoPkce, GoogleOAuthService, hashSha256, type GoogleOAuth } from './servico-google.js'
 
@@ -108,11 +109,20 @@ export const registerAuthRoutes = async (
   )
   const googleOAuth = dependencias.googleOAuth ?? new GoogleOAuthService()
 
-  const criarSessao = async (reply: FastifyReply, usuario: UsuarioPublico) => {
+  const criarSessao = async (reply: FastifyReply, usuario: UsuarioPublico, mfaConfirmada = false) => {
+    if (usuario.papel === 'administradora' && mfaAdminObrigatoria() && !mfaConfirmada) {
+      if (!segredoMfaAdmin(usuario.id)) return reply.code(503).send({ code: 'MFA_NAO_CONFIGURADO', message: 'A autenticação administrativa precisa ser configurada pelo responsável.' })
+      const desafio = randomBytes(32).toString('base64url')
+      const expiraEm = new Date(Date.now() + 5 * 60 * 1000).toISOString()
+      if (!await repositorio.criarDesafioMfa(usuario.id, hashSha256(desafio), expiraEm)) {
+        return reply.code(429).send({ code: 'MFA_AGUARDAR', message: 'Há uma verificação administrativa em andamento. Conclua-a ou tente novamente após cinco minutos.' })
+      }
+      return reply.code(202).send({ mfaPendente: true, desafio, email: usuario.email, expiresAt: expiraEm })
+    }
     const sessaoId = randomUUID()
     const expiraEm = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
     const accessToken = await reply.jwtSign(
-      { usuarioId: usuario.id, papel: usuario.papel, sessaoId, email: usuario.email },
+      { usuarioId: usuario.id, papel: usuario.papel, sessaoId, email: usuario.email, ...(mfaConfirmada ? { mfaConfirmada: true } : {}) },
       { sign: { sub: usuario.id, jti: sessaoId, expiresIn: '2h' } },
     )
     await autenticacao.registrarSessaoAssinada(sessaoId, usuario.id, accessToken, expiraEm)
@@ -232,7 +242,7 @@ export const registerAuthRoutes = async (
             password: { type: 'string', minLength: 1, maxLength: 128 },
           },
         },
-        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' } },
+        response: { 200: { type: 'object', additionalProperties: true }, 202: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
@@ -269,7 +279,7 @@ export const registerAuthRoutes = async (
         summary: 'Valida o código de acesso',
         description: publicDoc('Valida e consome o código de acesso por e-mail e cria uma sessão revogável.'),
         body: { type: 'object', required: ['email', 'codigo'], additionalProperties: false, properties: { email: schemaEmail, codigo: schemaCodigo } },
-        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' } },
+        response: { 200: { type: 'object', additionalProperties: true }, 202: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
@@ -459,7 +469,7 @@ export const registerAuthRoutes = async (
           additionalProperties: false,
           properties: { ticket: { type: 'string', minLength: 32, maxLength: 128 } },
         },
-        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
+        response: { 200: { type: 'object', additionalProperties: true }, 202: { type: 'object', additionalProperties: true }, 400: err400, 401: err401, 429: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
       },
     },
     async (request, reply) => {
@@ -475,6 +485,32 @@ export const registerAuthRoutes = async (
         papel: usuario.papel,
         status: usuario.status,
       })
+    },
+  )
+
+  app.post<{ Body: { desafio: string; codigo: string } }>(
+    '/api/v1/auth/mfa/verify',
+    {
+      schema: {
+        tags: ['Auth'], summary: 'Confirma o segundo fator administrativo',
+        description: publicDoc('Exige desafio de autenticação primária ainda válido e código do aplicativo autenticador. Máximo cinco tentativas; códigos e desafios não podem ser reutilizados.'),
+        body: { type: 'object', required: ['desafio', 'codigo'], additionalProperties: false, properties: {
+          desafio: { type: 'string', minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]+$' }, codigo: schemaCodigo,
+        } },
+        response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
+      },
+    },
+    async (request, reply) => {
+      const invalido = () => reply.code(401).send({ code: 'MFA_INVALIDO', message: 'Código inválido, usado ou expirado. Confira o autenticador.' })
+      if (!mfaAdminObrigatoria()) return invalido()
+      const hash = hashSha256(request.body.desafio)
+      const id = await repositorio.buscarDesafioMfa(hash)
+      const usuario = id ? await repositorio.buscarUsuarioPorId(id) : undefined
+      if (!usuario || usuario.papel !== 'administradora' || usuario.status !== 'ativo' || usuario.emailVerificado === false) return invalido()
+      const segredo = segredoMfaAdmin(usuario.id)
+      const passo = segredo ? passoTotpValido(segredo, request.body.codigo) : null
+      if (!await repositorio.verificarDesafioMfa(hash, passo)) return invalido()
+      return criarSessao(reply, { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel, status: usuario.status }, true)
     },
   )
 

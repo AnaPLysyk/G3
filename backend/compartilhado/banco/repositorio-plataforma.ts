@@ -208,6 +208,9 @@ export interface RepositorioPlataforma {
   consumirEstadoOAuthGoogle(hashEstado: string): Promise<EstadoOAuthGoogle | undefined>
   criarTicketLoginGoogle(ticket: TicketLoginGoogle): Promise<void>
   consumirTicketLoginGoogle(hashTicket: string): Promise<string | undefined>
+  criarDesafioMfa(usuarioId: string, hash: string, expiraEm: string): Promise<boolean>
+  buscarDesafioMfa(hash: string): Promise<string | undefined>
+  verificarDesafioMfa(hash: string, passo: number | null): Promise<boolean>
   fechar(): Promise<void>
 }
 
@@ -257,6 +260,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private identidadesGoogle = new Map<string, { usuarioId: string; email: string }>()
   private estadosGoogle = new Map<string, EstadoOAuthGoogle & { consumido: boolean }>()
   private ticketsGoogle = new Map<string, TicketLoginGoogle & { consumido: boolean }>()
+  private desafiosMfa = new Map<string, { hash: string; expiraEm: string; tentativas: number; consumido: boolean; ultimoPasso: number | null }>()
   private tentativasAutenticacao = new Map<string, number[]>()
   private eventosEnvioEmail: (EventoEnvioEmail & { criadoEm: number })[] = []
   private contatos = new Map<string, MensagemContato>()
@@ -721,6 +725,32 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     if (!ticket || ticket.consumido || new Date(ticket.expiraEm).getTime() <= Date.now()) return undefined
     ticket.consumido = true
     return ticket.usuarioId
+  }
+
+  async criarDesafioMfa(usuarioId: string, hash: string, expiraEm: string) {
+    const atual = this.desafiosMfa.get(usuarioId)
+    if (atual && !atual.consumido && Date.parse(atual.expiraEm) > Date.now()) return false
+    this.desafiosMfa.set(usuarioId, { hash, expiraEm, tentativas: 0, consumido: false, ultimoPasso: atual?.ultimoPasso ?? null })
+    return true
+  }
+
+  async buscarDesafioMfa(hash: string) {
+    for (const [id, atual] of this.desafiosMfa) {
+      if (atual.hash === hash && !atual.consumido && atual.tentativas < 5 && Date.parse(atual.expiraEm) > Date.now()) return id
+    }
+    return undefined
+  }
+
+  async verificarDesafioMfa(hash: string, passo: number | null) {
+    for (const atual of this.desafiosMfa.values()) {
+      if (atual.hash !== hash || atual.consumido || atual.tentativas >= 5 || Date.parse(atual.expiraEm) <= Date.now()) continue
+      atual.tentativas++
+      if (passo === null || (atual.ultimoPasso !== null && passo <= atual.ultimoPasso)) return false
+      atual.ultimoPasso = passo
+      atual.consumido = true
+      return true
+    }
+    return false
   }
 
   async listarPlanos() {
@@ -1868,6 +1898,34 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       [hashTicket],
     )
     return result.rows[0]?.usuario_id
+  }
+
+  async criarDesafioMfa(usuarioId: string, hash: string, expiraEm: string) {
+    const result = await this.pool.query(
+      `INSERT INTO mfa_administrativa (usuario_id, hash_desafio, expira_em)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (usuario_id) DO UPDATE SET hash_desafio = EXCLUDED.hash_desafio,
+         expira_em = EXCLUDED.expira_em, tentativas = 0, consumido = FALSE
+       WHERE mfa_administrativa.consumido OR mfa_administrativa.expira_em <= NOW()
+       RETURNING usuario_id`, [usuarioId, hash, expiraEm])
+    return result.rowCount === 1
+  }
+
+  async buscarDesafioMfa(hash: string) {
+    const result = await this.pool.query(
+      `SELECT usuario_id FROM mfa_administrativa WHERE hash_desafio = $1 AND NOT consumido
+       AND expira_em > NOW() AND tentativas < 5`, [hash])
+    return result.rows[0]?.usuario_id
+  }
+
+  async verificarDesafioMfa(hash: string, passo: number | null) {
+    const result = await this.pool.query(
+      `UPDATE mfa_administrativa SET tentativas = tentativas + 1,
+       consumido = CASE WHEN $2::bigint IS NOT NULL AND (ultimo_passo IS NULL OR $2 > ultimo_passo) THEN TRUE ELSE FALSE END,
+       ultimo_passo = CASE WHEN $2::bigint IS NOT NULL AND (ultimo_passo IS NULL OR $2 > ultimo_passo) THEN $2 ELSE ultimo_passo END
+       WHERE hash_desafio = $1 AND NOT consumido AND expira_em > NOW() AND tentativas < 5
+       RETURNING consumido`, [hash, passo])
+    return result.rows[0]?.consumido === true
   }
 
   async listarPlanos() {
