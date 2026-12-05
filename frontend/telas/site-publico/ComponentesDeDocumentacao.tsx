@@ -118,10 +118,12 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const [previa,setPrevia]=useState<number|null>(null)
   const previaRef=useRef<number|null>(null)
   const falaAtual = useRef('')
+  const falaPausada = useRef(false)
+  const falaFinalizada = useRef(false)
   const voz = useRef(true)
   const audio = useRef<HTMLAudioElement>(null)
   const [vozesDisponiveis,setVozesDisponiveis]=useState<VozDaDemonstracao[]>([])
-  const [vozEscolhida,setVozEscolhida]=useState('gravada')
+  const [vozEscolhida,setVozEscolhida]=useState('natural')
   const [volume,setVolume]=useState(100)
   const [velocidade,setVelocidade]=useState(1)
   const preferencias=useRef({voz:vozEscolhida,volume,velocidade})
@@ -130,30 +132,34 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const estadoAtual=useRef(estadoInicial)
   const temaAtual=useRef(tema);temaAtual.current=tema
   const enviar = (tipo: string, extra: Record<string, unknown> = {}) => {quadro.current?.contentWindow?.postMessage({prumoDemo:1,tipo,...extra},'*')}
-  const configurar=()=>{enviar('tema',{valor:temaAtual.current==='claro'?'claro':'escuro'});enviar('som',{ligado:voz.current});enviar('velocidade',{valor:preferencias.current.velocidade})}
-  const calar=()=>{geracao.current++;falaAtual.current='';const a=audio.current;if(a){a.onended=a.onerror=null;a.pause();a.removeAttribute('src');a.load()}quadro.current?.ownerDocument.defaultView?.speechSynthesis?.cancel()}
+  const configurar=()=>{enviar('tema',{valor:temaAtual.current==='claro'?'claro':'escuro'});enviar('som',{ligado:true});enviar('velocidade',{valor:preferencias.current.velocidade})}
+  const calar=()=>{geracao.current++;falaAtual.current='';falaPausada.current=false;falaFinalizada.current=false;const a=audio.current;if(a){a.onended=a.onerror=null;a.pause();a.removeAttribute('src');a.load()}quadro.current?.ownerDocument.defaultView?.speechSynthesis?.cancel()}
+  const pausarAudio=()=>{falaPausada.current=true;audio.current?.pause();quadro.current?.ownerDocument.defaultView?.speechSynthesis?.pause()}
+  const retomarAudio=()=>{if(!falaPausada.current)return;falaPausada.current=false;if(falaFinalizada.current)return;const a=audio.current;if(a?.getAttribute('src'))void a.play().catch(()=>setAviso('Não foi possível retomar o áudio.'));else quadro.current?.ownerDocument.defaultView?.speechSynthesis?.resume()}
   const narrar=(f:{texto:string;chave:string;indice:number},concluir=true)=>{
     calar();const seq=geracao.current;falaAtual.current=f.indice+':'+f.texto
     const win=quadro.current?.ownerDocument.defaultView
     if(!win)return
-    const fim=()=>{if(concluir&&seq===geracao.current)enviar('fala-fim',{indice:f.indice})}
+    const fim=()=>{if(seq!==geracao.current)return;falaFinalizada.current=true;if(concluir)enviar('fala-fim',{indice:f.indice})}
+    const indisponivel=()=>{if(seq===geracao.current&&concluir)enviar('fala-indisponivel',{indice:f.indice})}
     const sintetizar=()=>{
     if(seq!==geracao.current)return
-    const a=audio.current;if(a){a.onended=a.onerror=null;a.pause()}
+    const a=audio.current;if(a){a.onended=a.onerror=null;a.pause();a.removeAttribute('src');a.load()}
     const synth=win.speechSynthesis, Voz=win.SpeechSynthesisUtterance
-    if(!synth||!Voz){setAviso('Este navegador não oferece narração. Acompanhe pela legenda.');return}
-    const disponiveis=vozesPortugues(win), v=disponiveis.find(v=>v.voiceURI===preferencias.current.voz)??disponiveis[0]
+    if(!synth||!Voz){setAviso('Este navegador não oferece narração. Acompanhe pela legenda.');indisponivel();return}
+    const disponiveis=vozesPortugues(win), v=disponiveis.find(v=>v.voiceURI===preferencias.current.voz)??disponiveis.find(v=>/natural|neural|online|google/i.test(v.name))??disponiveis.find(v=>!/Maria/i.test(v.name))
     // Nunca reproduzir gravações do roteiro anterior: texto e legenda são a mesma fonte.
-    const u=new Voz(f.texto);if(v)u.voice=v;u.lang=v?.lang??'pt-BR';u.volume=preferencias.current.volume/100;u.rate=preferencias.current.velocidade
-    u.onend=fim;u.onerror=()=>{if(seq===geracao.current)setAviso('Não foi possível reproduzir a voz. Confira as vozes em português do navegador.')}
-    setAviso('');try{synth.speak(u)}catch{setAviso('Narração indisponível. Acompanhe pela legenda.')}
+    if(!v){setAviso('Voz natural indisponível neste navegador. Use a legenda ou outra voz em português.');indisponivel();return}
+    const u=new Voz(f.texto);u.voice=v;u.lang=v?.lang??'pt-BR';u.volume=voz.current?preferencias.current.volume/100:0;u.rate=preferencias.current.velocidade
+    u.onend=fim;u.onerror=()=>{if(seq===geracao.current){setAviso('Não foi possível reproduzir a voz. Confira as vozes em português do navegador.');indisponivel()}}
+    setAviso('');try{synth.speak(u)}catch{setAviso('Narração indisponível. Acompanhe pela legenda.');indisponivel()}
     }
     const a=audio.current
-    if(preferencias.current.voz!=='gravada'||!a){sintetizar();return}
+    if(preferencias.current.voz!=='natural'||!a){sintetizar();return}
     let falhou=false
     const fallback=()=>{if(falhou||seq!==geracao.current)return;falhou=true;sintetizar()}
-    a.volume=preferencias.current.volume/100;a.playbackRate=preferencias.current.velocidade;a.onended=fim;a.onerror=fallback
-    setAviso('');a.src='/telas/site-publico/prumo-qa-media/narracao-produto/'+hashDaNarracao(f.texto)+'.wav';a.load();a.play().catch(fallback)
+    a.volume=preferencias.current.volume/100;a.muted=!voz.current;a.playbackRate=preferencias.current.velocidade;a.onended=fim;a.onerror=fallback
+    setAviso('');a.src='/telas/site-publico/prumo-qa-media/narracao-natural/'+hashDaNarracao(f.texto)+'.mp3';a.load();a.play().catch(fallback)
   }
   useEffect(() => {
     const win = quadro.current?.ownerDocument.defaultView
@@ -175,16 +181,17 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
       if(ultimaFala.current?.indice!==e.indice)ultimaFala.current=null
       const texto=typeof m.fala==='string'?m.fala.slice(0,2500):''
       if(texto)ultimaFala.current={texto,chave:typeof m.chave==='string'?m.chave.slice(0,4000):texto,indice:e.indice}
-      if(novo.livre||!novo.ativo||novo.pausado||novo.buscando!==null||destinoRef.current!==null){if(falaAtual.current)calar();return}
+      if(novo.livre||novo.buscando!==null||destinoRef.current!==null){if(falaAtual.current)calar();return}
+      if(novo.pausado||!novo.ativo){if(falaAtual.current&&!falaPausada.current)pausarAudio();return}
       const f=ultimaFala.current
-      if(voz.current&&f&&f.indice===e.indice&&falaAtual.current!==f.indice+':'+f.texto)narrar(f)
+      if(f&&f.indice===e.indice){if(falaAtual.current!==f.indice+':'+f.texto)narrar(f);else if(falaPausada.current)retomarAudio()}
     }
     win.addEventListener('message',receber)
     return ()=>{win.removeEventListener('message',receber);win.speechSynthesis?.removeEventListener('voiceschanged',atualizarVozes);calar();win.speechSynthesis?.cancel()}
   },[])
   useEffect(()=>{enviar('tema',{valor:tema==='claro'?'claro':'escuro'})},[tema])
   const atualizarAudio=(novaVoz:string,novoVolume:number,novaVelocidade:number)=>{preferencias.current={voz:novaVoz,volume:novoVolume,velocidade:novaVelocidade};setVozEscolhida(novaVoz);setVolume(novoVolume);setVelocidade(novaVelocidade);if(audio.current){audio.current.volume=novoVolume/100;audio.current.playbackRate=novaVelocidade}enviar('velocidade',{valor:novaVelocidade})}
-  const alternarVoz=()=>{const ativa=!narra;voz.current=ativa;setNarra(ativa);setAviso('');if(!ativa)calar();enviar('som',{ligado:ativa});if(ativa&&!estadoAtual.current.livre&&estadoAtual.current.ativo&&!estadoAtual.current.pausado&&ultimaFala.current?.indice===estadoAtual.current.indice)narrar(ultimaFala.current)}
+  const alternarVoz=()=>{const ativa=!narra;voz.current=ativa;setNarra(ativa);setAviso('');if(audio.current?.getAttribute('src'))audio.current.muted=!ativa;else if(!ativa){quadro.current?.ownerDocument.defaultView?.speechSynthesis?.cancel();falaFinalizada.current=true;enviar('fala-indisponivel',{indice:estadoAtual.current.indice})}}
   const pronto=estado.pronto&&estado.total>0
   const buscando=destino!==null||estado.buscando!==null
   const tocando=estado.ativo&&!estado.pausado&&!buscando
@@ -192,7 +199,8 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const limparBusca=()=>{destinoRef.current=null;setDestino(null);previaRef.current=null;setPrevia(null)}
   const tentarNovamente=()=>{calar();limparBusca();estadoAtual.current=estadoInicial;setEstado(estadoInicial);setDemorou(false);setAviso('');setErro('');setLegenda('');setTentativa(v=>v+1)}
   const ir=(n:number,livre=estado.livre,tocar=!livre)=>{if(!pronto)return;const i=Math.max(0,Math.min(estado.total-1,Math.round(n)));previaRef.current=null;setPrevia(null);calar();setErro('');setAviso('');destinoRef.current=i;setDestino(i);enviar('ir-direto',{indice:i,livre,tocar})}
-  const confirmarPrevia=()=>{const n=previaRef.current;if(n!==null){previaRef.current=null;setPrevia(null);ir(n)}}
+  const confirmarPrevia=()=>{const n=previaRef.current;if(n!==null){previaRef.current=null;setPrevia(null);if(n!==estadoAtual.current.indice)ir(n)}}
+  const alternarReproducao=()=>{if(buscando)return;if(tocando){pausarAudio();enviar('pausar-direto')}else if(estado.pausado&&!estado.livre){enviar('retomar-direto')}else ir(estado.indice,false,true)}
   const capAtual=[...capitulos].reverse().find(c=>c.indice<=Math.min(estado.indice,estado.total-1))
   const fullscreen=async()=>{const el=player.current;if(!el)return;try{const doc=el.ownerDocument;if(doc.fullscreenElement)await doc.exitFullscreen();else await el.requestFullscreen()}catch{setAviso('Use F11 para ampliar a janela do navegador.')}}
   return <div ref={player} className="docs-demo" data-pronto={pronto?'sim':'nao'} data-buscando={buscando?'sim':'nao'}>
@@ -203,16 +211,16 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
     </div>
     <audio ref={audio} preload="none" aria-hidden="true" />
     <div className="docs-demo__player">
-      {!estado.livre&&mostrarLegenda&&(legenda||aviso)&&<p role="status" className="docs-demo__legenda">{legenda||aviso}</p>}
+      {!estado.livre&&mostrarLegenda&&(legenda||aviso)&&<p role="status" className="docs-demo__legenda">{legenda||aviso}{legenda&&aviso&&<small> · {aviso}</small>}</p>}
       {erro&&<p className="docs-demo__legenda" role="status">{erro}</p>}
       <div className="docs-demo__linha-tempo">
         <input type="range" aria-label="Progresso da apresentação" min={0} max={Math.max(0,estado.total-1)} value={previa??destino??Math.min(estado.indice,Math.max(0,estado.total-1))} disabled={!pronto} onChange={e=>{const n=Number(e.target.value);previaRef.current=n;setPrevia(n)}} onPointerUp={confirmarPrevia} onKeyUp={e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown','Enter'].includes(e.key))confirmarPrevia()}} onBlur={confirmarPrevia}/>
         <span>{pronto?'Etapa '+((previa??destino??Math.min(estado.indice,estado.total-1))+1)+' de '+estado.total:'Carregando…'}</span>
       </div>
       <div className="docs-demo__controles" role="group" aria-label="Controles da demonstração">
-        <div className="docs-demo__modo"><button type="button" disabled={!pronto} aria-pressed={!estado.livre} onClick={()=>ir(estado.indice,false,true)}><IconePlayer tipo="robot"/>Guia robô</button><button type="button" disabled={!pronto} aria-pressed={estado.livre} onClick={()=>{calar();limparBusca();setErro('');setAviso('');enviar('modo-direto',{livre:true})}}><IconePlayer tipo="hand"/>Eu sozinho</button></div>
+        <div className="docs-demo__modo"><button type="button" disabled={!pronto} aria-pressed={!estado.livre} onClick={()=>{if(estado.livre)ir(estado.indice,false,true);else if(estado.pausado)alternarReproducao()}}><IconePlayer tipo="robot"/>Guia robô</button><button type="button" disabled={!pronto} aria-pressed={estado.livre} onClick={()=>{calar();limparBusca();setErro('');setAviso('');enviar('modo-direto',{livre:true})}}><IconePlayer tipo="hand"/>Eu sozinho</button></div>
         <button type="button" title="Etapa anterior" aria-label="Etapa anterior" disabled={!pronto||(previa??destino??estado.indice)===0} onClick={()=>ir((previa??destino??estado.indice)-1)}><IconePlayer tipo="back"/></button>
-        <button className="docs-demo__play" type="button" title={tocando?'Pausar':'Reproduzir'} aria-label={tocando?'Pausar':'Reproduzir'} disabled={!pronto} onClick={()=>{if(tocando){calar();enviar('pausar-direto')}else ir(estado.indice,false,true)}}><IconePlayer tipo={tocando?'pause':'play'}/></button>
+        <button className="docs-demo__play" type="button" title={tocando?'Pausar':'Reproduzir'} aria-label={tocando?'Pausar':'Reproduzir'} disabled={!pronto} onClick={alternarReproducao}><IconePlayer tipo={tocando?'pause':'play'}/></button>
         <button type="button" title="Próxima etapa" aria-label="Próxima etapa" disabled={!pronto||(previa??destino??estado.indice)>=estado.total-1} onClick={()=>ir((previa??destino??estado.indice)+1)}><IconePlayer tipo="next"/></button>
         <button type="button" title="Reiniciar" aria-label="Reiniciar" disabled={!pronto} onClick={()=>ir(0,estado.livre,!estado.livre)}><IconePlayer tipo="restart"/></button>
         <button type="button" aria-label={narra?'Desligar voz':'Ativar voz'} title={narra?'Desligar voz':'Ativar voz'} aria-pressed={narra} disabled={!pronto} onClick={alternarVoz}><IconePlayer tipo={narra?'sound':'mute'}/></button>
@@ -222,9 +230,9 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
           <button type="button" aria-label="Legendas" title="Legendas" aria-pressed={mostrarLegenda} onClick={()=>setMostrarLegenda(v=>!v)}><IconePlayer tipo="caption"/></button>
           <details className="docs-demo__config"><summary title="Configurações" aria-label="Configurações da reprodução"><IconePlayer tipo="settings"/></summary><div className="docs-demo__audio">
 
-            <label>Voz<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value,volume,velocidade);if(narra&&tocando&&ultimaFala.current)narrar(ultimaFala.current)}}><option value="gravada">Maria · Português (gravada)</option><option value="">Português (navegador)</option>{vozesDisponiveis.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
+            <label>Voz (próxima fala)<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value,volume,velocidade);}}><option value="natural">Faber · Português brasileiro</option><option value="">Português (navegador)</option>{vozesDisponiveis.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Velocidade<select aria-label="Velocidade da voz" value={velocidade} onChange={e=>atualizarAudio(vozEscolhida,volume,Number(e.target.value))}>{[.75,1,1.25,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label>
-            <button type="button" disabled={!pronto||estado.livre||!ultimaFala.current} onClick={()=>{const f=ultimaFala.current;if(f)narrar(f,tocando)}}>Repetir fala atual</button>
+            <button type="button" disabled={!pronto||estado.livre||!ultimaFala.current} onClick={()=>{const f=ultimaFala.current;if(f){if(estado.pausado){ir(estado.indice,false,true)}else narrar(f,tocando)}}}>Repetir fala atual</button>
           </div></details>
           <button type="button" title="Tela cheia" aria-label="Tela cheia" onClick={()=>void fullscreen()}><IconePlayer tipo="full"/></button>
         </div>

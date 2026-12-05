@@ -180,8 +180,8 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
 
   // Direct navigation, without replaying all previous actions.
   const bases = ['inicio','inicio','projetos','ide','agentes','conversas','testes','runs','agenda','metricas','logs','inicio','conversas','inicio','agenda','tickets'];
-  let direto = false, sequenciaDireta = 0, pendente = null, timerDireto = 0;
-  const limparDireto = () => { sequenciaDireta++; clearTimeout(timerDireto); pendente=null; };
+  let direto = false, sequenciaDireta = 0, pendente = null, timerDireto = 0, somenteEtapa = false, prazoDireto = 0, restanteDireto = 0;
+  const limparDireto = () => { sequenciaDireta++; clearTimeout(timerDireto); pendente=null; restanteDireto=0; };
   const telaEntrada = () => !!document.querySelector('#entrada[open]');
   const preencherFicticio=(el,valor)=>{if(!el||valor===undefined)return;const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value')?.set?.call(el,valor);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
   const esperaCurta = async (fn, token, max=700) => {for(let t=0;t<max;t+=50){if(token!==sequenciaDireta)return null;const el=fn();if(el)return el;await espera(50)}return null};
@@ -235,11 +235,14 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
     }
     return token===sequenciaDireta;
   }
-  function agendarDireto(token,ms){clearTimeout(timerDireto);timerDireto=setTimeout(()=>{if(token!==sequenciaDireta||!estado.ativo||estado.pausado||estado.livre)return;if(estado.indice>=ROTEIRO.length-1){estado.ativo=false;estado.concluido=true;anunciar();return}void irDireto(estado.indice+1,false,true,true)},ms)}
+  function agendarDireto(token,ms){clearTimeout(timerDireto);restanteDireto=ms;prazoDireto=Date.now()+ms;timerDireto=setTimeout(()=>{restanteDireto=0;if(token!==sequenciaDireta||!estado.ativo||estado.pausado||estado.livre)return;if(somenteEtapa){estado.pausado=true;estado.ativo=false;anunciar();return}if(estado.indice>=ROTEIRO.length-1){estado.ativo=false;estado.concluido=true;anunciar();return}void irDireto(estado.indice+1,false,true,true)},ms)}
+  function temporizarFala(token,texto){if(somLigado&&texto){pendente={token,indice:estado.indice};restanteDireto=0}else agendarDireto(token,Math.max(800,Math.min(18000,1200+texto.length*65)/velocidade))}
+  function pausaDireta(){if(!direto||estado.livre||!estado.ativo||estado.pausado)return;if(restanteDireto>0)restanteDireto=Math.max(100,prazoDireto-Date.now());clearTimeout(timerDireto);estado.pausado=true;anunciar()}
+  function retomarDireto(){if(!direto||estado.livre||!estado.pausado)return;if(!estado.ativo){void irDireto(somenteEtapa?Math.min(estado.indice+1,ROTEIRO.length-1):estado.indice,false,true);return}estado.pausado=false;if(restanteDireto>0)agendarDireto(sequenciaDireta,restanteDireto);anunciar()}
   async function irDireto(indice,livre,tocar,continuo=false){
     const i=Math.max(0,Math.min(ROTEIRO.length-1,Math.round(Number(indice)||0)));
     const anterior=Math.min(estado.indice,ROTEIRO.length-1),mesmaRota=continuo&&rotaDaEtapa(anterior)===rotaDaEtapa(i)&&ROTEIRO[anterior].cap===ROTEIRO[i].cap;
-    limparDireto();interromper();direto=true;const token=sequenciaDireta;
+    limparDireto();interromper();direto=true;somenteEtapa=false;const token=sequenciaDireta;
     estado.indice=i;estado.livre=!!livre;estado.ativo=!livre&&!!tocar;estado.pausado=!livre&&!tocar;estado.concluido=false;estado.buscando=i;estado.falhas=[];
     textoAtual='';legenda('', '', '');persistirDireto(null);
     try{
@@ -253,7 +256,7 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
       const complemento=i===57?'Abra Métricas para visualizar os indicadores do projeto.':i===58?'Abra o chat do Orchestrator pelo botão de conversa.':i===96?'Role a tela para visualizar os gráficos abaixo.':p.contem?'Nesta etapa, a opção '+p.contem+' é apresentada.':p.fechar?'Feche o painel atual para voltar à tela de '+CAPITULOS[p.cap]+'.':'';
       const texto=(idioma==='en'&&p.texto_en)||p.texto||p.legenda||complemento;
       textoAtual=texto;legenda(texto,texto,'');
-      if(estado.ativo){if(somLigado&&texto){pendente={token,indice:i};agendarDireto(token,Math.min(45000,Math.max(8000,texto.length*140/velocidade)))}else agendarDireto(token,Math.max(500,Math.min(9500,900+texto.length*35)/velocidade))}
+      if(estado.ativo)temporizarFala(token,texto);
     }catch(e){if(token===sequenciaDireta){estado.ativo=false;estado.pausado=!estado.livre;estado.buscando=null;falhar('Não foi possível abrir esta etapa. Escolha outra etapa ou use o modo livre.');}}
   }
   function modoDireto(livre){limparDireto();interromper();direto=true;estado.livre=livre;estado.buscando=null;estado.falhas=[];estado.pausado=!livre;textoAtual='';legenda('');persistirDireto(null)}
@@ -265,10 +268,12 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
     if (m.tipo === 'idioma') { idioma = m.valor === 'en' ? 'en' : 'pt'; return; }
     if (m.tipo === 'rapido') { leituraRapida = true; return; } // só nas verificações automáticas: não espera o tempo de leitura
     if (m.tipo === 'som') { somLigado = !!m.ligado; return; }
-    if (m.tipo === 'fala-fim') { fimDaFala = m.indice; if(direto&&pendente?.indice===m.indice){const t=pendente.token;pendente=null;agendarDireto(t,200)} return; }
+    if (m.tipo === 'fala-fim') { fimDaFala = m.indice; if(direto&&pendente?.indice===m.indice){const t=pendente.token;pendente=null;if(estado.pausado){restanteDireto=200}else agendarDireto(t,200)} return; }
     if(m.tipo==='ir-direto'){if(estado.pronto)void irDireto(m.indice,m.livre===true,m.tocar===true);return}
     if(m.tipo==='modo-direto'){modoDireto(m.livre===true);return}
-    if(m.tipo==='pausar-direto'){limparDireto();interromper();direto=true;estado.livre=false;estado.pausado=true;estado.buscando=null;anunciar();persistirDireto(null);return}
+    if(m.tipo==='pausar-direto'){pausaDireta();return}
+    if(m.tipo==='retomar-direto'){retomarDireto();return}
+    if(m.tipo==='fala-indisponivel'){if(pendente?.indice===m.indice){pendente=null;agendarDireto(sequenciaDireta,Math.max(1200,Math.min(18000,textoAtual.length*65)/velocidade));if(estado.pausado){clearTimeout(timerDireto)}}return}
     if (m.tipo === 'velocidade') { const v=Number(m.valor); if([.75,1,1.25,1.5,2].includes(v))velocidade=v; return; }
     if (m.tipo === 'saltar') { if(estado.pronto) saltar(m.indice, m.retomar===true); return; }
     ({ alternar, reiniciar, assumir, tocar: () => { if (!estado.ativo || estado.pausado) alternar(); } })[m.tipo]?.();
@@ -282,11 +287,32 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Esta é a entrada do Prumo QA, uma 
     }
     return false;
   }
+  function explicarClique(alvo,tipo='click'){
+    if(!estado.pronto||estado.livre||estado.buscando!==null)return;
+    const campo=alvo.closest('select');if(campo&&tipo==='click')return;
+    const nav=alvo.closest('#nav [data-aba]');
+    const sub=alvo.closest('[data-sub]');
+    let i=-1;
+    if(nav){const rota=nav.getAttribute('data-aba');const entradas={inicio:16,projetos:19,ide:25,agentes:44,conversas:60,documentos:66,testes:72,agenda:86,metricas:92,logs:108,suporte:111,ajuda:113,tickets:202};i=entradas[rota]??ROTEIRO.findIndex(p=>p.alvo?.includes('data-aba="'+rota+'"'))}
+    else if(sub){const aba=sub.getAttribute('data-sub');i=ROTEIRO.findIndex(p=>p.alvo==='[data-sub="'+aba+'"]')}
+    else {
+      const atual=ROTEIRO[Math.min(estado.indice,ROTEIRO.length-1)];
+      const candidatos=ROTEIRO.map((p,j)=>({p,j})).filter(({p})=>p.alvo&&((!['button','label','#conteudo button'].includes(p.alvo))||p.contem&&p.cap===atual.cap)&&(p.cap===atual.cap||p.alvo.startsWith('#'))).filter(({p})=>{
+        try{const e=alvo.closest(p.alvo);return !!e&&(!p.contem||e.textContent.includes(p.contem))&&(!p.dentroDe||e.closest(p.dentroDe))&&(!campo||p.selecionar===undefined||String(p.selecionar)===campo.value)}catch{return false}
+      });
+      candidatos.sort((a,b)=>Number(b.p.cap===atual.cap)-Number(a.p.cap===atual.cap)||Math.abs(a.j-estado.indice)-Math.abs(b.j-estado.indice));
+      i=candidatos[0]?.j??-1;
+    }
+    if(i<0||i===estado.indice)return;
+    // A ação do usuário já abre a tela. Não chamar mostrar(), fechar painéis ou recarregar.
+    limparDireto();interromper();direto=true;somenteEtapa=true;const token=sequenciaDireta;
+    estado.indice=i;estado.ativo=true;estado.pausado=false;estado.livre=false;estado.concluido=false;estado.buscando=null;
+    const texto=ROTEIRO[i].texto;textoAtual=texto;legenda(texto,texto,'');persistirDireto(null);temporizarFala(token,texto);
+  }
   async function iniciar() {
-    // Qualquer toque de verdade (isTrusted) na janela é a pessoa assumindo o controle.
-    // O toque de verdade também faz o som de clique e avisa a página (que recolhe o painel de controles).
-    document.addEventListener('pointerdown', (ev) => { if (ev.isTrusted) { pai.postMessage({ prumoDemo: 1, tipo: 'clique' }, '*'); pai.postMessage({ prumoDemo: 1, tipo: 'toque' }, '*'); assumir(); } }, true);
-    document.addEventListener('keydown', (ev) => { if (ev.isTrusted) assumir(); }, true);
+    // A navegação manual não muda o modo nem reinicia o player. Apenas uma seleção reconhecida pede outra explicação.
+    document.addEventListener('click', (ev) => { if(ev.isTrusted&&ev.target instanceof Element)explicarClique(ev.target); }, true);
+    document.addEventListener('change', (ev) => { if(ev.isTrusted&&ev.target instanceof HTMLSelectElement)explicarClique(ev.target,'change'); }, true);
     anunciar();
     if (!(await janelaPronta())) { falhar('O aplicativo da demonstração não abriu. Recarregue a página.'); return; }
     const saltoDireto=memoria?.ler().direto;
