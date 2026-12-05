@@ -228,7 +228,8 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
       </label>
 
       <details className="detalhes">
-        <summary>Textos do pedido</summary>
+        <summary>Textos do pedido e finalização</summary>
+        <label className="marcar"><input type="checkbox" checked={cardapio.compraDemonstrativa===true} onChange={e=>mudar(c=>({...c,compraDemonstrativa:e.target.checked}))}/> Compra demonstrativa (sem enviar pedidos)</label>
         <label className="campo">Título do pedido
           <input maxLength={80} value={cardapio.tituloDoPedido ?? 'Meu pedido.'} onChange={e=>mudar(c=>({...c,tituloDoPedido:e.target.value}))}/>
         </label>

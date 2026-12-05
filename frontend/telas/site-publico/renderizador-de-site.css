@@ -4049,3 +4049,35 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto p{color:var(--site-accent,#c7f342);font-weight:700;letter-spacing:.16em;font-size:clamp(10px,1.2vw,16px);text-shadow:0 2px 12px #000}
 .site-renderer__secao:has(.site-vitrine-camadas[data-revelar-marca=sim]) .site-componente--botao{color:var(--site-local-text,var(--bt-ink,#101315))!important;background:var(--bt-fill,var(--site-button,#c7f342))!important;border:1px solid var(--bt-fill,var(--site-button,#c7f342))!important;font-weight:800;text-shadow:none!important}
 @media(max-width:600px){.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto{padding-top:12px}.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto figcaption{font-size:clamp(24px,7vw,40px)}}
+
+/* Vitrine de demonstração: tamanhos, fotografia e compra simulada. */
+[data-compra-demonstrativa=sim] .cardapio__grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+[data-compra-demonstrativa=sim] .cardapio__produto:not(.cardapio__nota){display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden}
+[data-compra-demonstrativa=sim] .cardapio__produto:not(.cardapio__nota)>img{order:-1;position:relative;inset:auto;width:100%;height:clamp(180px,23vw,340px);object-fit:var(--produto-fit,cover);opacity:1;mask-image:none;-webkit-mask-image:none;background:#e9ebe5}
+[data-compra-demonstrativa=sim] .cardapio__texto{width:100%;padding:18px;box-sizing:border-box}
+[data-compra-demonstrativa=sim] .cardapio__produto h3{font-size:clamp(1.1rem,1.6vw,1.55rem);line-height:1.2}
+[data-compra-demonstrativa=sim] .cardapio__nota{grid-column:1/-1;min-height:auto;padding:14px}
+.loja-demo__tamanhos{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.loja-demo__tamanhos button{border:1px solid var(--produto-borda,#65706f);background:transparent;color:inherit;padding:7px 10px;min-width:38px;min-height:38px;border-radius:4px;cursor:pointer}
+.loja-demo__tamanhos button[aria-pressed=true]{background:var(--produto-destaque,#c7f342);color:#101315;border-color:transparent;font-weight:700}
+.loja-demo__tamanhos button:disabled{opacity:.4;cursor:not-allowed}
+.loja-demo__aviso{font-size:.9rem;line-height:1.5;border:1px solid #7776;border-radius:6px;padding:12px;margin:12px 0}
+.loja-demo__finalizar{width:100%;justify-content:center;min-height:48px}
+.loja-demo__dialogo{position:fixed;inset:0;margin:auto;width:min(460px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:0;border:0;border-radius:12px;color:#172720;background:#f3f6f2;box-shadow:0 20px 80px #0008;z-index:10000}
+.loja-demo__dialogo::backdrop{background:#000a}
+.loja-demo__chat-topo{display:flex;align-items:center;gap:10px;background:#175a42;color:white;padding:16px}
+.loja-demo__chat-topo button{margin-left:auto;background:transparent;color:white;border:0;font-size:26px;cursor:pointer}
+.loja-demo__chat{padding:20px}
+.loja-demo__chat h2{color:#172720;font-size:1.4rem}
+.loja-demo__balao{background:#d7f0db;padding:16px;border-radius:8px;margin:14px 0;line-height:1.6;overflow-wrap:anywhere}
+.loja-demo__balao strong{display:block;margin-top:10px}
+.loja-demo__voltar{width:100%;padding:12px;background:#175a42;color:white;border:0;border-radius:5px;cursor:pointer}
+@media(max-width:900px){[data-compra-demonstrativa=sim] .cardapio__grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){[data-compra-demonstrativa=sim] .cardapio__grade{grid-template-columns:minmax(0,1fr)}[data-compra-demonstrativa=sim] .cardapio__produto:not(.cardapio__nota)>img{height:250px}}
+
+/* A aproximação acompanha a entrada única; não reinicia a corrida nem desloca a pose do chão. */
+.site-vitrine-camadas[data-revelar-marca=sim] .site-passarela canvas{transform-origin:50% 74%}
+.site-vitrine-camadas[data-revelar-marca=sim] .site-passarela[data-intro-estado=reproduzindo] canvas{animation:vitrine-aproximacao 3.8s cubic-bezier(.2,.6,.35,1) both}
+@keyframes vitrine-aproximacao{from{scale:.83}to{scale:1}}
+@media(max-width:600px){.site-vitrine-camadas[data-revelar-marca=sim] .site-passarela[data-intro-estado=final] canvas{scale:1.18}}
+@media(prefers-reduced-motion:reduce){.site-vitrine-camadas[data-revelar-marca=sim] .site-passarela canvas{animation:none!important}}

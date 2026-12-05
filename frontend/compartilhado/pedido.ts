@@ -51,6 +51,7 @@ export interface ProdutoDoCardapio {
 }
 
 export interface ConfigDoCardapio {
+  compraDemonstrativa?: boolean
   categorias: CategoriaDoCardapio[]
   produtos: ProdutoDoCardapio[]
   complementos: ComplementoDoCardapio[]

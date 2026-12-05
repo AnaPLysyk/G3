@@ -2067,6 +2067,9 @@ components:
                   grupo:
                     type: string
                     maxLength: 40
+            compraDemonstrativa:
+              type: boolean
+              description: Simula a finalização sem enviar pedidos.
             tituloDoPedido:
               type: string
               maxLength: 80
