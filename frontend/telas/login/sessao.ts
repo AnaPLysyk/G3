@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type { WebsiteDocument } from '../../compartilhado/modelo-site'
 
 // Fala com a API e guarda a sessão na mesma chave que o editor (frontend/compartilhado/ponte-api.js) já usa.
@@ -45,10 +46,20 @@ export interface SessaoAtiva {
 // ou voltar mais tarde NÃO pede login de novo: só pede se a pessoa clicou em "Sair" ou se as 2 horas passaram.
 // Todo o resto do app continua lendo o token do sessionStorage; aqui só o devolvemos para lá ao abrir uma aba nova.
 const CHAVE_DA_SESSAO_SALVA = 'prumo_sessao'
+// Habilitação gradual no build; o ambiente Vite com API em outra origem mantém Bearer.
+const modoHttp = import.meta.env.VITE_PRUMO_SESSAO_HTTP === 'true' && !origemApi
+const CHAVE_REFERENCIA = 'portfolio_session_ref'
+const referenciaHttp = (valor:string|null) => valor?.match(/^http:([a-f0-9-]{36}):(\d+)$/i)
+const referenciaAtual = () => sessionStorage.getItem(CHAVE_REFERENCIA) ?? sessionStorage.getItem('portfolio_access_token')
+const removerReferencia = () => {
+  sessionStorage.removeItem(CHAVE_REFERENCIA)
+  sessionStorage.removeItem('portfolio_access_token')
+}
 
 // Momento (em ms) em que o token vence, lido do próprio token (claim exp). Sem exp, nunca considera vencido.
 function vencimentoDoToken(token: string | null): number | null {
   try {
+    if (token?.startsWith('http:')) return Number(referenciaHttp(token)?.[2] ?? 0)
     const carga = token?.split('.')[1]
     if (!carga) return null
     const json = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/')))
@@ -64,7 +75,7 @@ const tokenVencido = (token: string | null) => {
 }
 
 function guardarSessaoNoNavegador(token: string, usuario: string) {
-  try { localStorage.setItem(CHAVE_DA_SESSAO_SALVA, JSON.stringify({ token, usuario })) } catch { /* sem armazenamento: vale só nesta aba */ }
+  try { localStorage.setItem(CHAVE_DA_SESSAO_SALVA, JSON.stringify(referenciaHttp(token) ? { referencia: token, usuario } : { token, usuario })) } catch { /* sem armazenamento: vale só nesta aba */ }
 }
 
 function esquecerSessaoDoNavegador() {
@@ -73,12 +84,13 @@ function esquecerSessaoDoNavegador() {
 
 // Aba nova (ou navegador reaberto): se há sessão guardada e ela não venceu, continua logada; vencida, é descartada.
 export function restaurarSessaoSalva() {
-  if (sessionStorage.getItem('portfolio_access_token')) return
+  if (referenciaAtual()) return
   try {
-    const salva = JSON.parse(localStorage.getItem(CHAVE_DA_SESSAO_SALVA) ?? 'null') as { token?: string; usuario?: string } | null
+    const salva = JSON.parse(localStorage.getItem(CHAVE_DA_SESSAO_SALVA) ?? 'null') as { token?: string; referencia?: string; usuario?: string } | null
     if (!salva) return
-    if (typeof salva.token === 'string' && !tokenVencido(salva.token)) {
-      sessionStorage.setItem('portfolio_access_token', salva.token)
+    const ref = salva.referencia ?? salva.token
+    if (typeof ref === 'string' && !tokenVencido(ref)) {
+      sessionStorage.setItem(referenciaHttp(ref) ? CHAVE_REFERENCIA : 'portfolio_access_token', ref)
       sessionStorage.setItem('portfolio_user', salva.usuario ?? '{}')
     } else {
       esquecerSessaoDoNavegador()
@@ -95,18 +107,18 @@ window.addEventListener('storage', (evento) => {
   if (evento.storageArea !== localStorage || evento.key !== CHAVE_DA_SESSAO_SALVA || !evento.oldValue) return
   try {
     const anterior = JSON.parse(evento.oldValue)
-    const atual = sessionStorage.getItem('portfolio_access_token')
-    if (!atual || anterior?.token !== atual) return
+    const atual = referenciaAtual()
+    if (!atual || (anterior?.referencia ?? anterior?.token) !== atual) return
     const nova = evento.newValue ? JSON.parse(evento.newValue) : null
-    if (nova?.token === atual) return
-    sessionStorage.removeItem('portfolio_access_token')
+    if ((nova?.referencia ?? nova?.token) === atual) return
+    removerReferencia()
     sessionStorage.removeItem('portfolio_user')
     // O vigia da área autenticada fecha o editor; o rascunho por conta é preservado.
   } catch { /* armazenamento inválido: não adotar dados de outra aba */ }
 })
 
 export const temSessao = () => {
-  const token = sessionStorage.getItem('portfolio_access_token')
+  const token = referenciaAtual()
   if (!token) return false
   // Passou das 2 horas: encerra a sessão aqui mesmo, sem esperar a API recusar.
   if (tokenVencido(token)) {
@@ -116,7 +128,12 @@ export const temSessao = () => {
   return true
 }
 
-export const cabecalho = () => ({ Authorization: `Bearer ${sessionStorage.getItem('portfolio_access_token')}` })
+export const cabecalho = (): Record<string, string> => {
+  const ref = referenciaAtual()
+  const http = referenciaHttp(ref)
+  if (http) return { 'X-Prumo-Session':'cookie', 'X-Prumo-Session-Id':http[1] }
+  return ref ? { Authorization: 'Bearer '+ref } : {}
+}
 
 const limparCacheDoPortfolio = () => {
   for (let indice = localStorage.length - 1; indice >= 0; indice -= 1) {
@@ -144,6 +161,7 @@ const solicitar = async (caminho: string, dados: Record<string, string>, autenti
       headers: {
         'Content-Type': 'application/json',
         ...(autenticada ? cabecalho() : {}),
+        ...(modoHttp && ['/auth/login','/auth/register/verify','/auth/login/code/verify','/auth/google/session'].includes(caminho) ? { 'X-Prumo-Session':'cookie' } : {}),
       },
       body: JSON.stringify(dados),
     })
@@ -155,8 +173,11 @@ const solicitar = async (caminho: string, dados: Record<string, string>, autenti
 }
 
 interface SessaoDaApi {
-  accessToken: string
-  usuario: { email: string }
+  accessToken?: string
+  tokenType?: 'Bearer'|'Cookie'
+  sessionId?: string
+  expiresAt?: string
+  usuario: { email: string; id?: string }
 }
 
 const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
@@ -164,9 +185,14 @@ const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
   // As chaves do protótipo ainda são compartilhadas pelo navegador. Remove o
   // perfil anterior antes de montar o iframe da nova sessão.
   limparCacheDoPortfolio()
-  sessionStorage.setItem('portfolio_access_token', sessao.accessToken)
+  const ref = sessao.tokenType === 'Cookie'
+    ? 'http:' + sessao.sessionId + ':' + Date.parse(sessao.expiresAt ?? '')
+    : sessao.accessToken
+  if (!ref || (modoHttp && !referenciaHttp(ref)) || tokenVencido(ref)) throw new Error('Não foi possível estabelecer uma sessão segura.')
+  removerReferencia()
+  sessionStorage.setItem(referenciaHttp(ref) ? CHAVE_REFERENCIA : 'portfolio_access_token', ref)
   sessionStorage.setItem('portfolio_user', JSON.stringify(sessao.usuario ?? {}))
-  guardarSessaoNoNavegador(sessao.accessToken, JSON.stringify(sessao.usuario ?? {}))
+  guardarSessaoNoNavegador(ref, JSON.stringify(sessao.usuario ?? {}))
   return sessao
 }
 
@@ -304,7 +330,7 @@ export async function excluirMinhaConta(confirmacaoEmail: string) {
 }
 
 export function limparSessaoLocal() {
-  sessionStorage.removeItem('portfolio_access_token')
+  removerReferencia()
   sessionStorage.removeItem('portfolio_user')
   esquecerSessaoDoNavegador()
   limparCacheDoPortfolio()
@@ -373,7 +399,11 @@ export async function buscarMeuPortfolio(endereco?: string): Promise<MeuPortfoli
 // Id da conta logada, lido do próprio token (sem rede): isola o rascunho local de cada conta.
 export function idDaContaLogada(): string | null {
   try {
-    const token = sessionStorage.getItem('portfolio_access_token')
+    const token = referenciaAtual()
+    if (referenciaHttp(token)) {
+      const usuario = JSON.parse(sessionStorage.getItem('portfolio_user') ?? '{}')
+      return typeof usuario.id === 'string' ? usuario.id : null
+    }
     const carga = token?.split('.')[1]
     if (!carga) return null
     const json = JSON.parse(atob(carga.replace(/-/g, '+').replace(/_/g, '/')))

@@ -17,6 +17,7 @@ import { RevisionConflictError } from '../site-publico/banco/repositorio-portfol
 import { registerAppearanceRoutes } from '../editor/controlador-aparencia.js'
 import { registerAssistantRoutes } from '../assistente/controlador.js'
 import { registerAuthRoutes } from '../autenticacao/controlador.js'
+import { origemDoCookieValida, solicitaCookie, tokenDoCookie } from '../autenticacao/sessao-http.js'
 import { registerContentRoutes } from '../editor/controlador-conteudo.js'
 import { registerEditorRoutes } from '../editor/controlador-editor.js'
 import { registerGeracaoIARoutes } from '../editor/controlador-geracao-ia.js'
@@ -84,6 +85,17 @@ export const buildApp = async (options: {
     trustProxy: process.env.RENDER === 'true',
   })
 
+  // O transporte por cookie exige opt-in e origem compatível; não autentica
+  // automaticamente navegações, formulários externos ou clientes Bearer.
+  app.addHook('onRequest', async (request, reply) => {
+    if (!caminhoDecodificado(request.url).startsWith('/api/v1/') || !solicitaCookie(request)) return
+    if (!origemDoCookieValida(request) || request.headers.authorization) {
+      return reply.code(403).send({ code: 'FORBIDDEN', message: 'Transporte de sessão não autorizado.' })
+    }
+    const token = tokenDoCookie(request)
+    if (token) request.headers.authorization = 'Bearer ' + token
+  })
+
   // CSP mínima aplicada a documentos; política de scripts mais restritiva em modo
   // de relatório, pois o protótipo legado ainda usa scripts inline.
   app.addHook('onSend', async (request, reply) => {
@@ -127,12 +139,13 @@ export const buildApp = async (options: {
       (isLocalDevelopment
         ? 'local-development-jwt-secret-only'
         : randomBytes(32).toString('hex')),
-    trusted: async (_request, token) => {
+    trusted: async (request, token) => {
       const usuarioId = token.usuarioId as string | undefined
       const sessaoId = token.sessaoId as string | undefined
       return Boolean(
         usuarioId &&
           sessaoId &&
+          (!solicitaCookie(request) || request.headers['x-prumo-session-id'] === sessaoId) &&
           (await repositorioPlataforma.sessaoAtiva(sessaoId, usuarioId)),
       )
     },

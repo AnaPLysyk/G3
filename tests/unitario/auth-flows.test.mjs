@@ -402,3 +402,40 @@ test('a conta da administradora não pode ser excluída pela tela de configuraç
   assert.equal(resposta.statusCode, 403)
   assert.ok(await repositorio.buscarUsuarioPorEmail('auth-flows-admin@teste.local'))
 })
+
+
+test('sessão HTTP opcional não expõe o token no JSON e exige origem compatível', async () => {
+  const email = 'cookie-qa@teste.local'
+  await solicitarCadastro('Conta QA Cookie', email, 'senha-segura-123')
+  const modo = { 'x-prumo-session': 'cookie' }
+  const sessao = await enviar('POST', '/api/v1/auth/register/verify', { email, codigo: '123456' }, modo)
+  assert.equal(sessao.statusCode, 200, sessao.body)
+  assert.equal(sessao.json().tokenType, 'Cookie')
+  assert.equal(sessao.json().accessToken, undefined)
+  assert.equal(sessao.json().usuario.email, email)
+  const cookie = sessao.headers['set-cookie']
+  assert.match(cookie, /HttpOnly/)
+  assert.match(cookie, /SameSite=Strict/)
+  assert.match(cookie, /Max-Age=7200/)
+  const transporte = { ...modo, 'x-prumo-session-id': sessao.json().sessionId, cookie: cookie.split(';')[0] }
+  assert.equal((await enviar('GET', '/api/v1/auth/me', undefined, { ...modo, cookie: transporte.cookie })).statusCode, 401)
+  assert.equal((await enviar('GET', '/api/v1/auth/me', undefined, { ...transporte, 'x-prumo-session-id': 'outra-sessao' })).statusCode, 401)
+  assert.equal((await enviar('GET', '/api/v1/auth/me', undefined, { cookie: transporte.cookie })).statusCode, 401)
+  const identidade = await enviar('GET', '/api/v1/auth/me', undefined, transporte)
+  assert.equal(identidade.statusCode, 200, identidade.body)
+  assert.equal(identidade.json().email, email)
+  assert.equal(identidade.headers['cache-control'], 'no-store')
+  const externa = await enviar('GET', '/api/v1/auth/me', undefined, { ...transporte, origin: 'https://externo.example', 'sec-fetch-site': 'cross-site' })
+  assert.equal(externa.statusCode, 403)
+  const outraOrigem = await enviar('GET', '/api/v1/auth/me', undefined, { ...transporte, origin: 'https://externo.example' })
+  assert.equal(outraOrigem.statusCode, 403)
+  const logout = await enviar('POST', '/api/v1/auth/logout', undefined, transporte)
+  assert.equal(logout.statusCode, 204)
+  assert.match(logout.headers['set-cookie'], /Max-Age=0/)
+  assert.equal((await enviar('GET', '/api/v1/auth/me', undefined, transporte)).statusCode, 401)
+  const legado = await enviar('POST', '/api/v1/auth/login', { email, password: 'senha-segura-123' })
+  assert.equal(legado.statusCode, 200)
+  assert.equal(legado.json().tokenType, 'Bearer')
+  assert.equal(typeof legado.json().accessToken, 'string')
+  assert.equal(legado.headers['set-cookie'], undefined)
+})

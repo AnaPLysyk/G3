@@ -45,7 +45,7 @@
   }
 
   function token() {
-    return sessionStorage.getItem('portfolio_access_token');
+    return sessionStorage.getItem('portfolio_session_ref') || sessionStorage.getItem('portfolio_access_token');
   }
 
   function lines(value) {
@@ -124,7 +124,7 @@
       method: options.method || 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: {'Content-Type':'application/json', Authorization:`Bearer ${auth}`},
+      headers: {'Content-Type':'application/json', ...window.__portfolioAuthHeaders(auth)},
       ...(options.body ? {body:JSON.stringify(options.body)} : {}),
     });
     const result = await response.json().catch(() => ({}));

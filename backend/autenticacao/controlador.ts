@@ -5,6 +5,7 @@ import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-p
 import { config } from '../compartilhado/configuracao.js'
 import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 import { AutenticacaoService, ErroAutenticacao } from './servico-autenticacao.js'
+import { apagarCookie, emitirCookie, solicitaCookie } from './sessao-http.js'
 import { BrevoEmailSender, type EnviadorEmail } from './servico-email.js'
 import { criarDesafioPkce, criarSegredoPkce, GoogleOAuthService, hashSha256, type GoogleOAuth } from './servico-google.js'
 
@@ -115,6 +116,10 @@ export const registerAuthRoutes = async (
       { sign: { sub: usuario.id, jti: sessaoId, expiresIn: '2h' } },
     )
     await autenticacao.registrarSessaoAssinada(sessaoId, usuario.id, accessToken, expiraEm)
+    if (solicitaCookie(reply.request)) {
+      emitirCookie(reply, accessToken)
+      return { tokenType: 'Cookie', sessionId: sessaoId, expiresAt: expiraEm, usuario }
+    }
     return { accessToken, tokenType: 'Bearer', expiresAt: expiraEm, usuario }
   }
 
@@ -548,6 +553,7 @@ export const registerAuthRoutes = async (
     async (request, reply) => {
       const sessao = await request.jwtVerify<DadosSessao>()
       await repositorio.encerrarSessao(sessao.sessaoId, sessao.usuarioId)
+      if (solicitaCookie(request)) apagarCookie(reply)
       return reply.code(204).send()
     },
   )

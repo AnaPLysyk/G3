@@ -1,4 +1,9 @@
 window.__portfolioEditorAuthMessage = 'Senha inválida.';
+window.__portfolioSessionRef = () => sessionStorage.getItem('portfolio_session_ref') || sessionStorage.getItem('portfolio_access_token');
+window.__portfolioAuthHeaders = (ref = window.__portfolioSessionRef()) => {
+  const http = ref?.match(/^http:([a-f0-9-]{36}):(\d+)$/i);
+  return http ? {'X-Prumo-Session':'cookie','X-Prumo-Session-Id':http[1]} : ref ? {Authorization:'Bearer '+ref} : {};
+};
 window.__portfolioApiEndpoint = (path) => {
   const local = ['localhost','127.0.0.1','::1'].includes(window.location.hostname);
   const apiOrigin = local && window.location.port === '5173' ? 'http://127.0.0.1:3333' : '';
@@ -11,17 +16,22 @@ window.__portfolioAuthenticateEditor = async (email, password) => {
   try {
     const response = await fetch(window.__portfolioApiEndpoint('/auth/login'), {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: {'Content-Type':'application/json'},
+      headers: {'Content-Type':'application/json', ...(sessionStorage.getItem('portfolio_session_ref')?{'X-Prumo-Session':'cookie'}:{})},
       body: JSON.stringify({email, password})
     });
     const result = await response.json();
     window.__portfolioEditorAuthMessage = response.status === 503
       ? 'Editor indisponível neste ambiente.'
       : 'Senha inválida.';
-    if(response.ok && typeof result.accessToken === 'string'){
-      sessionStorage.setItem('portfolio_access_token', result.accessToken);
+    const ref = result.tokenType === 'Cookie' ? 'http:'+result.sessionId+':'+Date.parse(result.expiresAt) : result.accessToken;
+    if(response.ok && typeof ref === 'string'){
+      const http = /^http:[a-f0-9-]{36}:\d+$/i.test(ref);
+      if(result.tokenType === 'Cookie' && !http) return false;
+      sessionStorage.removeItem('portfolio_session_ref');
+      sessionStorage.removeItem('portfolio_access_token');
+      sessionStorage.setItem(http?'portfolio_session_ref':'portfolio_access_token', ref);
       sessionStorage.setItem('portfolio_user', JSON.stringify(result.usuario || {}));
-      try { (window.__portfolioStorage || localStorage).setItem('prumo_sessao', JSON.stringify({token:result.accessToken, usuario:JSON.stringify(result.usuario || {})})); } catch {}
+      try { (window.__portfolioStorage || localStorage).setItem('prumo_sessao', JSON.stringify({...(http?{referencia:ref}:{token:ref}), usuario:JSON.stringify(result.usuario || {})})); } catch {}
       await window.__portfolioLoadFromServer(true);
       return true;
     }
@@ -60,7 +70,7 @@ window.__portfolioApplyServerState = (state) => {
 window.__portfolioLoadFromServer = async (authenticated=false) => {
   const sequencia=(window.__portfolioLoadSequence || 0) + 1;
   window.__portfolioLoadSequence=sequencia;
-  const token=sessionStorage.getItem('portfolio_access_token');
+  const token=sessionStorage.getItem('portfolio_session_ref') || sessionStorage.getItem('portfolio_access_token');
   let address=new URLSearchParams(location.search).get('portfolio') || location.pathname.match(/^\/p\/([^/]+)/)?.[1] || '';
   if(!address){
     try{address=new URLSearchParams(window.parent.location.search).get('portfolio') || ''}catch{}
@@ -72,7 +82,7 @@ window.__portfolioLoadFromServer = async (authenticated=false) => {
   const emVoo=!authenticated && window.__portfolioBuscaPublica?.path===path ? window.__portfolioBuscaPublica.promessa : null;
   const busca=emVoo || fetch(window.__portfolioApiEndpoint(path),{
     ...(authenticated?{cache:'no-store'}:{}),
-    headers:token&&authenticated?{Authorization:`Bearer ${token}`}:{},
+    headers:token&&authenticated?window.__portfolioAuthHeaders(token):{},
   }).then(async response=>{
     if(!response.ok) return null;
     return response.json();
@@ -89,7 +99,7 @@ window.__portfolioLoadFromServer = async (authenticated=false) => {
   return true;
 };
 window.__portfolioPersistEditor = async () => {
-  const token=sessionStorage.getItem('portfolio_access_token');
+  const token=sessionStorage.getItem('portfolio_session_ref') || sessionStorage.getItem('portfolio_access_token');
   if(!token) throw new Error('Sessão expirada. Entre novamente.');
   if(!window.__portfolioCurrent && !(await window.__portfolioLoadFromServer(true))) {
     throw new Error('Não foi possível carregar o portfólio.');
@@ -103,7 +113,7 @@ window.__portfolioPersistEditor = async () => {
   }
   const atual=window.__portfolioCurrent;
   const response=await fetch(window.__portfolioApiEndpoint('/me/portfolio'),{
-    method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
+    method:'PUT',headers:{'Content-Type':'application/json',...window.__portfolioAuthHeaders(token)},
     body:JSON.stringify({
       revisaoEsperada:atual.revisao,
       conteudo:{...atual.conteudo,prototypeState},
@@ -117,12 +127,12 @@ window.__portfolioPersistEditor = async () => {
   return result;
 };
 window.__portfolioChangePassword = async (senhaAtual, senhaNova) => {
-  const token=sessionStorage.getItem('portfolio_access_token');
+  const token=sessionStorage.getItem('portfolio_session_ref') || sessionStorage.getItem('portfolio_access_token');
   if(!token) return {ok:false,message:'Sessão expirada. Entre novamente.'};
   try{
     const response=await fetch(window.__portfolioApiEndpoint('/auth/password'),{
       method:'PUT',
-      headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
+      headers:{'Content-Type':'application/json',...window.__portfolioAuthHeaders(token)},
       body:JSON.stringify({senhaAtual,senhaNova}),
     });
     if(response.ok) return {ok:true};
@@ -133,13 +143,14 @@ window.__portfolioChangePassword = async (senhaAtual, senhaNova) => {
   }
 };
 window.__portfolioLogout = async () => {
-  const token=sessionStorage.getItem('portfolio_access_token');
+  const token=sessionStorage.getItem('portfolio_session_ref') || sessionStorage.getItem('portfolio_access_token');
   try{
     if(token) await fetch(window.__portfolioApiEndpoint('/auth/logout'),{
-      method:'POST',headers:{Authorization:`Bearer ${token}`},
+      method:'POST',headers:window.__portfolioAuthHeaders(token),
     });
   }finally{
     sessionStorage.removeItem('portfolio_access_token');
+    sessionStorage.removeItem('portfolio_session_ref');
     sessionStorage.removeItem('portfolio_user');
     try { (window.__portfolioStorage || localStorage).removeItem('prumo_sessao'); } catch {}
     window.__portfolioCurrent=null;
