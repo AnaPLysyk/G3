@@ -102,32 +102,34 @@ function Inventario({ configuracao, aoSalvar }: { configuracao: ConfiguracaoInfr
   const [observacoes, setObservacoes] = useState(configuracao.observacoes)
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [aberto,setAberto]=useState<string|null>(null)
   // A consulta periódica não deve sobrescrever alterações ainda não salvas.
   useEffect(() => { setItens(configuracao.itens); setObservacoes(configuracao.observacoes) }, [configuracao.atualizadoEm])
   const alterar = (id: string, campo: keyof Omit<ItemInfraestrutura, 'id'>, valor: string) => setItens((atuais) => atuais.map((item) => item.id === id ? { ...item, [campo]: valor } : item))
-  const adicionar = () => setItens((atuais) => [...atuais, { id: `componente-${Date.now()}`, categoria: 'Categoria', nome: 'Novo componente', provedor: 'A definir', descricao: 'Descreva a responsabilidade deste componente.' }])
+  const adicionar = () => { const id=`componente-${Date.now()}`;setItens(atuais=>[...atuais,{id,categoria:'Categoria',nome:'Novo componente',provedor:'A definir',descricao:'Descreva a responsabilidade deste componente.'}]);setAberto(id) }
   async function salvar(evento: FormEvent) {
     evento.preventDefault(); setSalvando(true); setMensagem('')
     try { const salvo = await salvarInfraestrutura({ itens, observacoes }); aoSalvar(salvo); setMensagem('Infraestrutura atualizada e registrada no histórico.') }
     catch (falha) { setMensagem(mensagemDe(falha, 'Não foi possível salvar a infraestrutura.')) }
     finally { setSalvando(false) }
   }
-  return <section className="comercial__infra-secao" aria-labelledby="infra-inventario">
-    <h3 id="infra-inventario">Infraestrutura declarada</h3>
-    <p className="comercial__nota">Este inventário descreve o desenho atual. Não informe senhas, tokens, chaves, URLs privadas ou dados de clientes.</p>
-    <form className="comercial__infra-form" onSubmit={salvar}>
-      <div className="comercial__infra-itens">{itens.map((item) => <fieldset key={item.id}>
-        <legend>{item.nome}</legend>
+  const alterado=JSON.stringify(itens)!==JSON.stringify(configuracao.itens)||observacoes!==configuracao.observacoes
+  return <section className="comercial__infra-secao infra-inventario" aria-labelledby="infra-inventario">
+    <form className="comercial__infra-form" onSubmit={salvar} onInvalidCapture={e=>{const linha=(e.target as HTMLElement).closest<HTMLDetailsElement>('details[data-componente]');if(linha){linha.open=true;setAberto(linha.dataset.componente??null)}}}>
+      <header className="infra-inventario__topo"><div><h3 id="infra-inventario">Infraestrutura declarada</h3><span className="comercial__nota">{itens.length} componentes · {alterado?'Alterações não salvas':'Inventário registrado'}</span></div><div className="infra-inventario__acoes"><button type="button" onClick={adicionar} disabled={itens.length>=20}>+ Adicionar componente</button><button type="submit" disabled={salvando||!alterado}>{salvando?'Salvando…':'Salvar infraestrutura'}</button></div></header>
+      <p className="comercial__nota">Inventário descritivo. Não informe senhas, tokens, chaves, URLs privadas ou dados de clientes.</p>
+      <div className="infra-inventario__colunas" aria-hidden="true"><span>Componente</span><span>Categoria</span><span>Provedor</span><span /></div>
+      <div className="comercial__infra-itens" aria-label="Componentes da infraestrutura">{itens.map((item) => <details key={item.id} data-componente={item.id} open={aberto===item.id}>
+        <summary onClick={e=>{e.preventDefault();setAberto(aberto===item.id?null:item.id)}}><strong>{item.nome}</strong><span>{item.categoria}</span><span>{item.provedor}</span><span className="infra-inventario__editar">Editar</span></summary>
+        <fieldset><legend className="infra-inventario__legenda">Editar {item.nome}</legend>
         <label>Categoria<input value={item.categoria} minLength={2} maxLength={60} onChange={(e) => alterar(item.id, 'categoria', e.target.value)} required /></label>
         <label>Componente<input value={item.nome} minLength={2} maxLength={100} onChange={(e) => alterar(item.id, 'nome', e.target.value)} required /></label>
         <label>Provedor ou solução<input value={item.provedor} minLength={2} maxLength={120} onChange={(e) => alterar(item.id, 'provedor', e.target.value)} required /></label>
         <label>Responsabilidade<textarea value={item.descricao} minLength={2} maxLength={300} onChange={(e) => alterar(item.id, 'descricao', e.target.value)} required /></label>
         <button type="button" className="comercial__botao-perigo" disabled={itens.length === 1} onClick={() => setItens((atuais) => atuais.filter((atual) => atual.id !== item.id))}>Remover componente</button>
-      </fieldset>)}</div>
-      <button type="button" onClick={adicionar} disabled={itens.length >= 20}>Adicionar componente</button>
-      <label>Observações gerais<textarea rows={4} maxLength={1000} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} /></label>
+      </fieldset></details>)}</div>
+      <label className="infra-inventario__observacoes">Observações gerais<textarea rows={2} maxLength={1000} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} /></label>
       <p className="comercial__nota">Última edição: {dataEHora(configuracao.atualizadoEm)}</p>
-      <button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar infraestrutura'}</button>
       {mensagem && <p role="status">{mensagem}</p>}
     </form>
   </section>
