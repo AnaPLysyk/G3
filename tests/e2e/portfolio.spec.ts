@@ -195,15 +195,23 @@ test('trocar de conta não exibe o perfil anterior enquanto o novo perfil carreg
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
+  // Mesmo com a revogação remota lenta, o navegador deve apagar a sessão e voltar ao login na hora.
+  await page.route('**/api/v1/auth/logout', async (rota) => {
+    await new Promise((resolver) => setTimeout(resolver, 1_500))
+    await rota.continue()
+  })
+  const revogacao = page.waitForResponse((resposta) => resposta.url().includes('/api/v1/auth/logout'))
   await page.getByRole('button', { name: 'Minha conta' }).click()
   await page.getByRole('button', { name: 'Sair', exact: true }).click()
-  await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Entrar' })).toBeVisible({ timeout: 1_000 })
   const chavesResiduais = await page.evaluate(() =>
     Object.keys(localStorage).filter(
       (chave) => chave.startsWith('ana_portfolio_') || chave.startsWith('ana-portfolio:'),
     ),
   )
   expect(chavesResiduais).toEqual([])
+  await revogacao
+  await page.unroute('**/api/v1/auth/logout')
 
   const leiturasPublicas: string[] = []
   page.on('request', (requisicao) => {

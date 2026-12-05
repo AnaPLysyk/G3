@@ -296,19 +296,15 @@ export function limparSessaoLocal() {
 
 export function sair() {
   const cabecalhoAtual = temSessao() ? cabecalho() : undefined
+  // Sair do navegador não depende da rede: primeiro removemos token e caches locais,
+  // depois tentamos revogar a sessão no servidor com o cabeçalho capturado acima.
+  limparSessaoLocal()
   if (!cabecalhoAtual) {
-    limparSessaoLocal()
     return Promise.resolve(true)
   }
   return fetch(api('/auth/logout'), { method: 'POST', headers: cabecalhoAtual })
-    .then((resposta) => {
-      limparSessaoLocal()
-      return resposta.ok
-    })
-    .catch(() => {
-      limparSessaoLocal()
-      return false
-    })
+    .then((resposta) => resposta.ok)
+    .catch(() => false)
 }
 
 // Sem endereço, a API devolve o site principal (o mais antigo) da conta.

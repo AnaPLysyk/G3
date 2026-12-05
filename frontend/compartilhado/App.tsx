@@ -392,11 +392,14 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   }
 
   function sairDaConta() {
-    void sair().then((confirmada) => {
+    const revogacao = sair()
+    // A interface volta ao login imediatamente. A revogação remota continua em segundo plano,
+    // sem manter dados da conta anterior visíveis quando a API estiver lenta.
+    aoSair()
+    void revogacao.then((confirmada) => {
       if (!confirmada) {
         sessionStorage.setItem('aviso_logout', 'A sessão foi removida deste navegador, mas não confirmamos a revogação no servidor. Verifique as sessões ativas.')
       }
-      aoSair()
     })
   }
 

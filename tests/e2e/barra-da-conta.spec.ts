@@ -76,5 +76,7 @@ test('no celular a barra continua cabendo na tela, sem rolagem horizontal', asyn
   await page.setViewportSize({ width: 390, height: 844 })
   await abrirEditor(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
-  await page.screenshot({ path: `${pasta}/barra-celular.png` })
+  // A evidência é da própria barra. Capturar só a região evita a instabilidade do Chromium
+  // ao rasterizar a página inteira sob a carga da regressão, sem reduzir a validação de largura acima.
+  await page.getByRole('navigation', { name: 'Seu portfólio' }).screenshot({ path: `${pasta}/barra-celular.png`, animations: 'disabled' })
 })
