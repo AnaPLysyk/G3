@@ -31,6 +31,7 @@ interface Props {
   aoSelecionarSecao?: (id: string) => void
   aoSelecionarCamada?: (id: string, camada: 'fundo' | 'particulas') => void
   aoSelecionarComponente?: (secaoId: string, componenteId: string) => void
+  aoSelecionarParteFluxo?: (secaoId:string,componenteId:string,parte:string)=>void
   produtoSelecionado?: { componenteId: string; produtoId: string }
   aoSelecionarProduto?: (secaoId: string, componenteId: string, produtoId: string) => void
   aoAcaoProduto?: (secaoId: string, componenteId: string, produtoId: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
@@ -1216,6 +1217,7 @@ export default function RenderizadorDeSite({
   aoSelecionarSecao,
   aoSelecionarCamada,
   aoSelecionarComponente,
+  aoSelecionarParteFluxo,
   produtoSelecionado,
   aoSelecionarProduto,
   aoAcaoProduto,
@@ -1492,6 +1494,28 @@ export default function RenderizadorDeSite({
         const alvo=evento.target as HTMLElement
         if(!alvo.closest||alvo.closest('[data-cid],a,button,input,textarea,select,[contenteditable],header,footer'))return
         const secao=alvo.closest<HTMLElement>('.site-renderer__secao')
+        // A cascata pertence ao documento, mas e desenhada atras das secoes.
+        // Detectar o pixel da composicao antes de selecionar o fundo.
+        if(componenteDoFluxo && aoSelecionarComponente && !bloqueadosDaPagina.has(componenteDoFluxo.id)){
+          const tela=evento.currentTarget.querySelector<HTMLCanvasElement>('canvas.site-fluxo-cascata')
+          const b=tela?.getBoundingClientRect()
+          if(tela&&b&&b.width>0&&b.height>0&&evento.clientX>=b.left&&evento.clientX<b.right&&evento.clientY>=b.top&&evento.clientY<b.bottom){
+            let atingiu=false
+            try{
+              const x=Math.floor((evento.clientX-b.left)*tela.width/b.width), y=Math.floor((evento.clientY-b.top)*tela.height/b.height)
+              atingiu=(tela.getContext('2d')?.getImageData(x,y,1,1).data[3]??0)>32
+            }catch{/* A composicao continua acessivel pelas camadas. */}
+            const origem=atingiu&&secoes.find(s=>componentesComFilhos(s).some(c=>c.id===componenteDoFluxo.id))
+            if(origem){
+              evento.stopPropagation();evento.preventDefault()
+              const x=(evento.clientX-b.left)*tela.width/b.width, y=(evento.clientY-b.top)*tela.height/b.height
+              const limite=Number(tela.dataset.fluxoLimite)+Number(tela.dataset.fluxoInclinacao)*x
+              if(aoSelecionarParteFluxo&&Number.isFinite(limite))aoSelecionarParteFluxo(origem.id,componenteDoFluxo.id,y<limite?'origem':'textura')
+              else aoSelecionarComponente(origem.id,componenteDoFluxo.id)
+              return
+            }
+          }
+        }
         const telas=Array.from(evento.currentTarget.querySelectorAll<HTMLCanvasElement>('canvas.site-fragmentos')).filter(c=>c.parentElement===evento.currentTarget||c.parentElement===secao).reverse()
         for(const tela of telas){
           const b=tela.getBoundingClientRect()
@@ -1557,7 +1581,7 @@ export default function RenderizadorDeSite({
         <div className="site-renderer__overlay" aria-hidden="true" style={camadaDeSobreposicao(aparencia)} />
       )}
       {componenteDoFluxo && configDoFluxo && (configDoFluxo.modo === 'cascata'
-        ? <CascataContinua imagem={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado || semMovimento} />
+        ? <CascataContinua imagem={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado || semMovimento} modoEdicao={modoEdicao} />
         : <CamadaDeMidia midia={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado} semMovimento={semMovimento} />)}
       <div className="site-renderer__conteudo">
         {(modoEdicao || site.nome || urlSegura(site.logo) || secoes.length > 1 || menuDePaginas.length > 1) && (

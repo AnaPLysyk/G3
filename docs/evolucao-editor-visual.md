@@ -197,3 +197,10 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Build aprovado. Sem mudanças em clientes, banco real, produção ou números comerciais. A auditoria exaustiva da publicação dos 40 tipos continua pendente.
 
 - Complemento da validação: cenário publicado de dois cardápios ampliado com navegação para outra página e retorno, preservação do pedido e retirada, adição de novo item com identificador único e ausência de itens no segundo cardápio. Reteste local 1/1 PASS. Deploy 5dfd1a8 confirmado em homologação.
+
+### Seleção e composição do movimento contínuo
+- A seleção da cascata usa os pixels realmente desenhados e a transformação do canvas para distinguir a imagem de origem do líquido contínuo. Não intercepta os controles do conteúdo nem altera a renderização pública.
+- A árvore de camadas expõe origem, textura, contorno, movimento interno, gotas e velocidade. Cada parte abre os controles correspondentes; bloqueios de edição são respeitados.
+- A mão e o copo estão na mesma imagem raster original. São substituíveis em conjunto, mas ainda não são objetos independentes; separar exige recursos gráficos próprios.
+- Testes locais: 7/7 na suíte de modelos completos após a edição das subcamadas e a persistência por API; depois 1/1 no reteste de clique direto na origem e no líquido, edição, rascunho, recarga, publicação e prévia.
+- A cobertura total de seleção e edição de todos os elementos e propriedades de todos os modelos ainda requer auditoria. Nenhum site real foi alterado.

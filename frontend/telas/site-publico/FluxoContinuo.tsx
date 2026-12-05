@@ -30,7 +30,7 @@ function lerLimites(config: ConfigDoFluxo): (linha: number) => Limites {
   }
 }
 
-export function CascataContinua({ imagem, config, pausado }: { imagem: string; config: ConfigDoFluxo; pausado: boolean }) {
+export function CascataContinua({ imagem, config, pausado, modoEdicao = false }: { imagem: string; config: ConfigDoFluxo; pausado: boolean; modoEdicao?: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const pausadoRef = useRef(pausado)
   const repintar = useRef<() => void>(() => {})
@@ -183,6 +183,13 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       ctx!.rotate(m.angulo)
       ctx!.scale(sx, sx)
       ctx!.translate(-35, -105)
+      // O limite da imagem e da cascata usa a mesma transformação do desenho.
+      if(modoEdicao){
+        const matriz=ctx!.getTransform()
+        const ponto=matriz.transformPoint({x:0,y:corte})
+        canvas!.dataset.fluxoLimite=String(ponto.y-(matriz.b/matriz.a)*ponto.x)
+        canvas!.dataset.fluxoInclinacao=String(matriz.b/matriz.a)
+      }
       if (rolagem < topo + (corte + 10) * sx) {
         ctx!.drawImage(foto, 0, 0, foto.naturalWidth, corte * ih, 0, 0, LARGURA_DA_FOTO, corte)
         if (camada) { atualizarCamada(tempo); ctx!.drawImage(camada, 0, 0, camada.width, camada.height, 0, 0, LARGURA_DA_FOTO, corte) }
@@ -281,7 +288,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
       window.removeEventListener('scroll', aoRolar)
       repintar.current = () => {}
     }
-  }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha])
+  }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha, modoEdicao])
 
   return <canvas ref={tela} className="site-fluxo-cascata" aria-hidden="true" />
 }

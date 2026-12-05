@@ -12,6 +12,68 @@ test('configured cascade uses the same renderer while editing and previewing', a
   await expect(renderer.locator('.site-componente--fluxo.site-midia-vazia')).toHaveCount(0)
   const conferirLargura=()=>expect.poll(()=>canvas.evaluate(el=>Math.abs(Math.round(el.getBoundingClientRect().width)-(el.closest('.site-renderer') as HTMLElement).clientWidth)),{timeout:15000}).toBeLessThanOrEqual(1)
   await conferirLargura()
+  // A camada ocupa toda a pagina, mas somente pixels visiveis devem selecionar o fluxo.
+  const ponto = (parte:'origem'|'textura') => canvas.evaluate((el,parte) => {
+    const c = el as HTMLCanvasElement
+    const r = c.getBoundingClientRect()
+    const g = c.getContext('2d')
+    if (!g || !c.width || !c.height) return null
+    const pixels = g.getImageData(0, 0, c.width, c.height).data
+    for (let y = Math.max(0, r.top); y < Math.min(innerHeight, r.bottom); y += 8) {
+      for (let x = Math.max(0, r.left); x < Math.min(innerWidth, r.right); x += 8) {
+        const alvo = document.elementFromPoint(x, y)
+        if (!alvo?.closest('.site-renderer') || alvo.closest('[data-cid],a,button,input,textarea,select,[contenteditable],[data-regiao-editavel],[data-editor-ferramenta]')) continue
+        const px = Math.floor((x-r.left)*c.width/r.width)
+        const py = Math.floor((y-r.top)*c.height/r.height)
+        const limite=Number(c.dataset.fluxoLimite)+Number(c.dataset.fluxoInclinacao)*px
+        if(!Number.isFinite(limite)||Math.abs(py-limite)<20||(parte==='origem'?py>=limite:py<=limite))continue
+        if (pixels[(py*c.width+px)*4+3] > 128) return {x,y}
+      }
+    }
+    return null
+  },parte)
+  await expect.poll(()=>ponto('origem'),{timeout:15000}).not.toBeNull()
+  const clique = (await ponto('origem'))!
+  await page.mouse.click(clique.x,clique.y)
+  const composicao = page.getByRole('region',{name:'Composicao do movimento continuo'})
+  await expect(composicao).toBeVisible()
+  await expect(composicao.locator('[data-parte-fluxo="origem"]')).toHaveAttribute('aria-current','true')
+  await expect.poll(()=>ponto('textura'),{timeout:15000}).not.toBeNull()
+  const liquido=(await ponto('textura'))!
+  await page.mouse.click(liquido.x,liquido.y)
+  await expect(composicao.locator('[data-parte-fluxo="textura"]')).toHaveAttribute('aria-current','true')
+  await expect(composicao.getByText('Imagem de origem (mão e copo)',{exact:true})).toBeVisible()
+  await expect(composicao.getByText('Textura do líquido',{exact:true})).toBeVisible()
+  const camadas=page.getByRole('region',{name:'Painel de camadas'})
+  await camadas.getByRole('button',{name:/Camadas da p.gina/}).click()
+  for(const [nome,parte] of [['Imagem de origem','origem'],['Textura do líquido','textura'],['Contorno do líquido','contorno'],['Movimento interno','interno'],['Gotas e respingos','gotas'],['Velocidade da animação','velocidade']]){
+    const camada=camadas.getByRole('button',{name:new RegExp(nome)})
+    await camada.click()
+    await expect(camada).toHaveAttribute('aria-pressed','true')
+    await expect(composicao.locator('[data-parte-fluxo="'+parte+'"]')).toHaveAttribute('aria-current','true')
+  }
+  await composicao.getByRole('slider',{name:/Velocidade/}).fill('150')
+  await expect(composicao.getByRole('slider',{name:/Velocidade/})).toHaveValue('150')
+  await camadas.getByRole('button',{name:/Gotas e respingos/}).click()
+  await composicao.getByLabel('Gotas discretas').uncheck()
+  await page.getByRole('button',{name:'Salvar rascunho'}).click()
+  await expect(page.locator('[data-estado-salvamento="salvo"]')).toBeVisible({timeout:20000})
+  const consultar = () => page.evaluate(async()=>{
+    const r=await fetch('/api/v1/me/portfolio',{headers:{Authorization:'Bearer '+sessionStorage.getItem('portfolio_access_token')}})
+    const dados=await r.json()
+    const fluxo=dados.conteudo.website.paginas[0].secoes.flatMap((s:any)=>s.componentes).find((c:any)=>c.tipo==='fluxo')
+    return {endereco:dados.endereco,fluxo:fluxo.fluxo}
+  })
+  const salvo=await consultar()
+  expect(salvo.fluxo).toMatchObject({velocidade:150,gotas:false})
+  await page.reload()
+  await expect(canvas).toBeVisible({timeout:20000})
+  await page.getByRole('button',{name:'Publicar',exact:true}).click()
+  await expect(page.getByRole('status').filter({hasText:'salvas e publicadas'})).toBeVisible({timeout:20000})
+  const publicado=await page.request.get('/api/v1/portfolios/'+encodeURIComponent(salvo.endereco))
+  expect(publicado.status()).toBe(200)
+  const publico=(await publicado.json()).conteudo.website.paginas[0].secoes.flatMap((s:any)=>s.componentes).find((c:any)=>c.tipo==='fluxo')
+  expect(publico.fluxo).toMatchObject({velocidade:150,gotas:false})
   await page.setViewportSize({width:1024,height:768})
   await conferirLargura()
   await page.getByRole('button', { name: /Ver pr.via da publica..o/ }).click()

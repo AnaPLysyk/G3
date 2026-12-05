@@ -374,8 +374,11 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
     }
   }
   const linhasDoContorno = Math.floor(config.limites.length / 2)
+  const painel = useRef<HTMLDivElement>(null)
+  useEffect(()=>{if(edicao.parteFluxo){const alvo=painel.current?.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');alvo?.scrollIntoView({block:'nearest'});alvo?.focus({preventScroll:true})}},[edicao.parteFluxo])
+  const parte=(id:string)=>({'data-parte-fluxo':id,tabIndex:-1,'aria-current':edicao.parteFluxo===id?'true' as const:undefined})
   return (
-    <>
+    <div ref={painel}>
       <label className="campo">Tipo de movimento
         <select value={config.modo} onChange={(e) => mudar({ modo: e.target.value as ConfigDoFluxo['modo'] })}>
           <option value="midia">Mídia animada (GIF, imagem ou vídeo)</option>
@@ -383,23 +386,27 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
         </select>
       </label>
       <label className="marcar"><input type="checkbox" checked={config.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} /> Ativo no site</label>
-      {numero('velocidade', 'Velocidade (%)', 0, 300)}
+      <p className="dica">Composição: imagem de origem, textura, contorno e animação. A mão e o copo pertencem à mesma imagem; não são objetos independentes.</p>
+      <fieldset {...parte('origem')}><legend>Origem visual</legend><CampoDeImagem rotulo={config.modo==='cascata'?'Imagem de origem (mão e copo)':'Mídia de origem'} valor={componente.midia} aoMudar={(midia) => edicao.atualizarComponente(componente.id, atual => ({ ...atual, midia, exemplo: false }))} aoErrar={aoErrar} /></fieldset>
+      <fieldset {...parte('velocidade')}><legend>Velocidade da animação</legend>{numero('velocidade', 'Velocidade (%)', 0, 300)}</fieldset>
       {config.modo === 'cascata' ? (
         <>
-          <CampoDeImagem rotulo="Textura do líquido" valor={config.texturaLiquido} aoMudar={(texturaLiquido) => mudar({ texturaLiquido })} aoErrar={aoErrar} />
-          {numero('corte', 'Linha em que a foto vira cascata', 100, 1000)}
+          <fieldset {...parte('textura')}><legend>Material da cascata</legend><CampoDeImagem rotulo="Textura do líquido" valor={config.texturaLiquido} aoMudar={(texturaLiquido) => mudar({ texturaLiquido })} aoErrar={aoErrar} /></fieldset>
+          <fieldset {...parte('contorno')}><legend>Geometria do líquido</legend>{numero('corte', 'Linha em que a foto vira cascata', 100, 1000)}
           <div className="campo">Contorno do líquido que cai
             <button type="button" className="secundario" disabled={!componente.midia} onClick={() => void medirContorno()}>Medir o contorno pela foto</button>
             <p className="dica">{linhasDoContorno >= 2 ? `Contorno medido em ${linhasDoContorno} linhas.` : 'Sem contorno: a cascata usa uma largura padrão.'} Meça de novo se mudar a foto ou a linha de corte.</p>
             {linhasDoContorno >= 2 && <button type="button" className="secundario" onClick={() => mudar({ limites: [] })}>Limpar contorno</button>}
           </div>
-          <label className="marcar"><input type="checkbox" checked={config.movimentoInterno} onChange={(e) => mudar({ movimentoInterno: e.target.checked })} /> Líquido da foto escorrendo desde o copo</label>
+          </fieldset>
+          <fieldset {...parte('interno')}><legend>Movimento interno</legend><label className="marcar"><input type="checkbox" checked={config.movimentoInterno} onChange={(e) => mudar({ movimentoInterno: e.target.checked })} /> Líquido da foto escorrendo desde o copo</label>
           {config.movimentoInterno && <>{numero('movimentoDesdeColuna', 'Começa na coluna', 0, 600)}{numero('movimentoDesdeLinha', 'Começa na linha', 0, 600)}</>}
-          <label className="marcar"><input type="checkbox" checked={config.gotas} onChange={(e) => mudar({ gotas: e.target.checked })} /> Gotas discretas</label>
+          </fieldset>
+          <fieldset {...parte('gotas')}><legend>Gotas e respingos</legend><label className="marcar"><input type="checkbox" checked={config.gotas} onChange={(e) => mudar({ gotas: e.target.checked })} /> Gotas discretas</label></fieldset>
           <p className="dica">A cascata acompanha a rolagem até passar do fim da tela e respeita “reduzir movimento”. É imagem + canvas 2D, sem simulação 3D.</p>
         </>
       ) : (
-        <>
+        <fieldset {...parte('midia')}><legend>Posição e aparência</legend>
           {numero('posicaoHorizontal', 'Posição horizontal (%)', 0, 100)}
           {numero('largura', 'Largura (% da tela)', 5, 100)}
           {numero('opacidade', 'Opacidade (%)', 0, 100)}
@@ -418,9 +425,9 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
           {numero('movimentoPorRolagem', 'Movimento por rolagem', 0, 100)}
           {numero('movimentoPorCursor', 'Movimento por cursor', 0, 100)}
           <CampoDeImagem rotulo="Alternativa estática (movimento reduzido ou pausa)" valor={config.imagemEstatica} aoMudar={(imagemEstatica) => mudar({ imagemEstatica })} aoErrar={aoErrar} />
-        </>
+        </fieldset>
       )}
-    </>
+    </div>
   )
 }
 
