@@ -295,6 +295,31 @@ export const registerAssinaturasRoutes = async (
     }
   })
 
+  // Preparação somente administrativa: nenhum pedido é enviado ao Asaas nesta etapa.
+  app.get('/api/v1/admin/comercial/modalidades-pagamento', {
+    schema: {
+      tags: ['Comercial'], summary: 'Consulta as modalidades de pagamento e preparação do Asaas', security: secured,
+      description: privateDoc('Somente administradora. Pix manual permanece como modalidade operacional. O Asaas ainda não está integrado: informa apenas presença das variáveis privadas e ambiente selecionado, sem expor valores nem verificar credenciais.'),
+      response: { 200: { type: 'object', additionalProperties: false, required: ['modalidadeAtiva','asaas'], properties: {
+        modalidadeAtiva: { type: 'string', enum: ['manual'] },
+        asaas: { type: 'object', additionalProperties: false, required: ['ambiente','chaveConfigurada','webhookConfigurado','integrado'], properties: {
+          ambiente: { type: 'string', enum: ['sandbox','producao','nao_configurado'] },
+          chaveConfigurada: { type: 'boolean' }, webhookConfigurado: { type: 'boolean' }, integrado: { type: 'boolean', enum: [false] }
+        } }
+      } }, 401: err401, 403: err403 },
+    },
+  }, async (request, reply) => {
+    if (!(await exigirAdministradora(request, reply))) return
+    const ambiente=process.env.ASAAS_AMBIENTE
+    return reply.header('Cache-Control','no-store').send({
+      modalidadeAtiva:'manual',
+      asaas:{ambiente:ambiente==='sandbox'||ambiente==='producao'?ambiente:'nao_configurado',
+        chaveConfigurada:Boolean(process.env.ASAAS_API_KEY?.trim()),
+        webhookConfigurado:Boolean(process.env.ASAAS_WEBHOOK_TOKEN?.trim()),
+        integrado:false}
+    })
+  })
+
   app.get('/api/v1/admin/comercial/pix', {
     schema: {
       tags: ['Comercial'], summary: 'Lê a configuração do Pix semiautomático', security: secured,

@@ -35,7 +35,7 @@ export function usePagamentosComerciais() {
   return { clientes, erro, carregar }
 }
 
-export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<typeof usePagamentosComerciais>) {
+export default function AbaPagamentos({ clientes, erro, carregar, aoConfigurarPix }: ReturnType<typeof usePagamentosComerciais> & {aoConfigurarPix:()=>void}) {
   const [filtro, setFiltro] = useState('')
   const [busca, setBusca] = useState('')
   const [mensagem, setMensagem] = useState('')
@@ -58,23 +58,23 @@ export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<t
     }
   }
 
-  if (!clientes) return <div><p>{erro || 'Carregando…'}</p>{erro && <button type="button" onClick={() => void carregar()}>Tentar novamente</button>}</div>
+  if (!clientes) return <div><header className="pagamentos__topo"><h3>Cobranças</h3><button type="button" onClick={aoConfigurarPix}>Configurar pagamentos</button></header><p>{erro || 'Carregando…'}</p>{erro && <button type="button" onClick={() => void carregar()}>Tentar novamente</button>}</div>
   const linhas: Linha[] = clientes
     .filter((linha) => (!filtro || linha.status === filtro) && [linha.cliente.nome, linha.cliente.email, linha.planoNome, linha.txid].some(valor => (valor ?? '').toLowerCase().includes(busca.trim().toLowerCase())))
     .sort((a, b) => prioridade(a.status) - prioridade(b.status) || (b.pagoEm ?? b.informadoEm ?? b.criadoEm).localeCompare(a.pagoEm ?? a.informadoEm ?? a.criadoEm))
   return (
-    <div className="comercial__usuarios">
-      <div className="comercial__fluxo-pagamentos" aria-label="Etapas das cobranças">{FILTROS.filter(([v])=>['','pendente','informado','pago'].includes(v)).map(([v,rotulo])=><button type="button" key={v} aria-pressed={filtro===v} onClick={()=>setFiltro(v)}><small>{rotulo}</small><strong>{clientes.filter(c=>!v||c.status===v).length}</strong></button>)}</div>
-      <form className="comercial__filtros" aria-label="Filtrar pagamentos" onSubmit={(evento) => evento.preventDefault()}>
-        <label>Situação
-          <select value={filtro} onChange={(evento) => setFiltro(evento.target.value)}>
+    <section className="comercial__usuarios pagamentos" aria-label="Gestão de pagamentos">
+      <header className="pagamentos__topo"><div><h3>Cobranças</h3><p className="comercial__nota" aria-live="polite">{linhas.length} de {clientes.length} cobranças</p></div><button type="button" onClick={aoConfigurarPix}>Configurar pagamentos</button></header>
+      <div className="pagamentos__barra">
+      <div className="comercial__fluxo-pagamentos" role="group" aria-label="Etapas das cobranças">{FILTROS.filter(([v])=>['','pendente','informado','pago'].includes(v)).map(([v,rotulo])=><button type="button" key={v} aria-pressed={filtro===v} onClick={()=>setFiltro(v)}><span>{rotulo}</span><strong>{clientes.filter(c=>!v||c.status===v).length}</strong></button>)}</div>
+      <form className="comercial__filtros pagamentos__filtros" aria-label="Filtrar pagamentos" onSubmit={(evento) => evento.preventDefault()}>
+          <select aria-label="Situação" value={filtro} onChange={(evento) => setFiltro(evento.target.value)}>
             {FILTROS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo} ({clientes.filter(l => !valor || l.status === valor).length})</option>)}
           </select>
-        </label>
-        <label>Buscar pagamento<input type="search" value={busca} onChange={evento => setBusca(evento.target.value)} placeholder="Nome, e-mail, plano ou cobrança" /></label>
+        <input aria-label="Buscar pagamento" type="search" value={busca} onChange={evento => setBusca(evento.target.value)} placeholder="Buscar pagamento" />
         <button type="button" onClick={carregar}>Atualizar</button>
       </form>
-      <p className="comercial__nota" aria-live="polite">{linhas.length} cobranças exibidas · {clientes.filter(l => l.status === 'informado').length} aguardando conferência · {clientes.filter(l => l.status === 'pendente').length} aguardando aviso.</p>
+      </div>
       {erro && <p className="comercial__erro" role="alert">{erro} Os últimos registros carregados continuam visíveis.</p>}
       {mensagem && <p className="comercial__erro" role="alert">{mensagem}</p>}
       {linhas.length === 0 ? <p>Nenhum pagamento nesta situação.</p> : (
@@ -83,7 +83,7 @@ export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<t
             <li key={linha.id}><details className="comercial__cliente comercial__pagamento"><summary>
               <span className="comercial__cliente-nome"><strong>{linha.cliente.nome}</strong><small>{linha.cliente.email}</small></span>
               <span>{formatarReais(linha.valorCentavos)}</span>
-              <span className={`comercial__selo ${linha.status === 'informado' ? 'comercial__selo--pendente' : ''}`}>{STATUS_DO_PAGAMENTO[linha.status]}</span>
+              <span className="comercial__selo pagamentos__estado" data-status={linha.status}>{STATUS_DO_PAGAMENTO[linha.status]}</span>
               <span>{formatarData(linha.pagoEm ?? linha.informadoEm ?? linha.criadoEm)}</span>
               </summary><div className="comercial__detalhe comercial__pagamento-detalhe">
               <ol className="comercial__fluxo-cobranca" aria-label="Jornada da cobrança"><li data-ok="true">Contratação</li><li data-ok={Boolean(linha.informadoEm)||linha.status==='informado'||linha.status==='pago'}>Aviso recebido</li><li data-ok={linha.status==='pago'}>Conferência bancária</li><li data-ok={linha.status==='pago'}>Pagamento confirmado</li></ol>
@@ -104,6 +104,6 @@ export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<t
           ))}
         </ul>
       )}
-    </div>
+    </section>
   )
 }

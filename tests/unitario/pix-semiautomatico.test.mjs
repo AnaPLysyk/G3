@@ -203,3 +203,27 @@ test('site suspenso por trial vencido reativa no mesmo endereço após a confirm
   const dona = await meuSite('reativa')
   assert.equal(dona.publicado, true, 'versão publicada preservada')
 })
+
+
+test('preparação do Asaas é privada e nunca ativa cobrança automática', async () => {
+ const url='/api/v1/admin/comercial/modalidades-pagamento'
+ const nomes=['ASAAS_AMBIENTE','ASAAS_API_KEY','ASAAS_WEBHOOK_TOKEN']
+ const anterior=nomes.map(n=>process.env[n])
+ try{
+  for(const n of nomes)delete process.env[n]
+  assert.equal((await app.inject({method:'GET',url})).statusCode,401)
+  assert.equal((await app.inject({method:'GET',url,headers:auth(contas.cliente.token)})).statusCode,403)
+  const ler=()=>app.inject({method:'GET',url,headers:auth(tokenAdmin)})
+  const inicial=await ler()
+  assert.equal(inicial.statusCode,200)
+  assert.deepEqual(inicial.json(),{modalidadeAtiva:'manual',asaas:{ambiente:'nao_configurado',chaveConfigurada:false,webhookConfigurado:false,integrado:false}})
+  process.env.ASAAS_AMBIENTE='sandbox'
+  process.env.ASAAS_API_KEY='chave-ficticia-nao-expor'
+  process.env.ASAAS_WEBHOOK_TOKEN='token-ficticio-nao-expor'
+  const configurado=await ler()
+  assert.equal(configurado.headers['cache-control'],'no-store')
+  assert.deepEqual(configurado.json(),{modalidadeAtiva:'manual',asaas:{ambiente:'sandbox',chaveConfigurada:true,webhookConfigurado:true,integrado:false}})
+  assert.ok(!configurado.body.includes('nao-expor'))
+  assert.equal((await app.inject({method:'PUT',url,headers:auth(tokenAdmin),payload:{modalidadeAtiva:'asaas'}})).statusCode,404)
+ }finally{nomes.forEach((n,i)=>{if(anterior[i]===undefined)delete process.env[n];else process.env[n]=anterior[i]})}
+})

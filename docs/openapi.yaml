@@ -8758,6 +8758,91 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+  /api/v1/admin/comercial/modalidades-pagamento:
+    get:
+      summary: Consulta as modalidades de pagamento e preparação do Asaas
+      tags:
+        - Comercial
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Somente administradora. Pix manual permanece como modalidade
+        operacional. O Asaas ainda não está integrado: informa apenas presença
+        das variáveis privadas e ambiente selecionado, sem expor valores nem
+        verificar credenciais.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - modalidadeAtiva
+                  - asaas
+                properties:
+                  modalidadeAtiva:
+                    type: string
+                    enum:
+                      - manual
+                  asaas:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - ambiente
+                      - chaveConfigurada
+                      - webhookConfigurado
+                      - integrado
+                    properties:
+                      ambiente:
+                        type: string
+                        enum:
+                          - sandbox
+                          - producao
+                          - nao_configurado
+                      chaveConfigurada:
+                        type: boolean
+                      webhookConfigurado:
+                        type: boolean
+                      integrado:
+                        type: boolean
+                        enum:
+                          - false
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/admin/comercial/pix:
     get:
       summary: Lê a configuração do Pix semiautomático

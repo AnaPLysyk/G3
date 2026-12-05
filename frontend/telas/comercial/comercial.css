@@ -561,3 +561,69 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
  .historico__filtros input{grid-column:1/-1}
  .historico__registro summary{padding:8px;gap:4px 8px}
 }
+
+/* Comercial: superfície única, divisórias e controles pequenos. */
+.comercial__corpo{padding-bottom:12px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--suave) 38%,transparent) transparent}
+.comercial__corpo::-webkit-scrollbar,.codigo-doc__indice::-webkit-scrollbar,.codigo-doc__leitura::-webkit-scrollbar{width:5px;height:5px}
+.comercial__corpo::-webkit-scrollbar-track,.codigo-doc__indice::-webkit-scrollbar-track,.codigo-doc__leitura::-webkit-scrollbar-track{background:transparent}
+.comercial__corpo::-webkit-scrollbar-thumb,.codigo-doc__indice::-webkit-scrollbar-thumb,.codigo-doc__leitura::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--suave) 38%,transparent);border-radius:8px}
+.codigo-doc__indice,.codigo-doc__leitura{scrollbar-color:color-mix(in srgb,var(--suave) 38%,transparent) transparent}
+.pagamentos,.pagamentos__pix{display:grid;align-content:start;gap:8px;min-width:0}
+.pagamentos__topo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pagamentos__topo>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px}
+.pagamentos__topo h3{margin:0;font-size:1rem;color:var(--titulo)}
+.pagamentos__topo p{font-size:.73rem}
+.comercial .pagamentos__topo button,.comercial .pagamentos__filtros :is(input,select,button){min-height:30px;height:30px;padding:3px 9px;font-size:.76rem}
+.pagamentos__barra{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;border-bottom:1px solid var(--linha);padding-bottom:5px}
+.pagamentos .comercial__fluxo-pagamentos{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;margin:0;flex:1 1 auto}
+.comercial .pagamentos .comercial__fluxo-pagamentos button{display:flex;align-items:center;gap:6px;padding:5px 2px;min-height:32px;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:.74rem;color:var(--suave);white-space:nowrap}
+.comercial .pagamentos .comercial__fluxo-pagamentos button[aria-pressed=true]{color:var(--titulo);border-bottom-color:var(--acento)}
+.comercial .pagamentos .comercial__fluxo-pagamentos strong{font-size:.78rem;color:var(--titulo);font-variant-numeric:tabular-nums}
+.pagamentos__filtros{display:grid;grid-template-columns:minmax(120px,155px) minmax(110px,190px) auto;gap:6px;align-items:center;margin:0;flex:0 1 auto}
+.pagamentos .comercial__cliente summary{padding:8px 4px;gap:4px 12px}
+.pagamentos .comercial__selo{background:transparent;color:var(--suave);padding:0;font-size:.76rem;border-radius:0}
+.pagamentos__estado[data-status=pago]{color:var(--ok)}
+.pagamentos__estado[data-status=pago]::before{background:var(--ok)}
+.pagamentos__estado[data-status=informado],.pagamentos__estado[data-status=pendente]{color:var(--atencao)}
+.pagamentos__estado[data-status=informado]::before,.pagamentos__estado[data-status=pendente]::before{background:var(--atencao)}
+.pagamentos__estado[data-status=falhou],.pagamentos__estado[data-status=estornado]{color:var(--erro-texto)}
+.pagamentos__estado[data-status=falhou]::before,.pagamentos__estado[data-status=estornado]::before{background:var(--erro-texto)}
+.pagamentos .comercial__pagamento-detalhe{background:transparent;padding:10px 14px 12px}
+.pagamentos .comercial__fluxo-cobranca{display:flex;flex-wrap:wrap;gap:4px 15px;margin:0 0 3px}
+.pagamentos .comercial__fluxo-cobranca li{border:0;border-radius:0;padding:3px 0;display:flex;align-items:center;gap:5px;color:var(--suave)}
+.pagamentos .comercial__fluxo-cobranca li::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--suave)}
+.pagamentos .comercial__fluxo-cobranca li[data-ok=true]::before{background:var(--ok)}
+.pagamentos__modalidades{display:flex;flex-wrap:wrap;gap:0 20px;border-bottom:1px solid var(--linha)}
+.comercial .pagamentos__modalidades button{border:0;border-radius:0;background:transparent;border-bottom:2px solid transparent;padding:6px 2px;display:flex;align-items:baseline;gap:8px}
+.comercial .pagamentos__modalidades button[aria-pressed=true]{border-bottom-color:var(--acento);color:var(--titulo)}
+.pagamentos__modalidades small{color:var(--suave);font-size:.72rem}
+.pagamentos__pix-form{border:0;padding:6px 0 12px;max-width:980px;gap:10px}
+.pagamentos__pix-form label:has(textarea){grid-column:1/-1}
+.pagamentos__pix-form textarea{min-height:54px}
+.pagamentos__asaas{max-width:980px;display:grid;gap:8px;padding:4px 0}
+.pagamentos__asaas h4{margin:8px 0 0;color:var(--titulo);font-size:.9rem}
+.pagamentos__asaas ol{margin:0;padding-left:20px;color:var(--suave);font-size:.82rem;line-height:1.65}
+.pagamentos__config-lista{margin:0;display:grid}
+.pagamentos__config-lista>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:8px 2px;border-bottom:1px solid var(--linha)}
+.pagamentos__config-lista dt{display:grid;color:var(--titulo);font-size:.82rem}
+.pagamentos__config-lista code{font-size:.7rem;color:var(--suave);overflow-wrap:anywhere}
+.pagamentos__config-lista dd{margin:0;align-self:center;color:var(--suave);font-size:.8rem;overflow-wrap:anywhere}
+/* Seções administrativas e métricas sem cartões aninhados. */
+.comercial__administradoras,.comercial__infra-bloco,.comercial__infra-legenda,.comercial__infra-resumo,.comercial__saude{border:0;border-radius:0;background:transparent;padding:10px 0;border-bottom:1px solid var(--linha)}
+.comercial__metricas{border:0;border-radius:0;background:transparent;gap:0}
+.comercial__metricas>div{background:transparent;border-left:1px solid var(--linha);padding:8px 10px}
+.comercial__metricas>div:first-child{border-left:0}
+.comercial__status-grid li{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--linha);min-height:0}
+.comercial__status-grid li::after{border-radius:0}
+.comercial__infra-itens fieldset{background:transparent;border:0;border-bottom:1px solid var(--linha);border-radius:0;padding:8px 0 14px}
+.comercial__permissoes{border:0;border-bottom:1px solid var(--linha);border-radius:0;padding:8px 0}
+.comercial form.comercial__plano[data-plano]{border:0;border-top:2px solid var(--linha);border-radius:0;padding:12px 2px;background:transparent}
+.comercial .comercial__chips li{border:0;border-radius:0;padding:2px 6px;background:transparent;border-left:1px solid var(--linha)}
+.historico__registro{border:0;border-radius:0;border-bottom:1px solid var(--linha);background:transparent}
+@media(max-width:760px){
+ .pagamentos__filtros{flex:1 1 100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;width:100%}
+ .pagamentos .comercial__cliente summary{gap:4px 8px}
+ .pagamentos__config-lista>div{grid-template-columns:1fr;gap:4px}
+ .pagamentos__modalidades{gap:0 12px}
+ .comercial .pagamentos__modalidades button{gap:4px;flex-wrap:wrap}
+}

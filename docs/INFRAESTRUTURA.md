@@ -96,3 +96,9 @@ A aba Documentação técnica foi substituída por um manual de 11 capítulos e 
 - `GET /api/v1/admin/documentacao-codigo`: consulta exclusiva da administradora (401 sem sessão, 403 para conta comum, 503 quando o índice está indisponível). Resposta sem cache.
 - `DocumentacaoTecnica.tsx`: capítulos, busca por módulo/arquivo/função/rota, explicações das rotinas principais e links para o código no GitHub. Quando o Render informa o commit, os links apontam para aquela revisão.
 - O índice automático não equivale à revisão semântica de todas as linhas, nem à aprovação dos testes identificados. As descrições gerais complementam as explicações manuais. Swagger permanece separado para o contrato HTTP.
+
+### Modalidades de pagamento — preparação do Asaas
+
+Comercial → Pagamentos → Configurar pagamentos separa Pix manual (operacional) da preparação do Asaas. A consulta administrativa `GET /api/v1/admin/comercial/modalidades-pagamento` informa somente o ambiente e a presença das variáveis privadas `ASAAS_AMBIENTE` (sandbox ou producao), `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`. Esses nomes são o contrato interno de preparação; os valores nunca são retornados. A presença não comprova conexão. A modalidade automática permanece desabilitada mesmo com as variáveis informadas. Não há criação de checkout, cobrança, webhook ou ativação financeira nesta etapa. O Pix existente e o fluxo de conciliação não mudam.
+
+Próxima etapa: homologar integração em Sandbox, criação de checkout por cobrança e vínculo de identificadores, webhook autenticado com deduplicação, conciliação de valores/conta/plano, expiração e cancelamento. Só permitir ativação após validação e autorização explícita. Documentação oficial: https://docs.asaas.com/docs/checkout-asaas e https://docs.asaas.com/docs/sandbox.

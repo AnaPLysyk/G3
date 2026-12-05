@@ -253,6 +253,8 @@ export type PagamentoComercial = PagamentoDaConta & { cliente: { id: string; nom
 export const listarPagamentosComerciais = () => chamar<PagamentoComercial[]>('/admin/comercial/pagamentos')
 export const listarPlanosComerciais = () => chamar<Plano[]>('/admin/comercial/planos')
 export const salvarPlano = (id: string, dados: Partial<Omit<Plano, 'id'>>) => chamar<Plano>(`/admin/comercial/planos/${encodeURIComponent(id)}`, 'PUT', dados)
+export interface ModalidadesPagamento { modalidadeAtiva:'manual'; asaas:{ambiente:'sandbox'|'producao'|'nao_configurado';chaveConfigurada:boolean;webhookConfigurado:boolean;integrado:false} }
+export const buscarModalidadesPagamento = () => chamar<ModalidadesPagamento>('/admin/comercial/modalidades-pagamento')
 export const buscarConfiguracaoPix = () => chamar<ConfiguracaoPix>('/admin/comercial/pix')
 export const salvarConfiguracaoPix = (dados: { chave: string; nomeRecebedor: string; cidade: string; qrCode?: string }) => chamar<ConfiguracaoPix>('/admin/comercial/pix', 'PUT', dados)
 export const confirmarPagamento = (id: string, referenciaBancaria: string) => chamar<PagamentoDaConta>(`/admin/comercial/pagamentos/${id}/confirmar`, 'POST', { referenciaBancaria })

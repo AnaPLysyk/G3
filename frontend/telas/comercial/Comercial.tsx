@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  buscarConfiguracaoPix, buscarVisaoGeral, editarSiteAutorizado, formatarData, formatarReais,
+  buscarConfiguracaoPix, buscarModalidadesPagamento, buscarVisaoGeral, editarSiteAutorizado, formatarData, formatarReais, type ModalidadesPagamento,
   lerSiteAutorizado, listarAutorizacoesComerciais, listarPlanosComerciais, listarServicosComerciais, listarUsuarios,
   responderServico, salvarConfiguracaoPix, salvarPlano,
   type AutorizacaoEdicao, type Plano, type SolicitacaoServico, type StatusSolicitacaoServico, type VisaoGeral,
@@ -28,6 +28,7 @@ const ABAS: Array<{ id: Aba; rotulo: string }> = [
 
 export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
   const [aba, setAba] = useState<Aba>('visao-geral')
+  const [configurarPix,setConfigurarPix]=useState(false)
   const pagamentos = usePagamentosComerciais()
   const pendentes = pagamentos.clientes?.filter(p => p.status === 'informado' || p.status === 'pendente').length ?? 0
   // Vindo da aba Planos, abre Usuários já filtrado pelo plano escolhido.
@@ -40,7 +41,7 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         <h2>Comercial</h2>
         <div className="comercial__abas" role="tablist" aria-label="Seções do comercial">
           {ABAS.map((item) => (
-            <button key={item.id} type="button" role="tab" data-aba={item.id} aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setAba(item.id) }}>{item.rotulo}{item.id === 'pagamentos' && pendentes > 0 && <span className="comercial__contador" title={`${pendentes} cobranças em aberto`}>{pendentes}</span>}</button>
+            <button key={item.id} type="button" role="tab" data-aba={item.id} aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setConfigurarPix(false); setAba(item.id) }}>{item.rotulo}{item.id === 'pagamentos' && pendentes > 0 && <span className="comercial__contador" title={`${pendentes} cobranças em aberto`}>{pendentes}</span>}</button>
           ))}
         </div>
         <button type="button" className="comercial__fechar" onClick={aoFechar} aria-label="Fechar comercial">×</button>
@@ -60,9 +61,8 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         {aba === 'planos' && <AbaPlanos aoVerUsuarios={(plano) => { setPlanoDosUsuarios(plano); setAba('usuarios') }} />}
         {aba === 'pagamentos' && (
           <>
-            <AbaPagamentos {...pagamentos} />
-            <h3 className="comercial__secao">Configuração do Pix</h3>
-            <AbaPix />
+            <div hidden={configurarPix}><AbaPagamentos {...pagamentos} aoConfigurarPix={()=>setConfigurarPix(true)} /></div>
+            {configurarPix&&<ConfiguracaoPagamentos aoVoltar={()=>setConfigurarPix(false)}/>}
           </>
         )}
         {aba === 'servicos' && <AbaServicos />}
@@ -451,6 +451,44 @@ function LinhaDaAutorizacao({ autorizacao }: { autorizacao: AutorizacaoEdicao })
   )
 }
 
+function ConfiguracaoPagamentos({aoVoltar}:{aoVoltar:()=>void}){
+  const [modalidade,setModalidade]=useState<'manual'|'asaas'>('manual')
+  return <section className="pagamentos__pix" aria-label="Configuração de pagamentos">
+    <header className="pagamentos__topo"><h3>Modalidades de pagamento</h3><button type="button" onClick={aoVoltar}>Voltar às cobranças</button></header>
+    <nav className="pagamentos__modalidades" aria-label="Modalidades de pagamento">
+      <button type="button" aria-pressed={modalidade==='manual'} onClick={()=>setModalidade('manual')}>Pix manual <small>Modalidade atual</small></button>
+      <button type="button" aria-pressed={modalidade==='asaas'} onClick={()=>setModalidade('asaas')}>Automático · Asaas <small>Em preparação</small></button>
+    </nav>
+    <div hidden={modalidade!=='manual'}><AbaPix/></div>
+    {modalidade==='asaas'&&<ConfiguracaoAsaas/>}
+  </section>
+}
+
+function ConfiguracaoAsaas(){
+  const [dados,setDados]=useState<ModalidadesPagamento|null>(null)
+  const [erro,setErro]=useState('')
+  const consultar=useCallback(()=>{setErro('');void buscarModalidadesPagamento().then(setDados).catch(e=>setErro(mensagemDe(e,'Não foi possível consultar a preparação do Asaas.')))},[])
+  useEffect(consultar,[consultar])
+  const asaas=dados?.asaas
+  const estado=(v:boolean|undefined)=>v===undefined?'Não consultado':v?'Informado no servidor · não verificado':'Pendente'
+  return <section className="pagamentos__asaas" aria-label="Configuração Asaas">
+    <h4>Integração automática</h4>
+    <p className="comercial__nota">Preparação da integração. Nenhuma cobrança é enviada ao Asaas nesta versão. O Pix manual permanece como modalidade atual.</p>
+    <dl className="pagamentos__config-lista">
+      <div><dt>Ambiente <code>ASAAS_AMBIENTE</code></dt><dd>{asaas?.ambiente==='sandbox'?'Sandbox (testes)':asaas?.ambiente==='producao'?'Produção · não ativada':asaas?'Não configurado':'Não consultado'}</dd></div>
+      <div><dt>Chave da API <code>ASAAS_API_KEY</code></dt><dd>{estado(asaas?.chaveConfigurada)}</dd></div>
+      <div><dt>Token do webhook <code>ASAAS_WEBHOOK_TOKEN</code></dt><dd>{estado(asaas?.webhookConfigurado)}</dd></div>
+      <div><dt>Checkout e integração</dt><dd>Implementação e homologação pendentes</dd></div>
+    </dl>
+    {erro&&<p role="alert" className="comercial__erro">{erro}</p>}
+    <div className="comercial__acoes"><button type="button" onClick={consultar}>Atualizar situação</button><button type="button" disabled>Ativar automático</button></div>
+    <h4>Preparar no ambiente de testes</h4>
+    <ol><li>Criar conta Sandbox do Asaas.</li><li>Configurar as variáveis privadas no servidor Render: ambiente sandbox, chave de API e token de autenticação de webhook. Não inserir segredos no checkout ou no navegador.</li><li>Implementar criação de checkout por cobrança, retorno de navegação e confirmação autenticada por webhook, com deduplicação de eventos.</li><li>Validar cobranças, cancelamento, expiração e liberação da assinatura antes da ativação.</li></ol>
+    <h4>Checkout futuro</h4><p className="comercial__nota">Resumo do plano, preço e identificação visual do Prumo G3 antes de encaminhar o cliente ao checkout hospedado. Pix e cartão poderão ser disponibilizados conforme a integração homologada. Retornar do checkout não confirma recebimento.</p>
+    <div className="comercial__acoes"><a className="comercial__link" href="https://docs.asaas.com/docs/sandbox" target="_blank" rel="noreferrer">Sandbox Asaas</a><a className="comercial__link" href="https://docs.asaas.com/docs/checkout-asaas" target="_blank" rel="noreferrer">Documentação do checkout</a></div>
+  </section>
+}
+
 function AbaPix() {
   const [chave, setChave] = useState('')
   const [nomeRecebedor, setNomeRecebedor] = useState('')
@@ -472,8 +510,7 @@ function AbaPix() {
     finally { setSalvando(false) }
   }
   return (
-    <form className="comercial__plano" onSubmit={salvar} aria-label="Configuração Pix">
-      <h3>Pix semiautomático</h3>
+    <form className="comercial__plano pagamentos__pix-form" onSubmit={salvar} aria-label="Configuração Pix">
       <p className="comercial__nota">Esta etapa não realiza cobranças. O QR com valor e txid é gerado por cobrança a partir destes dados; a confirmação continua manual, com referência bancária.</p>
       <label>Nome do recebedor<input value={nomeRecebedor} minLength={2} maxLength={120} onChange={(evento) => setNomeRecebedor(evento.target.value)} required /></label>
       <label>Chave Pix (prefira aleatória)<input value={chave} minLength={3} maxLength={200} onChange={(evento) => setChave(evento.target.value)} required /></label>
