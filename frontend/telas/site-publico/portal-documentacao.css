@@ -206,3 +206,17 @@
 .docs-suporte-resultado code{font-family:"Prumo Mono",monospace;overflow-wrap:anywhere}
 @media(max-width:800px){.docs-suporte-grade{grid-template-columns:minmax(0,1fr);gap:28px}.docs-suporte-ajuda{position:static}}
 @media(max-width:520px){.docs-suporte-linha{grid-template-columns:minmax(0,1fr);gap:6px}}
+
+/* Regressão de produção: a composição genérica não pode estreitar nem encobrir a documentação. */
+.site-renderer[data-documentacao="1"]{min-height:100dvh;background:radial-gradient(ellipse at 78% 16%,#211b40 0,transparent 57%),radial-gradient(ellipse at 16% 82%,#103048 0,transparent 56%),linear-gradient(#02040c,#060c1f)!important}
+.site-renderer[data-documentacao="1"][data-tema-docs="claro"]{background:linear-gradient(#f4f7fd,#e3eaf7)!important}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)>.docs-ceu{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;z-index:0}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao)>.docs-ceu canvas{width:100%;height:100%;display:block}
+.site-renderer[data-documentacao="1"] .site-renderer__pagina .site-renderer__secao:not(#a){background:transparent;box-shadow:none;border:0;border-radius:0;clip-path:none}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] #qa-demo>.site-renderer__componentes{width:100%;max-width:none;justify-items:stretch;grid-template-columns:minmax(0,1fr)}
+.site-renderer[data-documentacao="1"] .docs-demo{width:100%;max-width:none;justify-self:stretch;grid-column:1/-1}
+.site-renderer[data-documentacao="1"] .docs-demo iframe{width:100%;height:clamp(500px,62vw,750px)}
+.docs-demo__janela{position:relative;min-width:0}
+.docs-demo__carregamento{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;text-align:center;background:color-mix(in srgb,var(--site-card) 92%,transparent);z-index:2}
+.docs-demo__carregamento button,.docs-demo__carregamento a{border:1px solid var(--site-accent);background:var(--site-card);color:var(--site-texto);border-radius:8px;padding:8px 14px;font:inherit;text-decoration:none;cursor:pointer}
+@media(max-width:640px){.site-renderer[data-documentacao="1"] .docs-demo iframe{height:520px}}

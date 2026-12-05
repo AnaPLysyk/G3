@@ -85,6 +85,8 @@ function hashDaNarracao(texto: string) { let h=0x811c9dc5; for(let i=0;i<texto.l
 export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const quadro = useRef<HTMLIFrameElement>(null)
   const [estado, setEstado] = useState(estadoInicial)
+  const [tentativa,setTentativa]=useState(0)
+  const [demorou,setDemorou]=useState(false)
   const [legenda, setLegenda] = useState('')
   const [narra, setNarra] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -140,12 +142,15 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
     if(ativa&&estadoAtual.current.ativo&&!estadoAtual.current.pausado&&ultimaFala.current?.indice===estadoAtual.current.indice)narrar(ultimaFala.current)
   }
   const pronto=estado.total>0
+  useEffect(()=>{if(pronto)return;const win=quadro.current?.ownerDocument.defaultView;if(!win)return;const id=win.setTimeout(()=>setDemorou(true),18000);return()=>win.clearTimeout(id)},[pronto,tentativa])
+  const tentarNovamente=()=>{pararVoz();estadoAtual.current=estadoInicial;setEstado(estadoInicial);setDemorou(false);setAviso('');setLegenda('');setTentativa(v=>v+1)}
   const tocando=estado.ativo&&!estado.pausado
   return <div className="docs-demo" data-pronto={pronto?'sim':'nao'}>
     <div className="docs-demo__cabecalho"><span>Prumo QA</span><span className="docs-demo__selo">Dados simulados</span></div>
-    <iframe ref={quadro} title="Demonstração interativa do Prumo QA" src={origemDemo}
+    <div className="docs-demo__janela"><iframe key={tentativa} ref={quadro} title="Demonstração interativa do Prumo QA" src={origemDemo}
       sandbox="allow-scripts allow-forms" allow="microphone 'none'; camera 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"
       referrerPolicy="no-referrer" onLoad={()=>{enviar('tema',{valor:tema==='claro'?'claro':'escuro'});enviar('som',{ligado:voz.current})}} />
+    {!pronto&&<div className="docs-demo__carregamento" role="status"><strong>{demorou?'A demonstração está demorando para responder.':'Carregando o aplicativo demonstrativo…'}</strong><span>{demorou?'Tente novamente ou abra a demonstração original.':'Preparando os dados simulados e as etapas da apresentação.'}</span>{demorou&&<><button type="button" onClick={tentarNovamente}>Tentar novamente</button><a href="https://prumo-qa-docs.onrender.com/demo.html" target="_blank" rel="noopener noreferrer">Abrir demonstração original</a></>}</div>}</div>
     <audio ref={audio} preload="none" aria-hidden="true" />
     <div className="docs-demo__controles" role="group" aria-label="Controles da demonstração">
       <button type="button" disabled={!pronto} aria-pressed={tocando} onClick={()=>enviar('tocar')}>Robô guia</button>
