@@ -684,7 +684,7 @@ test('vitrine de loja: grade por modelo, estoque, promoção e expiração', asy
   const website=siteComWhatsapp(null,'Loja de teste')
   const c=website.paginas[0].secoes[1].componentes[0]
   const base={id:'neon-38',categoriaId:'tenis',nome:'Tênis Neon',descricao:'Modelo esportivo',tamanho:'38',precoCentavos:20000,imagem:'',disponivel:true,visivel:true,quantidadeMaxima:10,estoque:2,modeloId:'neon',semComplementos:true,promocao:{etiqueta:'Liquidação',descontoPercentual:20,terminaEm:'2099-12-15'}}
-  c.cardapio={vitrineLoja:true,compraDemonstrativa:true,categorias:[{id:'tenis',nome:'Tênis'}],produtos:[base,{...base,id:'neon-39',tamanho:'39',estoque:0},{...base,id:'expirado',nome:'Tênis Clássico',modeloId:'classico',estoque:5,promocao:{etiqueta:'Oferta antiga',descontoPercentual:50,terminaEm:'2000-01-01'}}],complementos:[]}
+  c.cardapio={vitrineLoja:true,compraDemonstrativa:true,cupomDemonstrativo:{codigo:'VESTA10',descontoPercentual:10,terminaEm:'2099-12-20'},categorias:[{id:'tenis',nome:'Tênis'}],produtos:[base,{...base,id:'neon-39',tamanho:'39',estoque:0},{...base,id:'expirado',nome:'Tênis Clássico',modeloId:'classico',estoque:5,promocao:{etiqueta:'Oferta antiga',descontoPercentual:50,terminaEm:'2000-01-01'}}],complementos:[]}
   const salvo=await publicar(request,token,primeiro,website)
   expect(salvo.status(),await salvo.text()).toBe(200)
   const {pagina,site}=await abrirSite(browser,primeiro)
@@ -706,7 +706,22 @@ test('vitrine de loja: grade por modelo, estoque, promoção e expiração', asy
     await expect(neon.getByText('Limite na sacola').first()).toBeVisible()
     await cat.getByRole('button',{name:'Finalizar compra (simulação)'}).click()
     await expect(site.getByRole('dialog')).toContainText('R$ 320,00')
+    await expect(site.getByRole('dialog')).toContainText('Você economiza: R$ 80,00')
     await site.getByRole('button',{name:'Continuar explorando'}).click()
+    await cat.getByLabel('Cupom de desconto (simulação)').fill('INVALIDO')
+    await cat.getByRole('button',{name:'Aplicar',exact:true}).click()
+    await expect(cat.getByText('Cupom inválido ou expirado.')).toBeVisible()
+    await expect(cat.locator('[data-total]')).toHaveText('R$ 320,00')
+    await cat.getByLabel('Cupom de desconto (simulação)').fill('vesta10')
+    await cat.getByRole('button',{name:'Aplicar',exact:true}).click()
+    await expect(cat.locator('[data-total]')).toHaveText('R$ 288,00')
+    await expect(cat.locator('[data-economia]')).toHaveText('R$ 112,00')
+    await cat.getByRole('button',{name:'Finalizar compra (simulação)'}).click()
+    await expect(site.getByRole('dialog')).toContainText('Você economiza: R$ 112,00')
+    await expect(site.getByRole('dialog')).toContainText('Total: R$ 288,00')
+    await site.getByRole('button',{name:'Continuar explorando'}).click()
+    await cat.locator('.loja-cupom').getByRole('button',{name:'Remover'}).click()
+    await expect(cat.locator('[data-total]')).toHaveText('R$ 320,00')
     await pagina.setViewportSize({width:390,height:844})
     await expect.poll(()=>site.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2)
   }finally{await pagina.context().close()}

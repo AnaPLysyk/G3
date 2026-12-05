@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  PEDIDO_VAZIO,
+  PEDIDO_VAZIO, resumoDaEconomia,
   precoAtual, promocaoAtiva, fimDaPromocao, saldoNoPedido, chaveDoModelo,
   adicionarAoPedido,
   alternarComplemento,
@@ -274,4 +274,22 @@ test('grade: estoque limita a soma das linhas, reposição manual e tamanho esgo
  assert.equal(pedidoValido({...c,produtos:[{...p,estoque:1}]},ped).itens.reduce((n,i)=>n+i.quantidade,0),1)
  assert.equal(adicionarAoPedido(PEDIDO_VAZIO,{...p,estoque:0},1).itens.length,0)
  assert.equal(chaveDoModelo({...p,modeloId:'m'}),chaveDoModelo({...p,modeloId:'m',tamanho:'40',precoCentavos:20000}))
+})
+
+test('economia: preço original, ofertas, cupom cumulativo e expiração',()=>{
+ const p={...produto('acai-500'),precoCentavos:37990,promocao:{etiqueta:'Liquidação',descontoPercentual:20,terminaEm:'2099-12-15'}}
+ const q={...produto('sorvete-300'),precoCentavos:25990,precoOriginalCentavos:29990}
+ const c={...cardapio,compraDemonstrativa:true,cupomDemonstrativo:{codigo:'VESTA10',descontoPercentual:10,terminaEm:'2099-12-20'},produtos:[p,q]}
+ let pedido=adicionarAoPedido(PEDIDO_VAZIO,p,1)
+ pedido=mudarQuantidade(pedido,c,1,1)
+ pedido=adicionarAoPedido(pedido,q,2)
+ const agora=Date.parse('2026-12-05T12:00:00Z')
+ const r=resumoDaEconomia(c,pedido,' vesta10 ',agora)
+ assert.deepEqual(r,{original:105970,subtotal:86774,descontos:19196,descontoCupom:8677,economia:27873,liquido:78097,cupomValido:true})
+ assert.equal(resumoDaEconomia(c,pedido,'INVALIDO',agora).descontoCupom,0)
+ assert.equal(resumoDaEconomia({...c,compraDemonstrativa:false},pedido,'VESTA10',agora).descontoCupom,0)
+ assert.equal(resumoDaEconomia(c,pedido,'VESTA10',Date.parse('2100-01-01')).economia,4000)
+ assert.equal(resumoDaEconomia(c,PEDIDO_VAZIO,'VESTA10',agora).liquido,0)
+ assert.equal(resumoDaEconomia(c,removerDoPedido(pedido,1),'VESTA10',agora).economia,6599)
+ assert.equal(resumoDaEconomia(c,pedido,'',agora).liquido,totalDoPedido(c,pedido))
 })

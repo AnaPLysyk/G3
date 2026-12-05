@@ -55,6 +55,7 @@ export interface ProdutoDoCardapio {
 
 export interface ConfigDoCardapio {
   compraDemonstrativa?: boolean
+  cupomDemonstrativo?: { codigo: string; descontoPercentual: number; terminaEm?: string }
   vitrineLoja?: boolean
   categorias: CategoriaDoCardapio[]
   produtos: ProdutoDoCardapio[]
@@ -162,15 +163,33 @@ export function saldoNoPedido(p:ProdutoDoCardapio,pedido:Pedido,exceto?:number) 
   return p.estoque===undefined?Infinity:Math.max(0,p.estoque-pedido.itens.filter(i=>i.produtoId===p.id&&i.id!==exceto).reduce((n,i)=>n+i.quantidade,0))
 }
 
-export function precoDoCopo(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
+export function precoDeReferencia(p: ProdutoDoCardapio, agora=Date.now()) {
+  return promocaoAtiva(p,agora)?.descontoPercentual ? p.precoCentavos : Math.max(p.precoCentavos,p.precoOriginalCentavos??0)
+}
+
+export function precoDoCopo(cardapio: ConfigDoCardapio, item: ItemDoPedido, agora=Date.now()) {
   const produto = achar(cardapio.produtos, item.produtoId)
   if (!produto) return 0
   const extras = complementosDoItem(item).reduce((soma, id) => soma + (achar(cardapio.complementos, id)?.precoCentavos ?? 0), 0)
-  return precoAtual(produto) + extras
+  return precoAtual(produto,agora) + extras
 }
 
-export function subtotalDoItem(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
-  return item.quantidade * precoDoCopo(cardapio, item)
+export function subtotalDoItem(cardapio: ConfigDoCardapio, item: ItemDoPedido, agora=Date.now()) {
+  return item.quantidade * precoDoCopo(cardapio, item,agora)
+}
+
+export function economiaDoItem(cardapio:ConfigDoCardapio,item:ItemDoPedido,agora=Date.now()) {
+ const p=achar(cardapio.produtos,item.produtoId)
+ return p?Math.max(0,precoDeReferencia(p,agora)-precoAtual(p,agora))*item.quantidade:0
+}
+
+export function resumoDaEconomia(cardapio:ConfigDoCardapio,pedido:Pedido,codigo='',agora=Date.now()) {
+ const subtotal=pedido.itens.reduce((s,i)=>s+subtotalDoItem(cardapio,i,agora),0)
+ const descontos=pedido.itens.reduce((s,i)=>s+economiaDoItem(cardapio,i,agora),0)
+ const cupom=cardapio.compraDemonstrativa?cardapio.cupomDemonstrativo:undefined
+ const cupomValido=Boolean(cupom&&codigo.trim().toUpperCase()===cupom.codigo&&agora<fimDaPromocao(cupom.terminaEm)&&cupom.descontoPercentual>0&&cupom.descontoPercentual<=100)
+ const descontoCupom=cupomValido?Math.round(subtotal*cupom!.descontoPercentual/100):0
+ return {original:subtotal+descontos,subtotal,descontos,descontoCupom,economia:descontos+descontoCupom,liquido:subtotal-descontoCupom,cupomValido}
 }
 
 export function bairroDoPedido(config: ConfigDoWhatsapp, pedido: Pedido) {
@@ -339,6 +358,8 @@ export function montarMensagem(config: ConfigDoWhatsapp, cardapio: ConfigDoCarda
     }
     if (taxaPendente(config,pedido)) partes.push('Taxa de entrega: selecione o bairro')
     else if (config.perguntarEntrega && pedido.entrega !== 'retirada' && ((config.taxaEntregaCentavos ?? 0) > 0 || config.bairrosEntrega?.length)) partes.push(`Taxa de entrega: ${formatarReais(taxaDoPedido(cardapio, pedido, config))}`)
+    const economia=resumoDaEconomia(cardapio,pedido)
+    if(config.incluirTotal&&economia.economia>0)partes.push(`Valor original dos itens: ${formatarReais(economia.original)}\nEconomia em produtos: ${formatarReais(economia.economia)}`)
     if (config.incluirTotal) partes.push(`${taxaPendente(config,pedido)?'Subtotal (sem entrega)':'Total estimado'}: ${formatarReais(totalDoPedido(cardapio, pedido, config))}`)
   }
   return partes.join('\n\n')

@@ -969,6 +969,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
         },
         complementos: { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['id', 'nome', 'precoCentavos'], properties: { id: { type: 'string', minLength: 1, maxLength: 100 }, nome: { type: 'string', maxLength: 80 }, precoCentavos: { type: 'integer', minimum: 0, maximum: 100000000 }, disponivel: { type: 'boolean' }, grupo: { type: 'string', maxLength: 40 } } } },
         vitrineLoja: { type: 'boolean', description: 'Agrupa tamanhos por modelo e exibe a grade de disponibilidade.' },
+        cupomDemonstrativo: { type: 'object', additionalProperties: false, required: ['codigo','descontoPercentual'], properties: { codigo: { type: 'string', minLength: 3, maxLength: 32, pattern: '^[A-Z0-9_-]+$' }, descontoPercentual: { type: 'integer', minimum: 1, maximum: 100 }, terminaEm: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } } },
         compraDemonstrativa: { type: 'boolean', description: 'Simula a finalização sem enviar pedidos.' },
         tituloDoPedido: { type: 'string', maxLength: 80, description: 'Título exibido acima do resumo do pedido.' },
         etapasDoPedido: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'string', maxLength: 30 }, description: 'Rótulos das quatro etapas do pedido.' },

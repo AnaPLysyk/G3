@@ -4152,3 +4152,15 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-renderer__secao:has(> .site-renderer__componentes > [data-composicao-cinematografica=sim]){padding-block:clamp(18px,2vw,30px)}
 .site-vitrine-camadas[data-composicao-cinematografica=sim] .site-vitrine-camadas__texto p{color:var(--site-local-text,var(--site-texto,#eef0ec));font-weight:500}
 @media(max-width:760px){.site-vitrine-camadas[data-composicao-cinematografica=sim] .site-vitrine-camadas__texto :is(figcaption,p){text-align:center}}
+
+/* Economia da compra, independente do modo de demonstração. */
+.loja-economia__item{display:block;font-size:.85rem;color:var(--site-accent,currentColor);font-weight:700;line-height:1.4}
+.loja-economia{display:grid;gap:10px;margin:16px 0;padding:14px 0;border-block:1px solid var(--site-border,#8885);font-size:.95rem}
+.loja-economia>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.loja-economia__total{color:var(--site-accent,currentColor);font-weight:800}
+.loja-economia__total strong{font-size:1.25rem}
+.loja-cupom{margin:16px 0;display:grid;gap:8px;font-size:.9rem}
+.loja-cupom__linha{display:flex;gap:8px;flex-wrap:wrap}
+.loja-cupom__linha input{min-width:0;flex:1 1 120px;padding:10px;border:1px solid var(--site-border,#8885);border-radius:4px;background:transparent;color:inherit}
+.loja-cupom button{padding:8px 12px;border:1px solid var(--site-border,#8885);border-radius:4px;background:transparent;color:inherit;cursor:pointer}
+.loja-cupom button:disabled{opacity:.5;cursor:not-allowed}
