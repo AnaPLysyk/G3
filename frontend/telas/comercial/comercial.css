@@ -740,3 +740,44 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
  .usuarios-admin__gestao-acoes{grid-template-columns:minmax(0,1fr)}
  .usuarios-admin .comercial__detalhe>form,.usuarios-admin .comercial__detalhe>form:has(label+label){grid-template-columns:minmax(0,1fr)}
 }
+
+/* Planos comerciais: comparação em linhas, edição apenas quando solicitada. */
+.planos-admin{--plano-colunas:minmax(0,1.35fr) minmax(100px,.9fr) minmax(115px,1fr) minmax(95px,.8fr) minmax(100px,.8fr) 90px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+.planos-admin__topo{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;padding:5px 8px 8px;border-bottom:1px solid var(--linha)}
+.planos-admin__topo h3{margin:0;font-size:.95rem;color:var(--titulo)}
+.planos-admin__topo .comercial__nota{margin:0;font-size:.74rem}
+.planos-admin__ajuda{margin-left:auto;min-width:0}
+.planos-admin__ajuda summary{color:var(--suave);font-size:.75rem;cursor:pointer}
+.planos-admin__ajuda[open]{flex:1 1 100%;margin-left:0}
+.planos-admin__ajuda p{padding:6px 0;max-width:850px}
+.planos-admin__colunas,.planos-admin .comercial__plano-topo{display:grid;grid-template-columns:var(--plano-colunas);align-items:center;gap:10px;padding:6px 8px}
+.planos-admin__colunas{color:var(--suave);font-size:.73rem;border-bottom:1px solid var(--linha)}
+.comercial .planos-admin form.comercial__plano[data-plano]{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:0;border-bottom:1px solid var(--linha);padding:0;min-width:0;background:transparent}
+.planos-admin .comercial__plano-topo{min-height:48px}
+.planos-admin .comercial__plano-topo h3{font-size:.85rem;color:var(--titulo)}
+.planos-admin .comercial__plano-preco{flex-wrap:wrap;gap:3px;font-size:.74rem}
+.planos-admin .comercial__plano-preco strong{font-size:.9rem;letter-spacing:0}
+.comercial .planos-admin .comercial__plano-usuarios,.comercial .planos-admin .planos-admin__editar{min-height:30px;padding:3px 4px;border:0;background:transparent;font-size:.75rem;white-space:normal;text-align:left;color:var(--acento)}
+.comercial .planos-admin .comercial__plano-usuarios:disabled{color:var(--suave);opacity:1}
+.planos-admin .planos-admin__editar::after{content:' +'}
+.planos-admin .planos-admin__editar[aria-expanded=true]::after{content:' −'}
+.planos-admin__limites{display:grid;gap:1px;font-size:.8rem}
+.planos-admin__limites small{color:var(--suave);font-size:.72rem}
+.planos-admin .planos-admin__estado{background:transparent;padding:0;border:0;border-radius:0;color:var(--suave);font-size:.76rem}
+.planos-admin .planos-admin__estado[data-disponivel=true]{color:var(--ok)}
+.planos-admin .planos-admin__estado[data-disponivel=true]::before{background:var(--ok)}
+.planos-admin .planos-admin__detalhe[hidden]{display:none}
+.planos-admin__detalhe{padding:10px 12px 14px;border-top:1px solid var(--linha);display:grid;gap:8px}
+.planos-admin .comercial__chips{gap:4px 8px}
+.planos-admin .comercial__editar-campos{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;border-top:1px solid var(--linha);padding-top:10px;gap:8px 12px}
+.planos-admin .comercial__editar-campos .comercial__permissoes{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;padding:8px 0}
+.planos-admin .comercial__permissoes small{grid-column:1/-1;color:var(--suave)}
+.planos-admin .comercial__editar-campos>button{justify-self:start}
+.planos-admin form>p[role=status]{padding:4px 8px;color:var(--suave)}
+@media(max-width:900px){.planos-admin{--plano-colunas:minmax(0,1.1fr) minmax(85px,.8fr) minmax(85px,1fr) minmax(80px,.7fr) minmax(85px,.8fr) 75px}.planos-admin .comercial__editar-campos,.planos-admin .comercial__editar-campos .comercial__permissoes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+ .planos-admin__colunas{display:none}
+ .planos-admin .comercial__plano-topo{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:8px 4px}
+ .planos-admin .comercial__editar-campos,.planos-admin .comercial__editar-campos .comercial__permissoes{grid-template-columns:minmax(0,1fr)}
+ .planos-admin__ajuda{margin-left:0}
+}

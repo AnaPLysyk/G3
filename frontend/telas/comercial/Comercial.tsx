@@ -121,10 +121,11 @@ function AbaPlanos({ aoVerUsuarios }: { aoVerUsuarios: (plano: string) => void }
   if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
   if (!planos) return <p>Carregando…</p>
   return (
-    <div className="comercial__planos">
-      <p className="comercial__nota">Assinaturas existentes mantêm o valor, a periodicidade e o limite de sites contratados. As permissões de design e manutenção seguem a configuração atual do plano. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p>
+    <section className="comercial__planos planos-admin" aria-label="Gestão de planos">
+      <header className="planos-admin__topo"><h3>Planos</h3><span className="comercial__nota">{planos.length} planos cadastrados</span><details className="planos-admin__ajuda"><summary>Regras de contratação</summary><p className="comercial__nota">Assinaturas existentes mantêm o valor, a periodicidade e o limite de sites contratados. As permissões de design e manutenção seguem a configuração atual do plano. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p></details></header>
+      <div className="planos-admin__colunas" aria-hidden="true"><span>Plano</span><span>Valor</span><span>Usuários</span><span>Sites / manutenção</span><span>Contratação</span><span>Ações</span></div>
       {planos.map((plano) => <FormularioDoPlano key={plano.id} plano={plano} usuarios={contagem[plano.id] ?? 0} aoVerUsuarios={() => aoVerUsuarios(plano.id)} />)}
-    </div>
+    </section>
   )
 }
 
@@ -147,6 +148,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   const [efeitos,setEfeitos] = useState(plano.efeitosDisponiveis !== false)
   const [limiteIA,setLimiteIA] = useState(plano.limiteGeracoesIA ?? 0)
   const [disponivel, setDisponivel] = useState(plano.disponivel)
+  const [aberto,setAberto]=useState(false)
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
   // O servidor só aceita centavos inteiros; a administradora digita em reais.
@@ -179,15 +181,13 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
     <form className="comercial__plano" data-plano={plano.id} onSubmit={salvar} aria-label={`Plano ${plano.nome}`}>
       <header className="comercial__plano-topo">
         <h3>{nome || plano.nome}</h3>
-        {!disponivel && <span className="comercial__selo">Indisponível</span>}
-        <button type="button" className="comercial__plano-usuarios" onClick={aoVerUsuarios} disabled={usuarios === 0} aria-label="Ver usuários" title="Ver os usuários deste plano">
-          {usuarios} {usuarios === 1 ? 'usuário' : 'usuários'} neste plano
-        </button>
+        <p className="comercial__plano-preco"><strong>{gratuito ? 'Grátis' : reais(valorCentavos)}</strong>{!gratuito && <span>/{periodicidade === 'anual' ? 'ano' : 'mês'}</span>}</p>
+        <button type="button" className="comercial__plano-usuarios" onClick={aoVerUsuarios} disabled={usuarios === 0} aria-label="Ver usuários" title="Ver os usuários deste plano">{usuarios} {usuarios === 1 ? 'usuário' : 'usuários'} neste plano</button>
+        <span className="planos-admin__limites"><span>{plural(limite,'site','sites')}</span><small>{plural(manutencao,'solicitação','solicitações')}</small></span>
+        <span className="comercial__selo planos-admin__estado" data-disponivel={disponivel}>{disponivel?'Disponível':'Indisponível'}</span>
+        <button type="button" className="planos-admin__editar" aria-expanded={aberto} aria-controls={'plano-edicao-'+plano.id} onClick={()=>setAberto(v=>!v)}>Editar plano</button>
       </header>
-      <p className="comercial__plano-preco">
-        <strong>{gratuito ? 'Grátis' : reais(valorCentavos)}</strong>
-        {!gratuito && <span>/{periodicidade === 'anual' ? 'ano' : 'mês'}</span>}
-      </p>
+      <div className="planos-admin__detalhe" id={'plano-edicao-'+plano.id} hidden={!aberto}>
       {descricao && <p className="comercial__plano-descricao">{descricao}</p>}
       <ul className="comercial__chips" aria-label="O que o plano inclui">
         <li>{plural(limite, 'site publicado', 'sites publicados')}</li>
@@ -200,8 +200,6 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         {efeitos && <li>Cascatas, marcas animadas e partículas</li>}
         {listaDeServicos.map((servico) => <li key={servico} className="comercial__chips-servico">{servico}</li>)}
       </ul>
-      <details className="comercial__editar">
-        <summary>Editar plano</summary>
         <div className="comercial__editar-campos">
       <label>Nome<input type="text" value={nome} minLength={2} maxLength={60} onChange={(evento) => setNome(evento.target.value)} required /></label>
       <label>Descrição<input type="text" value={descricao} maxLength={300} onChange={(evento) => setDescricao(evento.target.value)} /></label>
@@ -240,7 +238,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
       <label className="comercial__marcar"><input type="checkbox" checked={disponivel} onChange={(evento) => setDisponivel(evento.target.checked)} />Disponível para contratação</label>
         <button type="submit" disabled={salvando || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
         </div>
-      </details>
+      </div>
       {mensagem && <p role="status">{mensagem}</p>}
     </form>
   )
