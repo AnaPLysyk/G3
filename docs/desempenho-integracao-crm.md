@@ -65,3 +65,13 @@ O contrato `backend/site-publico/contrato-monitoramento.ts` cobre todos os tipos
 - Não capturamos conteúdo digitado, resposta de missão, URL completa clicada, telefone ou identidade do visitante. A coleta de navegador é best effort; não comprova recebimento, download concluído, pagamento, agendamento externo, visualização humana ou conversão. Links indiretos/externos fora dos componentes nativos podem não ser atribuídos.
 - Migrações 029 e 040: adicionam duração, ações e identificadores de componente/página sem reescrever eventos antigos. Eventos legados sem identificadores não são atribuídos retroativamente a um componente.
 - Testes: paridade do catálogo, ações válidas/inválidas, isolamento, exclusão de exemplos, publicação e republicação, eventos de FAQ/visibilidade/missões, vínculo de vídeo com eventos DOM simulados, gráficos, filtros e WhatsApp simulado. Consultas SQL verificadas em tabelas temporárias do Neon. Não houve envio real de mensagem nem validação de todos os componentes individualmente em navegador real.
+
+## Regressão ampliada de integração (05/12/2026)
+
+- Matriz independente de 55 cenários: 40 tipos individuais pela API real em memória, 10 modelos, isolamento/autorização, pedidos, paridade do catálogo e limites por site/IP e global. Não utiliza o contrato como oráculo da própria regra.
+- Regressão unitária do workspace: 502/502 PASS, incluindo alterações comerciais simultâneas que não pertencem a esta entrega.
+- Regressão Playwright inicial: 48 PASS, 2 FAIL e 2 NOT_RUN de 52; reteste dos dois cenários com falha, seis cenários de desempenho e dois novos testes de mídia/carrossel: 10/10 PASS. Mídia WebM produzida e reproduzida pelo Chromium, sem CDN; carrossel rolado de fato, FAQ aberto/fechado e painel validado em 390, 768 e 1366 px.
+- Limite de telemetria: 180/min por site/IP e 1800/min globais por IP, mapas limitados a 10 mil chaves cada; HTTP 429 com Retry-After quando excedido. Testes verificam as duas cotas sem tráfego real.
+- Neon homologação: migrations 029 e 040 confirmadas; teste SQL em tabela temporária com a estrutura efetiva do banco, deduplicação, isolamento por site e separação de tempo de vídeo e página.
+- CI do SHA 7951fe5: build, smoke, OpenAPI e unit PASS; E2E 334 PASS, 1 FAIL (seta do painel escuro, conteúdo CSS ::after), 9 SKIP. Não tratar como homologação integral aprovada.
+- As verificações de API usam repositório em memória, e WhatsApp é simulado. A validação de persistência de ponta a ponta por conta descartável na homologação e a confirmação de mensagens pelo WhatsApp Business permanecem pendentes.

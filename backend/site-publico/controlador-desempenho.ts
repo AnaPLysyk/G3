@@ -21,13 +21,21 @@ function componentes(lista:ComponenteDoSite[],colecoes:{id:string;itens:string[]
 export async function registerDesempenhoRoutes(app:FastifyInstance,repo:RepositorioPlataforma,assinaturas?:ServicoAssinaturas){
  const servico=new PortfolioUsuarioService(repo,assinaturas)
  const limites=new Map<string,{ate:number;n:number}>()
+ const limitesIp=new Map<string,{ate:number;n:number}>()
+ // Sites independentes não competem pela mesma cota de telemetria.
+ // Mantém teto global por IP e limite de memória contra abuso entre endereços.
+ function excedeu(mapa:Map<string,{ate:number;n:number}>,chave:string,agora:number,maximo:number){
+   if(mapa.size>=10000){for(const [k,v] of mapa)if(v.ate<=agora)mapa.delete(k);if(mapa.size>=10000&&!mapa.has(chave))return true}
+   let limite=mapa.get(chave)
+   if(!limite||limite.ate<=agora){limite={ate:agora+60000,n:0};mapa.set(chave,limite)}
+   return ++limite.n>maximo
+ }
  app.post<{Params:{endereco:string};Body:Entrada}>('/api/v1/portfolios/:endereco/eventos',{bodyLimit:8192,schema:{tags:['Desempenho'],summary:'Registra interação anônima de site publicado',params:{type:'object',required:['endereco'],properties:{endereco:{type:'string',minLength:1,maxLength:80}}},body:{type:'object',additionalProperties:false,required:['id','visita','tipo','pagina','origem'],properties:{id:{type:'string',maxLength:36},visita:{type:'string',maxLength:36},tipo:{type:'string',enum:['acesso','interacao','pedido','whatsapp','permanencia','observacao']},pagina:{type:'string',maxLength:160},origem:{type:'string',enum:origens},acao:{type:'string',enum:Object.keys(rotulosDeEvento)},duracaoMs:{type:'integer',minimum:1,maximum:30000},componente:{type:'string',maxLength:160},whatsappId:{type:'string',maxLength:160},entrega:{type:'string',enum:['entrega','retirada']},bairroEntregaId:{type:'string',maxLength:160},itens:{type:'array',maxItems:50,items:{type:'object',additionalProperties:false,required:['produtoId','quantidade'],properties:{produtoId:{type:'string',maxLength:160},quantidade:{type:'integer',minimum:1,maximum:99},complementoIds:{type:'array',maxItems:50,items:{type:'string',maxLength:160}},copos:{type:'array',maxItems:20,items:{type:'object',additionalProperties:false,required:['produtoId','complementoIds'],properties:{produtoId:{type:'string',maxLength:160},complementoIds:{type:'array',maxItems:50,items:{type:'string',maxLength:160}}}}}}}}}}}},async(req,reply)=>{
    const b=req.body
    if(!uuid.test(b.id)||!uuid.test(b.visita))return reply.code(400).send({code:'EVENTO_INVALIDO',message:'Evento inválido.'})
-   const agora=Date.now(), chave=createHash('sha256').update(req.ip).digest('hex')
-   if(limites.size>=10000){for(const [k,v] of limites)if(v.ate<agora)limites.delete(k);if(limites.size>=10000&&!limites.has(chave))return reply.code(429).send({code:'LIMITE',message:'Limite de eventos.'})}
-   let limite=limites.get(chave);if(!limite||limite.ate<agora){limite={ate:agora+60000,n:0};limites.set(chave,limite)}
-   if(++limite.n>180)return reply.code(429).send({code:'LIMITE',message:'Limite de eventos.'})
+   const agora=Date.now(), ip=createHash('sha256').update(req.ip).digest('hex')
+   const chave=ip+':'+req.params.endereco.trim().toLowerCase()
+   if(excedeu(limitesIp,ip,agora,1800)||excedeu(limites,chave,agora,180))return reply.header('Retry-After','60').code(429).send({code:'LIMITE',message:'Limite de eventos.'})
    let p;try{p=await servico.buscarPublicado(req.params.endereco)}catch(e){if(e instanceof ErroPortfolioUsuario)return reply.code(404).send({code:'SITE_INDISPONIVEL',message:'Site indisponível.'});throw e}
    const pagina=p.conteudo.website?.paginas.find(x=>x.id===b.pagina&&x.visivel!==false)
    if(!pagina)return reply.code(400).send({code:'PAGINA_INVALIDA',message:'Página inválida.'})
