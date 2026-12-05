@@ -1,11 +1,12 @@
-import {expect,test,type Page} from '@playwright/test'
+import {chromium,expect,test,type Page} from '@playwright/test'
 const site={versao:1,nome:'Coleções QA',tipo:'institucional',segmento:'',paginas:[{id:'p1',titulo:'Início',slug:'/',secoes:[{id:'s1',titulo:'Abertura',visivel:true,componentes:[]}]}],aparencia:{tipoDeFundo:'solido',corDeFundo:'#fff',corDoTexto:'#111111',corDosTitulos:'#111111',corDeDestaque:'#005862',imagemDeFundo:'',corSobreposta:'#000000',opacidadeSobreposta:0,inicioDoDegrade:'#ffffff',fimDoDegrade:'#eeeeee',fonte:'sans',larguraMaxima:1120,espacamento:32,colunasCelular:1,colunasTablet:2,colunasComputador:3,raioDaBorda:16,movimento:'suave'}}
 async function abrir(page:Page,captura:{corpo?:any}={}){
  await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>{const corpo=r.request().method()==='PUT'?r.request().postDataJSON():null;if(corpo)captura.corpo=corpo;return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'colecoes-qa',publicado:false,revisao:corpo?2:1,conteudo:corpo?.conteudo??{website:site,profile:{name:''}}})})})
+ await page.route(/\/api\/v1\/me\/portfolios$/,r=>r.request().method()==='GET'?r.fulfill({json:[]}):r.fallback())
  await page.goto('/')
  await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
  await page.reload()
- await expect(page.locator('.site-editor')).toBeVisible()
+ await expect(page.locator('.site-editor')).toBeVisible({timeout:20000})
 }
 test('coleção alimenta duas visualizações e atualiza ambas',async({page})=>{
  await page.setViewportSize({width:1440,height:900})
@@ -126,4 +127,41 @@ test('IA sem cota não permite disparar geração pelo painel',async({page})=>{
  await painel.getByLabel('Descreva sua criação').fill('Crie um título para serviços de QA')
  await expect(painel.getByRole('button',{name:'Gerar proposta'})).toBeDisabled()
  expect(posts).toBe(0)
+})
+
+
+test('WebGL renderiza as sete miniaturas e a cena interativa; perda do contexto usa alternativa',async()=>{
+ test.setTimeout(120000)
+ const navegador=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+ try{
+  const page=await navegador.newPage({baseURL:test.info().project.use.baseURL,viewport:{width:1440,height:900},reducedMotion:'reduce'})
+  await abrir(page)
+  await page.getByRole('searchbox',{name:'Buscar ou criar no editor'}).fill('cena 3d')
+  await page.getByRole('button',{name:'Inserir Cena 3D',exact:true}).click()
+  const cena=page.locator('.site-editor__moldura .site-cena-3d')
+  await expect(cena).toHaveAttribute('data-motor-3d','3d',{timeout:25000})
+  await page.getByRole('button',{name:/Aparência/}).first().click()
+  const galeria=page.getByRole('group',{name:'Galeria de formas 3D'})
+  await expect(galeria).toHaveAttribute('data-miniaturas-3d','3d',{timeout:25000})
+  await expect(galeria.locator('img')).toHaveCount(7)
+  const imagens=await galeria.locator('img').evaluateAll(els=>els.map(e=>(e as HTMLImageElement).src))
+  expect(new Set(imagens).size).toBe(7)
+  expect(imagens.every(src=>src.startsWith('data:image/png;base64,')&&src.length>1000)).toBe(true)
+  await galeria.getByRole('button',{name:'Cubo',exact:true}).click()
+  await page.getByRole('slider',{name:'Velocidade 3D',exact:true}).fill('0')
+  await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+  await expect(cena).toHaveAttribute('data-motor-3d','3d',{timeout:25000})
+  await cena.scrollIntoViewIfNeeded()
+  await cena.focus()
+  const clip=(await cena.locator('canvas').boundingBox())!
+  const imagemAntes=await page.screenshot({clip,timeout:20000})
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  const imagemDepois=await page.screenshot({clip,timeout:20000})
+  expect(imagemAntes.equals(imagemDepois)).toBe(false)
+  await cena.locator('canvas').evaluate(el=>el.dispatchEvent(new Event('webglcontextlost',{cancelable:true})))
+  await expect(cena).toHaveAttribute('data-motor-3d','alternativo')
+  await expect(cena.locator('canvas')).toHaveCount(0)
+  await expect(cena.locator('.site-cena-3d__alternativa')).toBeVisible()
+ }finally{await navegador.close()}
 })

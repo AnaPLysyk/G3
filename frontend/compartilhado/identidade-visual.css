@@ -1816,3 +1816,6 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .barra-sessao-revogada{position:fixed;z-index:10000;left:50%;bottom:72px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:12px;border:1px solid var(--linha,#475569);border-radius:10px;background:var(--painel,#152033);color:var(--texto,#f1f5f9);box-shadow:0 8px 25px #0005;font-size:.85rem}
 .barra-sessao-revogada span{min-width:0;overflow-wrap:anywhere}
 .barra-sessao-revogada button{padding:7px 11px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+
+.barra-sessao-revogada{pointer-events:none}
+.barra-sessao-revogada button{pointer-events:auto}

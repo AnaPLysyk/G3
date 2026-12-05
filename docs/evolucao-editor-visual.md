@@ -161,3 +161,10 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Grade e resumo adaptados pela largura do próprio componente (container query), não apenas pela janela do navegador; duas colunas quando há espaço e uma coluna abaixo de 850 px. Preços e botões de adicionar permanecem sem quebra de palavras, com alvo de toque mínimo de 44 px.
 - Teste geométrico local passou com larguras do componente de 1000, 800, 550, 350 e 280 px, verificando colunas, limites dos cartões e tamanho do botão.
 - MVP real em homologação (commit 046a73c, antes do ajuste visual): acesso sem login validado em desktop 1440 px e celular 390 px; pequeno 330 ml + banana + granola + Nutella: total R$ 25,90, terceiro complemento incluso indisponível, link WhatsApp bloqueado sem endereço e disponível após endereço fictício ou retirada. Nenhuma mensagem foi enviada.
+
+
+### Grades de aparência e validação WebGL
+- Opções de aparência, paletas, fundos e partículas usam a mesma grade responsiva de duas colunas, com semântica de lista/grupo preservada e navegação por setas, Home e End. Biblioteca de inserção permanece contextual. Teste em 1440, 1024 e 390 px aprovado.
+- Sessão revogada: aviso pode ser fechado sem perder a ação Entrar novamente, que permanece na barra da conta. O alerta não captura cliques fora dos botões. Não altera autorização no servidor. Fixtures de edição simulam a leitura da lista de sites, para não produzir um 401 artificial com o token de teste. Os três casos do CI 47454645434 (247 PASS, 3 FAIL) passaram no reteste local; o cenário real de revogação continua na suíte de administradores.
+- Teste WebGL estrito aprovado no Chromium com SwiftShader: sete imagens PNG distintas produzidas pelo motor, rotação por teclado com diferença visual, e fallback após evento simulado de perda do contexto. Não certifica aceleração por GPU física, nem modelagem 3D avançada.
+- Build e OpenAPI aprovados. Correções direcionadas: 5/5 mais teste WebGL 1/1 no reteste. Nova regressão integral necessária.

@@ -46,7 +46,8 @@ async function abrirEditor(page: Page, captura?: { corpo?: any }, documento=site
     }
     await rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(portfolio) })
   })
-  await page.goto('/')
+  await page.route(/\/api\/v1\/me\/portfolios$/,r=>r.request().method()==='GET'?r.fulfill({json:[]}):r.fallback())
+ await page.goto('/')
   await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
   await page.reload()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
@@ -114,7 +115,7 @@ test('svg com script é recusado e nada muda no site', async ({ page }) => {
   await abrirEditor(page)
   const campo = await abrirCampoDeParticula(page)
   await campo.setInputFiles({ name: 'perigoso.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><circle cx="4" cy="4" r="3" fill="#fff"/></svg>') })
-  await expect(page.getByRole('alert')).toContainText(/código ou referência externa/)
+  await expect(page.locator('.site-editor__erro[role="alert"]')).toContainText(/código ou referência externa/)
   await expect(page.locator('.particula-amostra')).toHaveCount(0)
 
   // Um SVG só desenho passa pelo portão e é convertido em PNG: o site nunca guarda SVG.
@@ -132,17 +133,17 @@ test('arquivo corrompido ou grande demais é recusado antes de entrar no site', 
   const campo = await abrirCampoDeParticula(page)
 
   await campo.setInputFiles({ name: 'quebrado.png', mimeType: 'image/png', buffer: Buffer.from('isto nao e um png') })
-  await expect(page.getByRole('alert')).toContainText(/não foi possível ler/i)
+  await expect(page.locator('.site-editor__erro[role="alert"]')).toContainText(/não foi possível ler/i)
   await expect(page.locator('.particula-amostra')).toHaveCount(0)
 
   // 4 MB: o teto é checado antes de decodificar qualquer coisa.
   await campo.setInputFiles({ name: 'pesado.png', mimeType: 'image/png', buffer: Buffer.alloc(4_000_000, 7) })
-  await expect(page.getByRole('alert')).toContainText(/grande demais/i)
+  await expect(page.locator('.site-editor__erro[role="alert"]')).toContainText(/grande demais/i)
   await expect(page.locator('.particula-amostra')).toHaveCount(0)
 
   // Formato que não é imagem não entra.
   await campo.setInputFiles({ name: 'site.html', mimeType: 'text/html', buffer: Buffer.from('<h1>oi</h1>') })
-  await expect(page.getByRole('alert')).toContainText(/PNG, WebP, JPEG ou SVG/i)
+  await expect(page.locator('.site-editor__erro[role="alert"]')).toContainText(/PNG, WebP, JPEG ou SVG/i)
   await expect(page.locator('.particula-amostra')).toHaveCount(0)
 })
 

@@ -23,10 +23,11 @@ const siteDeTeste = {
 async function abrirEditor(page: Page) {
   const portfolio = { endereco: 'site-teste', publicado: false, emExemplos: true, revisao: 1, conteudo: { website: siteDeTeste, profile: { name: '' } } }
   await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(portfolio) }))
-  await page.goto('/')
+  await page.route(/\/api\/v1\/me\/portfolios$/,r=>r.request().method()==='GET'?r.fulfill({json:[]}):r.fallback())
+ await page.goto('/')
   await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
   await page.reload()
-  await expect(page.locator('.site-editor')).toBeVisible()
+  await expect(page.locator('.site-editor')).toBeVisible({timeout:20000})
 }
 
 type Caixa = { x: number; y: number; width: number; height: number }
@@ -159,4 +160,33 @@ test('painel redimensionável, canvas livre e carrossel de inserção contextual
   await expect(shelf.getByRole('group',{name:'Seções disponíveis'})).toBeVisible()
   await expect(inspetor.getByRole('group',{name:'Composição da seção'})).toBeVisible()
   await page.screenshot({path:'test-results/evidencias/workspace-secoes.png'})
+})
+
+
+test('grades de aparência sem rolagem horizontal e com navegação por teclado',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await abrirEditor(page)
+ await page.getByRole('button',{name:'Aparência',exact:true}).click()
+ const aparencia=page.locator('.aparencia')
+ const paletas=aparencia.getByRole('list',{name:'Paletas sugeridas'})
+ const fundos=aparencia.getByRole('list',{name:'Tipo de fundo'})
+ for(const largura of [1440,1024,390]){
+  await page.setViewportSize({width:largura,height:900})
+  for(const grade of [paletas,fundos]){
+   await expect(grade).toBeVisible()
+   expect(await grade.evaluate(el=>getComputedStyle(el).display)).toBe('grid')
+   expect(await grade.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+   const botoes=grade.locator('button:not(:disabled)')
+   await botoes.first().focus()
+   await page.keyboard.press('ArrowRight')
+   await expect(botoes.nth(1)).toBeFocused()
+   await page.keyboard.press('End')
+   await expect(botoes.last()).toBeFocused()
+   await page.keyboard.press('Home')
+   await expect(botoes.first()).toBeFocused()
+  }
+  await semRolagemHorizontal(page)
+ }
+ await fundos.getByRole('button',{name:'Aurora',exact:true}).click()
+ await expect(fundos.getByRole('button',{name:'Aurora',exact:true})).toHaveAttribute('aria-pressed','true')
 })

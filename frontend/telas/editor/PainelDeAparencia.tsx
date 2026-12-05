@@ -110,7 +110,7 @@ const COMPOSICOES: ReadonlyArray<{ valor: Composicao; rotulo: string }> = [
 
 const ICONE_GRUPO: Record<string,string> = {"Identidade visual":"◉","Cores":"◐","Fundo":"▧","Fundo da seção":"▧","Tipografia":"Aa","Layout":"▥","Layout da seção":"▥","Este elemento":"↔","Estilo dos componentes":"▤","Bordas e sombras":"□","Espaçamento":"↔","Camadas e sobreposições":"▱","Partículas e fragmentos":"◇","Movimento":"∿","Responsividade":"▯"}
 
-// Um grupo aberto por vez: <details name> faz o navegador fechar os outros sozinho.
+// Grupos visíveis, separados por finalidade, acessíveis pelo índice.
 function Grupo({ titulo, apoio, aberto: _aberto = false, children }: { titulo: string; apoio?: string; aberto?: boolean; children: ReactNode }) {
   return <section className="grupo grupo-aberto"><h3><span className="editor-estilo-icone" aria-hidden="true">{ICONE_GRUPO[titulo]||'·'}</span>{titulo}</h3>{apoio&&<p className="grupo__apoio">{apoio}</p>}<div className="grupo__corpo">{children}</div></section>
 }
@@ -136,7 +136,7 @@ function Escolha<T extends string>({ titulo, lista, valor, aoMudar, dica }: {
   return (
     <fieldset className="visuais escolha">
       <legend>{titulo}</legend>
-      <TrilhoVisual rotulo={titulo} classe="aparencia-trilho">
+      <TrilhoVisual grade rotulo={titulo} classe="aparencia-trilho">
         {lista.map((item) => (
           <div key={item.valor}>
             <button type="button" aria-pressed={valor === item.valor} onClick={() => aoMudar(item.valor)}>{item.rotulo}</button>
@@ -159,7 +159,7 @@ function Opcoes<T extends string>({ titulo, lista, valor, classe, aoMudar, herda
   return (
     <fieldset className="visuais">
       <legend>{titulo}</legend>
-      <TrilhoVisual rotulo={titulo} classe="aparencia-trilho">
+      <TrilhoVisual grade rotulo={titulo} classe="aparencia-trilho">
         {herdar && (
           <div>
             <button type="button" aria-pressed={valor === undefined} onClick={() => aoMudar(undefined)}>
@@ -280,11 +280,11 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     <select aria-label="Categoria de partículas" value={categoriaParticula} onChange={e=>setCategoriaParticula(e.target.value)}><option value="">Todas as categorias</option>{[...new Set(FORMAS_DE_PARTICULA.map(f=>f.categoria))].map(c=><option key={c}>{c}</option>)}</select>
     <label className="marcar"><input type="checkbox" checked={misturando} onChange={e=>mudarFragmentos({formas:e.target.checked?[fragmentos.forma]:undefined,ativo:true})}/> Misturar formas (até 12)</label>
     <small>{formas.length} opções{misturando?' · '+mistura.length+' selecionadas':''}</small>
-    <TrilhoVisual rotulo="Forma das partículas" classe="inspetor-opcoes">{formas.map(f=><button type="button" key={f.valor} aria-pressed={misturando?mistura.includes(f.valor):fragmentos.forma===f.valor} onClick={()=>escolherForma(f.valor)}><span className="mini-particula" aria-hidden="true">{f.icone}</span><span>{f.nome}</span></button>)}</TrilhoVisual>
+    <TrilhoVisual grade rotulo="Forma das partículas" classe="inspetor-opcoes">{formas.map(f=><button type="button" key={f.valor} aria-pressed={misturando?mistura.includes(f.valor):fragmentos.forma===f.valor} onClick={()=>escolherForma(f.valor)}><span className="mini-particula" aria-hidden="true">{f.icone}</span><span>{f.nome}</span></button>)}</TrilhoVisual>
     {!formas.length&&<small>Nenhuma partícula encontrada.</small>}
     <button type="button" className="inspetor-reset" onClick={()=>mudarFragmentos({forma:'imagem',formas:misturando?normalizarMistura([...mistura.filter(f=>f!=='imagem').slice(0,11),'imagem']):undefined,ativo:true})}>Importar ou escolher imagem</button>
   </div>
-  const distribuicaoVisual = <TrilhoVisual rotulo="Distribuição das partículas" classe="inspetor-opcoes">{([{valor:'livre',nome:'Tela toda'},{valor:'bordas',nome:'Laterais'},{valor:'centro',nome:'Centro'}] as const).map(d=><button type="button" key={d.valor} aria-pressed={fragmentos.distribuicao===d.valor} onClick={()=>mudarFragmentos({distribuicao:d.valor,orbita:0})}><span className="mini-distribuicao" data-distribuicao={d.valor} aria-hidden="true">· · ·<br/>· · ·</span><span>{d.nome}</span></button>)}</TrilhoVisual>
+  const distribuicaoVisual = <TrilhoVisual grade rotulo="Distribuição das partículas" classe="inspetor-opcoes">{([{valor:'livre',nome:'Tela toda'},{valor:'bordas',nome:'Laterais'},{valor:'centro',nome:'Centro'}] as const).map(d=><button type="button" key={d.valor} aria-pressed={fragmentos.distribuicao===d.valor} onClick={()=>mudarFragmentos({distribuicao:d.valor,orbita:0})}><span className="mini-distribuicao" data-distribuicao={d.valor} aria-hidden="true">· · ·<br/>· · ·</span><span>{d.nome}</span></button>)}</TrilhoVisual>
   async function importarArquivoDeParticula(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
     evento.target.value = ''
@@ -321,7 +321,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
       <input type="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" aria-label="Importar imagem de partícula" onChange={importarArquivoDeParticula} />
     </label>
     <BibliotecaExterna aoImportar={async f=>{const imagem=await importarParticula(f);mudarFragmentos({forma:'imagem',formas:misturando?normalizarMistura([...mistura.filter(f=>f!=='imagem').slice(0,11),'imagem']):undefined,imagem,ativo:true})}}/>
-    {imagensDoProjeto.length>0&&<><h4>Imagens deste site</h4><TrilhoVisual rotulo="Imagens deste site para partículas" classe="inspetor-opcoes">{imagensDoProjeto.map((i,n)=><button type="button" key={n} aria-label={'Usar imagem: '+i.nome} onClick={()=>void usarImagemDoProjeto(i.imagem)}><img className="mini-particula" src={i.imagem} alt="" style={{objectFit:'contain'}}/><span>{i.nome}</span></button>)}</TrilhoVisual></>}
+    {imagensDoProjeto.length>0&&<><h4>Imagens deste site</h4><TrilhoVisual grade rotulo="Imagens deste site para partículas" classe="inspetor-opcoes">{imagensDoProjeto.map((i,n)=><button type="button" key={n} aria-label={'Usar imagem: '+i.nome} onClick={()=>void usarImagemDoProjeto(i.imagem)}><img className="mini-particula" src={i.imagem} alt="" style={{objectFit:'contain'}}/><span>{i.nome}</span></button>)}</TrilhoVisual></>}
     <label className="marcar"><input type="checkbox" checked={fragmentos.recorteImagem===true} onChange={e=>mudarFragmentos({recorteImagem:e.target.checked})}/> Fragmentar imagem em pequenos recortes</label>
     {fragmentos.imagem
       ? <div className="particula-atual">
@@ -369,7 +369,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
   if(camada==='fundo')return <div className="aparencia camada-direta" aria-label="Ajustes do fundo">
     <Grupo titulo={secao?'Fundo da seção':'Fundo do site'}>
       <small>{secao?.titulo||site.nome}</small>
-      <TrilhoVisual rotulo="Tipo de fundo da camada" classe="inspetor-opcoes">{([{tipo:'solido',nome:'Cor'},{tipo:'degrade',nome:'Degradê'},{tipo:'degrade-radial',nome:'Radial'}] as const).map(f=><button type="button" key={f.tipo} aria-pressed={(secao?local?.tipoDeFundo:a.tipoDeFundo)===f.tipo} onClick={()=>mudarFundoDaCamada({tipoDeFundo:f.tipo})}><span className="mini-fundo" data-tipo={f.tipo}/>{f.nome}</button>)}</TrilhoVisual>
+      <TrilhoVisual grade rotulo="Tipo de fundo da camada" classe="inspetor-opcoes">{([{tipo:'solido',nome:'Cor'},{tipo:'degrade',nome:'Degradê'},{tipo:'degrade-radial',nome:'Radial'}] as const).map(f=><button type="button" key={f.tipo} aria-pressed={(secao?local?.tipoDeFundo:a.tipoDeFundo)===f.tipo} onClick={()=>mudarFundoDaCamada({tipoDeFundo:f.tipo})}><span className="mini-fundo" data-tipo={f.tipo}/>{f.nome}</button>)}</TrilhoVisual>
       <div className="cores"><Cor rotulo="Cor do fundo selecionado" valor={efetivo('corDeFundo',a.corDeFundo)} aoMudar={v=>mudarFundoDaCamada({tipoDeFundo:'solido',corDeFundo:v})}/></div>
       <div className="cores">{['#005862','#242425','#ffffff','#080c14','#cbe4df','#60378e'].map(cor=><button key={cor} type="button" className="camada-amostra-cor" style={{background:cor}} aria-label={'Aplicar fundo '+cor} onClick={()=>mudarFundoDaCamada({tipoDeFundo:'solido',corDeFundo:cor})}/>)}</div>
       {(secao?local?.tipoDeFundo:a.tipoDeFundo)?.startsWith('degrade')&&<div className="cores"><Cor rotulo="Início" valor={efetivo('inicioDoDegrade',a.inicioDoDegrade)} aoMudar={v=>mudarFundoDaCamada({inicioDoDegrade:v})}/><Cor rotulo="Fim" valor={efetivo('fimDoDegrade',a.fimDoDegrade)} aoMudar={v=>mudarFundoDaCamada({fimDoDegrade:v})}/></div>}
@@ -435,7 +435,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
               <button type="button" onClick={() => aplicarCores(coresDaPaleta(paletaDeCor(corBase, harmonia)))}>Aplicar</button>
             </div>
           </fieldset>
-          <TrilhoVisual lista classe="paletas" rotulo="Paletas sugeridas">
+          <TrilhoVisual grade lista classe="paletas" rotulo="Paletas sugeridas">
             {(todasAsPaletas ? paletas : paletas.slice(0, 8)).map((paleta) => (
               <li key={paleta.chave}>
                 <button type="button" title={`Aplicar paleta: ${paleta.rotulo}`} onClick={() => aplicarCores(coresDaPaleta(paleta.cores))}>
@@ -539,7 +539,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
 
       {escopo === 'site' && (
         <Grupo titulo="Fundo" apoio="Cor, degradê, padrões e fotografia">
-          <TrilhoVisual lista classe="ladrilhos" rotulo="Tipo de fundo">
+          <TrilhoVisual grade lista classe="ladrilhos" rotulo="Tipo de fundo">
             {LADRILHOS_DE_FUNDO.map((ladrilho) => (
               <li key={ladrilho.valor}>
                 <button type="button" aria-pressed={a.tipoDeFundo === ladrilho.valor} onClick={() => mudarSite('tipoDeFundo', ladrilho.valor)}>
@@ -723,7 +723,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
         }
         return (
           <Grupo titulo="Fundo da seção" apoio="Foto, cor ou degradê só nesta seção" aberto>
-            <TrilhoVisual lista classe="ladrilhos" rotulo="Fundo da seção">
+            <TrilhoVisual grade lista classe="ladrilhos" rotulo="Fundo da seção">
               <li>
                 <button type="button" aria-pressed={!tipo} onClick={herdar}><span className="ladrilho-herdar" aria-hidden="true">↺</span>Do site</button>
               </li>

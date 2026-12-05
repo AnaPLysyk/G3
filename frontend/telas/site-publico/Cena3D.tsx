@@ -82,8 +82,10 @@ export default function Cena3D({config,modoEdicao,semMovimento=false}:{config?:P
     const move=(e:PointerEvent)=>{if(!pressionado)return;grupo.rotation.y+=(e.clientX-x)*.012;grupo.rotation.x+=(e.clientY-y)*.012;x=e.clientX;y=e.clientY;desenhar()}
     const up=()=>{pressionado=false}
     const key=(e:KeyboardEvent)=>{if(modoEdicao||!c.interativo||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();grupo.rotation.y+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0;grupo.rotation.x+=e.key==='ArrowUp'?-.15:e.key==='ArrowDown'?.15:0;desenhar()}
+    const perdeuContexto=(evento:Event)=>{evento.preventDefault();if(!cancelado){limpar();limpar=()=>{};setEstado('alternativo')}}
+    renderer.domElement.addEventListener('webglcontextlost',perdeuContexto)
     el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('keydown',key)
-    limpar=()=>{if(frame)janela.cancelAnimationFrame(frame);resize.disconnect();intersecao.disconnect();el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('keydown',key);geometria.dispose();material.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
+    limpar=()=>{renderer.domElement.removeEventListener('webglcontextlost',perdeuContexto);if(frame)janela.cancelAnimationFrame(frame);resize.disconnect();intersecao.disconnect();el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('keydown',key);geometria.dispose();material.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
     tamanho();iniciar();setEstado('3d')
    }catch{geometria?.dispose();material?.dispose();renderer?.dispose();renderer?.domElement?.remove();setEstado('alternativo')}
   }).catch(()=>{if(!cancelado)setEstado('alternativo')})

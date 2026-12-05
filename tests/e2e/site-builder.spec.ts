@@ -166,7 +166,8 @@ async function abrirEditor(page: Page, initialSite = criarSiteEmBranco()) {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(portfolio) })
   })
 
-  await page.goto('/')
+  await page.route(/\/api\/v1\/me\/portfolios$/,r=>r.request().method()==='GET'?r.fulfill({json:[]}):r.fallback())
+ await page.goto('/')
   await page.evaluate(() => sessionStorage.setItem('portfolio_access_token', 'token-de-teste'))
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Site de teste' })).toBeVisible()

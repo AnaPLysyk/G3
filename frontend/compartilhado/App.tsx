@@ -205,8 +205,9 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [sites, setSites] = useState<ResumoDeSite[]>([])
   const [painelSites, setPainelSites] = useState(false)
   const [sessaoRevogada, setSessaoRevogada] = useState(false)
+  const [ocultarAvisoSessao, setOcultarAvisoSessao] = useState(false)
   useEffect(() => {
-    const avisar = () => setSessaoRevogada(true)
+    const avisar = () => { setSessaoRevogada(true); setOcultarAvisoSessao(false) }
     window.addEventListener('prumo-sessao-invalida', avisar)
     return () => window.removeEventListener('prumo-sessao-invalida', avisar)
   }, [])
@@ -546,8 +547,9 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         <button type="button" ref={botaoDaConta} className="barra-icone" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca} aria-label="Minha conta" title="Minha conta">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
         </button>
+        {sessaoRevogada && ocultarAvisoSessao && <button type="button" onClick={entrarNovamente} title="Sua sessão expirou">Entrar novamente</button>}
       </nav>
-      {sessaoRevogada && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button></div>}
+      {sessaoRevogada && !ocultarAvisoSessao && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button><button type="button" aria-label="Fechar aviso de sessão" onClick={()=>setOcultarAvisoSessao(true)}>×</button></div>}
       {painelComercial && ehAdministradora && <Comercial aoFechar={() => setPainelComercial(false)} />}
       {painelSites && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">

@@ -1514,3 +1514,14 @@
 @media(prefers-reduced-motion:reduce){.site-editor .movimento-objeto,.site-editor .forma3d-amostra img{animation:none!important;transition:none!important}}
 
 .site-editor .inspetor-visual .trilho-grade>:is(.inspetor-opcoes,.movimento-opcoes){width:100%;flex:none;max-width:100%}
+
+/* Uma mesma grade para todas as escolhas de aparência, inclusive paletas e fundos. */
+.site-editor .aparencia .trilho-grade{width:100%;min-width:0}
+.site-editor .aparencia .trilho-grade>:is(.aparencia-trilho,.inspetor-opcoes,.paletas,.ladrilhos){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0;max-width:100%;flex:none;overflow:visible;scroll-snap-type:none;margin:0;padding:2px;list-style:none;box-sizing:border-box
+}
+.site-editor .aparencia .trilho-grade>:is(.aparencia-trilho,.paletas,.ladrilhos)>:is(div,li){min-width:0;max-width:100%;width:100%;flex:none}
+.site-editor .aparencia .trilho-grade :is(.aparencia-trilho,.paletas,.ladrilhos,.inspetor-opcoes) button{width:100%;min-width:0;min-height:40px;overflow-wrap:anywhere;box-sizing:border-box}
+.site-editor .aparencia .trilho-grade .aparencia-trilho .mini{height:48px}
+.site-editor .aparencia .trilho-grade .ladrilhos button>span{height:58px}
+.site-editor .aparencia .trilho-grade button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}

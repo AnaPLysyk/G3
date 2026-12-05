@@ -16,13 +16,17 @@ export default function TrilhoVisual({rotulo,classe,style,children,lista=false,g
     return()=>{obs.disconnect();el.removeEventListener('scroll',medir)}
   },[children])
   const mover=(sentido:number)=>{const el=trilho.current; if(el)el.scrollBy({left:sentido*Math.max(80,el.clientWidth*.8),behavior:el.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
-  if(grade&&!lista)return <div className="trilho-grade"><div ref={el=>{trilho.current=el}} className={classe} style={style} role="group" aria-label={rotulo} onKeyDown={e=>{
-    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
-    const botoes=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)'))
-    const atual=botoes.indexOf(e.target as HTMLButtonElement),colunas=getComputedStyle(e.currentTarget).gridTemplateColumns.split(' ').length||1
-    const passo=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:e.key==='ArrowUp'?-colunas:colunas
-    if(atual>=0&&botoes[atual+passo]){e.preventDefault();botoes[atual+passo].focus()}
-  }}>{children}</div></div>
+  if(grade){
+    const Tag=lista?'ul':'div'
+    return <div className="trilho-grade"><Tag ref={(el: HTMLDivElement | HTMLUListElement | null)=>{trilho.current=el}} className={classe} style={style} role={lista?'list':'group'} aria-label={rotulo} onKeyDown={e=>{
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return
+      const botoes=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled), :scope > li > button:not(:disabled), :scope > div > button:not(:disabled)'))
+      const atual=botoes.indexOf(e.target as HTMLButtonElement),colunas=getComputedStyle(e.currentTarget).gridTemplateColumns.split(' ').length||1
+      const passo=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:e.key==='ArrowUp'?-colunas:colunas
+      const destino=e.key==='Home'?0:e.key==='End'?botoes.length-1:atual+passo
+      if(atual>=0&&botoes[destino]){e.preventDefault();botoes[destino].focus()}
+    }}>{children}</Tag></div>
+  }
   return <div className="trilho-visual" onKeyDown={e=>{if(e.target===e.currentTarget||!(e.target instanceof HTMLElement)||e.target.matches('input,select,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();mover(e.key==='ArrowLeft'?-1:1)}}}>
     <button type="button" className="trilho-seta" aria-label={'Anterior: '+rotulo} disabled={limites.inicio} onClick={()=>mover(-1)}>‹</button>
     {lista?<ul ref={el=>{trilho.current=el}} className={classe} style={style} aria-label={rotulo}>{children}</ul>:<div ref={el=>{trilho.current=el}} className={classe} style={style} role="group" aria-label={rotulo}>{children}</div>}
