@@ -88,6 +88,7 @@ export default function AbaPagamentos({ clientes, erro, carregar, aoConfigurarPi
               </summary><div className="comercial__detalhe comercial__pagamento-detalhe">
               <ol className="comercial__fluxo-cobranca" aria-label="Jornada da cobrança"><li data-ok="true">Contratação</li><li data-ok={Boolean(linha.informadoEm)||linha.status==='informado'||linha.status==='pago'}>Aviso recebido</li><li data-ok={linha.status==='pago'}>Conferência bancária</li><li data-ok={linha.status==='pago'}>Pagamento confirmado</li></ol>
               <small>Proposta: {linha.planoNome ?? linha.planoId ?? 'Plano não identificado'}</small>
+              {linha.cupomCodigo&&<small>Cupom: {linha.cupomCodigo} · desconto de {formatarReais(linha.descontoCentavos??0)}</small>}
               <small>Aceite: {linha.aceiteAssinaturaEm ? formatarData(linha.aceiteAssinaturaEm) : 'registro anterior ao aceite separado'}</small>
               {linha.nomePagador && <small>Pagador informado: <strong>{linha.nomePagador}</strong></small>}
               {linha.txid && <small>Cobrança {linha.txid}</small>}

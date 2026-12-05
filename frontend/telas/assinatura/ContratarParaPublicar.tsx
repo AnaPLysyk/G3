@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { buscarMinhaAssinatura, formatarReais, informarPagamento, solicitarPagamento, type ConfiguracaoPix, type PagamentoDaConta, type PixBrCode, type Plano } from './assinatura'
+import CampoCupom from './CampoCupom'
+import type { SimulacaoCupom } from './assinatura'
 import './assinatura.css'
 
 interface Props {
@@ -23,6 +25,8 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
   const [pagamento, setPagamento] = useState<PagamentoDaConta | null>(null)
   const [aceitouAssinatura, setAceitouAssinatura] = useState(false)
   const [nomePagador, setNomePagador] = useState('')
+  const [cupom,setCupom]=useState<SimulacaoCupom|null>(null)
+  const alterarCupom=(v:SimulacaoCupom|null)=>{setCupom(v);setAceitouAssinatura(false)}
 
   useEffect(() => {
     buscarMinhaAssinatura()
@@ -46,7 +50,7 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
     setOcupada(true)
     setErro('')
     try {
-      const solicitacao = await solicitarPagamento(pagamento?.planoId ?? escolhido.id)
+      const solicitacao = await solicitarPagamento(pagamento?.planoId ?? escolhido.id,pagamento?undefined:cupom??undefined)
       setPagamento(solicitacao.pagamento)
       setPix(solicitacao.pix)
       setBrCode(solicitacao.brCode ?? null)
@@ -82,7 +86,7 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
           <>
             {ofertas.length > 1 && (
               <label>Plano
-                <select value={escolhido.id} disabled={Boolean(pagamento)} onChange={(evento) => setPlanoId(evento.target.value)}>
+                <select aria-label="Plano" value={escolhido.id} disabled={Boolean(pagamento)} onChange={(evento) => {setPlanoId(evento.target.value);alterarCupom(null)}}>
                   {ofertas.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome} · {formatarReais(plano.valorCentavos)}/{plano.periodicidade === 'anual' ? 'ano' : 'mês'}</option>)}
                 </select>
               </label>
@@ -106,9 +110,10 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
         ) : !erro && <p>Consultando o plano…</p>}
         {erro && <p className="contratacao__erro" role="alert">{erro}</p>}
         {!contratacaoDisponivel && <p className="contratacao__aviso">O Pix ainda não foi configurado pela administradora.</p>}
+        {!pagamento && escolhido && <CampoCupom key={escolhido.id} planoId={escolhido.id} cupom={cupom} aoAlterar={alterarCupom} desabilitado={ocupada}/>}
         {precisaAceite && escolhido && (
           <label className="minha-assinatura__aceite"><input type="checkbox" checked={aceitouAssinatura} onChange={(evento) => setAceitouAssinatura(evento.target.checked)} />
-            <span>Li e aceito a proposta do plano {pagamento?.planoNome ?? escolhido.nome}, no valor de {formatarReais(pagamento?.valorCentavos ?? escolhido.valorCentavos)} por {periodo}, e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span>
+            <span>Li e aceito a proposta do plano {pagamento?.planoNome ?? escolhido.nome}, no valor de {formatarReais(pagamento?.valorCentavos ?? escolhido.valorCentavos)} por {periodo}{!pagamento && cupom && ' (esta cobrança com desconto: '+formatarReais(cupom.totalCentavos)+')'}, e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span>
           </label>
         )}
         {pagamento && pix && (
@@ -116,6 +121,8 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
             {brCode
               ? <img src={brCode.qrDataUrl} alt="QR Code Pix com o valor da cobrança" />
               : pix.qrCode ? <img src={pix.qrCode} alt="QR Code Pix" /> : null}
+            <p>Total desta cobrança: <strong>{formatarReais(pagamento.valorCentavos)}</strong></p>
+            {pagamento.cupomCodigo&&<p className="contratacao__aviso">Cupom: {pagamento.cupomCodigo} · desconto de {formatarReais(pagamento.descontoCentavos??0)}</p>}
             <p>Recebedor: <strong>{pix.nomeRecebedor}</strong></p>
             {brCode && (
               <>

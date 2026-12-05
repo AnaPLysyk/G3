@@ -116,6 +116,24 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   principal.pagina.once('dialog',d=>void d.accept('Cobrança de teste não paga; conta administrativa.'))
   await pendencia.getByRole('button',{name:'Encerrar cobrança não paga'}).click()
   await expect(pendencia.getByText('Não concluído',{exact:true})).toBeVisible()
+  // Reabre os dados após o encerramento e verifica a composição em painel estreito.
+  await painel.getByRole('button',{name:'Fechar configurações da conta'}).click()
+  painel = await abrirMinhaConta(gestor.pagina)
+  await painel.getByText('Acesso administrativo e cobranças anteriores', { exact: true }).click()
+  await painel.getByText('Gerenciar assinatura', { exact: true }).click()
+  const registro = painel.getByRole('list', {name:'Histórico de pagamentos'}).getByRole('listitem').filter({hasText:'Não concluído'})
+  await expect(registro).toBeVisible()
+  await expect(registro.getByText(/Motivo:.*Cobrança de teste/)).toBeVisible()
+  for (const largura of [320, 390, 768, 1440]) {
+    await gestor.pagina.setViewportSize({width:largura,height:900})
+    expect(await registro.evaluate(el => {
+      const status=el.querySelector('.minha-assinatura__situacao')!
+      const area=el.getBoundingClientRect()
+      const r=status.getBoundingClientRect()
+      return getComputedStyle(el).display==='grid' && el.scrollWidth<=el.clientWidth+1 && r.left>=area.left-1 && r.right<=area.right+1 && r.height<42
+    })).toBe(true)
+    await gestor.pagina.screenshot({path:`${pasta}/historico-assinatura-${largura}.png`})
+  }
   await central.getByRole('tab',{name:'Usuários'}).click()
   // A conta continua publicando sem necessidade de pagamento.
   await painel.getByRole('button',{name:'Fechar configurações da conta'}).click()

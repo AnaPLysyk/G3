@@ -299,3 +299,46 @@ test('página HTML de site suspenso é neutra e sem índice', { skip: !existsSyn
     deslocamentoMs = 0
   }
 })
+
+test('regua comercial: permissao, boas-vindas, renovacao, deduplicacao e pausa na conferencia Pix', async () => {
+  const url='/api/v1/admin/comercial/comunicacoes'
+  const antes=(await app.inject({method:'GET',url,headers:auth(tokenAdmin)})).json()
+  const regras=antes.map(r=>({...r,email:false,painel:false}))
+  Object.assign(regras.find(r=>r.evento==='boas-vindas'),{email:true,painel:true,assunto:'Olá {{nome}}',mensagem:'Bem-vindo <teste> {{nome}}'})
+  Object.assign(regras.find(r=>r.evento==='assinatura-vencendo'),{email:true,painel:true,dias:[2],mensagem:'Renove {{plano}} até {{vencimento}}'})
+  Object.assign(regras.find(r=>r.evento==='assinatura-vencida'),{email:true,painel:true,dias:[1],mensagem:'Regularize {{plano}}'})
+  const alterar=(payload,token=tokenAdmin)=>app.inject({method:'PUT',url,headers:auth(token),payload})
+  assert.equal((await alterar(regras,contas.nova.token)).statusCode,403)
+  assert.equal((await alterar(regras.map((r,i)=>i===0?{...r,mensagem:'{{invalida}}'}:r))).statusCode,400)
+  const total=emails.length
+  assert.equal((await alterar(regras)).statusCode,200)
+  assert.equal(emails.length,total,'salvar regra nao envia mensagens')
+  try {
+    await criarConta('regua-g3')
+    await criarConta('regua-pix')
+    await new Promise(r=>setImmediate(r))
+    const boas=emails.find(e=>e.para===contas['regua-g3'].email&&e.tipo==='boas-vindas')
+    assert.ok(boas,'e-mail para nova conta')
+    assert.match(boas.personalizado.assunto,/Conta regua-g3/)
+    assert.ok(montarEmailAutenticacao(boas).html.includes('&lt;teste&gt;'),'HTML escapado')
+    assert.ok((await minhaAssinatura('regua-g3')).avisosComerciais.some(a=>a.evento==='boas-vindas'))
+    await pagar('regua-g3')
+    await pagar('regua-pix')
+    deslocamentoMs=28*DIA_MS+1000
+    const pendente=await app.inject({method:'POST',url:'/api/v1/me/assinatura/pagamentos',headers:auth(contas['regua-pix'].token),payload:{aceitouAssinatura:true}})
+    assert.equal(pendente.statusCode,200,`status: ${pendente.statusCode}`)
+    const id=pendente.json().pagamento.id
+    const informado=await app.inject({method:'POST',url:'/api/v1/me/assinatura/pagamentos/'+id+'/informar',headers:auth(contas['regua-pix'].token),payload:{nomePagador:'Conta regua-pix'}})
+    assert.equal(informado.statusCode,200,informado.body)
+    const lembretes=()=>emails.filter(e=>e.para===contas['regua-g3'].email&&e.tipo==='assinatura-vencendo')
+    await servico.processarNotificacoesDeVencimento()
+    assert.equal(lembretes().length,1)
+    await servico.processarNotificacoesDeVencimento()
+    assert.equal(lembretes().length,1)
+    assert.ok(!emails.some(e=>e.para===contas['regua-pix'].email&&e.tipo==='assinatura-vencendo'))
+    deslocamentoMs=31*DIA_MS+1000
+    await servico.processarNotificacoesDeVencimento()
+    assert.ok(emails.some(e=>e.para===contas['regua-g3'].email&&e.tipo==='assinatura-vencida'))
+    assert.ok(!emails.some(e=>e.para===contas['regua-pix'].email&&e.tipo==='assinatura-vencida'))
+  } finally { deslocamentoMs=0; await alterar(antes) }
+})

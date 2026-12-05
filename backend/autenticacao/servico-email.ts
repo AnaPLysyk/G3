@@ -5,6 +5,8 @@ export type TipoEmailAutenticacao =
   | 'senha-alterada'
   | 'novo-contato'
   | 'trial-vencendo'
+  | 'boas-vindas'
+  | 'assinatura-vencida'
   | 'pagamento-informado'
   | 'pagamento-confirmado'
   | 'pagamento-recusado'
@@ -19,6 +21,7 @@ export interface EmailAutenticacao {
   para: string
   tipo: TipoEmailAutenticacao
   codigo?: string
+  personalizado?: {assunto:string;titulo:string;texto:string}
   /** Só em 'novo-contato': dados do visitante e da mensagem, já sem HTML. */
   contato?: { nome: string; email: string; mensagem: string; site: string }
   /** Só em 'trial-vencendo': dias que faltam para o fim do período gratuito (7, 3 ou 1). */
@@ -118,6 +121,9 @@ const categoriaDaFalhaDeTransporte = (erro: unknown): CategoriaFalhaEmail => {
 }
 
 const conteudoEmail = (email: EmailAutenticacao) => {
+  if (email.personalizado && ['boas-vindas','trial-vencendo','assinatura-vencendo','assinatura-vencida','pagamento-confirmado'].includes(email.tipo)) return email.personalizado
+  if(email.tipo==='boas-vindas') return {assunto:'Bem-vindo ao Prumo G3',titulo:'Bem-vindo ao Prumo G3',texto:'Crie seu primeiro site e explore os modelos disponíveis.'}
+  if(email.tipo==='assinatura-vencida') return {assunto:'Regularize seu acesso ao Prumo',titulo:'Seu acesso venceu',texto:'Consulte Minha assinatura para regularizar o acesso. Seus rascunhos continuam guardados.'}
   if (email.tipo === 'trial-vencendo') {
     const dias = Math.max(1, Math.round(email.diasRestantes ?? 1))
     const plural = dias === 1 ? 'dia' : 'dias'
@@ -286,7 +292,7 @@ export const montarEmailAutenticacao = (email: EmailAutenticacao) => {
   if (email.tipo === 'novo-contato') return montarEmailDeContato(email)
   const conteudo = conteudoEmail(email)
   const codigo = email.codigo ? `<p style="margin:24px 0;padding:16px;border:1px solid #263957;border-radius:12px;background:#070d1d;color:#f3f6fc;font-size:30px;font-weight:700;letter-spacing:8px;text-align:center">${escaparHtml(email.codigo)}</p>` : ''
-  const orientacao = email.tipo === 'pagamento-recusado' || email.tipo === 'assinatura-vencendo'
+  const orientacao = email.tipo==='boas-vindas'?'':email.tipo === 'pagamento-recusado' || email.tipo === 'assinatura-vencendo' || email.tipo==='assinatura-vencida'
     ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Seu conteúdo, endereço e rascunhos continuam guardados.</p>'
     : email.tipo === 'trial-vencendo'
     ? '<p style="color:#9aa8c2;font-size:14px;line-height:1.6">Você continua podendo editar e salvar rascunhos gratuitamente; só a exibição pública dos sites depende de um plano ativo.</p>'
@@ -314,8 +320,8 @@ export const montarEmailAutenticacao = (email: EmailAutenticacao) => {
       '<body style="margin:0;padding:32px 16px;background:#040712;color:#f3f6fc;font-family:Arial,sans-serif">',
       '<main style="max-width:520px;margin:0 auto;padding:32px;border:1px solid #1c2742;border-radius:20px;background:#0a1122">',
       '<p style="margin:0 0 24px;color:#6ea8ff;font-size:14px;font-weight:700;letter-spacing:3px">PRUMO · G3</p>',
-      `<h1 style="margin:0 0 16px;font-size:24px">${conteudo.titulo}</h1>`,
-      `<p style="color:#c3cee0;font-size:16px;line-height:1.6">${conteudo.texto}</p>`,
+      `<h1 style="margin:0 0 16px;font-size:24px">${escaparHtml(conteudo.titulo)}</h1>`,
+      `<p style="color:#c3cee0;font-size:16px;line-height:1.6">${escaparHtml(conteudo.texto).replace(/\n/g,'<br>')}</p>`,
       codigo,
       orientacao,
       '</main></body></html>',

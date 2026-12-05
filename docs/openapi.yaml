@@ -8265,9 +8265,899 @@ paths:
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
+                    vitrine:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - ordem
+                        - destaque
+                        - cor
+                        - textoBotao
+                      properties:
+                        ordem:
+                          type: integer
+                          minimum: 0
+                          maximum: 1000
+                        destaque:
+                          type: string
+                          maxLength: 40
+                        cor:
+                          type: string
+                          pattern: ^#[0-9a-fA-F]{6}$
+                        textoBotao:
+                          type: string
+                          minLength: 2
+                          maxLength: 40
                     atualizadoEm:
                       type: string
                       format: date-time
+  /api/v1/planos/campanha:
+    get:
+      summary: Banner público vigente da vitrine
+      tags:
+        - Assinatura
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campanha:
+                    type: object
+                    required:
+                      - titulo
+                      - mensagem
+                      - cor
+                    properties:
+                      titulo:
+                        type: string
+                      mensagem:
+                        type: string
+                      cor:
+                        type: string
+                    nullable: true
+  /api/v1/me/assinatura/campanha:
+    get:
+      summary: Aviso vigente na área da conta
+      tags:
+        - Assinatura
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campanha:
+                    type: object
+                    required:
+                      - titulo
+                      - mensagem
+                      - cor
+                    properties:
+                      titulo:
+                        type: string
+                      mensagem:
+                        type: string
+                      cor:
+                        type: string
+                    nullable: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+  /api/v1/admin/comercial/campanha:
+    get:
+      summary: Consulta configuração da campanha
+      tags:
+        - Comercial
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campanha:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - ativa
+                      - titulo
+                      - mensagem
+                      - cor
+                      - inicio
+                      - fim
+                      - exibirPlanos
+                      - exibirConta
+                    properties:
+                      ativa:
+                        type: boolean
+                      titulo:
+                        type: string
+                        maxLength: 100
+                      mensagem:
+                        type: string
+                        maxLength: 500
+                      cor:
+                        type: string
+                        pattern: ^#[0-9a-fA-F]{6}$
+                      inicio:
+                        type: string
+                        maxLength: 40
+                      fim:
+                        type: string
+                        maxLength: 40
+                      exibirPlanos:
+                        type: boolean
+                      exibirConta:
+                        type: boolean
+                    nullable: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+    put:
+      summary: Configura campanha de banner e aviso da conta
+      tags:
+        - Comercial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - ativa
+                - titulo
+                - mensagem
+                - cor
+                - inicio
+                - fim
+                - exibirPlanos
+                - exibirConta
+              properties:
+                ativa:
+                  type: boolean
+                titulo:
+                  type: string
+                  maxLength: 100
+                mensagem:
+                  type: string
+                  maxLength: 500
+                cor:
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
+                inicio:
+                  type: string
+                  maxLength: 40
+                fim:
+                  type: string
+                  maxLength: 40
+                exibirPlanos:
+                  type: boolean
+                exibirConta:
+                  type: boolean
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - ativa
+                  - titulo
+                  - mensagem
+                  - cor
+                  - inicio
+                  - fim
+                  - exibirPlanos
+                  - exibirConta
+                properties:
+                  ativa:
+                    type: boolean
+                  titulo:
+                    type: string
+                    maxLength: 100
+                  mensagem:
+                    type: string
+                    maxLength: 500
+                  cor:
+                    type: string
+                    pattern: ^#[0-9a-fA-F]{6}$
+                  inicio:
+                    type: string
+                    maxLength: 40
+                  fim:
+                    type: string
+                    maxLength: 40
+                  exibirPlanos:
+                    type: boolean
+                  exibirConta:
+                    type: boolean
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/admin/comercial/comunicacoes:
+    get:
+      summary: Consulta regras de comunicação comercial
+      tags:
+        - Comercial
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 5
+                maxItems: 5
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - evento
+                    - email
+                    - painel
+                    - dias
+                    - assunto
+                    - mensagem
+                  properties:
+                    evento:
+                      type: string
+                      enum:
+                        - boas-vindas
+                        - trial-vencendo
+                        - assinatura-vencendo
+                        - assinatura-vencida
+                        - pagamento-confirmado
+                    email:
+                      type: boolean
+                    painel:
+                      type: boolean
+                    dias:
+                      type: array
+                      maxItems: 10
+                      items:
+                        type: integer
+                        minimum: 1
+                        maximum: 30
+                    assunto:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                    mensagem:
+                      type: string
+                      minLength: 1
+                      maxLength: 1500
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+    put:
+      summary: Configura eventos, mensagens e dias de envio
+      tags:
+        - Comercial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 5
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - evento
+                  - email
+                  - painel
+                  - dias
+                  - assunto
+                  - mensagem
+                properties:
+                  evento:
+                    type: string
+                    enum:
+                      - boas-vindas
+                      - trial-vencendo
+                      - assinatura-vencendo
+                      - assinatura-vencida
+                      - pagamento-confirmado
+                  email:
+                    type: boolean
+                  painel:
+                    type: boolean
+                  dias:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: integer
+                      minimum: 1
+                      maximum: 30
+                  assunto:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                  mensagem:
+                    type: string
+                    minLength: 1
+                    maxLength: 1500
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 5
+                maxItems: 5
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - evento
+                    - email
+                    - painel
+                    - dias
+                    - assunto
+                    - mensagem
+                  properties:
+                    evento:
+                      type: string
+                      enum:
+                        - boas-vindas
+                        - trial-vencendo
+                        - assinatura-vencendo
+                        - assinatura-vencida
+                        - pagamento-confirmado
+                    email:
+                      type: boolean
+                    painel:
+                      type: boolean
+                    dias:
+                      type: array
+                      maxItems: 10
+                      items:
+                        type: integer
+                        minimum: 1
+                        maximum: 30
+                    assunto:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                    mensagem:
+                      type: string
+                      minLength: 1
+                      maxLength: 1500
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/admin/comercial/cupons:
+    get:
+      summary: Lista cupons configurados
+      tags:
+        - Comercial
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - codigo
+                    - ativo
+                    - tipo
+                    - valor
+                    - planoId
+                    - inicio
+                    - fim
+                    - primeiraCompra
+                  properties:
+                    codigo:
+                      type: string
+                      minLength: 3
+                      maxLength: 32
+                    ativo:
+                      type: boolean
+                    tipo:
+                      type: string
+                      enum:
+                        - percentual
+                        - fixo
+                    valor:
+                      type: integer
+                      minimum: 1
+                      maximum: 10000000
+                    planoId:
+                      type: string
+                      maxLength: 60
+                    inicio:
+                      type: string
+                      maxLength: 40
+                    fim:
+                      type: string
+                      maxLength: 40
+                    primeiraCompra:
+                      type: boolean
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+    put:
+      summary: Cria ou atualiza cupom pelo código
+      tags:
+        - Comercial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - codigo
+                - ativo
+                - tipo
+                - valor
+                - planoId
+                - inicio
+                - fim
+                - primeiraCompra
+              properties:
+                codigo:
+                  type: string
+                  minLength: 3
+                  maxLength: 32
+                ativo:
+                  type: boolean
+                tipo:
+                  type: string
+                  enum:
+                    - percentual
+                    - fixo
+                valor:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000000
+                planoId:
+                  type: string
+                  maxLength: 60
+                inicio:
+                  type: string
+                  maxLength: 40
+                fim:
+                  type: string
+                  maxLength: 40
+                primeiraCompra:
+                  type: boolean
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - codigo
+                  - ativo
+                  - tipo
+                  - valor
+                  - planoId
+                  - inicio
+                  - fim
+                  - primeiraCompra
+                properties:
+                  codigo:
+                    type: string
+                    minLength: 3
+                    maxLength: 32
+                  ativo:
+                    type: boolean
+                  tipo:
+                    type: string
+                    enum:
+                      - percentual
+                      - fixo
+                  valor:
+                    type: integer
+                    minimum: 1
+                    maximum: 10000000
+                  planoId:
+                    type: string
+                    maxLength: 60
+                  inicio:
+                    type: string
+                    maxLength: 40
+                  fim:
+                    type: string
+                    maxLength: 40
+                  primeiraCompra:
+                    type: boolean
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+  /api/v1/me/assinatura/cupom:
+    post:
+      summary: Simula desconto de um cupom sem criar cobrança
+      tags:
+        - Assinatura
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - planoId
+                - codigo
+              properties:
+                planoId:
+                  type: string
+                  maxLength: 60
+                codigo:
+                  type: string
+                  minLength: 1
+                  maxLength: 32
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "409":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/me/assinatura:
     get:
       summary: Mostra o plano, a situação e os pagamentos da própria conta
@@ -8358,6 +9248,14 @@ paths:
                 planoId:
                   type: string
                   example: essencial
+                cupomCodigo:
+                  type: string
+                  minLength: 3
+                  maxLength: 32
+                valorAceitoCentavos:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000000
                 aceitouAssinatura:
                   type: boolean
                   description: Confirma que a pessoa leu e aceitou a proposta da assinatura antes
@@ -9847,9 +10745,221 @@ paths:
                     disponivel:
                       type: boolean
                       description: Se novas pessoas podem contratar este plano.
+                    vitrine:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - ordem
+                        - destaque
+                        - cor
+                        - textoBotao
+                      properties:
+                        ordem:
+                          type: integer
+                          minimum: 0
+                          maximum: 1000
+                        destaque:
+                          type: string
+                          maxLength: 40
+                        cor:
+                          type: string
+                          pattern: ^#[0-9a-fA-F]{6}$
+                        textoBotao:
+                          type: string
+                          minLength: 2
+                          maxLength: 40
                     atualizadoEm:
                       type: string
                       format: date-time
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+    post:
+      summary: Cria plano ou combo indisponível a partir de plano pago
+      tags:
+        - Comercial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - origemId
+                - nome
+              properties:
+                origemId:
+                  type: string
+                  maxLength: 30
+                nome:
+                  type: string
+                  minLength: 2
+                  maxLength: 60
+      security: *a1
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - nome
+                  - descricao
+                  - valorCentavos
+                  - periodicidade
+                  - limiteSitesPublicados
+                  - valorCriacaoCentavos
+                  - limiteManutencao
+                  - servicosInclusos
+                  - disponivel
+                properties:
+                  id:
+                    type: string
+                    example: essencial
+                  nome:
+                    type: string
+                    example: Site no ar
+                  descricao:
+                    type: string
+                  valorCentavos:
+                    type: integer
+                    description: Valor mensal em centavos (1990 = R$ 19,90). Editável pela
+                      administração.
+                    example: 1990
+                  periodicidade:
+                    type: string
+                    enum:
+                      - mensal
+                      - anual
+                  limiteSitesPublicados:
+                    type: integer
+                    description: Quantos sites a conta pode ter publicados ao mesmo tempo.
+                    example: 1
+                  valorCriacaoCentavos:
+                    type: integer
+                    description: Criação inicial pela equipe G3, combinada e cobrada à parte do
+                      valor mensal (0 = sem criação).
+                    example: 0
+                  limiteManutencao:
+                    type: integer
+                    description: Limite de solicitações de manutenção por período de assinatura (0 =
+                      sem manutenção).
+                    example: 4
+                  servicosInclusos:
+                    type: array
+                    items:
+                      type: string
+                    description: Serviços inclusos no plano, editáveis pela administração.
+                  designDisponivel:
+                    type: boolean
+                    description: Permissão explícita para solicitar criação e design.
+                  cardapioDisponivel:
+                    type: boolean
+                    description: Permite publicar páginas com cardápio interativo.
+                  whatsappDisponivel:
+                    type: boolean
+                    description: Permite publicar páginas com o componente WhatsApp.
+                  gamificacaoDisponivel:
+                    type: boolean
+                    description: Permite publicar missões.
+                  cena3dDisponivel:
+                    type: boolean
+                    description: Permite publicar cenas 3D.
+                  efeitosDisponiveis:
+                    type: boolean
+                    description: Permite publicar cascatas, marcas animadas e partículas.
+                  limiteGeracoesIA:
+                    type: integer
+                    minimum: 0
+                    maximum: 100
+                    description: Cota mensal UTC de tentativas de geração por IA; zero desativa.
+                  disponivel:
+                    type: boolean
+                    description: Se novas pessoas podem contratar este plano.
+                  vitrine:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - ordem
+                      - destaque
+                      - cor
+                      - textoBotao
+                    properties:
+                      ordem:
+                        type: integer
+                        minimum: 0
+                        maximum: 1000
+                      destaque:
+                        type: string
+                        maxLength: 40
+                      cor:
+                        type: string
+                        pattern: ^#[0-9a-fA-F]{6}$
+                      textoBotao:
+                        type: string
+                        minLength: 2
+                        maxLength: 40
+                  atualizadoEm:
+                    type: string
+                    format: date-time
+        "400":
+          description: Algum dado enviado está incorreto ou faltando.
+          content:
+            application/json:
+              schema:
+                description: Algum dado enviado está incorreto ou faltando.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: A requisição não atende ao contrato da API.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: VALIDATION_ERROR
+                message: A requisição não atende ao contrato da API.
         "401":
           description: Precisa fazer login ou o token não é mais válido.
           content:
@@ -9958,6 +11068,29 @@ paths:
                   maximum: 100
                 disponivel:
                   type: boolean
+                vitrine:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - ordem
+                    - destaque
+                    - cor
+                    - textoBotao
+                  properties:
+                    ordem:
+                      type: integer
+                      minimum: 0
+                      maximum: 1000
+                    destaque:
+                      type: string
+                      maxLength: 40
+                    cor:
+                      type: string
+                      pattern: ^#[0-9a-fA-F]{6}$
+                    textoBotao:
+                      type: string
+                      minLength: 2
+                      maxLength: 40
       parameters:
         - schema:
             type: string
@@ -10048,6 +11181,29 @@ paths:
                   disponivel:
                     type: boolean
                     description: Se novas pessoas podem contratar este plano.
+                  vitrine:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - ordem
+                      - destaque
+                      - cor
+                      - textoBotao
+                    properties:
+                      ordem:
+                        type: integer
+                        minimum: 0
+                        maximum: 1000
+                      destaque:
+                        type: string
+                        maxLength: 40
+                      cor:
+                        type: string
+                        pattern: ^#[0-9a-fA-F]{6}$
+                      textoBotao:
+                        type: string
+                        minLength: 2
+                        maxLength: 40
                   atualizadoEm:
                     type: string
                     format: date-time

@@ -374,3 +374,12 @@ POM é apenas para UI.
 - Cobranças anteriores permanecem no histórico (inclusive para administradoras). A conta pode informar um Pix anterior realmente efetuado; uma cobrança não paga pode ser encerrada no Comercial com justificativa, sem marcar recebimento. Encerrar a última cobrança de uma proposta nunca paga cancela a proposta; uma assinatura paga e seu vencimento são preservados.
 - Avisar um pagamento não ativa assinatura. A conferência administrativa exige aviso prévio e referência bancária verificada; a confirmação é atômica e não pode ser repetida. A conta comum vê a área da cobrança aberta sem precisar expandir um segundo menu.
 - Meus sites e Comercial → Sites exibem o olho/Visitar na versão pública disponível. O link abre /p/:endereco em nova aba, sem editor; rascunhos e sites suspensos não recebem atalho de visita.
+
+### Configuração comercial
+- Novos planos e combos são cópias independentes de um plano pago e nascem indisponíveis para contratação; devem ser revisados antes da publicação.
+- Vitrine: posição, destaque, cor e texto do botão são configuráveis. Planos indisponíveis não aparecem na página pública.
+- Cupons: o servidor valida elegibilidade, período, tipo e valor do desconto. O valor aceito é recalculado antes de criar a cobrança. O desconto afeta a cobrança, não o valor recorrente; cobranças abertas não são recalculadas. Não é permitido gerar Pix de valor zero por cupom.
+- Comunicações: regras por evento com e-mail, painel e dias configuráveis. Salvar a regra não dispara mensagens. Avisos automáticos de cobrança são omitidos quando há pagamento informado aguardando conferência. Variáveis são substituídas no servidor e escapadas no HTML.
+- A configuração de campanha atual aceita uma campanha por vez. Os combos são ofertas com preço próprio; adicionais avulsos e integração Asaas permanecem fora deste fluxo.
+- Uma nova cobrança registra as condições da oferta. A troca de plano, preço recorrente e limite de publicação só altera a assinatura após a confirmação do Pix. Cobranças antigas preservam a compatibilidade com o contrato anterior.
+- Migrações 030 a 034 devem ser aplicadas e verificadas em homologação antes da publicação.

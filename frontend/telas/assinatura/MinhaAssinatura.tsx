@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
-  buscarMinhaAssinatura, cancelarMinhaAssinatura, formatarData, formatarReais, informarPagamento, solicitarPagamento,
+  buscarMinhaAssinatura, buscarAvisoDaConta, type AvisoComercial, cancelarMinhaAssinatura, formatarData, formatarReais, informarPagamento, solicitarPagamento,
   type MinhaAssinaturaDados, type Plano, type SituacaoDaAssinatura,
 } from './assinatura'
+import CampoCupom from './CampoCupom'
+import type { SimulacaoCupom } from './assinatura'
 import './assinatura.css'
 
 const ROTULO_DA_SITUACAO: Record<SituacaoDaAssinatura, string> = {
@@ -22,6 +24,10 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
   const [ocupada, setOcupada] = useState(false)
   const [aceitouAssinatura, setAceitouAssinatura] = useState(false)
   const [nomePagador, setNomePagador] = useState('')
+  const [cupom,setCupom]=useState<SimulacaoCupom|null>(null)
+  const alterarCupom=(v:SimulacaoCupom|null)=>{setCupom(v);setAceitouAssinatura(false)}
+  const [aviso, setAviso] = useState<AvisoComercial | null>(null)
+  useEffect(() => { if (!administrativa) buscarAvisoDaConta().then(r=>setAviso(r.campanha)).catch(()=>undefined) }, [administrativa])
 
   useEffect(() => {
     buscarMinhaAssinatura()
@@ -39,10 +45,11 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
     setOcupada(true)
     setMensagem('')
     try {
-      await solicitarPagamento(ofertaEscolhida.id)
+      await solicitarPagamento(ofertaEscolhida.id,cupom??undefined)
       setDados(await buscarMinhaAssinatura())
       setMensagem('Solicitação criada. Faça o Pix e depois informe o pagamento abaixo.')
       setAceitouAssinatura(false)
+      setCupom(null)
     } catch (falha) {
       setMensagem(falha instanceof Error ? falha.message : 'Não foi possível iniciar a contratação.')
     } finally {
@@ -102,9 +109,11 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
   return (
     <details className="minha-assinatura">
       <summary>{administrativa ? "Acesso administrativo e cobranças anteriores" : "Minha assinatura"}</summary>
+      {!administrativa && aviso && <aside aria-label="Aviso comercial" className="aviso-comercial" style={{borderColor:aviso.cor}}><strong>{aviso.titulo}</strong><p>{aviso.mensagem}</p></aside>}
       {mensagem && <p className="barra-seguranca-mensagem" role="status">{mensagem}</p>}
       {dados && (
         <>
+          {!administrativa && dados.avisosComerciais?.map(a=><aside key={a.evento} className="aviso-comercial" aria-label="Mensagem comercial"><strong>{a.titulo}</strong><p>{a.mensagem}</p></aside>)}
           {administrativa && <p className="minha-assinatura__nota">Acesso administrativo integral, sem assinatura ou cobrança obrigatória. Se houver um Pix anterior realmente efetuado, informe o pagamento para conciliação. Cobranças não pagas podem ser encerradas pelo Comercial.</p>}
           {!administrativa && <dl className="minha-assinatura__dados">
             <div><dt>Plano</dt><dd>{porCortesia ? `${dados.oferta?.nome ?? 'Plano'} (cortesia)` : dados.plano.nome}</dd></div>
@@ -135,16 +144,17 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
             <>
               {ofertas.length > 1 && (
                 <label>Plano
-                  <select value={ofertaEscolhida.id} disabled={ocupada || temCobrancaAberta} onChange={(evento) => setPlanoId(evento.target.value)}>
+                  <select aria-label="Plano" value={ofertaEscolhida.id} disabled={ocupada || temCobrancaAberta} onChange={(evento) => {setPlanoId(evento.target.value);alterarCupom(null)}}>
                     {ofertas.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome} · {formatarReais(plano.valorCentavos)}/{plano.periodicidade === 'anual' ? 'ano' : 'mês'}</option>)}
                   </select>
                 </label>
               )}
+              {!temCobrancaAberta && <CampoCupom key={ofertaEscolhida.id} planoId={ofertaEscolhida.id} cupom={cupom} aoAlterar={alterarCupom} desabilitado={ocupada}/>}
               {!temCobrancaAberta && <label className="minha-assinatura__aceite"><input type="checkbox" checked={aceitouAssinatura} onChange={(evento) => setAceitouAssinatura(evento.target.checked)} />
-                <span>Li e aceito a proposta de {formatarReais(ofertaEscolhida.valorCentavos)}/{ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'} e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span>
+                <span>Li e aceito a proposta de {formatarReais(ofertaEscolhida.valorCentavos)}/{ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'}{cupom && ' (esta cobrança com desconto: '+formatarReais(cupom.totalCentavos)+')'} e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span>
               </label>}
               {!temCobrancaAberta && <button type="button" onClick={contratar} disabled={ocupada || !dados.contratacaoDisponivel || !aceitouAssinatura}>
-                {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Contratar'} ${ofertaEscolhida.nome} · ${formatarReais(ofertaEscolhida.valorCentavos)}/${ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês'}`}
+                {ocupada ? 'Aguarde…' : `${dados.acesso.origem === 'assinatura' ? 'Renovar' : 'Contratar'} ${ofertaEscolhida.nome} · ${formatarReais(cupom?.totalCentavos??ofertaEscolhida.valorCentavos)}${cupom?' neste pagamento':'/'+(ofertaEscolhida.periodicidade === 'anual' ? 'ano' : 'mês')}`}
               </button>}
               {ofertaEscolhida.descricao && <p className="minha-assinatura__nota">{ofertaEscolhida.descricao}</p>}
               {incluiCriacaoPersonalizada && (
@@ -174,12 +184,18 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
             <details open={temCobrancaAberta || undefined}>
               <summary>Gerenciar assinatura</summary>
               {dados.pagamentos.length > 0 ? (
-                <ul aria-label="Histórico de pagamentos">
+                <ul className="minha-assinatura__historico" aria-label="Histórico de pagamentos">
                   {dados.pagamentos.map((pagamento) => (
-                    <li key={pagamento.id}>
-                      <span>{formatarData(pagamento.pagoEm ?? pagamento.criadoEm)} · {formatarReais(pagamento.valorCentavos)}</span>
-                      {pagamento.planoNome && <small>Proposta: {pagamento.planoNome}</small>}
-                      <span>{ROTULO_DO_PAGAMENTO[pagamento.status]}</span>
+                    <li key={pagamento.id} className="minha-assinatura__registro">
+                      <div className="minha-assinatura__registro-topo">
+                        <strong>{formatarReais(pagamento.valorCentavos)}</strong>
+                        <span className="minha-assinatura__situacao" data-status={pagamento.status}>{ROTULO_DO_PAGAMENTO[pagamento.status]}</span>
+                      </div>
+                      <div className="minha-assinatura__registro-meta">
+                        {pagamento.planoNome && <span>Proposta: {pagamento.planoNome}</span>}
+                        <time dateTime={pagamento.pagoEm ?? pagamento.criadoEm}>{formatarData(pagamento.pagoEm ?? pagamento.criadoEm)}</time>
+                      </div>
+                      {pagamento.cupomCodigo && <small>Cupom: {pagamento.cupomCodigo} · desconto de {formatarReais(pagamento.descontoCentavos??0)}</small>}
                       {pagamento.aceiteAssinaturaEm && <small>Aceite registrado em {formatarData(pagamento.aceiteAssinaturaEm)}</small>}
                       {pagamento.nomePagador && <small>Pagador: {pagamento.nomePagador}</small>}
                       {pagamento.motivoDaRecusa && <small className="minha-assinatura__nota">Motivo: {pagamento.motivoDaRecusa}</small>}

@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type {
   Assinatura,
   ConfiguracaoPix,
+  CampanhaComercial,
+  CupomComercial,
+  RegraComunicacaoComercial,
   ContagemDeSites,
   Cortesia,
   EventoDeAuditoriaComercial,
@@ -15,6 +18,7 @@ import type {
 } from '../compartilhado/contratos.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import type { EnviadorEmail } from '../autenticacao/servico-email.js'
+import { carregarRegras, regrasPadrao, mensagemComercial, dataComercial, valorComercial, variaveisComerciais } from './comunicacoes-comerciais.js'
 import { ErroBrCode, gerarPixEstatico, gerarTxidUnico, normalizarCidade, validarBrCode, type PixEstatico } from './br-code.js'
 
 export class ErroAssinatura extends Error {
@@ -102,6 +106,7 @@ export interface DadosDoPlano {
   cena3dDisponivel?: unknown
   efeitosDisponiveis?: unknown
   limiteGeracoesIA?: unknown
+  vitrine?: unknown
   disponivel?: unknown
 }
 
@@ -256,12 +261,16 @@ export class ServicoAssinaturas {
     if (!enviador?.estaConfigurado()) return { enviadas: 0, falhas: 0 }
     let enviadas = 0
     let falhas = 0
+    const regras=await this.buscarComunicacoes()
+    const trialRegra=regras.find(r=>r.evento==='trial-vencendo')!
+    const renovacaoRegra=regras.find(r=>r.evento==='assinatura-vencendo')!
+    const vencidaRegra=regras.find(r=>r.evento==='assinatura-vencida')!
     for (const periodo of await this.repositorio.listarPeriodosGratuitos()) {
       const diasRestantes = diasRestantesDoPeriodo(periodo, agora)
       if (diasRestantes <= 0 || Date.parse(periodo.venceEm) <= agora.getTime()) continue
       // O marco mais próximo do vencimento (1 antes de 3, 3 antes de 7): uma varredura perdida
       // não dispara os três avisos de uma vez quando o serviço volta.
-      const marco = [1, 3, 7].find((dias) => diasRestantes <= dias)
+      const marco = trialRegra.email ? trialRegra.dias.find((dias) => diasRestantes <= dias) : undefined
       if (!marco) continue
       const [usuario, assinatura, cortesia] = await Promise.all([
         this.repositorio.buscarUsuarioPorId(periodo.usuarioId),
@@ -269,13 +278,14 @@ export class ServicoAssinaturas {
         this.repositorio.buscarCortesiaAtiva(periodo.usuarioId),
       ])
       // Quem já contratou ou tem cortesia não precisa do aviso de vencimento.
-      if (!usuario || usuario.papel === 'administradora') continue
+      if (!usuario || usuario.papel === 'administradora' || usuario.status!=='ativo') continue
+      if ((await this.repositorio.listarPagamentos(usuario.id)).some(p=>p.status==='informado')) continue
       if (cortesia || (assinatura && assinatura.status !== 'pendente' && vigente(assinatura, agora))) continue
       // Reserva o marco antes do envio: dois processos simultâneos não mandam o mesmo aviso duas vezes.
       const reservado = await this.repositorio.registrarNotificacaoVencimento(usuario.id, String(marco), agora.toISOString())
       if (!reservado) continue
       try {
-        await enviador.enviar({ para: usuario.email, tipo: 'trial-vencendo', diasRestantes })
+        await enviador.enviar({ para: usuario.email, tipo: 'trial-vencendo', diasRestantes, personalizado:mensagemComercial(trialRegra,usuario,{dias:String(diasRestantes),vencimento:dataComercial(periodo.venceEm),plano:'Gratuito'}) })
         enviadas += 1
       } catch {
         falhas += 1
@@ -288,18 +298,35 @@ export class ServicoAssinaturas {
       const vencimento = Date.parse(assinatura.proximoVencimento)
       const diasRestantes = Math.ceil((vencimento - agora.getTime()) / MS_POR_DIA)
       if (diasRestantes <= 0) continue
-      const marco = [1, 3, 7].find((dias) => diasRestantes <= dias)
+      const marco = renovacaoRegra.email ? renovacaoRegra.dias.find((dias) => diasRestantes <= dias) : undefined
       if (!marco) continue
       const usuario = await this.repositorio.buscarUsuarioPorId(assinatura.usuarioId)
       if (!usuario || usuario.papel === 'administradora' || usuario.status !== 'ativo') continue
+      if ((await this.repositorio.listarPagamentos(usuario.id)).some(p=>p.status==='informado')) continue
       const ciclo = assinatura.proximoVencimento.slice(2, 10).replaceAll('-', '')
       const reservado = await this.repositorio.registrarNotificacaoVencimento(usuario.id, `a${marco}-${ciclo}`, agora.toISOString())
       if (!reservado) continue
       try {
-        await enviador.enviar({ para: usuario.email, tipo: 'assinatura-vencendo', diasRestantes, vencimento: assinatura.proximoVencimento })
+        await enviador.enviar({ para: usuario.email, tipo: 'assinatura-vencendo', diasRestantes, vencimento: assinatura.proximoVencimento, personalizado:mensagemComercial(renovacaoRegra,usuario,{dias:String(diasRestantes),vencimento:dataComercial(assinatura.proximoVencimento),plano:(await this.repositorio.buscarPlano(assinatura.planoId))?.nome,valor:valorComercial(assinatura.valorCentavos)}) })
         enviadas += 1
       } catch {
         falhas += 1
+      }
+    }
+    // Cobrança após vencimento só por opção explícita, dentro dos dias definidos.
+    if(vencidaRegra.email && vencidaRegra.dias.length){
+      for(const assinatura of await this.repositorio.listarAssinaturas()){
+        if(assinatura.status!=='ativa'||!assinatura.proximoVencimento)continue
+        const dias=Math.floor((agora.getTime()-Date.parse(assinatura.proximoVencimento))/MS_POR_DIA)
+        if(dias<1||dias>Math.max(...vencidaRegra.dias))continue
+        const marco=[...vencidaRegra.dias].reverse().find(d=>d<=dias)
+        if(!marco)continue
+        const usuario=await this.repositorio.buscarUsuarioPorId(assinatura.usuarioId)
+        if(!usuario||usuario.papel==='administradora'||usuario.status!=='ativo'||(await this.autorizacaoDePublicacao(usuario.id,agora)).origem!=='nenhuma')continue
+        if((await this.repositorio.listarPagamentos(usuario.id)).some(p=>p.status==='informado'))continue
+        const ciclo=assinatura.proximoVencimento.slice(2,10).replaceAll('-','')
+        if(!await this.repositorio.registrarNotificacaoVencimento(usuario.id,'v'+marco+'-'+ciclo,agora.toISOString()))continue
+        try{await enviador.enviar({para:usuario.email,tipo:'assinatura-vencida',vencimento:assinatura.proximoVencimento,personalizado:mensagemComercial(vencidaRegra,usuario,{dias:String(dias),vencimento:dataComercial(assinatura.proximoVencimento),plano:(await this.repositorio.buscarPlano(assinatura.planoId))?.nome,valor:valorComercial(assinatura.valorCentavos)})});enviadas++}catch{falhas++}
       }
     }
     return { enviadas, falhas }
@@ -335,7 +362,7 @@ export class ServicoAssinaturas {
     // Vitrine ordenada por preço: a oferta principal é a mais barata; a pessoa pode escolher qualquer uma.
     const ofertas = planos
       .filter((plano) => plano.disponivel && plano.valorCentavos > 0)
-      .sort((a, b) => a.valorCentavos - b.valorCentavos || a.id.localeCompare(b.id))
+      .sort((a, b) => (a.vitrine?.ordem??1000)-(b.vitrine?.ordem??1000) || a.valorCentavos - b.valorCentavos || a.id.localeCompare(b.id))
     const administrativa = autorizacao.origem === 'administradora'
     const oferta = administrativa ? null : ofertas[0] ?? null
     // Assinatura só pendente (solicitação ainda não confirmada) ainda não é o plano da conta.
@@ -344,7 +371,32 @@ export class ServicoAssinaturas {
     // QR da cobrança aberta: gerado na hora a partir da configuração atual, com valor e txid.
     const aberto = pagamentos.find((pagamento) => pagamento.status === 'pendente' || pagamento.status === 'informado')
     const brCode = !administrativa && aberto && configuracaoPixCompleta(pix) ? await this.gerarBrCode(aberto, pix) : null
+    const avisosComerciais: {evento:string;titulo:string;mensagem:string}[]=[]
+    if(!administrativa){
+      const regras=(await this.buscarComunicacoes()).filter(r=>r.painel)
+      const usuario=regras.length?await this.repositorio.buscarUsuarioPorId(usuarioId):undefined
+      if(usuario?.status==='ativo'){
+        const ultimoPago=pagamentos.find(p=>p.status==='pago'&&p.pagoEm)
+        const vence=contratada?.proximoVencimento??periodo?.venceEm
+        const dias=vence?Math.ceil((Date.parse(vence)-agora.getTime())/MS_POR_DIA):0
+        const semCobrancaEmAnalise=aberto?.status!=='informado'
+        for(const r of regras){
+          let mostrar=false
+          const limiteDias=Math.max(0,...r.dias)
+          if(r.evento==='boas-vindas')mostrar=!periodo&&!contratada&&agora.getTime()-Date.parse(usuario.criadoEm)<7*MS_POR_DIA
+          if(r.evento==='trial-vencendo')mostrar=autorizacao.origem==='trial'&&dias>0&&dias<=limiteDias&&semCobrancaEmAnalise
+          if(r.evento==='assinatura-vencendo')mostrar=autorizacao.origem==='assinatura'&&contratada?.status==='ativa'&&dias>0&&dias<=limiteDias&&semCobrancaEmAnalise
+          if(r.evento==='assinatura-vencida')mostrar=!!vence&&(!contratada||contratada.status==='ativa')&&autorizacao.origem==='nenhuma'&&Date.parse(vence)<=agora.getTime()&&Math.abs(dias)<=limiteDias&&semCobrancaEmAnalise&&(!suspensao||!!suspensao.reativadaEm)
+          if(r.evento==='pagamento-confirmado')mostrar=!!ultimoPago?.pagoEm&&agora.getTime()-Date.parse(ultimoPago.pagoEm)<2*MS_POR_DIA
+          if(mostrar){
+            const msg=mensagemComercial(r,usuario,{plano:plano?.nome??'Gratuito',dias:String(Math.abs(dias)),vencimento:dataComercial(vence),valor:valorComercial(r.evento==='pagamento-confirmado'?ultimoPago?.valorCentavos:contratada?.valorCentavos)})
+            avisosComerciais.push({evento:r.evento,titulo:msg.titulo,mensagem:msg.texto})
+          }
+        }
+      }
+    }
     return {
+      avisosComerciais,
       plano: administrativa ? { id: 'administradora', nome: 'Acesso administrativo' } : { id: contratada?.planoId ?? 'gratuito', nome: plano?.nome ?? 'Gratuito' },
       valorCentavos: administrativa ? 0 : contratada?.valorCentavos ?? 0,
       periodicidade: contratada?.periodicidade ?? gratuito?.periodicidade ?? 'mensal',
@@ -366,7 +418,7 @@ export class ServicoAssinaturas {
 
   // Cria uma solicitação Pix. Informar o pagamento não ativa nada; só a confirmação administrativa ativa.
   // Sem planoId, renova o plano já contratado; para conta nova, usa o plano padrão da vitrine.
-  async solicitarPagamento(usuarioId: string, planoId: string | undefined, aceitouAssinatura: boolean, agora = this.agora()) {
+  async solicitarPagamento(usuarioId: string, planoId: string | undefined, aceitouAssinatura: boolean, agora = this.agora(), cupomCodigo?: string, valorAceitoCentavos?: number) {
     if (aceitouAssinatura !== true) throw new ErroAssinatura('ACEITE_ASSINATURA_OBRIGATORIO')
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
     if (!usuario || usuario.papel === 'administradora') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
@@ -383,7 +435,7 @@ export class ServicoAssinaturas {
       .find((pagamento) => pagamento.status === 'pendente' || pagamento.status === 'informado')
     if (solicitacaoAberta) {
       // Uma cobrança aberta pertence a um plano só; trocar de plano exige concluir ou recusar a atual.
-      if (!mesmoPlano) throw new ErroAssinatura('SOLICITACAO_ABERTA')
+      if ((solicitacaoAberta.planoId??existente?.planoId)!==idAlvo || (cupomCodigo && (solicitacaoAberta.cupomCodigo!==cupomCodigo.trim().toUpperCase() || solicitacaoAberta.valorCentavos!==valorAceitoCentavos))) throw new ErroAssinatura('SOLICITACAO_ABERTA')
       // Solicitação aberta criada antes do txid existir ganha um agora; o QR é sempre regerado, nunca decorativo.
       if (!solicitacaoAberta.txid) {
         await this.repositorio.definirTxidSeAusente(solicitacaoAberta.id, gerarTxidUnico())
@@ -396,6 +448,8 @@ export class ServicoAssinaturas {
       return { pagamento: solicitacaoAberta, pix, brCode: await this.gerarBrCode(solicitacaoAberta, pix) }
     }
 
+    const promocao=cupomCodigo ? await this.calcularCupom(usuarioId,plano,cupomCodigo,agora) : undefined
+    if(promocao && promocao.totalCentavos!==valorAceitoCentavos) throw new ErroAssinatura('PRECO_ALTERADO')
     const instante = agora.toISOString()
     const assinatura: Assinatura = {
       id: existente?.id ?? randomUUID(),
@@ -409,14 +463,18 @@ export class ServicoAssinaturas {
       criadaEm: existente?.criadaEm ?? instante,
       atualizadaEm: instante,
     }
-    await this.repositorio.salvarAssinatura(assinatura)
     const pagamento: Pagamento = {
-      id: randomUUID(), assinaturaId: assinatura.id, usuarioId, valorCentavos: plano.valorCentavos,
+      id: randomUUID(), assinaturaId: assinatura.id, usuarioId, valorCentavos: promocao?.totalCentavos ?? plano.valorCentavos,
+      ...(promocao ? {cupomCodigo:promocao.cupomCodigo,descontoCentavos:promocao.descontoCentavos} : {}),
       moeda: 'BRL', status: 'pendente', metodo: 'pix_manual', planoId: plano.id,
+      planoValorCentavos:plano.valorCentavos, planoPeriodicidade:plano.periodicidade, planoLimiteSites:plano.limiteSitesPublicados,
       aceiteAssinaturaEm: instante, txid: gerarTxidUnico(), criadoEm: instante,
     }
-    await this.repositorio.criarPagamento(pagamento)
-    return { pagamento, pix, brCode: await this.gerarBrCode(pagamento, pix) }
+    const brCode=await this.gerarBrCode(pagamento,pix)
+    const criada=await this.repositorio.criarCobranca(assinatura,pagamento,promocao?.primeiraCompra??false)
+    if(criada==='aberta') throw new ErroAssinatura('SOLICITACAO_ABERTA')
+    if(criada==='cupom_invalido') throw new ErroAssinatura('CUPOM_INVALIDO')
+    return { pagamento:await this.repositorio.buscarPagamento(pagamento.id)??pagamento, pix, brCode }
   }
 
   // QR estático real: payload EMV com valor e txid, checksum conferido antes de entregar. Gerar não confirma nada.
@@ -620,6 +678,89 @@ export class ServicoAssinaturas {
     return this.repositorio.listarPlanos()
   }
 
+  buscarComunicacoes(){return carregarRegras(this.repositorio)}
+  async atualizarComunicacoes(administradora:{id:string},dados:RegraComunicacaoComercial[]){
+    const esperados=regrasPadrao().map(r=>r.evento)
+    if(dados.length!==esperados.length||new Set(dados.map(r=>r.evento)).size!==esperados.length||dados.some(r=>!esperados.includes(r.evento) ||
+      !r.assunto.trim() || r.assunto.length>120 || /[\r\n]/.test(r.assunto) || !r.mensagem.trim() || r.mensagem.length>1500 ||
+      r.dias.some(d=>!Number.isInteger(d)||d<1||d>30) || new Set(r.dias).size!==r.dias.length ||
+      (['trial-vencendo','assinatura-vencendo','assinatura-vencida'].includes(r.evento)&& (r.email||r.painel)&&!r.dias.length) ||
+      [...(r.assunto+' '+r.mensagem).matchAll(/\{\{(\w+)\}\}/g)].some(m=>!(variaveisComerciais as readonly string[]).includes(m[1]))))
+      throw new ErroAssinatura('COMUNICACAO_INVALIDA')
+    const anterior=await this.buscarComunicacoes()
+    const regras=esperados.map(evento=>{const r=dados.find(x=>x.evento===evento)!;return {...r,assunto:r.assunto.trim(),mensagem:r.mensagem.trim(),dias:[...r.dias].sort((a,b)=>a-b)}})
+    await this.repositorio.salvarComunicacoes(regras)
+    await this.auditar(administradora.id,'comunicacao_alterada','regua',{antes:anterior,depois:regras})
+    return regras
+  }
+
+  listarCupons() { return this.repositorio.listarCupons() }
+
+  async atualizarCupom(administradora: { id: string }, dados: CupomComercial) {
+    const codigo=dados.codigo.trim().toUpperCase()
+    if(!/^[A-Z0-9_-]{3,32}$/.test(codigo) || !Number.isInteger(dados.valor) || dados.valor<1 ||
+      (dados.tipo==='percentual' ? dados.valor>99 : dados.valor>10000000) ||
+      (dados.inicio && !Number.isFinite(Date.parse(dados.inicio))) ||
+      (dados.fim && !Number.isFinite(Date.parse(dados.fim))) ||
+      (dados.inicio && dados.fim && Date.parse(dados.inicio)>=Date.parse(dados.fim)) ||
+      (dados.planoId && !(await this.repositorio.buscarPlano(dados.planoId))?.valorCentavos))
+      throw new ErroAssinatura('CUPOM_INVALIDO')
+    const cupom={...dados,codigo,inicio:dados.inicio?new Date(dados.inicio).toISOString():'',fim:dados.fim?new Date(dados.fim).toISOString():''}
+    const anterior=await this.repositorio.buscarCupom(codigo)
+    await this.repositorio.salvarCupom(cupom)
+    await this.auditar(administradora.id,'cupom_alterado',codigo,{antes:anterior??{},depois:cupom})
+    return cupom
+  }
+
+  private async calcularCupom(usuarioId:string, plano:Plano, codigo:string, agora:Date) {
+    const cupom=await this.repositorio.buscarCupom(codigo.trim().toUpperCase())
+    if(!cupom?.ativo || (cupom.planoId && cupom.planoId!==plano.id) ||
+      (cupom.inicio && Date.parse(cupom.inicio)>agora.getTime()) ||
+      (cupom.fim && Date.parse(cupom.fim)<=agora.getTime()) ||
+      (cupom.primeiraCompra && (await this.repositorio.listarPagamentos(usuarioId)).some(p=>p.status==='pago'||p.status==='estornado')))
+      throw new ErroAssinatura('CUPOM_INVALIDO')
+    const descontoCentavos=cupom.tipo==='percentual'?Math.round(plano.valorCentavos*cupom.valor/100):cupom.valor
+    const totalCentavos=plano.valorCentavos-descontoCentavos
+    if(descontoCentavos<=0 || totalCentavos<1) throw new ErroAssinatura('CUPOM_INVALIDO')
+    return {cupomCodigo:cupom.codigo,descontoCentavos,totalCentavos,valorOriginalCentavos:plano.valorCentavos,primeiraCompra:cupom.primeiraCompra}
+  }
+
+  async simularCupom(usuarioId:string, planoId:string, codigo:string) {
+    const usuario=await this.repositorio.buscarUsuarioPorId(usuarioId)
+    if(!usuario || usuario.papel==='administradora' || usuario.status!=='ativo') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
+    const plano=await this.repositorio.buscarPlano(planoId)
+    if(!plano?.disponivel || plano.valorCentavos<=0) throw new ErroAssinatura('PLANO_INDISPONIVEL')
+    if((await this.repositorio.listarPagamentos(usuarioId)).some(p=>p.status==='pendente'||p.status==='informado')) throw new ErroAssinatura('SOLICITACAO_ABERTA')
+    return this.calcularCupom(usuarioId,plano,codigo,this.agora())
+  }
+
+  buscarCampanha() { return this.repositorio.buscarCampanhaComercial() }
+
+  async campanhaVisivel(local: 'planos' | 'conta') {
+    const campanha = await this.buscarCampanha()
+    const agora = this.agora().getTime()
+    if (!campanha?.ativa || !(local === 'planos' ? campanha.exibirPlanos : campanha.exibirConta) ||
+        (campanha.inicio && Date.parse(campanha.inicio) > agora) ||
+        (campanha.fim && Date.parse(campanha.fim) <= agora)) return null
+    return { titulo: campanha.titulo, mensagem: campanha.mensagem, cor: campanha.cor }
+  }
+
+  async atualizarCampanha(administradora: { id: string }, dados: CampanhaComercial) {
+    const titulo = dados.titulo.trim(), mensagem = dados.mensagem.trim()
+    if (titulo.length > 100 || mensagem.length > 500 || (dados.ativa && (!titulo || !mensagem || !(dados.exibirPlanos || dados.exibirConta))) ||
+      !/^#[0-9a-f]{6}$/i.test(dados.cor) ||
+      (dados.inicio && !Number.isFinite(Date.parse(dados.inicio))) ||
+      (dados.fim && !Number.isFinite(Date.parse(dados.fim))) ||
+      (dados.inicio && dados.fim && Date.parse(dados.inicio) >= Date.parse(dados.fim))) {
+      throw new ErroAssinatura('CAMPANHA_INVALIDA')
+    }
+    const anterior = await this.buscarCampanha()
+    const campanha = { ...dados, titulo, mensagem, inicio: dados.inicio ? new Date(dados.inicio).toISOString() : '', fim: dados.fim ? new Date(dados.fim).toISOString() : '' }
+    await this.repositorio.salvarCampanhaComercial(campanha)
+    await this.auditar(administradora.id, 'campanha_alterada', 'vitrine', { antes: anterior ?? {}, depois: campanha })
+    return campanha
+  }
+
   buscarConfiguracaoPix() { return this.repositorio.buscarConfiguracaoPix() }
 
   async atualizarConfiguracaoPix(administradora: { id: string }, dados: { chave?: unknown; nomeRecebedor?: unknown; cidade?: unknown; qrCode?: unknown }) {
@@ -672,7 +813,7 @@ export class ServicoAssinaturas {
     if (!pagamento) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
     const assinatura = await this.repositorio.buscarAssinatura(pagamento.usuarioId)
     if (!assinatura) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
-    const diasDeAcesso = diasDeAcessoDoPlano(assinatura.periodicidade)
+    const diasDeAcesso = diasDeAcessoDoPlano(pagamento.planoPeriodicidade??assinatura.periodicidade)
     const resultado = await this.repositorio.confirmarPagamentoManual(
       pagamentoId,
       administradora.id,
@@ -686,16 +827,16 @@ export class ServicoAssinaturas {
     await this.auditar(administradora.id, 'pagamento_confirmado', pagamentoId, {
       usuarioId: pagamento.usuarioId,
       valorCentavos: pagamento.valorCentavos,
-      periodicidade: assinatura.periodicidade,
+      periodicidade: pagamento.planoPeriodicidade??assinatura.periodicidade,
       diasDeAcesso,
       referenciaBancaria: referencia,
     })
     // A conta fica sabendo da ativação; o site suspenso por vencimento volta ao ar sozinho (portaria por data).
-    void this.avisarContaDeConfirmacao(pagamento.usuarioId)
+    void this.avisarContaDeConfirmacao(pagamento.usuarioId,pagamento.valorCentavos)
     return this.repositorio.buscarPagamento(pagamentoId)
   }
 
-  private async avisarContaDeConfirmacao(usuarioId: string) {
+  private async avisarContaDeConfirmacao(usuarioId: string,valorCentavos:number) {
     try {
       const enviador = this.opcoes.enviadorEmail
       if (!enviador?.estaConfigurado()) return
@@ -703,8 +844,10 @@ export class ServicoAssinaturas {
         this.repositorio.buscarUsuarioPorId(usuarioId),
         this.repositorio.buscarAssinatura(usuarioId),
       ])
-      if (!usuario) return
-      await enviador.enviar({ para: usuario.email, tipo: 'pagamento-confirmado', vencimento: assinatura?.proximoVencimento })
+      if (!usuario || usuario.status!=='ativo') return
+      const regra=(await this.buscarComunicacoes()).find(r=>r.evento==='pagamento-confirmado')!
+      if(!regra.email)return
+      await enviador.enviar({ para: usuario.email, tipo: 'pagamento-confirmado', vencimento: assinatura?.proximoVencimento, personalizado:mensagemComercial(regra,usuario,{valor:valorComercial(valorCentavos),vencimento:dataComercial(assinatura?.proximoVencimento),plano:assinatura?(await this.repositorio.buscarPlano(assinatura.planoId))?.nome:undefined}) })
     } catch (erro) {
       console.warn({ operacao: 'pix-confirmado', situacao: 'aviso-falhou', mensagem: erro instanceof Error ? erro.message : 'erro desconhecido' }, 'Pagamento confirmado, mas o aviso à conta falhou.')
     }
@@ -738,6 +881,16 @@ export class ServicoAssinaturas {
     await this.auditar(administradora.id, 'pagamento_recusado', pagamentoId, { usuarioId: pagamento.usuarioId, justificativa: motivo })
     void this.avisarContaDeRecusa(pagamento.usuarioId, motivo)
     return this.repositorio.buscarPagamento(pagamentoId)
+  }
+
+  async criarPlanoPersonalizado(administradora:{id:string},origemId:string,nomeBruto:string) {
+    const origem=await this.repositorio.buscarPlano(origemId)
+    const nome=nomeBruto.trim()
+    if(!origem || origem.valorCentavos<=0 || nome.length<2 || nome.length>60) throw new ErroAssinatura('PLANO_INVALIDO','Selecione um plano pago e um nome de 2 a 60 caracteres.')
+    const novo:Plano={...origem,id:'combo-'+randomUUID().replaceAll('-','').slice(0,23),nome,disponivel:false,vitrine:undefined,atualizadoEm:this.agora().toISOString()}
+    if(!(await this.repositorio.criarPlano(novo))) throw new ErroAssinatura('PLANO_INVALIDO','Não foi possível criar este plano.')
+    await this.auditar(administradora.id,'plano_criado',novo.id,{nome,origemId,depois:novo})
+    return novo
   }
 
   // Assinaturas existentes guardam a própria cópia do valor: mudar o plano vale só para novas contratações.
@@ -787,12 +940,18 @@ export class ServicoAssinaturas {
     if (id === 'gratuito' && valorCentavos !== 0) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não pode ter valor.')
     if (id === 'gratuito' && (valorCriacao !== 0 || limiteManutencao !== 0)) throw new ErroAssinatura('PLANO_INVALIDO', 'O plano Gratuito não tem criação inicial nem manutenção.')
 
+    let visual=atual.vitrine
+    if(dados.vitrine!==undefined){
+      const v=dados.vitrine as Partial<NonNullable<Plano['vitrine']>>
+      if(!v || typeof v!=='object' || typeof v.ordem!=='number' || !Number.isInteger(v.ordem) || v.ordem<0 || v.ordem>1000 || typeof v.destaque!=='string' || v.destaque.length>40 || typeof v.cor!=='string' || !/^#[0-9a-f]{6}$/i.test(v.cor) || typeof v.textoBotao!=='string' || v.textoBotao.trim().length<2 || v.textoBotao.length>40) throw new ErroAssinatura('PLANO_INVALIDO','Configuração de vitrine inválida.')
+      visual={ordem:v.ordem,destaque:v.destaque.trim(),cor:v.cor,textoBotao:v.textoBotao.trim()}
+    }
     const servicosInclusos = servicos.map((item) => (item as string).trim())
-    const novo: Plano = { ...atual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, limiteGeracoesIA, disponivel, atualizadoEm: this.agora().toISOString() }
+    const novo: Plano = { ...atual, vitrine:visual, nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, limiteGeracoesIA, disponivel, atualizadoEm: this.agora().toISOString() }
     await this.repositorio.salvarPlano(novo)
     await this.auditar(administradora.id, 'plano_alterado', id, {
-      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel, cardapioDisponivel: atual.cardapioDisponivel, whatsappDisponivel: atual.whatsappDisponivel, gamificacaoDisponivel: atual.gamificacaoDisponivel, cena3dDisponivel: atual.cena3dDisponivel, efeitosDisponiveis: atual.efeitosDisponiveis, limiteGeracoesIA: atual.limiteGeracoesIA ?? 0 },
-      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, limiteGeracoesIA },
+      antes: { nome: atual.nome, descricao: atual.descricao, valorCentavos: atual.valorCentavos, limiteSitesPublicados: atual.limiteSitesPublicados, disponivel: atual.disponivel, periodicidade: atual.periodicidade, valorCriacaoCentavos: atual.valorCriacaoCentavos, limiteManutencao: atual.limiteManutencao, servicosInclusos: atual.servicosInclusos, designDisponivel: atual.designDisponivel, cardapioDisponivel: atual.cardapioDisponivel, whatsappDisponivel: atual.whatsappDisponivel, gamificacaoDisponivel: atual.gamificacaoDisponivel, cena3dDisponivel: atual.cena3dDisponivel, efeitosDisponiveis: atual.efeitosDisponiveis, limiteGeracoesIA: atual.limiteGeracoesIA ?? 0, vitrine:atual.vitrine },
+      depois: { nome, descricao, valorCentavos, limiteSitesPublicados: limite, disponivel, periodicidade, valorCriacaoCentavos: valorCriacao, limiteManutencao, servicosInclusos, designDisponivel, cardapioDisponivel, whatsappDisponivel, gamificacaoDisponivel, cena3dDisponivel, efeitosDisponiveis, limiteGeracoesIA, vitrine:visual },
     })
     return novo
   }

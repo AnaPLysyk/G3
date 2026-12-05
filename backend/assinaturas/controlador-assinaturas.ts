@@ -1,9 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { DadosSessao } from '../compartilhado/contratos.js'
+import type { DadosSessao, CampanhaComercial, CupomComercial, RegraComunicacaoComercial } from '../compartilhado/contratos.js'
 import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 import { ErroAssinatura, type ServicoAssinaturas } from './servico-assinaturas.js'
 
 const err403 = { $ref: 'ErrorResponse#' }
+const vitrineSchema = {type:'object',additionalProperties:false,required:['ordem','destaque','cor','textoBotao'],properties:{ordem:{type:'integer',minimum:0,maximum:1000},destaque:{type:'string',maxLength:40},cor:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},textoBotao:{type:'string',minLength:2,maxLength:40}}}
 const planoSchema = {
   type: 'object',
   required: ['id', 'nome', 'descricao', 'valorCentavos', 'periodicidade', 'limiteSitesPublicados', 'valorCriacaoCentavos', 'limiteManutencao', 'servicosInclusos', 'disponivel'],
@@ -25,6 +26,7 @@ const planoSchema = {
     efeitosDisponiveis: { type: 'boolean', description: 'Permite publicar cascatas, marcas animadas e partículas.' },
     limiteGeracoesIA: { type: 'integer', minimum: 0, maximum: 100, description: 'Cota mensal UTC de tentativas de geração por IA; zero desativa.' },
     disponivel: { type: 'boolean', description: 'Se novas pessoas podem contratar este plano.' },
+    vitrine: vitrineSchema,
     atualizadoEm: { type: 'string', format: 'date-time' },
   },
 } as const
@@ -53,6 +55,10 @@ const mensagens: Record<string, [number, string]> = {
   CONTA_NAO_SUSPENSA: [409, 'Esta conta não está suspensa.'],
   PLANO_NAO_ENCONTRADO: [404, 'Plano não encontrado.'],
   PLANO_INVALIDO: [400, 'Dados do plano inválidos.'],
+  CAMPANHA_INVALIDA: [400, 'Revise o conteúdo, os locais e o período da campanha.'],
+  COMUNICACAO_INVALIDA: [400, 'Revise eventos, dias, assunto e variáveis das mensagens.'],
+  CUPOM_INVALIDO: [400, 'Cupom inválido, indisponível ou não elegível para esta compra.'],
+  PRECO_ALTERADO: [409, 'A oferta mudou. Aplique o cupom novamente e revise o valor antes de aceitar.'],
 }
 
 export const registerAssinaturasRoutes = async (
@@ -88,7 +94,90 @@ export const registerAssinaturasRoutes = async (
     },
   }, async () => {
     const planos = await assinaturas.listarPlanos()
-    return planos.filter((plano) => plano.disponivel && plano.valorCentavos > 0)
+    return planos.filter((plano) => plano.disponivel && plano.valorCentavos > 0).sort((a,b)=>(a.vitrine?.ordem??1000)-(b.vitrine?.ordem??1000)||a.valorCentavos-b.valorCentavos||a.id.localeCompare(b.id))
+  })
+
+  const campanhaSchema = {
+    type: 'object', additionalProperties: false,
+    required: ['ativa','titulo','mensagem','cor','inicio','fim','exibirPlanos','exibirConta'],
+    properties: {
+      ativa: { type: 'boolean' }, titulo: { type: 'string', maxLength: 100 },
+      mensagem: { type: 'string', maxLength: 500 }, cor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
+      inicio: { type: 'string', maxLength: 40 }, fim: { type: 'string', maxLength: 40 },
+      exibirPlanos: { type: 'boolean' }, exibirConta: { type: 'boolean' },
+    },
+  }
+  const avisoSchema = { type: 'object', required: ['titulo','mensagem','cor'], properties: { titulo: {type:'string'}, mensagem:{type:'string'}, cor:{type:'string'} } }
+  app.get('/api/v1/planos/campanha', {
+    schema: { tags:['Assinatura'], summary:'Banner público vigente da vitrine', response:{200:{type:'object',properties:{campanha:{anyOf:[avisoSchema,{type:'null'}]}}}} },
+  }, async (_request, reply) => {
+    return reply.header('Cache-Control','no-store').send({campanha:await assinaturas.campanhaVisivel('planos')})
+  })
+  app.get('/api/v1/me/assinatura/campanha', {
+    schema: { tags:['Assinatura'], summary:'Aviso vigente na área da conta', security:secured, response:{200:{type:'object',properties:{campanha:{anyOf:[avisoSchema,{type:'null'}]}}},401:err401} },
+  }, async (request, reply) => {
+    const sessao = await request.jwtVerify<DadosSessao>()
+    return reply.header('Cache-Control','no-store').send({campanha:sessao.papel==='administradora'?null:await assinaturas.campanhaVisivel('conta')})
+  })
+  app.get('/api/v1/admin/comercial/campanha', {
+    schema: { tags:['Comercial'], summary:'Consulta configuração da campanha', security:secured, response:{200:{type:'object',properties:{campanha:{anyOf:[campanhaSchema,{type:'null'}]}}},401:err401,403:err403} },
+  }, async (request, reply) => {
+    if (!(await exigirAdministradora(request, reply))) return
+    return reply.header('Cache-Control','no-store').send({campanha:await assinaturas.buscarCampanha()})
+  })
+  app.put<{Body:CampanhaComercial}>('/api/v1/admin/comercial/campanha', {
+    schema: { tags:['Comercial'], summary:'Configura campanha de banner e aviso da conta', security:secured, body:campanhaSchema, response:{200:campanhaSchema,400:err400,401:err401,403:err403} },
+  }, async (request, reply) => {
+    const sessao=await exigirAdministradora(request,reply)
+    if (!sessao) return
+    try { return await assinaturas.atualizarCampanha({id:sessao.usuarioId},request.body) } catch (erro) { return responderErro(erro,reply) }
+  })
+
+  const comunicacaoSchema={type:'object',additionalProperties:false,required:['evento','email','painel','dias','assunto','mensagem'],properties:{
+    evento:{type:'string',enum:['boas-vindas','trial-vencendo','assinatura-vencendo','assinatura-vencida','pagamento-confirmado']},
+    email:{type:'boolean'},painel:{type:'boolean'},dias:{type:'array',maxItems:10,items:{type:'integer',minimum:1,maximum:30}},assunto:{type:'string',minLength:1,maxLength:120},mensagem:{type:'string',minLength:1,maxLength:1500}
+  }}
+  const regrasSchema={type:'array',minItems:5,maxItems:5,items:comunicacaoSchema}
+  app.get('/api/v1/admin/comercial/comunicacoes',{
+    schema:{tags:['Comercial'],summary:'Consulta regras de comunicação comercial',security:secured,response:{200:regrasSchema,401:err401,403:err403}}
+  },async(request,reply)=>{
+    if(!(await exigirAdministradora(request,reply)))return
+    return reply.header('Cache-Control','no-store').send(await assinaturas.buscarComunicacoes())
+  })
+  app.put<{Body:RegraComunicacaoComercial[]}>('/api/v1/admin/comercial/comunicacoes',{
+    schema:{tags:['Comercial'],summary:'Configura eventos, mensagens e dias de envio',security:secured,body:regrasSchema,response:{200:regrasSchema,400:err400,401:err401,403:err403}}
+  },async(request,reply)=>{
+    const sessao=await exigirAdministradora(request,reply)
+    if(!sessao)return
+    try{return await assinaturas.atualizarComunicacoes({id:sessao.usuarioId},request.body)}catch(erro){return responderErro(erro,reply)}
+  })
+
+  const cupomSchema = {
+    type:'object', additionalProperties:false,
+    required:['codigo','ativo','tipo','valor','planoId','inicio','fim','primeiraCompra'],
+    properties:{codigo:{type:'string',minLength:3,maxLength:32},ativo:{type:'boolean'},tipo:{type:'string',enum:['percentual','fixo']},valor:{type:'integer',minimum:1,maximum:10000000},
+      planoId:{type:'string',maxLength:60},inicio:{type:'string',maxLength:40},fim:{type:'string',maxLength:40},primeiraCompra:{type:'boolean'}},
+  }
+  app.get('/api/v1/admin/comercial/cupons',{
+    schema:{tags:['Comercial'],summary:'Lista cupons configurados',security:secured,response:{200:{type:'array',items:cupomSchema},401:err401,403:err403}},
+  },async(request,reply)=>{
+    if(!(await exigirAdministradora(request,reply))) return
+    return reply.header('Cache-Control','no-store').send(await assinaturas.listarCupons())
+  })
+  app.put<{Body:CupomComercial}>('/api/v1/admin/comercial/cupons',{
+    schema:{tags:['Comercial'],summary:'Cria ou atualiza cupom pelo código',security:secured,body:cupomSchema,response:{200:cupomSchema,400:err400,401:err401,403:err403}},
+  },async(request,reply)=>{
+    const sessao=await exigirAdministradora(request,reply)
+    if(!sessao) return
+    try{return await assinaturas.atualizarCupom({id:sessao.usuarioId},request.body)}catch(erro){return responderErro(erro,reply)}
+  })
+  app.post<{Body:{planoId:string;codigo:string}}>('/api/v1/me/assinatura/cupom',{
+    schema:{tags:['Assinatura'],summary:'Simula desconto de um cupom sem criar cobrança',security:secured,
+      body:{type:'object',additionalProperties:false,required:['planoId','codigo'],properties:{planoId:{type:'string',maxLength:60},codigo:{type:'string',minLength:1,maxLength:32}}},
+      response:{200:{type:'object',additionalProperties:true},400:err400,401:err401,409:{ $ref:'ErrorResponse#' }}},
+  },async(request,reply)=>{
+    const sessao=await request.jwtVerify<DadosSessao>()
+    try{return await assinaturas.simularCupom(sessao.usuarioId,request.body.planoId,request.body.codigo)}catch(erro){return responderErro(erro,reply)}
   })
 
   // ---- Conta autenticada ----
@@ -106,7 +195,7 @@ export const registerAssinaturasRoutes = async (
     return assinaturas.minhaAssinatura(sessao.usuarioId)
   })
 
-  app.post<{ Body: { planoId?: string; aceitouAssinatura: boolean } }>('/api/v1/me/assinatura/pagamentos', {
+  app.post<{ Body: { planoId?: string; aceitouAssinatura: boolean; cupomCodigo?: string; valorAceitoCentavos?: number } }>('/api/v1/me/assinatura/pagamentos', {
     schema: {
       tags: ['Assinatura'],
       summary: 'Cria ou reutiliza uma solicitação de pagamento Pix',
@@ -117,6 +206,8 @@ export const registerAssinaturasRoutes = async (
         required: ['aceitouAssinatura'], additionalProperties: false,
         properties: {
           planoId: { type: 'string', examples: ['essencial'] },
+          cupomCodigo: {type:'string',minLength:3,maxLength:32},
+          valorAceitoCentavos: {type:'integer',minimum:1,maximum:10000000},
           aceitouAssinatura: { type: 'boolean', const: true, description: 'Confirma que a pessoa leu e aceitou a proposta da assinatura antes de gerar o Pix.' },
         },
       },
@@ -128,7 +219,7 @@ export const registerAssinaturasRoutes = async (
   }, async (request, reply) => {
     const sessao = await request.jwtVerify<DadosSessao>()
     try {
-      return await assinaturas.solicitarPagamento(sessao.usuarioId, request.body?.planoId, request.body?.aceitouAssinatura)
+      return await assinaturas.solicitarPagamento(sessao.usuarioId, request.body?.planoId, request.body?.aceitouAssinatura, undefined, request.body?.cupomCodigo, request.body?.valorAceitoCentavos)
     } catch (erro) {
       return responderErro(erro, reply)
     }
@@ -407,6 +498,16 @@ export const registerAssinaturasRoutes = async (
     return assinaturas.listarPlanos()
   })
 
+  app.post<{Body:{origemId:string;nome:string}}>('/api/v1/admin/comercial/planos',{
+    schema:{tags:['Comercial'],summary:'Cria plano ou combo indisponível a partir de plano pago',security:secured,
+      body:{type:'object',additionalProperties:false,required:['origemId','nome'],properties:{origemId:{type:'string',maxLength:30},nome:{type:'string',minLength:2,maxLength:60}}},
+      response:{201:planoSchema,400:err400,401:err401,403:err403}},
+  },async(request,reply)=>{
+    const sessao=await exigirAdministradora(request,reply)
+    if(!sessao)return
+    try{return reply.code(201).send(await assinaturas.criarPlanoPersonalizado({id:sessao.usuarioId},request.body.origemId,request.body.nome))}catch(erro){return responderErro(erro,reply)}
+  })
+
   app.put<{ Params: { id: string }; Body: Record<string, unknown> }>('/api/v1/admin/comercial/planos/:id', {
     schema: {
       tags: ['Comercial'],
@@ -433,6 +534,7 @@ export const registerAssinaturasRoutes = async (
           efeitosDisponiveis: { type: 'boolean' },
           limiteGeracoesIA: { type: 'integer', minimum: 0, maximum: 100 },
           disponivel: { type: 'boolean' },
+          vitrine: vitrineSchema,
         },
       },
       response: { 200: planoSchema, 400: err400, 401: err401, 403: err403, 404: { $ref: 'ErrorResponse#' } },

@@ -19,6 +19,8 @@ export interface PagamentoDaConta {
   planoId?: string
   planoNome?: string
   aceiteAssinaturaEm?: string
+  cupomCodigo?: string
+  descontoCentavos?: number
   nomePagador?: string
   // Só em pagamento recusado: o motivo escrito pela administração.
   motivoDaRecusa?: string
@@ -32,6 +34,7 @@ export interface ConfiguracaoPix { chave: string; nomeRecebedor: string; cidade:
 // QR estático real da cobrança: payload EMV com valor e txid, copia e cola e imagem PNG gerada no servidor.
 export interface PixBrCode { payload: string; copiaECola: string; qrDataUrl: string }
 
+export interface VitrinePlano {ordem:number;destaque:string;cor:string;textoBotao:string}
 export interface Plano {
   id: string
   nome: string
@@ -50,10 +53,12 @@ export interface Plano {
   cena3dDisponivel?: boolean
   efeitosDisponiveis?: boolean
   limiteGeracoesIA?: number
+  vitrine?: VitrinePlano
   disponivel: boolean
 }
 
 export interface MinhaAssinaturaDados {
+  avisosComerciais?:{evento:string;titulo:string;mensagem:string}[]
   plano: { id: string; nome: string }
   valorCentavos: number
   periodicidade: 'mensal' | 'anual'
@@ -244,7 +249,15 @@ async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Prom
 
 export const buscarMinhaAssinatura = () => chamar<MinhaAssinaturaDados>('/me/assinatura')
 export const cancelarMinhaAssinatura = () => chamar<MinhaAssinaturaDados>('/me/assinatura/cancelar', 'POST')
-export const solicitarPagamento = (planoId?: string) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId, aceitouAssinatura: true })
+export interface RegraComunicacaoComercial {evento:'boas-vindas'|'trial-vencendo'|'assinatura-vencendo'|'assinatura-vencida'|'pagamento-confirmado';email:boolean;painel:boolean;dias:number[];assunto:string;mensagem:string}
+export const buscarRegrasComerciais=()=>chamar<RegraComunicacaoComercial[]>('/admin/comercial/comunicacoes')
+export const salvarRegrasComerciais=(regras:RegraComunicacaoComercial[])=>chamar<RegraComunicacaoComercial[]>('/admin/comercial/comunicacoes','PUT',regras)
+export interface CupomComercial { codigo:string; ativo:boolean; tipo:'percentual'|'fixo'; valor:number; planoId:string; inicio:string; fim:string; primeiraCompra:boolean }
+export interface SimulacaoCupom { cupomCodigo:string; descontoCentavos:number; totalCentavos:number; valorOriginalCentavos:number; primeiraCompra:boolean }
+export const listarCuponsComerciais = () => chamar<CupomComercial[]>('/admin/comercial/cupons')
+export const salvarCupomComercial = (dados:CupomComercial) => chamar<CupomComercial>('/admin/comercial/cupons','PUT',dados)
+export const simularCupom = (planoId:string,codigo:string) => chamar<SimulacaoCupom>('/me/assinatura/cupom','POST',{planoId,codigo})
+export const solicitarPagamento = (planoId?: string, cupom?:SimulacaoCupom) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId, aceitouAssinatura: true, ...(cupom?{cupomCodigo:cupom.cupomCodigo,valorAceitoCentavos:cupom.totalCentavos}:{}) })
 export const informarPagamento = (pagamentoId: string, nomePagador: string) => chamar<PagamentoDaConta>(`/me/assinatura/pagamentos/${pagamentoId}/informar`, 'POST', { nomePagador })
 
 export const buscarVisaoGeral = () => chamar<VisaoGeral>('/admin/comercial/visao-geral')
@@ -252,9 +265,17 @@ export const listarClientesComerciais = () => chamar<ClienteComercial[]>('/admin
 export type PagamentoComercial = PagamentoDaConta & { cliente: { id: string; nome: string; email: string; papel?: string; status?: string } }
 export const listarPagamentosComerciais = () => chamar<PagamentoComercial[]>('/admin/comercial/pagamentos')
 export const listarPlanosComerciais = () => chamar<Plano[]>('/admin/comercial/planos')
+export const criarPlanoPersonalizado = (origemId:string,nome:string) => chamar<Plano>('/admin/comercial/planos','POST',{origemId,nome})
 export const salvarPlano = (id: string, dados: Partial<Omit<Plano, 'id'>>) => chamar<Plano>(`/admin/comercial/planos/${encodeURIComponent(id)}`, 'PUT', dados)
 export interface ModalidadesPagamento { modalidadeAtiva:'manual'; asaas:{ambiente:'sandbox'|'producao'|'nao_configurado';chaveConfigurada:boolean;webhookConfigurado:boolean;integrado:false} }
 export const buscarModalidadesPagamento = () => chamar<ModalidadesPagamento>('/admin/comercial/modalidades-pagamento')
+export interface CampanhaComercial {
+  ativa: boolean; titulo: string; mensagem: string; cor: string; inicio: string; fim: string; exibirPlanos: boolean; exibirConta: boolean
+}
+export type AvisoComercial = Pick<CampanhaComercial, 'titulo' | 'mensagem' | 'cor'>
+export const buscarCampanhaComercial = () => chamar<{campanha: CampanhaComercial | null}>('/admin/comercial/campanha')
+export const salvarCampanhaComercial = (dados: CampanhaComercial) => chamar<CampanhaComercial>('/admin/comercial/campanha', 'PUT', dados)
+export const buscarAvisoDaConta = () => chamar<{campanha: AvisoComercial | null}>('/me/assinatura/campanha')
 export const buscarConfiguracaoPix = () => chamar<ConfiguracaoPix>('/admin/comercial/pix')
 export const salvarConfiguracaoPix = (dados: { chave: string; nomeRecebedor: string; cidade: string; qrCode?: string }) => chamar<ConfiguracaoPix>('/admin/comercial/pix', 'PUT', dados)
 export const confirmarPagamento = (id: string, referenciaBancaria: string) => chamar<PagamentoDaConta>(`/admin/comercial/pagamentos/${id}/confirmar`, 'POST', { referenciaBancaria })

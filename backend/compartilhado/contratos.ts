@@ -167,6 +167,13 @@ export interface FiltroContatos {
 
 export type PeriodicidadeDoPlano = 'mensal' | 'anual'
 
+export interface VitrinePlano {
+  ordem: number
+  destaque: string
+  cor: string
+  textoBotao: string
+}
+
 export interface Plano {
   id: string
   nome: string
@@ -188,6 +195,7 @@ export interface Plano {
   cena3dDisponivel?: boolean
   efeitosDisponiveis?: boolean
   limiteGeracoesIA?: number
+  vitrine?: VitrinePlano
   disponivel: boolean
   atualizadoEm: string
 }
@@ -222,6 +230,11 @@ export interface Pagamento {
   // Proposta aceita pela pessoa quando abriu a cobrança. É um snapshot do plano naquele momento.
   planoId?: string
   aceiteAssinaturaEm?: string
+  cupomCodigo?: string
+  descontoCentavos?: number
+  planoValorCentavos?: number
+  planoPeriodicidade?: Assinatura['periodicidade']
+  planoLimiteSites?: number
   // Nome informado pela pessoa para localizar o Pix no extrato antes da confirmação manual.
   nomePagador?: string
   // Mantido para uma futura integração automática, sem mudar o contrato das telas e serviços.
@@ -274,11 +287,43 @@ export interface Cortesia {
   justificativaRevogacao?: string
 }
 
+export type EventoComunicacaoComercial = 'boas-vindas' | 'trial-vencendo' | 'assinatura-vencendo' | 'assinatura-vencida' | 'pagamento-confirmado'
+export interface RegraComunicacaoComercial {
+  evento: EventoComunicacaoComercial
+  email: boolean
+  painel: boolean
+  dias: number[]
+  assunto: string
+  mensagem: string
+}
+
+export interface CupomComercial {
+  codigo: string
+  ativo: boolean
+  tipo: 'percentual' | 'fixo'
+  valor: number // percentual inteiro ou centavos
+  planoId: string // vazio = todos os planos pagos
+  inicio: string
+  fim: string
+  primeiraCompra: boolean
+}
+
+export interface CampanhaComercial {
+  ativa: boolean
+  titulo: string
+  mensagem: string
+  cor: string
+  inicio: string
+  fim: string
+  exibirPlanos: boolean
+  exibirConta: boolean
+}
+
 export interface EventoDeAuditoriaComercial {
   id: string
   administradoraId: string
   acao: 'cortesia_concedida' | 'cortesia_revogada' | 'plano_alterado' | 'pix_alterado' | 'pagamento_confirmado' | 'pagamento_recusado' | 'conta_suspensa' | 'conta_reativada' | 'servico_atualizado' | 'edicao_autorizada' | 'edicao_revogada' | 'edicao_administrativa'
-    | 'conta_bloqueada' | 'conta_desbloqueada' | 'conta_removida' | 'sessoes_revogadas' | 'plano_da_conta_alterado' | 'site_suspenso' | 'site_reativado' | 'site_transferido' | 'administrador_promovido' | 'administrador_removido' | 'infraestrutura_alterada'
+    | 'conta_bloqueada' | 'conta_desbloqueada' | 'conta_removida' | 'sessoes_revogadas' | 'plano_da_conta_alterado' | 'site_suspenso' | 'site_reativado' | 'site_transferido' | 'administrador_promovido' | 'administrador_removido' | 'infraestrutura_alterada' | 'campanha_alterada' | 'cupom_alterado' | 'plano_criado' | 'comunicacao_alterada'
   alvo: string
   detalhes: Record<string, unknown>
   criadaEm: string

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS comunicacoes_comerciais (id BOOLEAN PRIMARY KEY CHECK(id=TRUE), dados JSONB NOT NULL);

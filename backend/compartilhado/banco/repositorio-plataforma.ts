@@ -1,11 +1,14 @@
 import { resumirSite, nomeDoSite, alteracoesNoResumo, type ResumoDeSitePersistido } from '../../site-publico/resumo-de-site.js'
 import type {IntervaloSite} from '../../site-publico/desempenho-periodo.js'
 import { randomUUID } from 'node:crypto'
-import { Pool } from 'pg'
+import { Pool, type PoolClient } from 'pg'
 import {resumirEventos,type EventoSite,type ResumoEventoSite} from '../../site-publico/desempenho-tipos.js'
 import type {
   Assinatura,
   ConfiguracaoPix,
+  CampanhaComercial,
+  CupomComercial,
+  RegraComunicacaoComercial,
   ConfiguracaoInfraestrutura,
   ContagemDeSites,
   Cortesia,
@@ -126,6 +129,7 @@ export interface RepositorioPlataforma {
   listarPlanos(): Promise<Plano[]>
   buscarPlano(id: string): Promise<Plano | undefined>
   salvarPlano(plano: Plano): Promise<void>
+  criarPlano(plano: Plano): Promise<boolean>
   contarGeracoesIA(chave: string): Promise<number>
   reservarGeracaoIA(cotas: {chave:string; limite:number}[]): Promise<boolean>
   buscarAssinatura(usuarioId: string): Promise<Assinatura | undefined>
@@ -133,6 +137,7 @@ export interface RepositorioPlataforma {
   /** Cria ou atualiza a assinatura da conta (uma por conta). */
   salvarAssinatura(assinatura: Assinatura): Promise<void>
   criarPagamento(pagamento: Pagamento): Promise<void>
+  criarCobranca(assinatura: Assinatura, pagamento: Pagamento, primeiraCompra: boolean): Promise<'criada' | 'aberta' | 'cupom_invalido'>
   buscarPagamento(id: string): Promise<Pagamento | undefined>
   /** Mais recentes primeiro; sem usuário, de todas as contas. */
   listarPagamentos(usuarioId?: string): Promise<Pagamento[]>
@@ -151,6 +156,13 @@ export interface RepositorioPlataforma {
    * registrada junto e não pode ter aprovado outra cobrança ('referencia_em_uso').
    */
   confirmarPagamentoManual(id: string, administradoraId: string, confirmadoEm: string, diasDeAcesso: number, referenciaBancaria: string): Promise<'confirmado' | 'duplicado' | 'nao_informado' | 'referencia_em_uso'>
+  buscarComunicacoes(): Promise<RegraComunicacaoComercial[] | null>
+  salvarComunicacoes(regras:RegraComunicacaoComercial[]): Promise<void>
+  listarCupons(): Promise<CupomComercial[]>
+  buscarCupom(codigo: string): Promise<CupomComercial | undefined>
+  salvarCupom(cupom: CupomComercial): Promise<void>
+  buscarCampanhaComercial(): Promise<CampanhaComercial | null>
+  salvarCampanhaComercial(campanha: CampanhaComercial): Promise<void>
   buscarConfiguracaoPix(): Promise<ConfiguracaoPix>
   salvarConfiguracaoPix(configuracao: ConfiguracaoPix): Promise<void>
   buscarConfiguracaoInfraestrutura(): Promise<ConfiguracaoInfraestrutura>
@@ -283,6 +295,9 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private pagamentos = new Map<string, Pagamento>()
   private configuracaoPix: ConfiguracaoPix = { chave: '', nomeRecebedor: '', cidade: '', qrCode: '', atualizadoEm: new Date().toISOString() }
   private configuracaoInfraestrutura: ConfiguracaoInfraestrutura = configuracaoInicialDaInfraestrutura()
+  private campanhaComercial: CampanhaComercial | null = null
+  private cupons = new Map<string, CupomComercial>()
+  private comunicacoes:RegraComunicacaoComercial[] | null=null
   private cortesias = new Map<string, Cortesia>()
   private auditoriaComercial: EventoDeAuditoriaComercial[] = []
   private periodosGratuitos = new Map<string, PeriodoGratuito>()
@@ -796,6 +811,10 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   async salvarPlano(plano: Plano) {
     this.planos.set(plano.id, copiar(plano))
   }
+  async criarPlano(plano: Plano) {
+    if(this.planos.has(plano.id))return false
+    this.planos.set(plano.id,copiar(plano));return true
+  }
 
   async contarGeracoesIA(chave: string) { return this.cotasIA.get(chave) ?? 0 }
 
@@ -820,6 +839,17 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   async criarPagamento(pagamento: Pagamento) {
     this.pagamentos.set(pagamento.id, copiar(pagamento))
+  }
+
+  async criarCobranca(assinatura: Assinatura,pagamento: Pagamento,primeiraCompra: boolean) {
+    const anteriores=[...this.pagamentos.values()].filter(p=>p.usuarioId===pagamento.usuarioId)
+    if(anteriores.some(p=>p.status==='pendente'||p.status==='informado')) return 'aberta' as const
+    if(primeiraCompra && anteriores.some(p=>p.status==='pago'||p.status==='estornado')) return 'cupom_invalido' as const
+    const atual=this.assinaturas.get(assinatura.usuarioId)
+    if(atual) { assinatura={...assinatura,id:atual.id}; pagamento={...pagamento,assinaturaId:atual.id} }
+    if(!atual) this.assinaturas.set(assinatura.usuarioId,copiar(assinatura))
+    this.pagamentos.set(pagamento.id,copiar(pagamento))
+    return 'criada' as const
   }
 
   async buscarPagamento(id: string) {
@@ -893,9 +923,18 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       : agora
     base.setUTCDate(base.getUTCDate() + diasDeAcesso)
     this.pagamentos.set(id, { ...pagamento, status: 'pago', pagoEm: confirmadoEm, confirmadoPor: administradoraId, referenciaBancaria })
-    this.assinaturas.set(assinatura.usuarioId, { ...assinatura, status: 'ativa', proximoVencimento: base.toISOString(), atualizadaEm: confirmadoEm })
+    this.assinaturas.set(assinatura.usuarioId, { ...assinatura, planoId:pagamento.planoId??assinatura.planoId, valorCentavos:pagamento.planoValorCentavos??assinatura.valorCentavos, periodicidade:pagamento.planoPeriodicidade??assinatura.periodicidade, limiteSitesPublicados:pagamento.planoLimiteSites??assinatura.limiteSitesPublicados, status: 'ativa', proximoVencimento: base.toISOString(), atualizadaEm: confirmadoEm })
     return 'confirmado' as const
   }
+
+  async buscarComunicacoes(){return this.comunicacoes?copiar(this.comunicacoes):null}
+  async salvarComunicacoes(regras:RegraComunicacaoComercial[]){this.comunicacoes=copiar(regras)}
+  async listarCupons() { return [...this.cupons.values()].sort((a,b)=>a.codigo.localeCompare(b.codigo)).map(copiar) }
+  async buscarCupom(codigo: string) { const cupom=this.cupons.get(codigo); return cupom ? copiar(cupom) : undefined }
+  async salvarCupom(cupom: CupomComercial) { this.cupons.set(cupom.codigo,copiar(cupom)) }
+
+  async buscarCampanhaComercial() { return this.campanhaComercial ? copiar(this.campanhaComercial) : null }
+  async salvarCampanhaComercial(campanha: CampanhaComercial) { this.campanhaComercial = copiar(campanha) }
 
   async buscarConfiguracaoPix() { return copiar(this.configuracaoPix) }
 
@@ -1108,6 +1147,7 @@ const mapearPlano = (linha: any): Plano => ({
   cena3dDisponivel: linha.cena3d_disponivel ?? undefined,
   efeitosDisponiveis: linha.efeitos_disponiveis ?? undefined,
   limiteGeracoesIA: linha.limite_geracoes_ia ?? 0,
+  vitrine: linha.vitrine ?? undefined,
   disponivel: linha.disponivel,
   atualizadoEm: linha.atualizado_em.toISOString(),
 })
@@ -1136,6 +1176,11 @@ const mapearPagamento = (linha: any): Pagamento => ({
   planoId: linha.plano_id ?? undefined,
   aceiteAssinaturaEm: linha.aceite_assinatura_em ? linha.aceite_assinatura_em.toISOString() : undefined,
   nomePagador: linha.nome_pagador ?? undefined,
+  cupomCodigo: linha.cupom_codigo ?? undefined,
+  descontoCentavos: linha.desconto_centavos ?? undefined,
+  planoValorCentavos: linha.plano_valor_centavos ?? undefined,
+  planoPeriodicidade: linha.plano_periodicidade ?? undefined,
+  planoLimiteSites: linha.plano_limite_sites ?? undefined,
   referenciaExterna: linha.referencia_externa ?? undefined,
   txid: linha.txid ?? undefined,
   referenciaBancaria: linha.referencia_bancaria ?? undefined,
@@ -2023,12 +2068,24 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     await this.pool.query(
       `UPDATE planos SET nome = $2, descricao = $3, valor_centavos = $4, periodicidade = $5,
               limite_sites_publicados = $6, disponivel = $7, atualizado_em = $8,
-              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12, cardapio_disponivel = $13, whatsapp_disponivel = $14, gamificacao_disponivel = $15, cena3d_disponivel = $16, efeitos_disponiveis = $17, limite_geracoes_ia = $18
+              valor_criacao_centavos = $9, limite_manutencao = $10, servicos_inclusos = $11, design_disponivel = $12, cardapio_disponivel = $13, whatsapp_disponivel = $14, gamificacao_disponivel = $15, cena3d_disponivel = $16, efeitos_disponiveis = $17, limite_geracoes_ia = $18, vitrine = $19::jsonb
         WHERE id = $1`,
       [plano.id, plano.nome, plano.descricao, plano.valorCentavos, plano.periodicidade,
         plano.limiteSitesPublicados, plano.disponivel, plano.atualizadoEm,
-        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null, plano.cardapioDisponivel ?? null, plano.whatsappDisponivel ?? null, plano.gamificacaoDisponivel ?? null, plano.cena3dDisponivel ?? null, plano.efeitosDisponiveis ?? null, plano.limiteGeracoesIA ?? 0],
+        plano.valorCriacaoCentavos, plano.limiteManutencao, plano.servicosInclusos, plano.designDisponivel ?? null, plano.cardapioDisponivel ?? null, plano.whatsappDisponivel ?? null, plano.gamificacaoDisponivel ?? null, plano.cena3dDisponivel ?? null, plano.efeitosDisponiveis ?? null, plano.limiteGeracoesIA ?? 0, plano.vitrine?JSON.stringify(plano.vitrine):null],
     )
+  }
+
+  async criarPlano(plano:Plano) {
+    const resultado=await this.pool.query(
+      `INSERT INTO planos (id,nome,descricao,valor_centavos,periodicidade,limite_sites_publicados,disponivel,atualizado_em,
+      valor_criacao_centavos,limite_manutencao,servicos_inclusos,design_disponivel,cardapio_disponivel,whatsapp_disponivel,
+      gamificacao_disponivel,cena3d_disponivel,efeitos_disponiveis,limite_geracoes_ia)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT (id) DO NOTHING`,
+      [plano.id,plano.nome,plano.descricao,plano.valorCentavos,plano.periodicidade,plano.limiteSitesPublicados,plano.disponivel,plano.atualizadoEm,
+      plano.valorCriacaoCentavos,plano.limiteManutencao,plano.servicosInclusos,plano.designDisponivel??null,plano.cardapioDisponivel??null,plano.whatsappDisponivel??null,
+      plano.gamificacaoDisponivel??null,plano.cena3dDisponivel??null,plano.efeitosDisponiveis??null,plano.limiteGeracoesIA??0])
+    return (resultado.rowCount??0)>0
   }
 
   async contarGeracoesIA(chave: string) {
@@ -2067,8 +2124,8 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     return result.rows.map(mapearAssinatura)
   }
 
-  async salvarAssinatura(assinatura: Assinatura) {
-    await this.pool.query(
+  async salvarAssinatura(assinatura: Assinatura, executor: Pool | PoolClient = this.pool) {
+    await executor.query(
       `INSERT INTO assinaturas (id, usuario_id, plano_id, valor_centavos, periodicidade, limite_sites_publicados,
                                 status, proximo_vencimento, criada_em, atualizada_em)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -2082,18 +2139,36 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     )
   }
 
-  async criarPagamento(pagamento: Pagamento) {
-    await this.pool.query(
+  async criarPagamento(pagamento: Pagamento, executor: Pool | PoolClient = this.pool) {
+    await executor.query(
       `INSERT INTO pagamentos (id, assinatura_id, usuario_id, valor_centavos, moeda, status, metodo, referencia_externa,
                                criado_em, informado_em, pago_em, confirmado_por, txid, referencia_bancaria,
-                               plano_id, aceite_assinatura_em, nome_pagador)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+                               plano_id, aceite_assinatura_em, nome_pagador, cupom_codigo, desconto_centavos, plano_valor_centavos, plano_periodicidade, plano_limite_sites)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
       [pagamento.id, pagamento.assinaturaId, pagamento.usuarioId, pagamento.valorCentavos, pagamento.moeda,
         pagamento.status, pagamento.metodo, pagamento.referenciaExterna ?? null, pagamento.criadoEm,
         pagamento.informadoEm ?? null, pagamento.pagoEm ?? null, pagamento.confirmadoPor ?? null,
         pagamento.txid ?? null, pagamento.referenciaBancaria ?? null, pagamento.planoId ?? null,
-        pagamento.aceiteAssinaturaEm ?? null, pagamento.nomePagador ?? null],
+        pagamento.aceiteAssinaturaEm ?? null, pagamento.nomePagador ?? null, pagamento.cupomCodigo ?? null, pagamento.descontoCentavos ?? null, pagamento.planoValorCentavos??null, pagamento.planoPeriodicidade??null, pagamento.planoLimiteSites??null],
     )
+  }
+
+  async criarCobranca(assinatura: Assinatura, pagamento: Pagamento, primeiraCompra: boolean) {
+    const cliente=await this.pool.connect()
+    try {
+      await cliente.query('BEGIN')
+      await cliente.query('SELECT id FROM usuarios WHERE id=$1 FOR UPDATE',[pagamento.usuarioId])
+      const anteriores=(await cliente.query('SELECT status FROM pagamentos WHERE usuario_id=$1',[pagamento.usuarioId])).rows
+      if(anteriores.some(p=>p.status==='pendente'||p.status==='informado')) { await cliente.query('ROLLBACK'); return 'aberta' as const }
+      if(primeiraCompra && anteriores.some(p=>p.status==='pago'||p.status==='estornado')) { await cliente.query('ROLLBACK'); return 'cupom_invalido' as const }
+      const atual=(await cliente.query('SELECT id FROM assinaturas WHERE usuario_id=$1',[pagamento.usuarioId])).rows[0]
+      if(atual) { assinatura={...assinatura,id:atual.id}; pagamento={...pagamento,assinaturaId:atual.id} }
+      if(!atual) await this.salvarAssinatura(assinatura,cliente)
+      await this.criarPagamento(pagamento,cliente)
+      await cliente.query('COMMIT')
+      return 'criada' as const
+    } catch(e) { await cliente.query('ROLLBACK'); throw e }
+    finally { cliente.release() }
   }
 
   async buscarPagamento(id: string) {
@@ -2196,11 +2271,13 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       await cliente.query(
         `UPDATE assinaturas
             SET status = 'ativa',
+                plano_id = COALESCE($4, plano_id), valor_centavos = COALESCE($5, valor_centavos),
+                periodicidade = COALESCE($6, periodicidade), limite_sites_publicados = COALESCE($7, limite_sites_publicados),
                 proximo_vencimento = GREATEST(COALESCE(proximo_vencimento, $2::timestamptz), $2::timestamptz)
                                       + ($3::text || ' days')::interval,
                 atualizada_em = $2
           WHERE usuario_id = $1`,
-        [pagamento.usuario_id, confirmadoEm, diasDeAcesso],
+        [pagamento.usuario_id, confirmadoEm, diasDeAcesso, pagamento.plano_id??null, pagamento.plano_valor_centavos??null, pagamento.plano_periodicidade??null, pagamento.plano_limite_sites??null],
       )
       await cliente.query('COMMIT')
       return 'confirmado' as const
@@ -2212,6 +2289,27 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     } finally {
       cliente.release()
     }
+  }
+
+  async buscarComunicacoes():Promise<RegraComunicacaoComercial[]|null>{return (await this.pool.query('SELECT dados FROM comunicacoes_comerciais WHERE id=TRUE')).rows[0]?.dados??null}
+  async salvarComunicacoes(regras:RegraComunicacaoComercial[]){await this.pool.query('INSERT INTO comunicacoes_comerciais(id,dados) VALUES (TRUE,$1::jsonb) ON CONFLICT(id) DO UPDATE SET dados=EXCLUDED.dados',[JSON.stringify(regras)])}
+  async listarCupons(): Promise<CupomComercial[]> {
+    return (await this.pool.query('SELECT dados FROM cupons_comerciais ORDER BY codigo')).rows.map(r=>r.dados)
+  }
+  async buscarCupom(codigo: string): Promise<CupomComercial | undefined> {
+    return (await this.pool.query('SELECT dados FROM cupons_comerciais WHERE codigo=$1',[codigo])).rows[0]?.dados
+  }
+  async salvarCupom(cupom: CupomComercial) {
+    await this.pool.query('INSERT INTO cupons_comerciais(codigo,dados) VALUES ($1,$2::jsonb) ON CONFLICT(codigo) DO UPDATE SET dados=EXCLUDED.dados',[cupom.codigo,JSON.stringify(cupom)])
+  }
+
+  async buscarCampanhaComercial(): Promise<CampanhaComercial | null> {
+    const linha = (await this.pool.query('SELECT dados FROM campanha_comercial WHERE id = TRUE')).rows[0]
+    return linha?.dados ?? null
+  }
+
+  async salvarCampanhaComercial(campanha: CampanhaComercial) {
+    await this.pool.query('INSERT INTO campanha_comercial (id, dados) VALUES (TRUE, $1::jsonb) ON CONFLICT (id) DO UPDATE SET dados = EXCLUDED.dados', [JSON.stringify(campanha)])
   }
 
   async buscarConfiguracaoPix() {

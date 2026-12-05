@@ -48,3 +48,5 @@
 .institucional__bloco-doc summary { color: var(--ds-titulo); font-weight: 700; cursor: pointer; }
 .institucional__bloco-doc details p { margin-bottom: 0; color: var(--ds-suave); }
 @media (max-width: 560px) { .institucional__comparacao { grid-template-columns: 1fr; } .institucional__hero-doc { padding-top: 24px; } }
+
+.institucional__plano-destaque{display:inline-block;font-size:.8rem;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:4px 8px;width:fit-content;max-width:100%;overflow-wrap:anywhere}

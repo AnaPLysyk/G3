@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   buscarConfiguracaoPix, buscarModalidadesPagamento, buscarVisaoGeral, editarSiteAutorizado, formatarData, formatarReais, type ModalidadesPagamento,
   lerSiteAutorizado, listarAutorizacoesComerciais, listarPlanosComerciais, listarServicosComerciais, listarUsuarios,
-  responderServico, salvarConfiguracaoPix, salvarPlano,
+  responderServico, salvarConfiguracaoPix, salvarPlano, criarPlanoPersonalizado,
   type AutorizacaoEdicao, type Plano, type SolicitacaoServico, type StatusSolicitacaoServico, type VisaoGeral,
 } from '../assinatura/assinatura'
 import AbaInfraestrutura from './AbaInfraestrutura'
@@ -11,10 +11,13 @@ import AbaPagamentos, { usePagamentosComerciais } from './AbaPagamentos'
 import AbaSites from './AbaSites'
 import AbaUsuarios from './AbaUsuarios'
 import AbaHistorico from './AbaHistorico'
+import AbaCampanhas from './AbaCampanhas'
+import AbaCupons from './AbaCupons'
+import AbaComunicacoes from './AbaComunicacoes'
 import { dataEHora, mensagemDe } from './rotulos'
 import './comercial.css'
 
-type Aba = 'visao-geral' | 'usuarios' | 'sites' | 'planos' | 'pagamentos' | 'servicos' | 'infraestrutura' | 'historico' | 'desempenho'
+type Aba = 'visao-geral' | 'usuarios' | 'sites' | 'planos' | 'pagamentos' | 'servicos' | 'infraestrutura' | 'historico' | 'desempenho' | 'campanhas' | 'cupons' | 'comunicacoes'
 
 const ABAS: Array<{ id: Aba; rotulo: string }> = [
   { id: 'visao-geral', rotulo: 'Visão geral' },
@@ -22,6 +25,9 @@ const ABAS: Array<{ id: Aba; rotulo: string }> = [
   { id: 'sites', rotulo: 'Sites' },
   { id: 'desempenho', rotulo: 'Desempenho' },
   { id: 'planos', rotulo: 'Planos' },
+  { id: 'campanhas', rotulo: 'Campanhas e avisos' },
+  { id: 'cupons', rotulo: 'Cupons' },
+  { id: 'comunicacoes', rotulo: 'Comunicações' },
   { id: 'pagamentos', rotulo: 'Pagamentos' },
   { id: 'servicos', rotulo: 'Serviços' },
   { id: 'infraestrutura', rotulo: 'Infraestrutura' },
@@ -70,6 +76,9 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         {aba === 'servicos' && <AbaServicos />}
         {aba === 'infraestrutura' && <AbaInfraestrutura />}
         {aba === 'historico' && <AbaHistorico />}
+        {aba === 'campanhas' && <AbaCampanhas />}
+        {aba === 'cupons' && <AbaCupons />}
+        {aba === 'comunicacoes' && <AbaComunicacoes />}
         {aba === 'desempenho' && <Desempenho admin/>}
       </div>
     </section>
@@ -118,6 +127,17 @@ function AbaPlanos({ aoVerUsuarios }: { aoVerUsuarios: (plano: string) => void }
   const [planos, setPlanos] = useState<Plano[] | null>(null)
   const [contagem, setContagem] = useState<Record<string, number>>({})
   const [erro, setErro] = useState('')
+  const [criar,setCriar]=useState(false)
+  const [novoNome,setNovoNome]=useState('')
+  const [origem,setOrigem]=useState('')
+  const [novoId,setNovoId]=useState('')
+  const [criando,setCriando]=useState(false)
+  const [erroCriar,setErroCriar]=useState('')
+  async function criarOferta(e:FormEvent){
+    e.preventDefault();setCriando(true);setErroCriar('')
+    try{const plano=await criarPlanoPersonalizado(origem,novoNome.trim());setPlanos(p=>[...(p??[]),plano]);setNovoId(plano.id);setCriar(false);setNovoNome('')}
+    catch(e){setErroCriar(mensagemDe(e,'Não foi possível criar a oferta.'))}finally{setCriando(false)}
+  }
   useEffect(() => { listarPlanosComerciais().then(setPlanos).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar os planos.'))) }, [])
   // Quantos usuários estão em cada plano hoje (contas removidas não contam).
   useEffect(() => { listarUsuarios({}).then((resposta) => setContagem(resposta.contagemPorPlano)).catch(() => undefined) }, [])
@@ -125,14 +145,22 @@ function AbaPlanos({ aoVerUsuarios }: { aoVerUsuarios: (plano: string) => void }
   if (!planos) return <p>Carregando…</p>
   return (
     <section className="comercial__planos planos-admin" aria-label="Gestão de planos">
-      <header className="planos-admin__topo"><h3>Planos</h3><span className="comercial__nota">{planos.length} planos cadastrados</span><details className="planos-admin__ajuda"><summary>Regras de contratação</summary><p className="comercial__nota">Assinaturas existentes mantêm o valor, a periodicidade e o limite de sites contratados. As permissões de design e manutenção seguem a configuração atual do plano. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p></details></header>
+      <header className="planos-admin__topo"><h3>Planos</h3><span className="comercial__nota">{planos.length} planos cadastrados</span><button type="button" onClick={()=>{setCriar(v=>!v);setErroCriar('');setOrigem(planos.find(p=>p.valorCentavos>0)?.id??'')}}>+ Novo plano ou combo</button><a className="planos-admin__link" href="/planos" target="_blank" rel="noopener noreferrer">Ver página pública ↗</a><details className="planos-admin__ajuda"><summary>Regras de contratação</summary><p className="comercial__nota">Assinaturas existentes mantêm o valor, a periodicidade e o limite de sites contratados. As permissões de design e manutenção seguem a configuração atual do plano. Os valores são demonstrativos; nenhuma cobrança real é feita nesta etapa. A criação inicial é combinada e cobrada à parte do valor mensal.</p></details></header>
+      {criar&&<form className="planos-admin__criar" onSubmit={criarOferta}>
+        <label>Nome da nova oferta<input value={novoNome} onChange={e=>setNovoNome(e.target.value)} minLength={2} maxLength={60} required/></label>
+        <label>Usar como base<select value={origem} onChange={e=>setOrigem(e.target.value)} required>{planos.filter(p=>p.valorCentavos>0).map(p=><option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
+        <button type="submit" disabled={criando||!origem||novoNome.trim().length<2}>Criar rascunho</button>
+        <button type="button" disabled={criando} onClick={()=>setCriar(false)}>Cancelar</button>
+        <small className="comercial__nota">A oferta será criada indisponível. Revise preço, permissões e benefícios antes de ativá-la.</small>
+        {erroCriar&&<p role="alert">{erroCriar}</p>}
+      </form>}
       <div className="planos-admin__colunas" aria-hidden="true"><span>Plano</span><span>Valor</span><span>Usuários</span><span>Sites / manutenção</span><span>Contratação</span><span>Ações</span></div>
-      {planos.map((plano) => <FormularioDoPlano key={plano.id} plano={plano} usuarios={contagem[plano.id] ?? 0} aoVerUsuarios={() => aoVerUsuarios(plano.id)} />)}
+      {planos.map((plano) => <FormularioDoPlano key={plano.id} plano={plano} abrirInicial={plano.id===novoId} usuarios={contagem[plano.id] ?? 0} aoVerUsuarios={() => aoVerUsuarios(plano.id)} />)}
     </section>
   )
 }
 
-function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; usuarios: number; aoVerUsuarios: () => void }) {
+function FormularioDoPlano({ plano, usuarios, aoVerUsuarios, abrirInicial=false }: { plano: Plano; usuarios: number; aoVerUsuarios: () => void; abrirInicial?:boolean }) {
   const [nome, setNome] = useState(plano.nome)
   const [descricao, setDescricao] = useState(plano.descricao)
   const [valor, setValor] = useState((plano.valorCentavos / 100).toFixed(2))
@@ -142,8 +170,9 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   const [manutencao, setManutencao] = useState(plano.limiteManutencao ?? 0)
   const ehCriacao = (item: string) => item.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes('criacao')
   const [design, setDesign] = useState(plano.designDisponivel ?? ((plano.valorCriacaoCentavos ?? 0) > 0 || (plano.servicosInclusos ?? []).some(ehCriacao)))
-  const servicos = (plano.servicosInclusos ?? []).filter(item => !ehCriacao(item))
-  const listaDeServicos = design ? [...servicos, (plano.servicosInclusos ?? []).find(ehCriacao) ?? 'Criação personalizada pela equipe G3'] : servicos
+  const [beneficios, setBeneficios] = useState((plano.servicosInclusos ?? []).join('\n'))
+  const listaDeServicos = beneficios.split('\n').map(item => item.trim()).filter(Boolean)
+  const beneficiosValidos = listaDeServicos.length <= 8 && listaDeServicos.every(item => item.length >= 2 && item.length <= 60) && new Set(listaDeServicos).size === listaDeServicos.length
   const [cardapio, setCardapio] = useState(plano.cardapioDisponivel !== false)
   const [whatsapp, setWhatsapp] = useState(plano.whatsappDisponivel !== false)
   const [gamificacao,setGamificacao] = useState(plano.gamificacaoDisponivel !== false)
@@ -151,7 +180,8 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
   const [efeitos,setEfeitos] = useState(plano.efeitosDisponiveis !== false)
   const [limiteIA,setLimiteIA] = useState(plano.limiteGeracoesIA ?? 0)
   const [disponivel, setDisponivel] = useState(plano.disponivel)
-  const [aberto,setAberto]=useState(false)
+  const [aberto,setAberto]=useState(abrirInicial)
+  const [vitrine,setVitrine]=useState(plano.vitrine??{ordem:1000,destaque:'',cor:'#005862',textoBotao:'Começar grátis'})
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
   // O servidor só aceita centavos inteiros; a administradora digita em reais.
@@ -161,11 +191,12 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
+    if (!beneficiosValidos) return
     setSalvando(true)
     setMensagem('')
     try {
       await salvarPlano(plano.id, {
-        nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, disponivel,
+        nome, descricao, valorCentavos, periodicidade, limiteSitesPublicados: limite, disponivel, servicosInclusos: listaDeServicos, vitrine,
         valorCriacaoCentavos: criacaoCentavos, limiteManutencao: manutencao,
         designDisponivel: design, cardapioDisponivel: cardapio, whatsappDisponivel: whatsapp, gamificacaoDisponivel: gamificacao, cena3dDisponivel: cena3d, efeitosDisponiveis: efeitos, limiteGeracoesIA: limiteIA,
       })
@@ -201,11 +232,36 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         {gamificacao && <li>Missões e gamificação</li>}
         {cena3d && <li>Cenas 3D</li>}
         {efeitos && <li>Cascatas, marcas animadas e partículas</li>}
-        {listaDeServicos.map((servico) => <li key={servico} className="comercial__chips-servico">{servico}</li>)}
+        {listaDeServicos.map((servico, i) => <li key={i} className="comercial__chips-servico">{servico}</li>)}
       </ul>
         <div className="comercial__editar-campos">
       <label>Nome<input type="text" value={nome} minLength={2} maxLength={60} onChange={(evento) => setNome(evento.target.value)} required /></label>
       <label>Descrição<input type="text" value={descricao} maxLength={300} onChange={(evento) => setDescricao(evento.target.value)} /></label>
+      <label>Benefícios exibidos na oferta
+        <textarea rows={4} value={beneficios} onChange={e => setBeneficios(e.target.value)} aria-invalid={!beneficiosValidos} aria-describedby={'beneficios-ajuda-'+plano.id} placeholder="Um benefício por linha" />
+        <small id={'beneficios-ajuda-'+plano.id}>{listaDeServicos.length}/8 benefícios · 2 a 60 caracteres por linha, sem repetir. O texto não libera recursos; configure as permissões abaixo.</small>
+        {!beneficiosValidos && <small role="alert">Revise a quantidade, o tamanho ou os benefícios repetidos.</small>}
+      </label>
+      <fieldset className="planos-admin__vitrine">
+        <legend>Apresentação da vitrine</legend>
+        <label>Destaque da oferta<input value={vitrine.destaque} maxLength={40} placeholder="Ex.: Mais escolhido" onChange={e=>setVitrine(v=>({...v,destaque:e.target.value}))}/></label>
+        <label>Cor de destaque<input type="color" value={vitrine.cor} onChange={e=>setVitrine(v=>({...v,cor:e.target.value}))}/></label>
+        <label>Posição na vitrine<input type="number" min={0} max={1000} step={1} required value={vitrine.ordem} onChange={e=>setVitrine(v=>({...v,ordem:Number(e.target.value)}))}/></label>
+        <label>Texto do botão<input value={vitrine.textoBotao} minLength={2} maxLength={40} required onChange={e=>setVitrine(v=>({...v,textoBotao:e.target.value}))}/></label>
+      </fieldset>
+      <details className="planos-admin__previa">
+        <summary>Prévia da oferta</summary>
+        <div className="planos-admin__oferta" style={{borderColor:vitrine.cor}}>
+          {vitrine.destaque&&<span className="planos-admin__destaque">{vitrine.destaque}</span>}
+          <small>{disponivel ? 'Disponível para contratação' : 'Indisponível'}</small>
+          <h3>{nome}</h3>
+          <strong>{gratuito ? 'Grátis' : reais(valorCentavos)}{!gratuito && <small> / {periodicidade === 'anual' ? 'ano' : 'mês'}</small>}</strong>
+          <p>{descricao}</p>
+          <ul><li>{plural(limite, 'site publicado', 'sites publicados')}</li>{listaDeServicos.map((item,i) => <li key={i}>{item}</li>)}{listaDeServicos.some(item => /criação personalizada/i.test(item)) && <li>{criacaoCentavos > 0 ? 'Criação inicial: '+reais(criacaoCentavos)+' (cobrada à parte)' : 'Criação inicial: orçamento à parte'}</li>}</ul>
+          <span className="planos-admin__cta" style={{borderColor:vitrine.cor}}>{vitrine.textoBotao}</span>
+          <small>Simulação de conteúdo. Salve para atualizar a oferta pública.</small>
+        </div>
+      </details>
       <label>Valor mensal (R$)
         <input type="number" min={0} step="0.01" value={valor} disabled={gratuito} onChange={(evento) => setValor(evento.target.value)} required />
         <small>{Number.isFinite(valorCentavos) ? `${valorCentavos} centavos` : 'Valor inválido'}</small>
@@ -239,7 +295,7 @@ function FormularioDoPlano({ plano, usuarios, aoVerUsuarios }: { plano: Plano; u
         <small>Publicação segue o limite contratado. Serviços dependem da assinatura vigente e da configuração do plano. Rascunhos e acesso administrativo seguem regras próprias.</small>
       </fieldset>
       <label className="comercial__marcar"><input type="checkbox" checked={disponivel} onChange={(evento) => setDisponivel(evento.target.checked)} />Disponível para contratação</label>
-        <button type="submit" disabled={salvando || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
+        <button type="submit" disabled={salvando || !beneficiosValidos || !Number.isFinite(valorCentavos) || !Number.isFinite(criacaoCentavos)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>
         </div>
       </div>
       {mensagem && <p role="status">{mensagem}</p>}

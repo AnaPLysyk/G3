@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../login/sessao'
+import type { AvisoComercial, VitrinePlano } from '../assinatura/assinatura'
+import '../assinatura/assinatura.css'
 import './institucional.css'
 
 // Páginas que qualquer pessoa vê sem entrar: documentação, planos, Termos de uso e Política de privacidade.
@@ -14,6 +16,7 @@ interface PlanoPublico {
   limiteSitesPublicados: number
   valorCriacaoCentavos: number
   servicosInclusos: string[]
+  vitrine?:VitrinePlano
 }
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -119,6 +122,8 @@ export function PaginaDeDocumentacao() {
 export function PaginaDePlanos() {
   const [planos, setPlanos] = useState<PlanoPublico[] | null>(null)
   const [erro, setErro] = useState(false)
+  const [aviso, setAviso] = useState<AvisoComercial | null>(null)
+  useEffect(() => { fetch(api('/planos/campanha')).then(r => r.ok ? r.json() : null).then(r => setAviso(r?.campanha ?? null)).catch(() => undefined) }, [])
 
   useEffect(() => {
     fetch(api('/planos'))
@@ -130,6 +135,7 @@ export function PaginaDePlanos() {
   return (
     <Moldura titulo="Planos">
       <h1>Planos e preços</h1>
+      {aviso && <aside aria-label="Campanha comercial" className="aviso-comercial" style={{borderColor:aviso.cor}}><strong>{aviso.titulo}</strong><p>{aviso.mensagem}</p></aside>}
       <p className="institucional__sub">Teste grátis por 30 dias a partir da primeira publicação. Cobrança por Pix.</p>
       {erro && <p className="institucional__aviso">Não conseguimos carregar os planos agora. Tente de novo em instantes.</p>}
       {!erro && !planos && <p className="institucional__aviso">Carregando planos…</p>}
@@ -137,7 +143,8 @@ export function PaginaDePlanos() {
       {planos && planos.length > 0 && (
         <div className="institucional__planos">
           {planos.map((plano) => (
-            <article key={plano.id} className="institucional__plano">
+            <article key={plano.id} className="institucional__plano" style={plano.vitrine?{borderColor:plano.vitrine.cor}:undefined}>
+              {plano.vitrine?.destaque&&<span className="institucional__plano-destaque">{plano.vitrine.destaque}</span>}
               <h2>{plano.nome}</h2>
               <p className="institucional__preco">{reais(plano.valorCentavos)} <small>/ {plano.periodicidade === 'anual' ? 'ano' : 'mês'}</small></p>
               <p>{plano.descricao}</p>
@@ -148,7 +155,7 @@ export function PaginaDePlanos() {
                   <li>{plano.valorCriacaoCentavos > 0 ? `Criação inicial: ${reais(plano.valorCriacaoCentavos)} (cobrada à parte)` : 'Criação inicial: orçamento à parte'}</li>
                 )}
               </ul>
-              <a className="institucional__botao" href="/?criar=conta">Começar grátis</a>
+              <a className="institucional__botao" href="/?criar=conta">{plano.vitrine?.textoBotao??'Começar grátis'}</a>
             </article>
           ))}
         </div>

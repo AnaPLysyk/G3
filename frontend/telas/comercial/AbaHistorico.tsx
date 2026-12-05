@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {listarAuditoriaComercial,formatarReais,type EventoAdministrativo} from '../assinatura/assinatura'
 import {ACOES,dataEHora,mensagemDe} from './rotulos'
 
-const categorias:Record<string,string>={'conta':'Contas','administrador':'Administradores','sessoes':'Contas','plano':'Planos','site':'Sites','cortesia':'Assinaturas','pagamento':'Pagamentos','infraestrutura':'Infraestrutura','pix':'Pagamentos','servico':'Serviços','edicao':'Autorizações'}
+const categorias:Record<string,string>={'campanha':'Campanhas','cupom':'Cupons','comunicacao':'Comunicações','conta':'Contas','administrador':'Administradores','sessoes':'Contas','plano':'Planos','site':'Sites','cortesia':'Assinaturas','pagamento':'Pagamentos','infraestrutura':'Infraestrutura','pix':'Pagamentos','servico':'Serviços','edicao':'Autorizações'}
 const categoria=(acao:string)=>acao==='conta_suspensa'||acao==='conta_reativada'?'Assinaturas':categorias[acao.split('_')[0]]??'Outras ações'
 const rotulo=(acao:string)=>ACOES[acao]??acao.replaceAll('_',' ')
 const nomes:Record<string,string>={nome:'Nome',email:'E-mail',descricao:'Descrição',valorCentavos:'Valor',limiteSitesPublicados:'Limite de sites',disponivel:'Disponível',periodicidade:'Periodicidade',valorCriacaoCentavos:'Valor da criação',limiteManutencao:'Limite de manutenção',servicosInclusos:'Serviços inclusos',origem:'Origem',destino:'Destino',enderecoAtual:'Endereço atual',enderecoAnterior:'Endereço anterior',usuarioId:'ID da conta',siteId:'ID do site',pagamentoId:'ID do pagamento',planoId:'ID do plano',status:'Situação',referenciaBancaria:'Referência bancária',dias:'Dias'}

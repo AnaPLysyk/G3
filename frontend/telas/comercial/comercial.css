@@ -769,6 +769,17 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .planos-admin .planos-admin__detalhe[hidden]{display:none}
 .planos-admin__detalhe{padding:10px 12px 14px;border-top:1px solid var(--linha);display:grid;gap:8px}
 .planos-admin .comercial__chips{gap:4px 8px}
+.planos-admin__link{font-size:.76rem;color:var(--acento);text-decoration:none}
+.planos-admin__link:hover{text-decoration:underline}
+.planos-admin__previa{grid-column:1/-1;font-size:.8rem}
+.planos-admin__previa summary{cursor:pointer;color:var(--acento);padding:5px 0}
+.planos-admin__oferta{max-width:480px;padding:12px 0;border-top:1px solid var(--linha);display:grid;gap:6px;overflow-wrap:anywhere}
+.planos-admin__oferta h3,.planos-admin__oferta p,.planos-admin__oferta ul{margin:0}
+.planos-admin__oferta strong{font-size:1.2rem}
+.planos-admin__oferta ul{padding-inline-start:18px}
+.planos-admin__oferta small{color:var(--suave);font-size:.75rem}
+.planos-admin .comercial__editar-campos textarea{width:100%;min-width:0;resize:vertical;font:inherit;color:inherit;background:transparent;border:1px solid var(--linha);border-radius:4px;padding:8px}
+.planos-admin .comercial__editar-campos textarea[aria-invalid=true]{outline:1px solid currentColor}
 .planos-admin .comercial__editar-campos{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;border-top:1px solid var(--linha);padding-top:10px;gap:8px 12px}
 .planos-admin .comercial__editar-campos .comercial__permissoes{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;padding:8px 0}
 .planos-admin .comercial__permissoes small{grid-column:1/-1;color:var(--suave)}
@@ -781,3 +792,37 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
  .planos-admin .comercial__editar-campos,.planos-admin .comercial__editar-campos .comercial__permissoes{grid-template-columns:minmax(0,1fr)}
  .planos-admin__ajuda{margin-left:0}
 }
+
+.campanhas-admin__editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:12px 8px}
+.campanhas-admin__campos{display:grid;gap:10px;min-width:0}
+.campanhas-admin__campos label{display:grid;gap:4px;font-size:.82rem;min-width:0}
+.campanhas-admin__campos :is(input,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.campanhas-admin__campos textarea{resize:vertical;padding:8px;border:1px solid var(--linha);border-radius:4px;color:inherit;background:transparent;font:inherit}
+.campanhas-admin__campos input[type=color]{width:54px;padding:3px}
+.campanhas-admin__campos fieldset{border:0;margin:0;padding:6px 0;display:grid;gap:6px}
+.campanhas-admin__campos .comercial__marcar{display:flex;align-items:center}
+.campanhas-admin__datas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.campanhas-admin__campos button{justify-self:start}
+.campanhas-admin__previa{min-width:0}
+@media(max-width:720px){.campanhas-admin__editor,.campanhas-admin__datas{grid-template-columns:minmax(0,1fr)}}
+
+.cupons-admin__linha{display:grid;grid-template-columns:minmax(100px,1.1fr) minmax(60px,.7fr) minmax(100px,1fr) minmax(100px,1fr) minmax(65px,.6fr) auto;gap:8px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--linha);font-size:.8rem;overflow-wrap:anywhere}
+.cupons-admin__form{max-width:720px;padding:12px 8px}
+.cupons-admin__acoes{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:720px){.cupons-admin__linha{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.planos-admin__criar{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:12px 8px;border-bottom:1px solid var(--linha)}
+.planos-admin__criar label{display:grid;gap:4px;flex:1 1 180px;min-width:0}
+.planos-admin__criar small,.planos-admin__criar p{flex-basis:100%}
+.planos-admin__vitrine{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border:0;border-top:1px solid var(--linha);margin:0;padding:8px 0;min-width:0}
+.planos-admin__vitrine input[type=color]{width:54px}
+.planos-admin__destaque,.planos-admin__cta{border:1px solid var(--linha);border-radius:4px;padding:5px 9px;width:fit-content;font-size:.8rem}
+@media(max-width:900px){.planos-admin__vitrine{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.planos-admin__vitrine{grid-template-columns:minmax(0,1fr)}}
+
+.comunicacoes-admin__lista{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--linha)}
+.comunicacoes-admin__lista button{display:grid;gap:3px;flex:1 1 150px;text-align:left;padding:9px 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;min-width:0}
+.comunicacoes-admin__lista button[aria-pressed=true]{border-bottom-color:var(--acento)}
+.comunicacoes-admin__lista small{color:var(--suave);font-size:.72rem}
+.comunicacoes-admin__lista strong{font-size:.82rem}
+.campanhas-admin__campos h4{margin:0}

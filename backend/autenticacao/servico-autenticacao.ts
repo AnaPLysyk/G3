@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, randomInt, randomUUID, scrypt as s
 import { promisify } from 'node:util'
 import { criarPortfolioInicialEmBranco, portfolioSeed } from '../site-publico/banco/semente-portfolio.js'
 import type { PapelUsuario, PerfilGoogle, Usuario, UsuarioPublico } from '../compartilhado/contratos.js'
+import { carregarRegras, mensagemComercial } from '../assinaturas/comunicacoes-comerciais.js'
 import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { criarPortfolioInicial } from '../compartilhado/banco/repositorio-plataforma.js'
 import { BrevoEmailSender, ErroEnvioEmail, sanitizarMensagemProvedor, type EmailAutenticacao, type EnviadorEmail, type TipoEmailAutenticacao } from './servico-email.js'
@@ -275,7 +276,16 @@ export class AutenticacaoService {
       }
       throw new ErroAutenticacao('CODIGO_INVALIDO')
     }
+    void this.enviarBoasVindas(usuario)
     return usuarioPublico(usuario)
+  }
+
+  private async enviarBoasVindas(usuario:Usuario){
+    try{
+      if(!this.enviadorEmail.estaConfigurado())return
+      const regra=(await carregarRegras(this.repositorio)).find(r=>r.evento==='boas-vindas')!
+      if(regra.email)await this.enviadorEmail.enviar({para:usuario.email,tipo:'boas-vindas',personalizado:mensagemComercial(regra,usuario,{plano:'Gratuito'})})
+    }catch{this.registrador.warn({operacao:'boas-vindas',situacao:'falhou'},'Conta criada; aviso comercial não enviado.')}
   }
 
   async autenticar(email: string, senha: string, ip: string) {
@@ -437,6 +447,7 @@ export class AutenticacaoService {
       await this.repositorio.vincularGoogle(contaCriadaDuranteLogin.id, perfil.subject, perfil.email)
       return { usuario: usuarioPublico(contaCriadaDuranteLogin), senhaLocalPendente: false }
     }
+    void this.enviarBoasVindas(novo)
     return { usuario: usuarioPublico(novo), senhaLocalPendente: true }
   }
 

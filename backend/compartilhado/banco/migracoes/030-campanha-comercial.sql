@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS campanha_comercial (
+  id BOOLEAN PRIMARY KEY CHECK (id = TRUE),
+  dados JSONB NOT NULL
+);
