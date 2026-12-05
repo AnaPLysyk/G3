@@ -622,10 +622,10 @@
   /* A tela inteira é reservada: o painel termina acima da barra fixa da conta (padding-bottom) e rola por dentro. */
   .site-editor { box-sizing: border-box; height: 100dvh; min-height: 0; overflow: hidden; }
   .site-editor__previa { height: 38dvh; min-height: 220px; }
-  .site-editor__lateral { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  .site-editor__lateral { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   .site-editor--ia .site-editor__lateral { border-radius: 18px; }
   .site-editor__ia iframe { min-height: 70dvh; }
-  .site-editor__corpo-lateral { overflow: visible; flex: none; }
+  .site-editor__corpo-lateral { min-height: 0; overflow: auto; flex: 1 1 0; }
   /* Prévia da publicação: sem moldura em volta e com a largura da tela, como o visitante vê o site (só reserva a barra da conta). */
   .site-editor.site-editor--previsualizacao { padding: 0 0 96px; }
   .site-editor--previsualizacao .site-editor__previa { flex: 1 1 auto; height: auto; min-height: 0; }

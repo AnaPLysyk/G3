@@ -100,7 +100,7 @@ export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className 
   return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer">{conteudo}</a>
 }
 
-export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, produtoSelecionado, aoSelecionarProduto, aoAcaoProduto, ...extras }: {
+export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, editarAviso, produtoSelecionado, aoSelecionarProduto, aoAcaoProduto, ...extras }: {
   cardapio: ConfigDoCardapio
   titulo: string
   subtitulo?: string
@@ -110,6 +110,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   seguro: (endereco: string) => string
   aoClicar: (evento: MouseEvent<HTMLElement>) => void
   editarTitulo?: ReactNode
+  editarAviso?: ReactNode
   produtoSelecionado?: string
   aoSelecionarProduto?: (id: string) => void
   aoAcaoProduto?: (id: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
@@ -132,6 +133,9 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   const taxaEntrega = taxaDoPedido(cardapio, pedido, configPedido)
   const temItens = pedido.itens.length > 0
   const pronto = Boolean(configPedido?.ativo && temItens && montarLinkWhatsapp(configPedido, cardapio, pedido))
+  const tituloDoPedido = cardapio.tituloDoPedido?.trim() || 'Meu pedido.'
+  const etapasDoPedido = cardapio.etapasDoPedido?.length === 4 ? cardapio.etapasDoPedido : ['Escolher', 'Personalizar', 'Receber', 'Enviar']
+  const textoDoPedidoVazio = cardapio.textoDoPedidoVazio?.trim() || 'Escolha um produto para começar seu pedido.'
 
   useEffect(() => {
     const area = areaDoPedido.current
@@ -231,15 +235,15 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
           )
         })}
         {produtos.length === 0 && modoEdicao && <p className="site-renderer__vazio">Cardápio sem produtos. Abra o painel do elemento para adicionar.</p>}
-        {texto.trim() && <div className="cardapio__produto cardapio__nota"><p>{texto}</p></div>}
+        {texto.trim() && <div className="cardapio__produto cardapio__nota"><p>{editarAviso ?? texto}</p></div>}
       </div>
 
       <div className="cardapio__pedido" id={(contexto.idDoResumo ?? 'meu-pedido')+(modoEdicao?'-edicao':'')} data-meu-pedido ref={areaDoPedido}>
-        <h2>Meu pedido.</h2>
+        <h2>{tituloDoPedido}</h2>
         <ol className="cardapio__etapas" aria-label="Etapas do pedido">
-          {['Escolher','Personalizar','Receber','Enviar'].map((nome,i)=><li key={nome} data-concluida={i===0?temItens:i===2?pronto:false} aria-current={(!temItens?0:!configPedido?1:!pronto?2:3)===i?'step':undefined}><span>{i+1}</span>{nome}</li>)}
+          {etapasDoPedido.map((nome,i)=><li key={i} data-concluida={i===0?temItens:i===2?pronto:false} aria-current={(!temItens?0:!configPedido?1:!pronto?2:3)===i?'step':undefined}><span>{i+1}</span>{nome}</li>)}
         </ol>
-        {!temItens && <p className="cardapio__vazio">Escolha um produto para começar seu pedido.</p>}
+        {!temItens && <p className="cardapio__vazio">{textoDoPedidoVazio}</p>}
         {temItens && (
           <div className="cardapio__pedido-grade">
             <div className="cardapio__painel">

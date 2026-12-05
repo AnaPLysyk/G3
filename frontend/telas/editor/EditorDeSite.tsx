@@ -485,7 +485,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     const selecionarRegiao=(e:MouseEvent)=>{
       const alvo=e.target as Element|null
       const regiao=alvo?.closest?.('[data-regiao-editavel]')
-      if(!regiao||alvo?.closest('a,button,input,select,textarea,[contenteditable],[data-cid]')||modoRetangulo||e.shiftKey||e.ctrlKey||e.metaKey)return
+      if(!regiao||alvo?.closest('input,select,textarea,[contenteditable],[data-cid],[data-logo-acao]')||modoRetangulo||e.shiftKey||e.ctrlKey||e.metaKey)return
       e.preventDefault();e.stopImmediatePropagation()
       setSelecaoLote([]);setComponenteId('');setSecaoId('');setCamada(null);setLateralRecolhida(false);setConfigurarNoCanvas(false)
       if(aba==='conteudo'){setRegiaoConteudo(regiao.getAttribute('data-regiao-editavel')==='rodape'?'rodape':'cabecalho');return}
@@ -770,6 +770,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     if(alvo.campo==='legendaDoSite'){atualizarSite(atual=>({...atual,legenda:valor.slice(0,80)}));return}
     if(alvo.campo==='chamadaDoSite'){atualizarSite(atual=>atual.chamada?{...atual,chamada:{...atual.chamada,texto:valor.slice(0,60)}}:atual);return}
     const limite = alvo.campo === 'nomeDoSite' || alvo.campo === 'tituloDaSecao' ? 120
+      : alvo.campo === 'sobretituloDaSecao' || alvo.campo === 'chamadaDeRolagem' ? 80
       : alvo.campo === 'titulo' ? 160 : alvo.campo === 'texto' ? 10000 : alvo.campo === 'subtitulo' ? 300
       : alvo.campo === 'preco' ? 80 : 500
     // O corte não pode ser silencioso: quem colou um texto grande precisa saber que parte ficou de fora.
@@ -788,6 +789,11 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
           if (itemSecao.id !== alvo.secaoId) return itemSecao
           if (alvo.campo === 'tituloDaSecao') return { ...itemSecao, titulo: valor.slice(0, 120) }
           if (alvo.campo === 'rotuloDoMenu') return {...itemSecao,rotuloDoMenu:valor.slice(0,40)}
+           if (alvo.campo === 'sobretituloDaSecao') return { ...itemSecao, sobretitulo: valor.slice(0, 80) }
+           if (alvo.campo === 'chamadaDeRolagem') {
+             const atual=itemSecao.chamadaDeRolagem??(itemSecao.id==='acai-da-thais-inicio'?{texto:'Deslize para escolher',link:'#cardapio'}:{texto:'',link:''})
+             return { ...itemSecao, chamadaDeRolagem: { ...atual, texto: valor.slice(0, 80) } }
+           }
           return {
             ...itemSecao,
             componentes: alterarComponenteNaArvore(itemSecao.componentes, alvo.componenteId ?? '', (itemComponente) => {

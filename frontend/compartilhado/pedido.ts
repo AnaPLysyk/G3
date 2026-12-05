@@ -54,6 +54,9 @@ export interface ConfigDoCardapio {
   categorias: CategoriaDoCardapio[]
   produtos: ProdutoDoCardapio[]
   complementos: ComplementoDoCardapio[]
+  tituloDoPedido?: string
+  etapasDoPedido?: string[]
+  textoDoPedidoVazio?: string
 }
 
 export interface ConfigDoWhatsapp {

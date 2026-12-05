@@ -227,6 +227,19 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
         <input maxLength={200} value={componente.texto} placeholder="Ex.: Escolha seus complementos no pedido, logo abaixo." onChange={(e) => edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, texto: e.target.value, exemplo: false, cardapio: atual.cardapio ?? cardapioVazio() }))} />
       </label>
 
+      <details className="detalhes">
+        <summary>Textos do pedido</summary>
+        <label className="campo">Título do pedido
+          <input maxLength={80} value={cardapio.tituloDoPedido ?? 'Meu pedido.'} onChange={e=>mudar(c=>({...c,tituloDoPedido:e.target.value}))}/>
+        </label>
+        {(cardapio.etapasDoPedido?.length===4?cardapio.etapasDoPedido:['Escolher','Personalizar','Receber','Enviar']).map((etapa,indice)=><label className="campo" key={indice}>Etapa {indice+1}
+          <input maxLength={30} value={etapa} onChange={e=>mudar(c=>{const etapas=c.etapasDoPedido?.length===4?[...c.etapasDoPedido]:['Escolher','Personalizar','Receber','Enviar'];etapas[indice]=e.target.value;return {...c,etapasDoPedido:etapas}})}/>
+        </label>)}
+        <label className="campo">Mensagem antes de escolher um produto
+          <input maxLength={160} value={cardapio.textoDoPedidoVazio ?? 'Escolha um produto para começar seu pedido.'} onChange={e=>mudar(c=>({...c,textoDoPedidoVazio:e.target.value}))}/>
+        </label>
+      </details>
+
       <details className="detalhes" open>
         <summary>Categorias</summary>
         {cardapio.categorias.map((categoria, indice) => (

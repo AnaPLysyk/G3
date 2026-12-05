@@ -212,7 +212,7 @@ test('gamificação: inserir, editar e experimentar jornada sem pontuar duas vez
 })
 
 
-for(const [width,height] of [[1440,900],[1366,636],[1024,600],[390,844]]){
+for(const [width,height] of [[1440,900],[1366,636],[1024,600],[657,666],[390,844]]){
  test('rodape fixo e rolagem integral do menu '+width+'x'+height,async({page})=>{
   await page.setViewportSize({width,height})
   await abrir(page)
@@ -295,4 +295,62 @@ test('textos legados da abertura do açaí podem ser removidos pelo conteúdo',a
  await expect(abertura.locator('.site-renderer__sobretitulo')).toHaveCount(0)
  await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
  await expect(canvas.locator('.site-renderer__rolar')).toHaveCount(0)
+})
+
+test('movimento continuo rola dentro do painel sem deslocar o rodape em 657x666',async({page})=>{
+ await page.setViewportSize({width:657,height:666})
+ await abrir(page)
+ const busca=page.getByRole('searchbox',{name:'Buscar ou criar no editor'})
+ await busca.fill('Movimento')
+ await page.getByRole('button',{name:/^Inserir Movimento/}).click()
+ const lateral=page.locator('.site-editor__lateral')
+ const corpo=lateral.locator('.site-editor__corpo-lateral')
+ const rodape=lateral.locator('.site-editor__rodape')
+ await expect(page.getByRole('region',{name:'Composicao do movimento continuo'})).toBeVisible()
+ await corpo.evaluate(el=>el.scrollTop=el.scrollHeight)
+ await expect.poll(()=>corpo.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop))).toBeLessThanOrEqual(2)
+ const medidas=await lateral.evaluate(el=>{
+  const painel=el.getBoundingClientRect()
+  const conteudo=el.querySelector('.site-editor__corpo-lateral')!.getBoundingClientRect()
+  const acoes=el.querySelector('.site-editor__rodape')!.getBoundingClientRect()
+  return {fimPainel:painel.bottom,fimConteudo:conteudo.bottom,inicioAcoes:acoes.top,fimAcoes:acoes.bottom}
+ })
+ expect(Math.abs(medidas.fimConteudo-medidas.inicioAcoes)).toBeLessThanOrEqual(2)
+ expect(Math.abs(medidas.fimAcoes-medidas.fimPainel)).toBeLessThanOrEqual(2)
+ await expect(rodape.getByRole('button',{name:'Publicar',exact:true})).toBeInViewport()
+})
+
+test('textos especiais do modelo de acai podem ser selecionados e editados no canvas',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ const {criarSiteMvpAcai}=await import('../../frontend/telas/editor/modelo-mvp-acai')
+ await abrir(page,criarSiteMvpAcai())
+ const canvas=page.locator('.site-editor__moldura .site-renderer')
+
+ const aviso=canvas.locator('[data-placeholder="Aviso no cardápio"]')
+ await aviso.fill('Entrega combinada com a loja.')
+ await aviso.blur()
+ await expect(canvas.locator('.cardapio__nota')).toContainText('Entrega combinada com a loja.')
+
+ await canvas.locator('.cardapio__pedido h2').click()
+ const editorCardapio=page.getByLabel('Produtos do elemento selecionado')
+ await expect(editorCardapio).toBeVisible()
+ await editorCardapio.getByText('Textos do pedido',{exact:true}).click()
+ await editorCardapio.getByLabel('Título do pedido').fill('Monte seu pedido.')
+ await editorCardapio.getByLabel('Etapa 2').fill('Adicionar extras')
+ await editorCardapio.getByLabel('Mensagem antes de escolher um produto').fill('Escolha um item para continuar.')
+ await expect(canvas.locator('.cardapio__pedido h2')).toHaveText('Monte seu pedido.')
+ await expect(canvas.locator('.cardapio__etapas li').nth(1)).toContainText('Adicionar extras')
+ await expect(canvas.locator('.cardapio__vazio')).toHaveText('Escolha um item para continuar.')
+
+ const rolar=canvas.locator('.site-renderer__rolar [contenteditable]')
+ await rolar.fill('Escolha seu sabor')
+ await rolar.blur()
+ await expect(canvas.locator('.site-renderer__rolar')).toContainText('Escolha seu sabor')
+
+ const rodape=canvas.locator('footer.site-renderer__rodape')
+ await rodape.getByRole('link',{name:'Monte seu pedido',exact:true}).click()
+ const conteudoGlobal=page.getByRole('region',{name:'Conteúdo global do site'})
+ await expect(conteudoGlobal.getByRole('button',{name:'Editar rodapé'})).toHaveAttribute('aria-pressed','true')
+ await conteudoGlobal.getByLabel('Texto esquerdo').fill('Atendimento todos os dias')
+ await expect(rodape).toContainText('Atendimento todos os dias')
 })

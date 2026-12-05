@@ -1821,6 +1821,22 @@ components:
                   grupo:
                     type: string
                     maxLength: 40
+            tituloDoPedido:
+              type: string
+              maxLength: 80
+              description: Título exibido acima do resumo do pedido.
+            etapasDoPedido:
+              type: array
+              minItems: 4
+              maxItems: 4
+              items:
+                type: string
+                maxLength: 30
+              description: Rótulos das quatro etapas do pedido.
+            textoDoPedidoVazio:
+              type: string
+              maxLength: 160
+              description: Orientação exibida enquanto o pedido não possui itens.
         whatsapp:
           type: object
           description: "Só para whatsapp. Um componente ativo exige número válido: 55 +

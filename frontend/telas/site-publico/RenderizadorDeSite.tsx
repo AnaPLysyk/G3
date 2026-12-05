@@ -364,7 +364,7 @@ function estiloDaPagina(aparencia: AparenciaDoSite): CSSProperties {
   }
 }
 
-export type CampoEditavel = 'legendaDoSite' | 'chamadaDoSite' | 'rodapeEsquerda' | 'rodapeDireita' | 'rodapeLema' | 'rodapeComplemento' | 'rodapeAviso' | 'rotuloDoMenu' | 'nomeDoSite' | 'tituloDaSecao' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
+export type CampoEditavel = 'legendaDoSite' | 'chamadaDoSite' | 'rodapeEsquerda' | 'rodapeDireita' | 'rodapeLema' | 'rodapeComplemento' | 'rodapeAviso' | 'rotuloDoMenu' | 'nomeDoSite' | 'tituloDaSecao' | 'sobretituloDaSecao' | 'chamadaDeRolagem' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
 export interface AlvoDeTexto {
   secaoId: string
   componenteId: string | null
@@ -705,6 +705,7 @@ function renderizarComponente({
         aoSelecionarProduto={aoSelecionarProduto}
         aoAcaoProduto={aoAcaoProduto}
         editarTitulo={modoEdicao ? <h2><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título do cardápio" /></h2> : undefined}
+        editarAviso={modoEdicao ? <Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Aviso no cardápio" multilinha /> : undefined}
       />
     )
   }
@@ -1274,6 +1275,7 @@ export default function RenderizadorDeSite({
   const chavePagina = JSON.stringify([pagina?.id])
   const cardapioAtivo = cardapiosDaPagina.find(c=>c.id===ativosPorPagina[chavePagina]) ?? cardapiosDaPagina[0]
   const cardapioDaPagina: ConfigDoCardapio | null = cardapioAtivo?.cardapio ?? null
+  const rotuloDoPedido = (cardapioDaPagina?.tituloDoPedido?.trim() || 'Meu pedido.').replace(/[.!?]+$/,'') || 'Meu pedido'
   const idDoResumo = (id?:string) => id && id!==cardapiosDaPagina[0]?.id ? 'meu-pedido-'+encodeURIComponent(id) : 'meu-pedido'
   function contextoPara(c?:ComponenteDoSite):ContextoDoPedido {
     const cardapio=c?.cardapio ?? null
@@ -1631,7 +1633,7 @@ export default function RenderizadorDeSite({
                   >{item.titulo}</a>
                 ))
                 : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}><Editavel valor={secao.rotuloDoMenu || secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do menu" /></a>)}
-              {lojaDeCardapio && cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`} onClick={(evento) => irParaSecaoDoMenu(evento, idDoResumo(cardapioAtivo?.id))}>Meu pedido</a>}
+              {lojaDeCardapio && cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`} onClick={(evento) => irParaSecaoDoMenu(evento, idDoResumo(cardapioAtivo?.id))}>{rotuloDoPedido}</a>}
             </nav>
             {site.chamada?.texto && urlSegura(site.chamada.link) && (
               <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}><Editavel valor={site.chamada.texto} aoConfirmar={editarGlobal('chamadaDoSite')} placeholder="Texto do botão" /></a>
@@ -1703,7 +1705,7 @@ export default function RenderizadorDeSite({
                 </div>
               ) : (secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
-                {!cabecaDoPortfolio && (secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo">{secao.sobretitulo ?? site.nome}</span>}
+                {!cabecaDoPortfolio && (secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo"><Editavel valor={secao.sobretitulo ?? site.nome} aoConfirmar={modoEdicao&&aoEditarTexto?(valor)=>aoEditarTexto({secaoId:secao.id,componenteId:null,campo:'sobretituloDaSecao'},valor):undefined} placeholder="Texto acima da seção" /></span>}
                 {apresentacaoDoPortfolio === 'trajetoria-profissional' ? (
                   <>
                     <div className="portfolio-linha-do-tempo">
@@ -1720,7 +1722,7 @@ export default function RenderizadorDeSite({
               })()}
               {(() => {
                 const chamada = secao.chamadaDeRolagem ?? (secao.id === 'acai-da-thais-inicio' ? { texto: 'Deslize para escolher', link: '#cardapio' } : null)
-                return chamada && chamada.link && <a className="site-renderer__rolar" href={chamada.link}>{chamada.texto} <b aria-hidden="true">↓</b></a>
+                return chamada && chamada.link && <a className="site-renderer__rolar" href={chamada.link} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={chamada.texto} aoConfirmar={modoEdicao&&aoEditarTexto?(valor)=>aoEditarTexto({secaoId:secao.id,componenteId:null,campo:'chamadaDeRolagem'},valor):undefined} placeholder="Texto do link de rolagem" /> <b aria-hidden="true">↓</b></a>
               })()}
             </section>
             )
@@ -1745,7 +1747,7 @@ export default function RenderizadorDeSite({
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
                 {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!lojaDeCardapio || estiloDaSecaoComAcabamento(secao)?.apresentacao !== 'abertura-de-loja')).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={secao.rotuloDoMenu||secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do atalho" /></a>)}
-                {cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`}>Meu pedido</a>}
+                {cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`}>{rotuloDoPedido}</a>}
                 {lojaDeCardapio && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{lojaDeCardapio ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>

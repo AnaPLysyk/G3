@@ -964,6 +964,9 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
           },
         },
         complementos: { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['id', 'nome', 'precoCentavos'], properties: { id: { type: 'string', minLength: 1, maxLength: 100 }, nome: { type: 'string', maxLength: 80 }, precoCentavos: { type: 'integer', minimum: 0, maximum: 100000000 }, disponivel: { type: 'boolean' }, grupo: { type: 'string', maxLength: 40 } } } },
+        tituloDoPedido: { type: 'string', maxLength: 80, description: 'Título exibido acima do resumo do pedido.' },
+        etapasDoPedido: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'string', maxLength: 30 }, description: 'Rótulos das quatro etapas do pedido.' },
+        textoDoPedidoVazio: { type: 'string', maxLength: 160, description: 'Orientação exibida enquanto o pedido não possui itens.' },
       },
     },
     whatsapp: {
