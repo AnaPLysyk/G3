@@ -23,6 +23,7 @@ import { CamadaDeMidia, CascataContinua, atingiuMaoDaCascata } from './FluxoCont
 import { BotaoWhatsapp, CardapioInterativo, focarDadosEntrega, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
 import './portal-documentacao.css'
+import { PalcoDeRolagem, SeletorDeDownloads, type PassoVisual, type OpcaoDownload } from './ComponentesDeDocumentacao'
 
 interface Props {
   site: WebsiteDocument
@@ -1696,6 +1697,34 @@ export default function RenderizadorDeSite({
           </aside>}
           {secoes.map((secao) => {
             const itensDaSecao = componentesDaSecao(secao)
+            // Composição visual dos elementos nativos, sem duplicar seus dados.
+            const palco: PassoVisual[] = []
+            const idsDoPalco = new Set<string>()
+            const downloads: OpcaoDownload[] = []
+            const idsDosDownloads = new Set<string>()
+            if (documentacao && !modoEdicao && secao.id === 'inicio-s2') {
+              itensDaSecao.forEach((c, i) => {
+                const imagem = itensDaSecao[i+1]
+                if (c.tipo !== 'texto' || !/^0[1-9] · /.test(c.texto) || imagem?.tipo !== 'imagem' || !urlSegura(imagem.midia)) return
+                palco.push({id:c.id,descricao:desenharComponente(secao,c,i),imagem:desenharComponente(secao,imagem,i+1),src:urlSegura(imagem.midia),alt:imagem.titulo})
+                idsDoPalco.add(c.id); idsDoPalco.add(imagem.id)
+              })
+            }
+            if (documentacao && !modoEdicao && pagina?.slug === 'downloads') {
+              itensDaSecao.forEach((c,i)=>{
+                if(c.tipo !== 'link' || !/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/[^/]+\.(?:exe|dmg|AppImage|deb)$/i.test(c.link)) return
+                const arquivo=c.link.split('/').pop() ?? ''
+                const formato=arquivo.split('.').pop() ?? ''
+                const sistema=formato.toLowerCase()==='exe'?'Windows':formato.toLowerCase()==='dmg'?'macOS':'Linux'
+                const rotulo=sistema==='Windows'?'Windows 10/11':sistema==='macOS'?(arquivo.includes('arm64')?'Apple Silicon':'Intel'):(formato==='AppImage'?'AppImage':'Debian / Ubuntu')
+                const instrucao=itensDaSecao[i+1], hash=itensDaSecao[i+2], nome=itensDaSecao[i-1], grupo=itensDaSecao[i-2]
+                if(!instrucao || instrucao.tipo!=='texto' || !hash || !/^[a-f0-9]{64}$/i.test(hash.texto.trim()) || nome?.tipo!=='texto') return
+                downloads.push({id:c.id,sistema,rotulo,arquivo,formato,link:desenharComponente(secao,c,i),instrucao:desenharComponente(secao,instrucao,i+1),hash:hash.texto.trim()})
+                for(const item of [nome,c,instrucao,hash])idsDosDownloads.add(item.id)
+                if(grupo?.tipo==='texto' && ['Windows','macOS','Linux'].includes(grupo.texto.trim()))idsDosDownloads.add(grupo.id)
+              })
+            }
+
             const fundoProprio = fundoDaSecao(secao.estilo, aparencia)
             const acabamento = estiloDaSecaoComAcabamento(secao)
             // Cabeçalho editorial do portfólio: rótulo + título à esquerda e a introdução (ou o perfil
@@ -1767,7 +1796,11 @@ export default function RenderizadorDeSite({
                     </div>
                     {itensDoCorpo.filter((componente) => componente.tipo !== 'experiencia').map((componente, indice) => desenharComponente(secao, componente, indice))}
                   </>
-                ) : (contatoDoPortfolio ? [] : itensDoCorpo).map((componente, indice) => desenharComponente(secao, componente, indice))}
+                ) : (contatoDoPortfolio ? [] : itensDoCorpo).map((componente, indice) => {
+                    if(palco.length && idsDoPalco.has(componente.id))return componente.id===palco[0].id?<PalcoDeRolagem key="palco-docs" passos={palco}/>:null
+                    if(downloads.length && idsDosDownloads.has(componente.id))return componente.id===itensDaSecao.find(c=>idsDosDownloads.has(c.id))?.id?<SeletorDeDownloads key="downloads-docs" opcoes={downloads}/>:null
+                    return desenharComponente(secao, componente, indice)
+                  })}
                 {modoEdicao && itensDaSecao.length === 0 && !secao.titulo.trim() && <p className="site-renderer__vazio">Esta seção está vazia.</p>}
               </div>
               {(() => {
