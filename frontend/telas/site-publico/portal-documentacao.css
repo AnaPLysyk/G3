@@ -161,3 +161,48 @@
 .docs-demo__audio input{width:100px;accent-color:var(--site-accent)}
 .docs-demo__audio span{font-variant-numeric:tabular-nums}
 @media(max-width:640px){.docs-demo__audio{gap:10px}.docs-demo__audio label{flex-wrap:wrap}}
+
+/* Identidade original: céu em toda a área do site, inclusive no emulador. */
+.site-renderer[data-documentacao="1"]{font-family:"Prumo Inter","Segoe UI",system-ui,sans-serif!important;--site-heading-font:"Prumo Inter","Segoe UI",system-ui,sans-serif!important;background:#02040c!important;color:var(--site-texto);line-height:1.65}
+.site-renderer[data-documentacao="1"][data-tema-docs="claro"]{background:#f4f7fd!important}
+.docs-ceu{position:sticky;top:0;height:0;z-index:0;pointer-events:none;width:100%;overflow:visible}
+.docs-ceu canvas{display:block;width:100%;height:100dvh;pointer-events:none}
+.site-renderer[data-documentacao="1"] .site-renderer__conteudo{position:relative;z-index:1}
+.site-renderer[data-documentacao="1"] .site-renderer__topo{position:sticky;top:0;z-index:5}
+.site-renderer[data-documentacao="1"] .site-componente--titulo{font-family:var(--site-heading-font);font-weight:650;letter-spacing:-.02em}
+.site-renderer[data-documentacao="1"] .site-componente--texto{font-family:"Prumo Inter","Segoe UI",system-ui,sans-serif;line-height:1.65}
+.site-renderer[data-documentacao="1"]:not([data-pagina-docs="/"]) h1.site-componente--titulo{font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.1;letter-spacing:-.02em;font-weight:650;margin:0 0 14px;text-align:left}
+.site-renderer[data-documentacao="1"][data-pagina-docs="suporte"] #suporte-s0{padding:0;background:transparent;box-shadow:none}
+.site-renderer[data-documentacao="1"][data-pagina-docs="suporte"] #suporte-s0>.site-renderer__componentes{display:grid;grid-template-columns:minmax(0,1fr);gap:0;text-align:left;justify-items:stretch}
+.site-renderer[data-documentacao="1"] #suporte-s0>.site-renderer__componentes>.site-componente--texto{font-size:1.18rem;max-width:46ch;color:var(--docs-suave);margin:0}
+.docs-suporte-grade{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:clamp(24px,5vw,64px);align-items:start;margin-top:26px;min-width:0}
+.docs-suporte-coluna,.docs-suporte-ajuda{min-width:0;text-align:left}
+.site-renderer[data-documentacao="1"] .docs-suporte-grade h2.site-componente--titulo{display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:1.35rem;line-height:1.3;font-weight:650;letter-spacing:-.015em;text-align:left}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao) .docs-suporte-grade h2.site-componente--titulo:before{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid color-mix(in srgb,var(--site-accent) 60%,transparent);border-radius:50%;color:var(--site-accent);font:13px/1 "Prumo Mono",monospace}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao) .docs-suporte-coluna h2.site-componente--titulo:before{content:"1"}
+.site-renderer[data-documentacao="1"]:not(.site-renderer--edicao) .docs-suporte-ajuda h2.site-componente--titulo:before{content:"2"}
+.site-renderer[data-documentacao="1"] .docs-suporte-grade .site-componente--texto{font-size:16px;line-height:1.65;color:var(--docs-suave);margin:0 0 16px;text-align:left;max-width:68ch}
+.docs-suporte-ajuda{position:sticky;top:84px}
+.docs-suporte-links{display:grid;gap:2px;margin:14px 0;padding:0}
+.docs-suporte-links>div{padding:10px 0 10px 14px;border-left:2px solid color-mix(in srgb,var(--site-border) 70%,transparent);display:grid;gap:2px;min-width:0}
+.site-renderer[data-documentacao="1"] .docs-suporte-links .site-componente--link{font-size:16px;color:var(--site-texto);font-weight:620;text-decoration:none;line-height:1.5;width:fit-content;padding:0;margin:0}
+.docs-suporte-links span{font-size:13.5px;color:var(--docs-suave);line-height:1.65}
+.site-renderer[data-documentacao="1"] .docs-suporte-ajuda>.site-componente--texto:last-child{border-left:3px solid #e9b850;padding:4px 0 4px 16px;margin-top:24px}
+.docs-suporte-formulario{margin:16px 0 20px}
+.docs-suporte-formulario fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:6px}
+.docs-suporte-linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.docs-suporte-formulario label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--docs-suave)}
+.docs-suporte-formulario input:not([type="checkbox"]),.docs-suporte-formulario select,.docs-suporte-formulario textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--docs-suave) 65%,transparent);border-radius:8px;background:transparent;color:var(--site-texto);font:400 16px/1.65 "Prumo Inter",system-ui,sans-serif}
+.docs-suporte-formulario input::placeholder,.docs-suporte-formulario textarea::placeholder{color:var(--docs-suave);opacity:.72}
+.docs-suporte-formulario select option{background:var(--site-card);color:var(--site-texto)}
+.docs-suporte-formulario textarea{resize:vertical;min-height:74px}
+.docs-suporte-formulario input:focus-visible,.docs-suporte-formulario textarea:focus-visible,.docs-suporte-formulario select:focus-visible{outline:2px solid var(--site-accent);outline-offset:1px}
+.docs-suporte-formulario .docs-suporte-acordo{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin:10px 0;color:var(--site-texto)}
+.docs-suporte-acordo input{width:auto;accent-color:var(--site-accent)}
+.docs-suporte-enviar,.docs-suporte-resultado button{justify-self:start;padding:11px 24px;border-radius:999px;border:1px solid var(--site-accent);background:var(--site-accent);color:var(--docs-acao);font:600 16px/1.65 "Prumo Inter",system-ui,sans-serif;cursor:pointer}
+.docs-suporte-formulario button:disabled{opacity:.6;cursor:default}
+.docs-suporte-status{font-size:14px;color:var(--docs-suave);margin:12px 0}
+.docs-suporte-resultado{display:grid;gap:12px;padding:18px;border-left:3px solid var(--site-accent)}
+.docs-suporte-resultado code{font-family:"Prumo Mono",monospace;overflow-wrap:anywhere}
+@media(max-width:800px){.docs-suporte-grade{grid-template-columns:minmax(0,1fr);gap:28px}.docs-suporte-ajuda{position:static}}
+@media(max-width:520px){.docs-suporte-linha{grid-template-columns:minmax(0,1fr);gap:6px}}

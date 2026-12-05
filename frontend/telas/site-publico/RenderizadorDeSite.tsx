@@ -23,6 +23,8 @@ import { CamadaDeMidia, CascataContinua, atingiuMaoDaCascata } from './FluxoCont
 import { BotaoWhatsapp, CardapioInterativo, focarDadosEntrega, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
 import './portal-documentacao.css'
+import { CeuDaDocumentacao } from './CeuDaDocumentacao'
+import { FormularioSuporteQa } from './FormularioSuporteQa'
 import { DemonstracaoPrumoQa, PalcoDeRolagem, SeletorDeDownloads, type PassoVisual, type OpcaoDownload } from './ComponentesDeDocumentacao'
 
 interface Props {
@@ -1608,6 +1610,7 @@ export default function RenderizadorDeSite({
       data-contornos={aparencia.contornos && aparencia.contornos !== 'padrao' ? aparencia.contornos : undefined}
       style={{ ...estiloDaPagina(aparencia), ['--site-marca-linha-1' as string]: JSON.stringify(marcaLinha1), ['--site-marca-linha-2' as string]: JSON.stringify(marcaLinha2) }}
     >
+      {documentacao && <CeuDaDocumentacao claro={temaDocs==='claro'} pausado={semMovimento||movimentoPausado}/>}
       <EfeitoDoCursor efeito={aparencia.efeitoDoCursor} cor={aparencia.corDeDestaque} semMovimento={semMovimento||movimentoPausado}/>
       {!modoEdicao && secoes.length > 0 && (
         <a className="site-pular" href={`#${lojaDeCardapio && secoes.some((secao) => secao.id === 'cardapio') ? 'cardapio' : secoes[0].id}`}>
@@ -1789,7 +1792,27 @@ export default function RenderizadorDeSite({
               <div className="site-renderer__componentes">
                 {acabamento?.apresentacao === 'abertura-com-marca' && acabamento.rotuloSuperior && <span className="site-rotulo-superior"><Editavel valor={acabamento.rotuloSuperior} aoConfirmar={editarGlobal('rotuloSuperior', secao.id)} placeholder="Rótulo superior" /></span>}
                 {!cabecaDoPortfolio && (secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo"><Editavel valor={secao.sobretitulo ?? site.nome} aoConfirmar={modoEdicao&&aoEditarTexto?(valor)=>aoEditarTexto({secaoId:secao.id,componenteId:null,campo:'sobretituloDaSecao'},valor):undefined} placeholder="Texto acima da seção" /></span>}
-                {apresentacaoDoPortfolio === 'trajetoria-profissional' ? (
+                {documentacao && pagina?.slug==='suporte' && secao.id==='suporte-s0' && itensDoCorpo.some(c=>c.id==='suporte-c3') && itensDoCorpo.some(c=>c.id==='suporte-c6') ? (
+                  <>
+                    {itensDoCorpo.filter(c=>['suporte-c1','suporte-c2'].includes(c.id)).map(c=>desenharComponente(secao,c))}
+                    <div className="docs-suporte-grade">
+                      <div className="docs-suporte-coluna">
+                        {itensDoCorpo.filter(c=>['suporte-c3','suporte-c4'].includes(c.id)).map(c=>desenharComponente(secao,c.id==='suporte-c3'&&!modoEdicao?{...c,titulo:c.titulo.replace(/^1\\s*/,'')}:c))}
+                        <FormularioSuporteQa edicao={modoEdicao}/>
+                        {itensDoCorpo.filter(c=>c.id==='suporte-c5').map(c=>desenharComponente(secao,c))}
+                      </div>
+                      <aside className="docs-suporte-ajuda">
+                        {itensDoCorpo.filter(c=>['suporte-c6','suporte-c7'].includes(c.id)).map(c=>desenharComponente(secao,c.id==='suporte-c6'&&!modoEdicao?{...c,titulo:c.titulo.replace(/^2\\s*/,'')}:c))}
+                        <div className="docs-suporte-links">{itensDoCorpo.filter(c=>['suporte-c9','suporte-c11','suporte-c13','suporte-c15','suporte-c17'].includes(c.id)).map(c=>{
+                          const titulo=['Problemas comuns','Perguntas frequentes','Como instalar','Passo a passo','Segurança e limitações'].find(t=>c.titulo.startsWith(t))
+                          return modoEdicao||!titulo?desenharComponente(secao,c):<div key={c.id}>{desenharComponente(secao,{...c,titulo})}<span>{c.titulo.slice(titulo.length)}</span></div>
+                        })}</div>
+                        {itensDoCorpo.filter(c=>c.id==='suporte-c18').map(c=>desenharComponente(secao,c))}
+                      </aside>
+                    </div>
+                    {itensDoCorpo.filter(c=>!['suporte-c1','suporte-c2','suporte-c3','suporte-c4','suporte-c5','suporte-c6','suporte-c7','suporte-c9','suporte-c11','suporte-c13','suporte-c15','suporte-c17','suporte-c18'].includes(c.id)).map(c=>desenharComponente(secao,c))}
+                  </>
+                ) : apresentacaoDoPortfolio === 'trajetoria-profissional' ? (
                   <>
                     <div className="portfolio-linha-do-tempo">
                       {itensDoCorpo.filter((componente) => componente.tipo === 'experiencia').map((componente, indice) => desenharComponente(secao, componente, indice))}
