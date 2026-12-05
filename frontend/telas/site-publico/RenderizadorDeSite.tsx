@@ -7,6 +7,7 @@ import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSPro
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import JornadaDeMissoes from './JornadaDeMissoes'
 import Cena3D from './Cena3D'
+import AgendaDemo from './AgendaDemo'
 import { iniciarFragmentos, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte, TIPOS_QUE_ACEITAM_FILHOS, todosOsComponentes } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
@@ -870,6 +871,7 @@ function renderizarComponente({
       </div>
     )
   }
+  if(componente.tipo==='formulario'&&componente.agendamento?.demonstrativo===true)return <div className={classe} style={estilo} onClick={selecionar}><h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Agendamento"/></h3>{texto&&<p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Descrição"/></p>}<AgendaDemo config={componente.agendamento} id={(enderecoPublico||'previa')+':'+componente.id} edicao={modoEdicao}/></div>
   if (componente.tipo === 'formulario') {
     const campos = linhas.filter(l=>l.texto.trim()).length ? linhas.filter(l=>l.texto.trim()) : ['Nome', 'E-mail', 'Mensagem'].map((texto,indice)=>({texto,indice:-1-indice}))
     const nomeDoCampo = (campo:string,indice:number)=>campos.filter(c=>c.texto===campo).length>1?campo+'-'+indice:campo

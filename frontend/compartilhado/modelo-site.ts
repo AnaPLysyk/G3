@@ -320,6 +320,7 @@ export interface ComponenteDoSite {
   itens: string[]
   preco: string
   // Cargo, função, endereço ou horários, conforme o tipo (depoimento, equipe, mapa).
+  agendamento?: import('./agendamento').ConfigAgendamento
   subtitulo?: string
   // Nota de 1 a 5 (depoimento).
   nota?: number

@@ -57,6 +57,7 @@ import type { ConfigDoWhatsapp } from '../../compartilhado/pedido'
 import { criarSitePortfolioProfissional } from './modelo-portfolio-profissional'
 import { importarImagem, type PerfilDeImagem } from './importar-imagem'
 import { FormularioNovoWhatsapp, PainelDeRecursos } from './PainelDeRecursos'
+import PainelAgenda from './PainelAgenda'
 import type { Edicao } from './EditorDeSite'
 
 const PERSONALIZADO = '__personalizado'
@@ -304,6 +305,7 @@ export function PropriedadesDoElemento({ edicao, componente, aoErrar, compacto=f
       <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">{SIMBOLO_COMPONENTE[componente.tipo]}</span><div><h4>{ROTULO_COMPONENTE[componente.tipo]}</h4><p>{edicao.secao?.titulo||'Seção'} · {nomeDoElemento}</p></div></header>
       <div className="conteudo-miniatura"><MiniaturaDeComponente c={componente}/></div>
       {opcoes.length>0&&<TrilhoVisual grade classe="composicao-opcoes" rotulo="Opções de conteúdo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={campoAtivo===o.id} onClick={()=>setCampoAtivo(v=>v===o.id?'':o.id)}><span className="composicao-miniatura" aria-hidden="true">{o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</TrilhoVisual>}
+      {componente.tipo==='formulario'&&<PainelAgenda config={componente.agendamento} mudar={agendamento=>mudar({agendamento})}/>}
       {escolhido&&<fieldset className="conteudo-ajuste"><legend>{escolhido.rotulo}</legend>{campo(escolhido)}</fieldset>}
       {campoAtivo==='acessibilidade'&&<fieldset className="conteudo-ajuste"><legend>Acessibilidade</legend><label className="marcar"><input type="checkbox" checked={Boolean(componente.decorativa)} onChange={e=>mudar({decorativa:e.target.checked})}/> Imagem decorativa</label><label className="campo">Texto alternativo<input value={componente.alt??''} maxLength={300} disabled={Boolean(componente.decorativa)} onChange={e=>mudar({alt:e.target.value})}/></label></fieldset>}
       {campoAtivo==='formato'&&<fieldset className="formatos"><legend>Formato de apresentação</legend><TrilhoVisual grade rotulo="Formatos do elemento" classe="formatos-trilho">{FORMATOS.filter(f=>f.valor!=='bento'||componente.tipo==='grade').map(f=><button key={f.valor} type="button" className={'formato formato--'+f.valor} aria-pressed={(componente.formato??'grade')===f.valor} onClick={()=>mudar({formato:f.valor})}><i aria-hidden="true"><b/><b/><b/></i>{f.rotulo}</button>)}</TrilhoVisual></fieldset>}
@@ -320,6 +322,7 @@ export function PropriedadesDoElemento({ edicao, componente, aoErrar, compacto=f
         {pai && <button type="button" className="voltar" onClick={() => edicao.selecionar(edicao.secao?.id ?? '', pai.id)}>← {pai.titulo || ROTULO_COMPONENTE[pai.tipo]}</button>}
         <strong>{ROTULO_COMPONENTE[componente.tipo]}</strong>
       </div>
+      {componente.tipo==='formulario'&&<PainelAgenda config={componente.agendamento} mudar={agendamento=>mudar({agendamento})}/>}
       {camposDoPainel.map(campo)}
       <PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={aoErrar} />
       {camposDeItens.length > 0 && (
@@ -588,6 +591,10 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
 
   function aplicarModeloG3() {
     void carregarModelo(async () => (await import('./modelo-g3-institucional')).criarSiteG3Institucional())
+  }
+
+  function aplicarModeloNavalha27() {
+    void carregarModelo(async () => (await import('./modelo-navalha27')).criarSiteNavalha27())
   }
 
   function aplicarModeloAcaiDaThais() {
@@ -986,6 +993,13 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
                 G3 Institucional
               </button>
               <span className="modelo__estilos">Marca animada e fragmentos metálicos</span>
+            </li>
+            <li>
+              <button type="button" disabled={modeloCarregando} onClick={aplicarModeloNavalha27}>
+                <span className="modelo__miniatura modelo__miniatura--institucional" aria-hidden="true" style={{ ['--m1' as string]: '#d5ad75', ['--m2' as string]: '#201e1b', ['--m3' as string]: '#111110' }}><i /><i /><i /><i /></span>
+                Navalha 27 — Barbearia
+              </button>
+              <span className="modelo__estilos">Serviços, horários e agenda demonstrativa</span>
             </li>
             <li>
               <button type="button" disabled={modeloCarregando} onClick={aplicarModeloAcaiDaThais}>
