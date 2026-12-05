@@ -78,7 +78,7 @@
 .site-renderer[data-documentacao="1"] #inicio-s0 .site-componente--lista li{display:inline-flex;gap:7px;align-items:center;font-size:12.5px;line-height:1.65;padding:5px 12px;border:1px solid var(--site-border);border-radius:999px;color:var(--docs-suave);background:color-mix(in srgb,var(--site-card) 55%,transparent)}
 .site-renderer[data-documentacao="1"] #inicio-s0 .site-componente--lista li:before{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--site-accent);flex:none}
 .site-renderer[data-documentacao="1"] #inicio-s0>.site-renderer__componentes>.site-componente--imagem{grid-column:4;grid-row:1/span 5;align-self:center;width:100%;margin:0;border:0;border-radius:0;box-shadow:none;background:none}
-.site-renderer[data-documentacao="1"] #inicio-s0 .site-foto-quadro{background:transparent url("./prumo-qa-media/orbitas.svg") center/100% auto no-repeat;aspect-ratio:310/181;width:100%;height:auto;min-height:0;overflow:visible;border:0;box-shadow:none}
+.site-renderer[data-documentacao="1"] #inicio-s0 .site-componente--imagem .site-foto-quadro{background:transparent url("./prumo-qa-media/orbitas.svg") center/100% auto no-repeat;aspect-ratio:310/181;width:100%;height:auto;min-height:0;overflow:visible;border:0;box-shadow:none}
 .site-renderer[data-documentacao="1"] #inicio-s0 .site-foto-quadro:before,.site-renderer[data-documentacao="1"] #inicio-s0 .site-foto-quadro:after{content:none}
 .site-renderer[data-documentacao="1"] #inicio-s0 .site-foto-quadro img{width:68.4%;height:auto;aspect-ratio:1;border-radius:50%;animation:prumo-docs-flutua 8.8s ease-in-out infinite}
 @keyframes prumo-docs-flutua{0%,100%{transform:translate3d(0,0,0)}32%{transform:translate3d(4px,-6px,0)}68%{transform:translate3d(-3px,4px,0)}}
