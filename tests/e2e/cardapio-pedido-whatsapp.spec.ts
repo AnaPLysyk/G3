@@ -699,6 +699,24 @@ test('vitrine de loja: grade por modelo, estoque, promoção e expiração', asy
     await expect(neon.locator('.cardapio__preco')).toHaveText('R$ 160,00')
     await expect(cat.locator('[data-produto=expirado] .loja-promo__tag')).toHaveCount(0)
     await expect(cat.locator('[data-produto=expirado] .cardapio__preco')).toHaveText('R$ 200,00')
+    // Promoções com linhas adicionais não podem deslocar preço ou ação dos outros cartões.
+    for(const width of [1366,1024,768,390]){
+      await pagina.setViewportSize({width,height:844})
+      const medidas=await cat.locator('[data-produto]').evaluateAll(els=>els.map(el=>{
+        const r=el.getBoundingClientRect(),p=el.querySelector('.cardapio__preco')!.getBoundingClientRect(),b=el.querySelector('.cardapio__adicionar')!.getBoundingClientRect()
+        return {y:r.y,altura:r.height,preco:p.y,botao:b.y,fim:b.bottom,limite:r.bottom,overflow:el.scrollWidth-el.clientWidth}
+      }))
+      for(const a of medidas){
+        expect(a.overflow).toBeLessThanOrEqual(2)
+        expect(a.fim).toBeLessThanOrEqual(a.limite+1)
+        for(const b of medidas.filter(b=>Math.abs(b.y-a.y)<2)){
+          expect(Math.abs(a.altura-b.altura)).toBeLessThanOrEqual(2)
+          expect(Math.abs(a.preco-b.preco)).toBeLessThanOrEqual(2)
+          expect(Math.abs(a.botao-b.botao)).toBeLessThanOrEqual(2)
+        }
+      }
+    }
+    await pagina.setViewportSize({width:1366,height:768})
     await cat.getByRole('button',{name:'Adicionar Tênis Neon 38',exact:true}).click()
     await cat.getByRole('button',{name:'Aumentar quantidade de Tênis Neon 38'}).click()
     await cat.getByRole('button',{name:'Aumentar quantidade de Tênis Neon 38'}).click()

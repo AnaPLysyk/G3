@@ -4164,3 +4164,26 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .loja-cupom__linha input{min-width:0;flex:1 1 120px;padding:10px;border:1px solid var(--site-border,#8885);border-radius:4px;background:transparent;color:inherit}
 .loja-cupom button{padding:8px 12px;border:1px solid var(--site-border,#8885);border-radius:4px;background:transparent;color:inherit;cursor:pointer}
 .loja-cupom button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Vitrine comercial: alinhar preço e ação na mesma linha mesmo com campanhas diferentes. */
+[data-vitrine-loja=sim] .cardapio__produto:not(.cardapio__nota) .cardapio__texto{flex:1;display:flex;flex-direction:column;align-items:stretch;min-width:0}
+[data-vitrine-loja=sim] .cardapio__texto>.cardapio__adicionar{align-self:start;margin-top:auto}
+[data-vitrine-loja=sim] .cardapio__texto>.cardapio__indisponivel{margin-top:auto}
+@supports(grid-template-rows:subgrid){
+ [data-vitrine-loja=sim] .cardapio__grade{row-gap:0;align-items:stretch}
+ [data-vitrine-loja=sim] .cardapio__produto:not(.cardapio__nota){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 10;row-gap:0;margin-bottom:20px}
+ [data-vitrine-loja=sim] .cardapio__produto:not(.cardapio__nota)>img{grid-row:1;grid-column:1;align-self:start;order:0}
+ [data-vitrine-loja=sim] .cardapio__produto:not(.cardapio__nota)>.cardapio__texto{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:2/11;grid-column:1;row-gap:0;order:0;align-items:start;min-width:0}
+ [data-vitrine-loja=sim] .cardapio__texto>.cardapio__tipo{grid-row:1}
+ [data-vitrine-loja=sim] .cardapio__texto>h3{grid-row:2}
+ [data-vitrine-loja=sim] .cardapio__texto>.loja-grade__modelo{grid-row:3}
+ [data-vitrine-loja=sim] .cardapio__texto>.cardapio__descricao{grid-row:4}
+ [data-vitrine-loja=sim] .cardapio__texto>.cardapio__preco-antigo{grid-row:5}
+ [data-vitrine-loja=sim] .cardapio__texto>.cardapio__preco{grid-row:6}
+ [data-vitrine-loja=sim] .cardapio__texto>.loja-economia__item{grid-row:7}
+ [data-vitrine-loja=sim] .cardapio__texto>.loja-promo__prazo{grid-row:8}
+ [data-vitrine-loja=sim] .cardapio__texto> :is(.cardapio__adicionar,.cardapio__indisponivel){grid-row:9;align-self:end;justify-self:start;margin-top:12px;min-height:44px;box-sizing:border-box}
+ [data-vitrine-loja=sim] .cardapio__texto>.cardapio__indisponivel{display:flex;align-items:center}
+ [data-vitrine-loja=sim] .cardapio__texto>.cardapio__indisponivel+.cardapio__indisponivel{grid-row:9;justify-self:end}
+ [data-vitrine-loja=sim] .cardapio__nota{margin-bottom:20px}
+}
