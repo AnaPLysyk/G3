@@ -608,8 +608,8 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
     edicao.selecionar('', '')
   }
 
-  function aplicarModelo(tipo: TipoDeSite, estilo = '') {
-    const modelo = criarSite(tipo, '', site.nome, estilo)
+  function aplicarModelo(tipo: TipoDeSite, estilo = '', segmento = '') {
+    const modelo = criarSite(tipo, segmento, site.nome, estilo)
     edicao.atualizarSite((atual) => ({
       ...atual,
       tipo,
@@ -1016,6 +1016,13 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
           <h2>Comece por um modelo pronto</h2>
           <p className="dica">Escolha um tipo: o site já nasce com seções, textos e cores de exemplo. Depois é só trocar pelos seus dados.</p>
           <TrilhoVisual lista rotulo="Modelos prontos" classe="modelos-trilho">
+            <li>
+              <button type="button" onClick={() => aplicarModelo('servicos', '', 'barbearia')}>
+                <span className="modelo__miniatura modelo__miniatura--servicos" aria-hidden="true" style={{ ['--m1' as string]: '#f5e8d3', ['--m2' as string]: '#c9a467', ['--m3' as string]: '#151412' }}><i /><i /><i /><i /></span>
+                Barbearia
+              </button>
+              <span className="modelo__estilos">Serviços, equipe, horários e links de agendamento</span>
+            </li>
             {TIPOS_DE_SITE.filter((tipo) => tipo !== 'branco').map((tipo) => {
               const paleta = paletaDoSegmento(tipo, MODELOS_DE_SITE[tipo].segmentos[0]?.valor ?? '')
               return (

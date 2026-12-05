@@ -788,6 +788,7 @@ export const MODELOS_DE_SITE: Record<TipoDeSite, ModeloDeSite> = {
     segmentos: [
       { valor: 'consultoria', rotulo: 'Consultoria' },
       { valor: 'beleza', rotulo: 'Beleza e bem-estar' },
+      { valor: 'barbearia', rotulo: 'Barbearia' },
       { valor: 'manutencao', rotulo: 'Manutenção' },
       { valor: 'educacao', rotulo: 'Educação' },
       { valor: 'eventos', rotulo: 'Eventos' },
@@ -858,6 +859,42 @@ const SUGESTOES_POR_SEGMENTO: Partial<Record<TipoDeSite, Record<string, AjusteDe
     arquitetura: { paleta: ['#2b2b2b', '#8c8577', '#c7b9a0', '#f2efe9', '#2b2b2b'], composicao: 'minimalista', fonteDosTitulos: 'serif' },
   },
   servicos: {
+    barbearia: {
+      paleta: ['#f5e8d3', '#c9a467', '#ae8050', '#151412', '#e9e4dc'],
+      composicao: 'panoramica', fonteDosTitulos: 'condensada', fonte: 'sans',
+      secoes: [
+        { titulo: 'Apresentação', componentes: [
+          { tipo: 'titulo', titulo: 'Sua barbearia' },
+          { tipo: 'texto', titulo: 'Estilo e cuidado em cada detalhe' },
+          { tipo: 'imagem', titulo: 'Foto da barbearia' },
+          { tipo: 'botao', titulo: 'Solicitar horário' },
+        ] },
+        { titulo: 'Serviços e valores', componentes: [
+          { tipo: 'catalogo', titulo: 'Escolha seu serviço', itens: [
+            'Corte | R$ 45,00 | 30 min · valor ilustrativo',
+            'Barba | R$ 35,00 | 25 min · valor ilustrativo',
+            'Corte e barba | R$ 70,00 | 55 min · valor ilustrativo',
+          ] },
+        ] },
+        { titulo: 'Profissionais', componentes: [{ tipo: 'equipe', titulo: 'Conheça a equipe', itens: [] }] },
+        { titulo: 'Galeria', componentes: [{ tipo: 'galeria', titulo: 'Inspire-se nos cortes', itens: [] }] },
+        { titulo: 'Horários de atendimento', componentes: [{ tipo: 'tabela', titulo: 'Funcionamento', itens: [
+          'Segunda a sexta | 09:00–19:00', 'Sábado | 09:00–17:00', 'Domingo | Fechado',
+        ] }] },
+        { titulo: 'Agendamento', componentes: [
+          { tipo: 'contato', titulo: 'Solicitar horário pelo WhatsApp', texto: 'Combine o serviço, profissional, dia e horário. O atendimento depende da confirmação da barbearia.' },
+          { tipo: 'link', titulo: 'Consultar agenda online' },
+          { tipo: 'faq', titulo: 'Dúvidas sobre agendamento', itens: [
+            'Como confirmar meu horário? | Aguarde a confirmação da barbearia.',
+            'Posso remarcar? | Entre em contato com a equipe.',
+          ] },
+        ] },
+        { titulo: 'Localização e contato', componentes: [
+          { tipo: 'mapa', titulo: 'Como chegar' },
+          { tipo: 'contato', titulo: 'Fale com a barbearia' },
+        ] },
+      ],
+    },
     beleza: { paleta: ['#835566', '#cf97a3', '#e8c8c5', '#fff4ef', '#4a2f3a'], composicao: 'centralizada', fonteDosTitulos: 'serif' },
   },
   cardapio: {

@@ -220,6 +220,7 @@ window.__modelosDeSite = {
       { valor: 'consultoria', rotulo: 'Consultoria' },
       { valor: 'fotografia', rotulo: 'Fotografia' },
       { valor: 'beleza', rotulo: 'Beleza' },
+      { valor: 'barbearia', rotulo: 'Barbearia' },
       { valor: 'manutencao', rotulo: 'Manutenção' },
       { valor: 'educacao', rotulo: 'Educação' },
       { valor: 'especializado', rotulo: 'Serviço especializado' },
