@@ -94,9 +94,9 @@ type EstadoDemo = { ativo: boolean; pausado: boolean; livre: boolean; concluido:
 type CapituloDemo = { nome:string; indice:number }
 const estadoInicial: EstadoDemo = {ativo:false,pausado:false,livre:true,concluido:false,indice:0,total:0,pronto:false,buscando:null}
 const origemDemo = '/telas/site-publico/prumo-qa-demo/index.html'
-const vozesGravadas = ['dora','cronista','rainha','alex','santa'] as const
-type VozGravada = typeof vozesGravadas[number]
-function hashDaNarracao(texto: string) { let h=0x811c9dc5; for(let i=0;i<texto.length;i++){h^=texto.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0') }
+type VozDaDemonstracao = { id:string; nome:string }
+function hashDaNarracao(texto:string){let h=0x811c9dc5;for(let i=0;i<texto.length;i++){h^=texto.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
+const vozesPortugues = (win:Window) => (win.speechSynthesis?.getVoices()??[]).filter(v=>/^pt(?:-|_|$)/i.test(v.lang)).sort((a,b)=>Number(/^pt-BR/i.test(b.lang))-Number(/^pt-BR/i.test(a.lang)))
 function IconePlayer({tipo}:{tipo:string}){
  const d:Record<string,string>={play:'M8 5l12 7-12 7z',pause:'M9 5H6v14h3z M18 5h-3v14h3z',restart:'M3 12a9 9 0 1 1 3 6.7M3 4v8h8',back:'M6 5v14 M19 5L8 12l11 7z',next:'M18 5v14 M5 5l11 7-11 7z',sound:'M3 9h4l5-4v14l-5-4H3z M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14',mute:'M3 9h4l5-4v14l-5-4H3z M16 9l5 6 M21 9l-5 6',settings:'M4 7h16M4 12h16M4 17h16 M8 5v4 M15 10v4 M10 15v4',full:'M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5',robot:'M6 7h12v12H6z M12 3v4 M9 12v2 M15 12v2 M3 11v5 M21 11v5',hand:'M8 12V5a2 2 0 0 1 4 0v6l3-1 4 2v5l-3 4H9l-5-7a2 2 0 0 1 3-2l1 1',caption:'M3 5h18v14H3z M10 10H7v4h3 M17 10h-3v4h3'}
  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d[tipo]||d.play}/></svg>
@@ -120,7 +120,8 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const falaAtual = useRef('')
   const voz = useRef(true)
   const audio = useRef<HTMLAudioElement>(null)
-  const [vozEscolhida,setVozEscolhida]=useState<VozGravada>('dora')
+  const [vozesDisponiveis,setVozesDisponiveis]=useState<VozDaDemonstracao[]>([])
+  const [vozEscolhida,setVozEscolhida]=useState('gravada')
   const [volume,setVolume]=useState(100)
   const [velocidade,setVelocidade]=useState(1)
   const preferencias=useRef({voz:vozEscolhida,volume,velocidade})
@@ -132,15 +133,33 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const configurar=()=>{enviar('tema',{valor:temaAtual.current==='claro'?'claro':'escuro'});enviar('som',{ligado:voz.current});enviar('velocidade',{valor:preferencias.current.velocidade})}
   const calar=()=>{geracao.current++;falaAtual.current='';const a=audio.current;if(a){a.onended=a.onerror=null;a.pause();a.removeAttribute('src');a.load()}quadro.current?.ownerDocument.defaultView?.speechSynthesis?.cancel()}
   const narrar=(f:{texto:string;chave:string;indice:number},concluir=true)=>{
-    calar();const seq=geracao.current;falaAtual.current=f.indice+':'+f.texto;const win=quadro.current?.ownerDocument.defaultView;const a=audio.current;if(!win||!a)return
+    calar();const seq=geracao.current;falaAtual.current=f.indice+':'+f.texto
+    const win=quadro.current?.ownerDocument.defaultView
+    if(!win)return
     const fim=()=>{if(concluir&&seq===geracao.current)enviar('fala-fim',{indice:f.indice})}
-    let alternativa=false
-    const fallback=()=>{if(seq!==geracao.current||alternativa)return;alternativa=true;a.onended=a.onerror=null;a.pause();const synth=win.speechSynthesis;const Voz=win.SpeechSynthesisUtterance;const v=synth?.getVoices().find(v=>/^pt-BR/i.test(v.lang))??synth?.getVoices().find(v=>/^pt/i.test(v.lang));if(!synth||!Voz||!v){setAviso('Narração indisponível neste navegador. A apresentação continua com legendas.');fim();return}setAviso(f.chave?'Áudio original indisponível; usando a voz do navegador.':'Narração complementar pelo navegador.');const u=new Voz(f.texto);u.voice=v;u.lang=v.lang;u.volume=preferencias.current.volume/100;u.rate=preferencias.current.velocidade;u.onend=u.onerror=fim;synth.speak(u)}
-    a.volume=preferencias.current.volume/100;a.playbackRate=preferencias.current.velocidade;a.onended=fim;a.onerror=fallback;if(!f.chave){fallback();return}a.preload='auto';a.src='/telas/site-publico/prumo-qa-media/narracao/'+preferencias.current.voz+'/'+hashDaNarracao(f.chave)+'.mp3';a.load();a.play().catch(fallback)
+    const sintetizar=()=>{
+    if(seq!==geracao.current)return
+    const a=audio.current;if(a){a.onended=a.onerror=null;a.pause()}
+    const synth=win.speechSynthesis, Voz=win.SpeechSynthesisUtterance
+    if(!synth||!Voz){setAviso('Este navegador não oferece narração. Acompanhe pela legenda.');return}
+    const disponiveis=vozesPortugues(win), v=disponiveis.find(v=>v.voiceURI===preferencias.current.voz)??disponiveis[0]
+    // Nunca reproduzir gravações do roteiro anterior: texto e legenda são a mesma fonte.
+    const u=new Voz(f.texto);if(v)u.voice=v;u.lang=v?.lang??'pt-BR';u.volume=preferencias.current.volume/100;u.rate=preferencias.current.velocidade
+    u.onend=fim;u.onerror=()=>{if(seq===geracao.current)setAviso('Não foi possível reproduzir a voz. Confira as vozes em português do navegador.')}
+    setAviso('');try{synth.speak(u)}catch{setAviso('Narração indisponível. Acompanhe pela legenda.')}
+    }
+    const a=audio.current
+    if(preferencias.current.voz!=='gravada'||!a){sintetizar();return}
+    let falhou=false
+    const fallback=()=>{if(falhou||seq!==geracao.current)return;falhou=true;sintetizar()}
+    a.volume=preferencias.current.volume/100;a.playbackRate=preferencias.current.velocidade;a.onended=fim;a.onerror=fallback
+    setAviso('');a.src='/telas/site-publico/prumo-qa-media/narracao-produto/'+hashDaNarracao(f.texto)+'.wav';a.load();a.play().catch(fallback)
   }
   useEffect(() => {
     const win = quadro.current?.ownerDocument.defaultView
     if (!win) return
+    const atualizarVozes=()=>setVozesDisponiveis(vozesPortugues(win).map(v=>({id:v.voiceURI,nome:v.name})))
+    atualizarVozes();win.speechSynthesis?.addEventListener('voiceschanged',atualizarVozes)
     const receber = (ev: MessageEvent) => {
       if(ev.source !== quadro.current?.contentWindow || ev.origin !== 'null' || ev.data?.prumoDemo !== 1 || ev.data?.tipo !== 'estado') return
       const m = ev.data, e = m.estado
@@ -161,10 +180,10 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
       if(voz.current&&f&&f.indice===e.indice&&falaAtual.current!==f.indice+':'+f.texto)narrar(f)
     }
     win.addEventListener('message',receber)
-    return ()=>{win.removeEventListener('message',receber);calar();win.speechSynthesis?.cancel()}
+    return ()=>{win.removeEventListener('message',receber);win.speechSynthesis?.removeEventListener('voiceschanged',atualizarVozes);calar();win.speechSynthesis?.cancel()}
   },[])
   useEffect(()=>{enviar('tema',{valor:tema==='claro'?'claro':'escuro'})},[tema])
-  const atualizarAudio=(novaVoz:VozGravada,novoVolume:number,novaVelocidade:number)=>{preferencias.current={voz:novaVoz,volume:novoVolume,velocidade:novaVelocidade};setVozEscolhida(novaVoz);setVolume(novoVolume);setVelocidade(novaVelocidade);if(audio.current){audio.current.volume=novoVolume/100;audio.current.playbackRate=novaVelocidade}enviar('velocidade',{valor:novaVelocidade})}
+  const atualizarAudio=(novaVoz:string,novoVolume:number,novaVelocidade:number)=>{preferencias.current={voz:novaVoz,volume:novoVolume,velocidade:novaVelocidade};setVozEscolhida(novaVoz);setVolume(novoVolume);setVelocidade(novaVelocidade);if(audio.current){audio.current.volume=novoVolume/100;audio.current.playbackRate=novaVelocidade}enviar('velocidade',{valor:novaVelocidade})}
   const alternarVoz=()=>{const ativa=!narra;voz.current=ativa;setNarra(ativa);setAviso('');if(!ativa)calar();enviar('som',{ligado:ativa});if(ativa&&!estadoAtual.current.livre&&estadoAtual.current.ativo&&!estadoAtual.current.pausado&&ultimaFala.current?.indice===estadoAtual.current.indice)narrar(ultimaFala.current)}
   const pronto=estado.pronto&&estado.total>0
   const buscando=destino!==null||estado.buscando!==null
@@ -203,7 +222,7 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
           <button type="button" aria-label="Legendas" title="Legendas" aria-pressed={mostrarLegenda} onClick={()=>setMostrarLegenda(v=>!v)}><IconePlayer tipo="caption"/></button>
           <details className="docs-demo__config"><summary title="Configurações" aria-label="Configurações da reprodução"><IconePlayer tipo="settings"/></summary><div className="docs-demo__audio">
 
-            <label>Voz<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value as VozGravada,volume,velocidade);if(narra&&tocando&&ultimaFala.current)narrar(ultimaFala.current)}}>{vozesGravadas.map(v=><option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}</select></label>
+            <label>Voz<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value,volume,velocidade);if(narra&&tocando&&ultimaFala.current)narrar(ultimaFala.current)}}><option value="gravada">Maria · Português (gravada)</option><option value="">Português (navegador)</option>{vozesDisponiveis.map(v=><option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
             <label>Velocidade<select aria-label="Velocidade da voz" value={velocidade} onChange={e=>atualizarAudio(vozEscolhida,volume,Number(e.target.value))}>{[.75,1,1.25,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label>
             <button type="button" disabled={!pronto||estado.livre||!ultimaFala.current} onClick={()=>{const f=ultimaFala.current;if(f)narrar(f,tocando)}}>Repetir fala atual</button>
           </div></details>
