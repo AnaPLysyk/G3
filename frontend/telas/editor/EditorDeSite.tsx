@@ -254,12 +254,12 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const [iaCarregada, setIaCarregada] = useState(false)
-  // O quadro do Assistente é pesado (carrega o protótipo inteiro). Ele começa a carregar escondido logo depois que o
-  // editor abre, para a aba já estar pronta quando a pessoa clicar nela.
+  // O quadro do Assistente é pesado; após a primeira abertura, fica montado para preservar o estado.
   const [iaPreaquecida, setIaPreaquecida] = useState(false)
   const [iaChave, setIaChave] = useState(0)
   // Enquanto um fluxo está aberto no quadro do Assistente, o quadro ocupa a tela inteira (o fluxo é o protagonista).
   const [fluxoAberto, setFluxoAberto] = useState(false)
+  const quadroAssistente = useRef<HTMLIFrameElement>(null)
   const iaRevisao = useRef<number | null>(null)
   const revisaoAtual = useRef(portfolio.revisao)
   revisaoAtual.current = portfolio.revisao
@@ -360,6 +360,8 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   // A aba IA salva por conta própria (no iframe). Recebe a nova revisão e o conteúdo para não gerar conflito ao salvar o site.
   useEffect(() => {
     function receber(evento: MessageEvent) {
+      // Mensagens de outros quadros/abas da mesma origem não são do assistente deste site.
+      if (evento.origin !== window.location.origin || !quadroAssistente.current || evento.source !== quadroAssistente.current.contentWindow) return
       const dados = evento.data as { tipo?: string; revisao?: number; conteudo?: MeuPortfolio['conteudo']; alteracoesNaoPublicadas?: boolean } | null
       if (evento.origin === window.location.origin && (evento.data as { tipo?: string } | null)?.tipo === 'editor-de-fluxo') {
         setFluxoAberto(Boolean((evento.data as { aberto?: boolean }).aberto))
@@ -1296,6 +1298,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
                 )}
                 <iframe
                   key={iaChave}
+                  ref={quadroAssistente}
                   title="Configurações do Assistente do site"
                   src={`/prototipo.html?portfolio=${encodeURIComponent(portfolio.endereco)}&modo=ia`}
                   className={iaCarregada ? 'pronto' : undefined}

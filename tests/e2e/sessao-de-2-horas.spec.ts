@@ -38,12 +38,13 @@ test('sem clicar em Sair, uma aba nova continua logada; clicar em Sair pede logi
   const segunda = await contexto.newPage()
   await segunda.goto('/')
   await expect(segunda.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
-  await primeira.close()
-
   // Clicou em Sair: a sessão é esquecida também no navegador, e uma aba nova pede login.
+  // A primeira aba continua aberta para verificar se os dados deixam de ser exibidos.
   await segunda.getByRole('button', { name: 'Minha conta' }).click()
   await segunda.getByRole('button', { name: 'Sair' }).click()
   await expect(segunda.locator('.site-editor')).toHaveCount(0)
+  await expect(primeira.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 5000 })
+  expect(await primeira.evaluate(() => sessionStorage.getItem('portfolio_access_token'))).toBeNull()
   const terceira = await contexto.newPage()
   await terceira.goto('/')
   await expect(terceira.locator('.site-editor')).toHaveCount(0)

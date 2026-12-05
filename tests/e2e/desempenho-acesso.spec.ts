@@ -7,12 +7,17 @@ test('acesso local, CSP e carregamento da IA somente quando necessário', async 
   const senha = 'senha-segura-123'
   expect((await request.post('/api/v1/auth/register', { data: { nome: 'QA Desempenho', email, password: senha } })).ok()).toBeTruthy()
   expect((await request.post('/api/v1/auth/register/verify', { data: { email, codigo: '123456' } })).ok()).toBeTruthy()
-  for (const caminho of ['/', '/prototipo.html', '/site-generico.html']) {
+  for (const caminho of ['/', '/prototipo.html', '/site-generico.html', '/documentacao', '/planos', '/termos', '/privacidade', '/p/ana', '/rota-alternativa-qa']) {
     const resposta = await request.get(caminho)
     expect(resposta.ok()).toBeTruthy()
     expect(resposta.headers()['content-security-policy']).toContain("object-src 'none'")
     expect(resposta.headers()['content-security-policy']).toContain("frame-ancestors 'self'")
-    expect(resposta.headers()['content-security-policy-report-only']).toContain("script-src 'self'")
+    if (caminho === '/prototipo.html') {
+      expect(resposta.headers()['content-security-policy-report-only']).toContain("script-src 'self'")
+    } else {
+      expect(resposta.headers()['content-security-policy']).toContain("script-src 'self'")
+      expect(resposta.headers()['content-security-policy']).toContain("script-src-attr 'none'")
+    }
   }
   const pedidos: string[] = []
   page.on('request', r => pedidos.push(new URL(r.url()).pathname))
@@ -20,6 +25,13 @@ test('acesso local, CSP e carregamento da IA somente quando necessário', async 
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
   const telaLogin = Date.now() - inicio
+  // Um script inline colocado no DOM não pode executar na entrada React.
+  await page.evaluate(() => {
+    const script = document.createElement('script')
+    script.textContent = "document.documentElement.dataset.qaScriptExecutou='sim'"
+    document.head.appendChild(script)
+  })
+  expect(await page.locator('html').getAttribute('data-qa-script-executou')).toBeNull()
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill(senha)
   const antesLogin = Date.now()

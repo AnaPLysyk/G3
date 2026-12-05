@@ -94,9 +94,19 @@ export const buildApp = async (options: {
       reply.header('Cache-Control', 'no-store')
     }
     if (String(reply.getHeader('content-type') ?? '').includes('text/html')) {
-      reply.header('Content-Security-Policy', "object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
-      // Apenas diagnóstico local do navegador, sem coletar URLs ou conteúdo de clientes.
-      reply.header('Content-Security-Policy-Report-Only', "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+      const politicaBase = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+      // As entradas React compiladas não precisam de scripts inline. O protótipo
+      // legado e Swagger ainda precisam de inventário antes de restringir scripts.
+      const rotaHtml = caminho.replace(/\/$/, '') || '/'
+      // O fallback da SPA também entrega index.html em rotas desconhecidas.
+      // Restringir por padrão evita que uma URL alternativa enfraqueça a política.
+      const entradaReact = rotaHtml !== '/prototipo.html' && rotaHtml !== '/docs' && !rotaHtml.startsWith('/docs/')
+      if (entradaReact) {
+        reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'; script-src-attr 'none'")
+      } else {
+        reply.header('Content-Security-Policy', politicaBase)
+        reply.header('Content-Security-Policy-Report-Only', politicaBase + "; script-src 'self'; script-src-attr 'none'")
+      }
     }
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')

@@ -89,6 +89,22 @@ export function restaurarSessaoSalva() {
 }
 restaurarSessaoSalva()
 
+// A saída explícita ou troca da sessão compartilhada invalida a sessão antiga
+// nas outras abas, sem apagar a sessão mais recente de outra conta.
+window.addEventListener('storage', (evento) => {
+  if (evento.storageArea !== localStorage || evento.key !== CHAVE_DA_SESSAO_SALVA || !evento.oldValue) return
+  try {
+    const anterior = JSON.parse(evento.oldValue)
+    const atual = sessionStorage.getItem('portfolio_access_token')
+    if (!atual || anterior?.token !== atual) return
+    const nova = evento.newValue ? JSON.parse(evento.newValue) : null
+    if (nova?.token === atual) return
+    sessionStorage.removeItem('portfolio_access_token')
+    sessionStorage.removeItem('portfolio_user')
+    // O vigia da área autenticada fecha o editor; o rascunho por conta é preservado.
+  } catch { /* armazenamento inválido: não adotar dados de outra aba */ }
+})
+
 export const temSessao = () => {
   const token = sessionStorage.getItem('portfolio_access_token')
   if (!token) return false
