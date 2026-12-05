@@ -49,3 +49,20 @@ test('acesso local, CSP e carregamento da IA somente quando necessário', async 
   await page.getByRole('button', { name: 'Conteúdo', exact: true }).click()
   await expect(quadro).toHaveCount(1)
 })
+
+
+test('Swagger funciona sob CSP bloqueante', async ({page})=>{
+  test.skip(Boolean(process.env.BASE_URL),'Apenas ambiente local')
+  const resposta=await page.goto('/docs/')
+  expect(resposta?.status()).toBe(200)
+  expect(resposta?.headers()['content-security-policy']).toContain("script-src 'self'")
+  expect(resposta?.headers()['content-security-policy']).toContain("script-src-attr 'none'")
+  await expect(page.locator('.swagger-ui .info .title')).toBeVisible({timeout:20000})
+  await expect(page.locator('.swagger-ui .opblock-tag').first()).toBeVisible()
+  await page.evaluate(()=>{
+    const script=document.createElement('script')
+    script.textContent="document.documentElement.dataset.qaSwaggerInline='executou'"
+    document.head.appendChild(script)
+  })
+  expect(await page.locator('html').getAttribute('data-qa-swagger-inline')).toBeNull()
+})

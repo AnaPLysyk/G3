@@ -6,7 +6,7 @@ import { config } from '../compartilhado/configuracao.js'
 import { err400, err401, privateDoc, publicDoc, secured } from '../compartilhado/documentos/documentos-openapi.js'
 import { AutenticacaoService, ErroAutenticacao } from './servico-autenticacao.js'
 import { apagarCookie, emitirCookie, solicitaCookie } from './sessao-http.js'
-import { mfaAdminObrigatoria, segredoMfaAdmin, passoTotpValido } from './mfa-admin.js'
+import { mfaAdminObrigatoria, segredoMfaAdmin, passoTotpValido, versaoMfaAdmin, hashRecuperacaoMfa } from './mfa-admin.js'
 import { BrevoEmailSender, type EnviadorEmail } from './servico-email.js'
 import { criarDesafioPkce, criarSegredoPkce, GoogleOAuthService, hashSha256, type GoogleOAuth } from './servico-google.js'
 
@@ -122,7 +122,7 @@ export const registerAuthRoutes = async (
     const sessaoId = randomUUID()
     const expiraEm = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
     const accessToken = await reply.jwtSign(
-      { usuarioId: usuario.id, papel: usuario.papel, sessaoId, email: usuario.email, ...(mfaConfirmada ? { mfaConfirmada: true } : {}) },
+      { usuarioId: usuario.id, papel: usuario.papel, sessaoId, email: usuario.email, ...(mfaConfirmada ? { mfaConfirmada: true, mfaVersao: versaoMfaAdmin(usuario.id) } : {}) },
       { sign: { sub: usuario.id, jti: sessaoId, expiresIn: '2h' } },
     )
     await autenticacao.registrarSessaoAssinada(sessaoId, usuario.id, accessToken, expiraEm)
@@ -488,14 +488,14 @@ export const registerAuthRoutes = async (
     },
   )
 
-  app.post<{ Body: { desafio: string; codigo: string } }>(
+  app.post<{ Body: { desafio: string; codigo: string; recuperacao?: boolean } }>(
     '/api/v1/auth/mfa/verify',
     {
       schema: {
         tags: ['Auth'], summary: 'Confirma o segundo fator administrativo',
         description: publicDoc('Exige desafio de autenticação primária ainda válido e código do aplicativo autenticador. Máximo cinco tentativas; códigos e desafios não podem ser reutilizados.'),
         body: { type: 'object', required: ['desafio', 'codigo'], additionalProperties: false, properties: {
-          desafio: { type: 'string', minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]+$' }, codigo: schemaCodigo,
+          desafio: { type: 'string', minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]+$' }, codigo: { type: 'string', minLength: 6, maxLength: 39 }, recuperacao: { type: 'boolean' },
         } },
         response: { 200: { type: 'object', additionalProperties: true }, 400: err400, 401: err401 },
       },
@@ -509,7 +509,10 @@ export const registerAuthRoutes = async (
       if (!usuario || usuario.papel !== 'administradora' || usuario.status !== 'ativo' || usuario.emailVerificado === false) return invalido()
       const segredo = segredoMfaAdmin(usuario.id)
       const passo = segredo ? passoTotpValido(segredo, request.body.codigo) : null
-      if (!await repositorio.verificarDesafioMfa(hash, passo)) return invalido()
+      const confirmado = request.body.recuperacao
+        ? await repositorio.consumirRecuperacaoMfa(hash, segredo ? hashRecuperacaoMfa(usuario.id, request.body.codigo) : null)
+        : await repositorio.verificarDesafioMfa(hash, passo)
+      if (!confirmado) return invalido()
       return criarSessao(reply, { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel, status: usuario.status }, true)
     },
   )

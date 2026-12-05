@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 export const mfaAdminObrigatoria = () => process.env.AUTH_MFA_ADMIN_OBRIGATORIA === 'true'
 
@@ -49,4 +49,26 @@ export function passoTotpValido(segredo: Buffer, codigo: string, agora = Date.no
     if (candidato >= 0 && timingSafeEqual(Buffer.from(codigoTotp(segredo, candidato)), Buffer.from(codigo))) return candidato
   }
   return null
+}
+
+
+// A assinatura da versão não revela o segredo e invalida sessões após sua rotação.
+export function versaoMfaAdmin(usuarioId: string): string | undefined {
+  const segredo = segredoMfaAdmin(usuarioId)
+  return segredo ? createHmac('sha256', segredo).update('prumo-mfa-versao-v1:' + usuarioId).digest('hex') : undefined
+}
+
+// Códigos aleatórios de 128 bits, provisionados fora da aplicação.
+// A configuração contém exclusivamente seus hashes, nunca os códigos originais.
+export function hashRecuperacaoMfa(usuarioId: string, codigo: string): string | null {
+  const normalizado = codigo.replace(/-/g, '').toLowerCase()
+  if (!/^[a-f0-9]{32}$/.test(normalizado)) return null
+  try {
+    const dados = JSON.parse(process.env.AUTH_MFA_ADMIN_RECUPERACAO_HASHES ?? '{}')
+    const hashes = dados && Object.hasOwn(dados, usuarioId) ? dados[usuarioId] : undefined
+    if (!Array.isArray(hashes) || hashes.length > 20) return null
+    const hash = createHash('sha256').update(normalizado).digest('hex')
+    return hashes.some(h => typeof h === 'string' && /^[a-f0-9]{64}$/.test(h) &&
+      timingSafeEqual(Buffer.from(h), Buffer.from(hash))) ? hash : null
+  } catch { return null }
 }

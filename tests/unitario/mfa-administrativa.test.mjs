@@ -105,3 +105,36 @@ test('limite de cinco tentativas, expiração e falha fechada sem configuração
   delete process.env.AUTH_MFA_ADMIN_SEGREDOS
   try { assert.equal((await login()).statusCode,503) } finally {process.env.AUTH_MFA_ADMIN_SEGREDOS=original}
 })
+
+
+test('recuperação exige desafio, é atômica e não aceita código reutilizado; rotação invalida sessão',async()=>{
+  const {createHash}=await import('node:crypto')
+  const hash=v=>createHash('sha256').update(v).digest('hex')
+  // Valores sintéticos, apenas no teste.
+  const codigo1='a1'.repeat(16), codigo2='b2'.repeat(16)
+  const original=process.env.AUTH_MFA_ADMIN_SEGREDOS
+  process.env.AUTH_MFA_ADMIN_RECUPERACAO_HASHES=JSON.stringify({[admin.id]:[hash(codigo1),hash(codigo2)]})
+  const recuperar=(desafio,codigo)=>chamar('POST','/api/v1/auth/mfa/verify',{desafio,codigo,recuperacao:true})
+  try{
+    assert.equal((await recuperar('z'.repeat(43),codigo1)).statusCode,401)
+    // Encerra o desafio de Google iniciado no cenário anterior sem alterar o relógio.
+    const atual=(await repo.buscarUsuarioPorEmail(email))
+    const mfa=repo.desafiosMfa.get(atual.id)
+    if(mfa&&!mfa.consumido) assert.equal(await repo.verificarDesafioMfa(mfa.hash,Math.floor(Date.now()/30000)+10),true)
+    const desafio=(await login()).json().desafio
+    const r=await Promise.all([recuperar(desafio,codigo1),recuperar(desafio,codigo1)])
+    assert.deepEqual(r.map(v=>v.statusCode).sort(),[200,401])
+    const token=r.find(v=>v.statusCode===200).json().accessToken
+    assert.equal((await chamar('GET','/api/v1/auth/me',undefined,auth(token))).statusCode,200)
+    const novo=(await login()).json().desafio
+    assert.equal((await recuperar(novo,codigo1)).statusCode,401)
+    assert.equal((await recuperar(novo,codigo2)).statusCode,200)
+    process.env.AUTH_MFA_ADMIN_SEGREDOS=JSON.stringify({[admin.id]:'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'})
+    assert.equal((await chamar('GET','/api/v1/auth/me',undefined,auth(token))).statusCode,401)
+    delete process.env.AUTH_MFA_ADMIN_SEGREDOS
+    assert.equal((await chamar('GET','/api/v1/auth/me',undefined,auth(token))).statusCode,401)
+  } finally {
+    process.env.AUTH_MFA_ADMIN_SEGREDOS=original
+    delete process.env.AUTH_MFA_ADMIN_RECUPERACAO_HASHES
+  }
+})

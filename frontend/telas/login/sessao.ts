@@ -153,7 +153,7 @@ export const mensagemDeErro = async (resposta: Response) => {
   return corpo.message || 'Não foi possível concluir. Tente novamente.'
 }
 
-const solicitar = async (caminho: string, dados: Record<string, string>, autenticada = false) => {
+const solicitar = async (caminho: string, dados: Record<string, string | boolean>, autenticada = false) => {
   let resposta: Response
   try {
     resposta = await fetch(api(caminho), {
@@ -208,8 +208,8 @@ const guardarSessao = async (resposta: Response): Promise<SessaoDaApi> => {
   return sessao
 }
 
-export async function confirmarMfa(desafio: string, codigo: string) {
-  await guardarSessao(await solicitar('/auth/mfa/verify', { desafio, codigo }))
+export async function confirmarMfa(desafio: string, codigo: string, recuperacao = false) {
+  await guardarSessao(await solicitar('/auth/mfa/verify', { desafio, codigo, recuperacao }))
 }
 
 export async function entrar(email: string, senha: string) {

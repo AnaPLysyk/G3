@@ -1,6 +1,7 @@
 import { buildApp } from '../../backend/compartilhado/aplicacao.js'
 import { RepositorioPlataformaEmMemoria } from '../../backend/compartilhado/banco/repositorio-plataforma.js'
 import { config } from '../../backend/compartilhado/configuracao.js'
+import { createHash } from 'node:crypto'
 
 // Nos E2E cada teste cadastra a própria conta. O limite real de envios de e-mail (40 por hora no total) protege o
 // custo em produção e é coberto pelos testes unitários; aqui ele só derrubaria a suíte em cascata. Por isso este
@@ -30,6 +31,7 @@ if (process.env.E2E_MFA_ADMIN === '1') {
   const admin = await repositorio.buscarUsuarioPorEmail(config.adminEmail ?? '')
   if (!admin) throw new Error('Fixture administrativa não encontrada.')
   process.env.AUTH_MFA_ADMIN_SEGREDOS = JSON.stringify({ [admin.id]: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' })
+  process.env.AUTH_MFA_ADMIN_RECUPERACAO_HASHES = JSON.stringify({ [admin.id]: [createHash('sha256').update('a1'.repeat(16)).digest('hex')] })
   process.env.AUTH_MFA_ADMIN_OBRIGATORIA = 'true'
 }
 

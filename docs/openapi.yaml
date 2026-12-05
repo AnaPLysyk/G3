@@ -4758,8 +4758,10 @@ paths:
                   pattern: ^[A-Za-z0-9_-]+$
                 codigo:
                   type: string
-                  pattern: ^\d{6}$
-                  description: Código de seis dígitos recebido por e-mail.
+                  minLength: 6
+                  maxLength: 39
+                recuperacao:
+                  type: boolean
       responses:
         "200":
           description: Default Response

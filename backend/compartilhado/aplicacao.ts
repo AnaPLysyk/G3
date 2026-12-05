@@ -18,7 +18,7 @@ import { registerAppearanceRoutes } from '../editor/controlador-aparencia.js'
 import { registerAssistantRoutes } from '../assistente/controlador.js'
 import { registerAuthRoutes } from '../autenticacao/controlador.js'
 import { origemDoCookieValida, solicitaCookie, tokenDoCookie } from '../autenticacao/sessao-http.js'
-import { mfaAdminObrigatoria } from '../autenticacao/mfa-admin.js'
+import { mfaAdminObrigatoria, versaoMfaAdmin } from '../autenticacao/mfa-admin.js'
 import { registerContentRoutes } from '../editor/controlador-conteudo.js'
 import { registerEditorRoutes } from '../editor/controlador-editor.js'
 import { registerGeracaoIARoutes } from '../editor/controlador-geracao-ia.js'
@@ -97,7 +97,7 @@ export const buildApp = async (options: {
     if (token) request.headers.authorization = 'Bearer ' + token
   })
 
-  // CSP bloqueante nos documentos da plataforma; Swagger mantém diagnóstico.
+  // CSP bloqueante em todos os documentos HTML, inclusive Swagger.
   app.addHook('onSend', async (request, reply) => {
     reply.header('X-Request-Id', request.id)
     // Respostas privadas, inclusive erros e emissão de sessão, nunca devem ficar em caches.
@@ -107,18 +107,8 @@ export const buildApp = async (options: {
     }
     if (String(reply.getHeader('content-type') ?? '').includes('text/html')) {
       const politicaBase = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
-      // React e o protótipo legado usam scripts externos da mesma origem.
-      // Somente a interface Swagger mantém o diagnóstico até revisar seus scripts.
-      const rotaHtml = caminho.replace(/\/$/, '') || '/'
-      // O fallback da SPA também entrega index.html em rotas desconhecidas.
-      // Restringir por padrão evita que uma URL alternativa enfraqueça a política.
-      const entradaReact = rotaHtml !== '/docs' && !rotaHtml.startsWith('/docs/')
-      if (entradaReact) {
-        reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'; script-src-attr 'none'")
-      } else {
-        reply.header('Content-Security-Policy', politicaBase)
-        reply.header('Content-Security-Policy-Report-Only', politicaBase + "; script-src 'self'; script-src-attr 'none'")
-      }
+      // React, protótipo e Swagger carregam scripts externos da mesma origem.
+      reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'; script-src-attr 'none'")
     }
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -145,7 +135,7 @@ export const buildApp = async (options: {
       return Boolean(
         usuarioId &&
           sessaoId &&
-          (!mfaAdminObrigatoria() || token.papel !== 'administradora' || token.mfaConfirmada === true) &&
+          (!mfaAdminObrigatoria() || token.papel !== 'administradora' || (token.mfaConfirmada === true && typeof token.mfaVersao === 'string' && token.mfaVersao === versaoMfaAdmin(usuarioId))) &&
           (!solicitaCookie(request) || request.headers['x-prumo-session-id'] === sessaoId) &&
           (await repositorioPlataforma.sessaoAtiva(sessaoId, usuarioId)),
       )

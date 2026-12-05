@@ -28,3 +28,28 @@ test('segundo fator administrativo protege Comercial e não grava JWT no navegad
   await page.getByRole('button',{name:'Comercial',exact:true}).click()
   await expect(page.getByRole('region',{name:'Comercial'})).toBeVisible()
 })
+
+
+test('recuperação do administrador pela interface é de uso único', async ({page,context})=>{
+  test.skip(Boolean(process.env.BASE_URL)||process.env.E2E_MFA_ADMIN!=='1'||process.env.VITE_PRUMO_SESSAO_HTTP!=='true','Exige piloto local')
+  async function entrar(){
+    await page.goto('/')
+    await page.getByLabel('E-mail').fill('admin-e2e@teste.local')
+    await page.getByLabel('Senha').fill('senha-e2e-da-admin')
+    await page.getByRole('button',{name:'Entrar',exact:true}).click()
+    await expect(page.getByRole('heading',{name:'Verificação em dois fatores'})).toBeVisible()
+    await page.getByRole('button',{name:'Usar código de recuperação'}).click()
+    await page.getByLabel('Código de recuperação').fill('a1'.repeat(16))
+    await page.getByRole('button',{name:'Confirmar verificação'}).click()
+  }
+  await entrar()
+  await expect(page.locator('.site-editor')).toBeVisible({timeout:20000})
+  expect(await page.evaluate(()=>sessionStorage.getItem('portfolio_access_token'))).toBeNull()
+  expect((await context.cookies()).some(c=>c.httpOnly&&c.name.includes('prumo_sessao'))).toBe(true)
+  await page.getByRole('button',{name:'Minha conta'}).click()
+  await page.getByRole('button',{name:'Sair'}).click()
+  await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeVisible()
+  await entrar()
+  await expect(page.getByRole('alert')).toContainText('Código inválido')
+  await expect(page.locator('.site-editor')).toHaveCount(0)
+})

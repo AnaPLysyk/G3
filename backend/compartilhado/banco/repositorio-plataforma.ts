@@ -211,6 +211,7 @@ export interface RepositorioPlataforma {
   criarDesafioMfa(usuarioId: string, hash: string, expiraEm: string): Promise<boolean>
   buscarDesafioMfa(hash: string): Promise<string | undefined>
   verificarDesafioMfa(hash: string, passo: number | null): Promise<boolean>
+  consumirRecuperacaoMfa(hash: string, codigoHash: string | null): Promise<boolean>
   fechar(): Promise<void>
 }
 
@@ -260,6 +261,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   private identidadesGoogle = new Map<string, { usuarioId: string; email: string }>()
   private estadosGoogle = new Map<string, EstadoOAuthGoogle & { consumido: boolean }>()
   private ticketsGoogle = new Map<string, TicketLoginGoogle & { consumido: boolean }>()
+  private recuperacoesMfa = new Set<string>()
   private desafiosMfa = new Map<string, { hash: string; expiraEm: string; tentativas: number; consumido: boolean; ultimoPasso: number | null }>()
   private tentativasAutenticacao = new Map<string, number[]>()
   private eventosEnvioEmail: (EventoEnvioEmail & { criadoEm: number })[] = []
@@ -747,6 +749,18 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       atual.tentativas++
       if (passo === null || (atual.ultimoPasso !== null && passo <= atual.ultimoPasso)) return false
       atual.ultimoPasso = passo
+      atual.consumido = true
+      return true
+    }
+    return false
+  }
+
+  async consumirRecuperacaoMfa(hash: string, codigoHash: string | null) {
+    for (const [id, atual] of this.desafiosMfa) {
+      if (atual.hash !== hash || atual.consumido || atual.tentativas >= 5 || Date.parse(atual.expiraEm) <= Date.now()) continue
+      atual.tentativas++
+      if (!codigoHash || this.recuperacoesMfa.has(id + ':' + codigoHash)) return false
+      this.recuperacoesMfa.add(id + ':' + codigoHash)
       atual.consumido = true
       return true
     }
@@ -1926,6 +1940,32 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
        WHERE hash_desafio = $1 AND NOT consumido AND expira_em > NOW() AND tentativas < 5
        RETURNING consumido`, [hash, passo])
     return result.rows[0]?.consumido === true
+  }
+
+  async consumirRecuperacaoMfa(hash: string, codigoHash: string | null) {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      // A atualização bloqueia a linha do desafio e compartilha o limite TOTP.
+      const desafio = await client.query(
+        `UPDATE mfa_administrativa SET tentativas = tentativas + 1
+         WHERE hash_desafio = $1 AND NOT consumido AND expira_em > NOW() AND tentativas < 5
+         RETURNING usuario_id`, [hash])
+      let consumido = false
+      if (desafio.rowCount === 1 && codigoHash) {
+        const uso = await client.query(
+          `INSERT INTO mfa_recuperacao_consumida (usuario_id, hash_codigo)
+           VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING usuario_id`,
+          [desafio.rows[0].usuario_id, codigoHash])
+        consumido = uso.rowCount === 1
+        if (consumido) await client.query('UPDATE mfa_administrativa SET consumido = TRUE WHERE hash_desafio = $1', [hash])
+      }
+      await client.query('COMMIT')
+      return consumido
+    } catch (erro) {
+      await client.query('ROLLBACK')
+      throw erro
+    } finally { client.release() }
   }
 
   async listarPlanos() {

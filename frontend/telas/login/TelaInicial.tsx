@@ -47,6 +47,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
   const [senha, setSenha] = useState('')
   const [codigo, setCodigo] = useState('')
   const [desafioMfa, setDesafioMfa] = useState('')
+  const [recuperacaoMfa, setRecuperacaoMfa] = useState(false)
   const [senhaNova, setSenhaNova] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [etapa, setEtapa] = useState<EtapaAcesso>('credenciais')
@@ -61,6 +62,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
   function tratarMfa(falha: unknown) {
     if (!(falha instanceof MfaPendente)) return false
     setDesafioMfa(falha.desafio)
+    setRecuperacaoMfa(false)
     setModo('entrar')
     setEmail(falha.email)
     setSenha('')
@@ -124,7 +126,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
       if (criando && senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
       if (senha.length > 128) return setErro('Senha muito longa (máximo 128 caracteres).')
     }
-    if (etapa === 'mfa' && !/^\d{6}$/.test(codigo)) return setErro('Informe os seis dígitos do autenticador.')
+    if (etapa === 'mfa' && !(recuperacaoMfa ? /^[a-f0-9]{32}$/i.test(codigo.replace(/-/g, '')) : /^\d{6}$/.test(codigo))) return setErro(recuperacaoMfa ? 'Informe o código de recuperação completo.' : 'Informe os seis dígitos do autenticador.')
     if (etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') {
       if (!/^\d{6}$/.test(codigo)) return setErro('Informe o código de seis dígitos recebido por e-mail.')
     }
@@ -136,7 +138,7 @@ export default function TelaInicial({ aoEntrar }: Props) {
     setEnviando(true)
     try {
       if (etapa === 'mfa') {
-        await confirmarMfa(desafioMfa, codigo)
+        await confirmarMfa(desafioMfa, codigo, recuperacaoMfa)
         setDesafioMfa('')
         aoEntrar()
       } else if (etapa === 'credenciais' && criando) {
@@ -374,15 +376,15 @@ export default function TelaInicial({ aoEntrar }: Props) {
 
           {(etapa === 'mfa' || etapa === 'confirmar-cadastro' || etapa === 'codigo-login' || etapa === 'redefinir-senha' || etapa === 'definir-senha-google') && (
             <label>
-              {etapa === 'mfa' ? 'Código do autenticador' : 'Código recebido por e-mail'}
+              {etapa === 'mfa' ? (recuperacaoMfa ? 'Código de recuperação' : 'Código do autenticador') : 'Código recebido por e-mail'}
               <input
                 type="text"
-                inputMode="numeric"
+                inputMode={etapa === 'mfa' && recuperacaoMfa ? 'text' : 'numeric'}
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={etapa === 'mfa' && recuperacaoMfa ? 39 : 6}
                 value={codigo}
-                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000000"
+                onChange={(e) => setCodigo(etapa === 'mfa' && recuperacaoMfa ? e.target.value.replace(/[^a-f0-9-]/gi, '').slice(0, 39) : e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder={etapa === 'mfa' && recuperacaoMfa ? 'Código de uso único' : '000000'}
               />
             </label>
           )}
@@ -423,7 +425,10 @@ export default function TelaInicial({ aoEntrar }: Props) {
           </button>
 
           {mensagem && <p className="inicio-rodape" role="status">{mensagem}</p>}
-          {etapa === 'mfa' && <p className="inicio-rodape"><button type="button" className="inicio-link" onClick={() => escolherModo('entrar')} disabled={enviando}>Voltar ao login</button></p>}
+          {etapa === 'mfa' && <p className="inicio-rodape">
+            <button type="button" className="inicio-link" onClick={() => { setRecuperacaoMfa(v => !v); setCodigo(''); setErro(''); setMensagem('') }} disabled={enviando}>{recuperacaoMfa ? 'Usar autenticador' : 'Usar código de recuperação'}</button>
+            {' · '}<button type="button" className="inicio-link" onClick={() => escolherModo('entrar')} disabled={enviando}>Voltar ao login</button>
+          </p>}
 
           {etapa === 'credenciais' && !criando && (
             <>
