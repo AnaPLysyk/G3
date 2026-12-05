@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { buscarMinhaAssinatura, formatarReais, informarPagamento, solicitarPagamento, type ConfiguracaoPix, type PagamentoDaConta, type PixBrCode, type Plano } from './assinatura'
+import { incluiDesign, PrecoAlteradoError, buscarMinhaAssinatura, formatarReais, informarPagamento, solicitarPagamento, type ConfiguracaoPix, type PagamentoDaConta, type PixBrCode, type Plano } from './assinatura'
 import CampoCupom from './CampoCupom'
 import type { SimulacaoCupom } from './assinatura'
 import './assinatura.css'
@@ -50,11 +50,17 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
     setOcupada(true)
     setErro('')
     try {
-      const solicitacao = await solicitarPagamento(pagamento?.planoId ?? escolhido.id,pagamento?undefined:cupom??undefined)
+      const solicitacao = await solicitarPagamento(pagamento?.planoId ?? escolhido.id,pagamento?.valorCentavos ?? cupom?.totalCentavos ?? escolhido.valorCentavos,pagamento?undefined:cupom??undefined)
       setPagamento(solicitacao.pagamento)
       setPix(solicitacao.pix)
       setBrCode(solicitacao.brCode ?? null)
     } catch (falha) {
+      if (falha instanceof PrecoAlteradoError) {
+        alterarCupom(null)
+        await buscarMinhaAssinatura().then(dados => {
+          setOferta(dados.oferta); setOfertas(dados.ofertas ?? (dados.oferta ? [dados.oferta] : [])); setPix(dados.pix); setBrCode(dados.brCode ?? null); setContratacaoDisponivel(dados.contratacaoDisponivel); setPagamento(dados.pagamentos.find(item => item.status === 'pendente' || item.status === 'informado') ?? null)
+        }).catch(() => undefined)
+      }
       setErro(falha instanceof Error ? falha.message : 'Não foi possível iniciar a contratação.')
     } finally {
       setOcupada(false)
@@ -76,7 +82,7 @@ export default function ContratarParaPublicar({ aoTentarPublicarNovamente, aoFec
   }
 
   const periodo = escolhido?.periodicidade === 'anual' ? 'ano' : 'mês'
-  const incluiCriacaoPersonalizada = escolhido?.servicosInclusos?.some((servico) => /criação personalizada/i.test(servico)) ?? false
+  const incluiCriacaoPersonalizada = incluiDesign(escolhido)
   return (
     <div className="contratacao__fundo" role="presentation">
       <section className="contratacao" role="dialog" aria-modal="true" aria-labelledby="contratacao-titulo">

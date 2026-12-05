@@ -520,3 +520,41 @@ test('navegacao administrativa: indicadores coloridos em todas as abas nos dois 
     await capturar(page,'abas-coloridas-'+tema)
   }
 })
+
+test('checkout sem cupom: exige novo aceite quando o preco muda e respeita permissao de design', async ({page,browser}) => {
+  test.skip(Boolean(process.env.BASE_URL),'Somente servidor de teste local.')
+  const admin = await tokenAdmin(page)
+  const planos = (await api(page,admin,'GET','/admin/comercial/planos')).json as unknown as Array<{id:string;nome:string;valorCentavos:number;designDisponivel?:boolean;servicosInclusos:string[]}>
+  const original = planos.find(p=>p.id==='essencial')!
+  expect(original).toBeTruthy()
+  const {pagina:cliente,contexto} = await visitante(browser,'/planos')
+  try {
+    expect((await api(page,admin,'PUT','/admin/comercial/pix',{chave:'pix-e2e@teste.local',nomeRecebedor:'Prumo G3',cidade:'Sao Paulo'})).status).toBe(200)
+    expect((await api(page,admin,'PUT','/admin/comercial/planos/essencial',{designDisponivel:true,servicosInclusos:['Identidade visual'],valorCentavos:1990})).status).toBe(200)
+    await cliente.reload()
+    const oferta = cliente.locator('.institucional__plano').filter({has:cliente.getByRole('heading',{name:original.nome,exact:true})})
+    await expect(oferta.getByText(/Cria\u00e7\u00e3o inicial: /)).toBeVisible()
+    await registrarPelaUi(cliente,'Cliente Preco',`preco-${Date.now()}@teste.local`)
+    const conta = await abrirMinhaConta(cliente)
+    await conta.getByText('Minha assinatura',{exact:true}).click()
+    const aceite = conta.getByRole('checkbox',{name:/Li e aceito/})
+    await expect(aceite).toBeVisible()
+    await expect(conta.getByText(/Cria\u00e7\u00e3o inicial pela equipe G3/)).toBeVisible()
+    await aceite.check()
+    expect((await api(page,admin,'PUT','/admin/comercial/planos/essencial',{valorCentavos:2990,designDisponivel:false})).status).toBe(200)
+    await conta.getByRole('button',{name:/Contratar/}).click()
+    await expect(conta.getByText(/A oferta mudou/)).toBeVisible()
+    await expect(aceite).not.toBeChecked()
+    await expect(conta.getByRole('button',{name:/Contratar.*29,90/})).toBeDisabled()
+    await expect(conta.getByText(/Cria\u00e7\u00e3o inicial pela equipe G3/)).toHaveCount(0)
+    const token = await tokenDaPagina(cliente)
+    expect((await api(cliente,token,'GET','/me/assinatura')).json!.pagamentos).toEqual([])
+    await aceite.check()
+    await conta.getByRole('button',{name:/Contratar.*29,90/}).click()
+    await expect(conta.getByText(/Solicita\u00e7\u00e3o criada/)).toBeVisible()
+    expect((await api(cliente,token,'GET','/me/assinatura')).json!.pagamentos[0].valorCentavos).toBe(2990)
+  } finally {
+    await contexto.close()
+    await api(page,admin,'PUT','/admin/comercial/planos/essencial',{valorCentavos:original.valorCentavos,designDisponivel:original.designDisponivel??false,servicosInclusos:original.servicosInclusos})
+  }
+})

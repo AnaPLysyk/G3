@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  buscarMinhaAssinatura, buscarAvisoDaConta, type AvisoComercial, cancelarMinhaAssinatura, formatarData, formatarReais, informarPagamento, solicitarPagamento,
+  incluiDesign, PrecoAlteradoError, buscarMinhaAssinatura, buscarAvisoDaConta, type AvisoComercial, cancelarMinhaAssinatura, formatarData, formatarReais, informarPagamento, solicitarPagamento,
   type MinhaAssinaturaDados, type Plano, type SituacaoDaAssinatura,
 } from './assinatura'
 import CampoCupom from './CampoCupom'
@@ -37,7 +37,7 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
 
   const ofertas: Plano[] = dados?.ofertas ?? (dados?.oferta ? [dados.oferta] : [])
   const ofertaEscolhida = ofertas.find((plano) => plano.id === planoId) ?? dados?.oferta ?? null
-  const incluiCriacaoPersonalizada = ofertaEscolhida?.servicosInclusos?.some((servico) => /criação personalizada/i.test(servico)) ?? false
+  const incluiCriacaoPersonalizada = incluiDesign(ofertaEscolhida)
   const temCobrancaAberta = Boolean(dados?.pagamentos.some((item) => item.status === 'pendente' || item.status === 'informado'))
 
   async function contratar() {
@@ -45,12 +45,16 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
     setOcupada(true)
     setMensagem('')
     try {
-      await solicitarPagamento(ofertaEscolhida.id,cupom??undefined)
+      await solicitarPagamento(ofertaEscolhida.id,cupom?.totalCentavos ?? ofertaEscolhida.valorCentavos,cupom??undefined)
       setDados(await buscarMinhaAssinatura())
       setMensagem('Solicitação criada. Faça o Pix e depois informe o pagamento abaixo.')
       setAceitouAssinatura(false)
       setCupom(null)
     } catch (falha) {
+      if (falha instanceof PrecoAlteradoError) {
+        alterarCupom(null)
+        await buscarMinhaAssinatura().then(setDados).catch(() => undefined)
+      }
       setMensagem(falha instanceof Error ? falha.message : 'Não foi possível iniciar a contratação.')
     } finally {
       setOcupada(false)
@@ -62,7 +66,7 @@ export default function MinhaAssinatura({ administrativa = false }: { administra
     setOcupada(true)
     setMensagem('')
     try {
-      await solicitarPagamento(pagamento.planoId ?? dados?.plano.id)
+      await solicitarPagamento(pagamento.planoId ?? dados?.plano.id,pagamento.valorCentavos)
       setDados(await buscarMinhaAssinatura())
       setAceitouAssinatura(false)
     } catch (falha) {

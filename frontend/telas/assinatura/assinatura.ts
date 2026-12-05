@@ -232,6 +232,12 @@ export const formatarReais = (centavos: number) =>
 export const formatarData = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString('pt-BR') : '—'
 
+export class PrecoAlteradoError extends Error {}
+
+export function incluiDesign(plano: { designDisponivel?: boolean; valorCriacaoCentavos?: number; servicosInclusos?: string[] } | null | undefined) {
+  return plano?.designDisponivel ?? ((plano?.valorCriacaoCentavos ?? 0) > 0 || (plano?.servicosInclusos?.some(item => item.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes('criacao')) ?? false))
+}
+
 async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
   const resposta = await fetch(api(caminho), {
     method: metodo,
@@ -241,7 +247,10 @@ async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Prom
   }).catch(() => {
     throw new Error('Serviço indisponível neste ambiente. Tente novamente em instantes.')
   })
-  if (!resposta.ok) throw new Error(await mensagemDeErro(resposta))
+  if (!resposta.ok) {
+    if (resposta.status === 409 && (await resposta.clone().json().catch(() => ({}))).code === 'PRECO_ALTERADO') throw new PrecoAlteradoError(await mensagemDeErro(resposta))
+    throw new Error(await mensagemDeErro(resposta))
+  }
   // Operações como bloquear conta respondem 204, sem corpo.
   if (resposta.status === 204) return undefined as T
   return resposta.json() as Promise<T>
@@ -257,7 +266,7 @@ export interface SimulacaoCupom { cupomCodigo:string; descontoCentavos:number; t
 export const listarCuponsComerciais = () => chamar<CupomComercial[]>('/admin/comercial/cupons')
 export const salvarCupomComercial = (dados:CupomComercial) => chamar<CupomComercial>('/admin/comercial/cupons','PUT',dados)
 export const simularCupom = (planoId:string,codigo:string) => chamar<SimulacaoCupom>('/me/assinatura/cupom','POST',{planoId,codigo})
-export const solicitarPagamento = (planoId?: string, cupom?:SimulacaoCupom) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId, aceitouAssinatura: true, ...(cupom?{cupomCodigo:cupom.cupomCodigo,valorAceitoCentavos:cupom.totalCentavos}:{}) })
+export const solicitarPagamento = (planoId: string | undefined, valorAceitoCentavos: number, cupom?: SimulacaoCupom) => chamar<{ pagamento: PagamentoDaConta; pix: ConfiguracaoPix; brCode: PixBrCode }>('/me/assinatura/pagamentos', 'POST', { planoId, aceitouAssinatura: true, valorAceitoCentavos, ...(cupom ? {cupomCodigo:cupom.cupomCodigo} : {}) })
 export const informarPagamento = (pagamentoId: string, nomePagador: string) => chamar<PagamentoDaConta>(`/me/assinatura/pagamentos/${pagamentoId}/informar`, 'POST', { nomePagador })
 
 export const buscarVisaoGeral = () => chamar<VisaoGeral>('/admin/comercial/visao-geral')

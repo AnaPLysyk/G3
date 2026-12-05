@@ -412,3 +412,35 @@ test('troca de plano pago nao altera contrato ou limite antes da confirmacao do 
   assert.equal(depois.valorCentavos,alvo.valorCentavos)
   assert.equal(depois.limiteSitesPublicados,alvo.limiteSitesPublicados)
 })
+
+test('aceite sem cupom recusa preco desatualizado e preserva cobranca aberta', async () => {
+  const chave = 'aceite-preco-normal'
+  await criarConta(chave)
+  const original = await repositorio.buscarPlano('essencial')
+  const contratar = valorAceitoCentavos => app.inject({
+    method: 'POST', url: '/api/v1/me/assinatura/pagamentos',
+    headers: auth(contas[chave].token),
+    payload: { planoId: 'essencial', aceitouAssinatura: true, valorAceitoCentavos },
+  })
+  try {
+    const precoNovo = original.valorCentavos + 100
+    assert.equal((await editarPlano('essencial', { valorCentavos: precoNovo })).statusCode, 200)
+    const antigo = await contratar(original.valorCentavos)
+    assert.equal(antigo.statusCode, 409)
+    assert.equal(antigo.json().code, 'PRECO_ALTERADO')
+    assert.equal((await repositorio.listarPagamentos(contas[chave].id)).length, 0)
+    const aceito = await contratar(precoNovo)
+    assert.equal(aceito.statusCode, 200)
+    const pagamento = aceito.json().pagamento
+    assert.equal(pagamento.valorCentavos, precoNovo)
+    assert.equal((await editarPlano('essencial', { valorCentavos: precoNovo + 100 })).statusCode, 200)
+    assert.equal((await contratar(precoNovo + 100)).statusCode, 409)
+    const reaberto = await contratar(precoNovo)
+    assert.equal(reaberto.statusCode, 200)
+    assert.equal(reaberto.json().pagamento.id, pagamento.id)
+    assert.equal(reaberto.json().pagamento.valorCentavos, precoNovo)
+    assert.equal((await repositorio.listarPagamentos(contas[chave].id)).length, 1)
+  } finally {
+    await repositorio.salvarPlano(original)
+  }
+})

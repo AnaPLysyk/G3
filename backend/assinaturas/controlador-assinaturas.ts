@@ -58,7 +58,7 @@ const mensagens: Record<string, [number, string]> = {
   CAMPANHA_INVALIDA: [400, 'Revise o conteúdo, os locais e o período da campanha.'],
   COMUNICACAO_INVALIDA: [400, 'Revise eventos, dias, assunto e variáveis das mensagens.'],
   CUPOM_INVALIDO: [400, 'Cupom inválido, indisponível ou não elegível para esta compra.'],
-  PRECO_ALTERADO: [409, 'A oferta mudou. Aplique o cupom novamente e revise o valor antes de aceitar.'],
+  PRECO_ALTERADO: [409, 'A oferta mudou. Revise o valor atualizado e confirme novamente; se houver cupom, reaplique-o.'],
 }
 
 export const registerAssinaturasRoutes = async (
@@ -207,7 +207,7 @@ export const registerAssinaturasRoutes = async (
         properties: {
           planoId: { type: 'string', examples: ['essencial'] },
           cupomCodigo: {type:'string',minLength:3,maxLength:32},
-          valorAceitoCentavos: {type:'integer',minimum:1,maximum:10000000},
+          valorAceitoCentavos: {type:'integer',minimum:1,maximum:10000000,description:'Total exibido e aceito em centavos; obrigatorio para cupom. Clientes atuais devem enviar tambem sem cupom.'},
           aceitouAssinatura: { type: 'boolean', const: true, description: 'Confirma que a pessoa leu e aceitou a proposta da assinatura antes de gerar o Pix.' },
         },
       },

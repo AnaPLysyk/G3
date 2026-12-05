@@ -421,7 +421,7 @@ export class ServicoAssinaturas {
   async solicitarPagamento(usuarioId: string, planoId: string | undefined, aceitouAssinatura: boolean, agora = this.agora(), cupomCodigo?: string, valorAceitoCentavos?: number) {
     if (aceitouAssinatura !== true) throw new ErroAssinatura('ACEITE_ASSINATURA_OBRIGATORIO')
     const usuario = await this.repositorio.buscarUsuarioPorId(usuarioId)
-    if (!usuario || usuario.papel === 'administradora') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
+    if (!usuario || usuario.status !== 'ativo' || usuario.papel === 'administradora') throw new ErroAssinatura('CONTA_NAO_PERMITIDA')
     const existente = await this.repositorio.buscarAssinatura(usuarioId)
     const idAlvo = planoId ?? existente?.planoId ?? PLANO_PADRAO
     const plano = await this.repositorio.buscarPlano(idAlvo)
@@ -436,6 +436,7 @@ export class ServicoAssinaturas {
     if (solicitacaoAberta) {
       // Uma cobrança aberta pertence a um plano só; trocar de plano exige concluir ou recusar a atual.
       if ((solicitacaoAberta.planoId??existente?.planoId)!==idAlvo || (cupomCodigo && (solicitacaoAberta.cupomCodigo!==cupomCodigo.trim().toUpperCase() || solicitacaoAberta.valorCentavos!==valorAceitoCentavos))) throw new ErroAssinatura('SOLICITACAO_ABERTA')
+      if (valorAceitoCentavos !== undefined && solicitacaoAberta.valorCentavos !== valorAceitoCentavos) throw new ErroAssinatura('PRECO_ALTERADO')
       // Solicitação aberta criada antes do txid existir ganha um agora; o QR é sempre regerado, nunca decorativo.
       if (!solicitacaoAberta.txid) {
         await this.repositorio.definirTxidSeAusente(solicitacaoAberta.id, gerarTxidUnico())
@@ -449,7 +450,8 @@ export class ServicoAssinaturas {
     }
 
     const promocao=cupomCodigo ? await this.calcularCupom(usuarioId,plano,cupomCodigo,agora) : undefined
-    if(promocao && promocao.totalCentavos!==valorAceitoCentavos) throw new ErroAssinatura('PRECO_ALTERADO')
+    const valorDaCobranca = promocao?.totalCentavos ?? plano.valorCentavos
+    if ((promocao || valorAceitoCentavos !== undefined) && valorDaCobranca !== valorAceitoCentavos) throw new ErroAssinatura('PRECO_ALTERADO')
     const instante = agora.toISOString()
     const assinatura: Assinatura = {
       id: existente?.id ?? randomUUID(),
@@ -464,7 +466,7 @@ export class ServicoAssinaturas {
       atualizadaEm: instante,
     }
     const pagamento: Pagamento = {
-      id: randomUUID(), assinaturaId: assinatura.id, usuarioId, valorCentavos: promocao?.totalCentavos ?? plano.valorCentavos,
+      id: randomUUID(), assinaturaId: assinatura.id, usuarioId, valorCentavos: valorDaCobranca,
       ...(promocao ? {cupomCodigo:promocao.cupomCodigo,descontoCentavos:promocao.descontoCentavos} : {}),
       moeda: 'BRL', status: 'pendente', metodo: 'pix_manual', planoId: plano.id,
       planoValorCentavos:plano.valorCentavos, planoPeriodicidade:plano.periodicidade, planoLimiteSites:plano.limiteSitesPublicados,

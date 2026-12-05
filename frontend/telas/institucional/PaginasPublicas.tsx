@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../login/sessao'
-import type { AvisoComercial, VitrinePlano } from '../assinatura/assinatura'
+import { incluiDesign, type AvisoComercial, type VitrinePlano } from '../assinatura/assinatura'
 import '../assinatura/assinatura.css'
 import './institucional.css'
 
@@ -15,12 +15,13 @@ interface PlanoPublico {
   periodicidade: 'mensal' | 'anual'
   limiteSitesPublicados: number
   valorCriacaoCentavos: number
+  designDisponivel?: boolean
   servicosInclusos: string[]
   vitrine?:VitrinePlano
 }
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const incluiCriacaoPersonalizada = (plano: PlanoPublico) => plano.servicosInclusos.some((servico) => /criação personalizada/i.test(servico))
+const incluiCriacaoPersonalizada = incluiDesign
 
 function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) {
   useEffect(() => {
