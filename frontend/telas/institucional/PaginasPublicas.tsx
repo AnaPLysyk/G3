@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../login/sessao'
+import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import { incluiDesign, type AvisoComercial, type VitrinePlano } from '../assinatura/assinatura'
 import '../assinatura/assinatura.css'
 import './institucional.css'
@@ -24,27 +25,36 @@ const reais = (centavos: number) => (centavos / 100).toLocaleString('pt-BR', { s
 const incluiCriacaoPersonalizada = incluiDesign
 
 function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const [tema, setTema] = useState<'claro'|'escuro'>(() => {
+    try { const salvo=localStorage.getItem('prumo-tema'); if(salvo==='claro'||salvo==='escuro')return salvo } catch {}
+    return window.matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro'
+  })
+  const rota=window.location.pathname
+  const atual=(href:string)=>rota===href?'page' as const:undefined
+  function alternarTema(){
+    const novo=tema==='claro'?'escuro':'claro'
+    setTema(novo)
+    try{localStorage.setItem('prumo-tema',novo)}catch{}
+  }
   useEffect(() => {
     document.title = `${titulo} | Prumo`
   }, [titulo])
 
   return (
-    <div className="institucional" tabIndex={0} role="region" aria-label={titulo} data-tema={window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro'}>
+    <div className="institucional" tabIndex={0} role="region" aria-label={titulo} data-tema={tema} data-pagina={rota.slice(1)}>
       <header className="institucional__topo">
-        <a className="institucional__marca" href="/">Prumo</a>
+        <a className="institucional__marca" href="/" aria-label="Prumo G3 — início"><MarcaPrumo compacta/><span>Prumo <small>G3</small></span></a>
         <nav aria-label="Páginas do Prumo">
-          <a href="/documentacao">Como funciona</a>
-          <a href="/planos">Planos</a>
+          <a href="/documentacao" aria-current={atual('/documentacao')}>Como funciona</a>
+          <a href="/planos" aria-current={atual('/planos')}>Planos</a>
           <a href="/exemplos">Exemplos de sites</a>
-          <a href="/?criar=conta">Criar conta</a>
         </nav>
+        <div className="institucional__controles"><button type="button" className="institucional__tema" aria-label={tema==='escuro'?'Ativar tema claro':'Ativar tema escuro'} onClick={alternarTema}>{tema==='escuro'?<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z"/></svg>}</button><a className="institucional__entrar" href="/">Entrar</a><a className="institucional__botao" href="/?criar=conta">Criar conta</a></div>
       </header>
       <main className="institucional__conteudo">{children}</main>
       <footer className="institucional__rodape">
         <span>Prumo · Desenvolvido pela G3</span>
-        <a href="/documentacao">Documentação</a>
-        <a href="/termos">Termos de uso</a>
-        <a href="/privacidade">Política de privacidade</a>
+        <nav aria-label="Informações legais"><a href="/documentacao" aria-current={atual('/documentacao')}>Documentação</a><a href="/termos" aria-current={atual('/termos')}>Termos de uso</a><a href="/privacidade" aria-current={atual('/privacidade')}>Política de privacidade</a></nav>
       </footer>
     </div>
   )

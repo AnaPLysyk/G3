@@ -53,3 +53,40 @@ test('termos e privacidade abrem sem login e ficam ligados na tela inicial', asy
   await page.getByRole('link', { name: 'Política de privacidade' }).click()
   await expect(page.getByRole('heading', { name: 'Política de privacidade' })).toBeVisible()
 })
+
+
+test('paginas institucionais usam tokens e preservam tema entre login e navegacao', async ({page})=>{
+  await page.goto('/')
+  await page.evaluate(()=>localStorage.setItem('prumo-tema','escuro'))
+  await page.reload()
+  await page.locator('.inicio-credito').getByRole('link',{name:'Como funciona',exact:true}).click()
+  const raiz=page.locator('.institucional')
+  await expect(raiz).toHaveAttribute('data-tema','escuro')
+  await page.getByRole('button',{name:'Ativar tema claro'}).click()
+  await expect(raiz).toHaveAttribute('data-tema','claro')
+  for(const tema of ['claro','escuro']){
+    for(const largura of [1440,768,390]){
+      await page.setViewportSize({width:largura,height:800})
+      for(const rota of ['documentacao','planos','termos','privacidade']){
+        await page.goto('/'+rota)
+        await expect(raiz).toHaveAttribute('data-tema',tema)
+        await expect(raiz.locator('h1')).toBeVisible()
+        await expect(raiz.getByRole('link',{name:'Prumo G3 — início'})).toBeVisible()
+        await expect(raiz.locator('a[aria-current=page]')).toHaveCount(1+(rota==='documentacao'?1:0))
+        const medidas=await raiz.evaluate(el=>{
+          const css=getComputedStyle(el),botao=el.querySelector('.institucional__controles .institucional__botao')!
+          const amostra=document.createElement('span');amostra.style.color='var(--ds-fundo)';el.append(amostra)
+          const fundo=getComputedStyle(amostra).color;amostra.remove()
+          return {fundo,cor:css.backgroundColor,raio:getComputedStyle(botao).borderRadius,tokenRaio:css.getPropertyValue('--ds-raio-botao').trim(),largura:el.clientWidth,conteudo:el.scrollWidth}
+        })
+        expect(medidas.cor).toBe(medidas.fundo)
+        expect(medidas.raio).toBe(medidas.tokenRaio)
+        expect(medidas.conteudo).toBeLessThanOrEqual(medidas.largura+1)
+        await page.screenshot({path:'test-results/institucional/'+rota+'-'+tema+'-'+largura+'.png'})
+      }
+    }
+    if(tema==='claro')await page.getByRole('button',{name:'Ativar tema escuro'}).click()
+  }
+  await raiz.getByRole('link',{name:'Entrar',exact:true}).click()
+  await expect(page.locator('.inicio')).toHaveAttribute('data-tema','escuro')
+})
