@@ -315,6 +315,7 @@ export interface ComponenteDoSite {
 
 export interface ConfigDoCardapio {
   compraDemonstrativa?: boolean
+  vitrineLoja?: boolean
   categorias: Array<{ id: string; nome: string }>
   produtos: Array<{
     id: string
@@ -328,6 +329,9 @@ export interface ConfigDoCardapio {
     visivel: boolean
     quantidadeMaxima: number
     precoOriginalCentavos?: number
+    estoque?: number
+    promocao?: { etiqueta: string; descontoPercentual: number; terminaEm?: string; cor?: string }
+    modeloId?: string
     complementosInclusos?: number
     semComplementos?: boolean
     coposDoCombo?: string[]

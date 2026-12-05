@@ -4,6 +4,7 @@ import type { ComponenteDoSite } from '../../compartilhado/modelo-site'
 import { configDoFluxoPadrao, fluxoNormalizado, medirContornoDoLiquido, type ConfigDoFluxo } from '../../compartilhado/fluxo'
 import {
   cardapioVazio,
+  chaveDoModelo, precoAtual,
   centavosParaCampo,
   configDoWhatsappPadrao,
   idDoCardapio,
@@ -140,6 +141,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
   const cardapio: ConfigDoCardapio = componente.cardapio ?? cardapioVazio()
   const [categoriaId, definirCategoria] = useState(cardapio.categorias[0]?.id ?? '')
   const [busca, setBusca] = useState('')
+  const [novosTamanhos,setNovosTamanhos]=useState('35, 36, 37, 38, 39, 40')
 
   const painel = useRef<HTMLDivElement>(null)
   const produtoSelecionado = cardapio.produtos.find(p => p.id === edicao.produtoId)
@@ -161,6 +163,18 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
   const mudarComplemento = (id: string, parcial: Partial<ComplementoDoCardapio>) =>
     mudar((c) => ({ ...c, complementos: c.complementos.map((x) => (x.id === id ? { ...x, ...parcial } : x)) }))
 
+  const modelo=produtoSelecionado??produtos[0]
+  const grade=modelo?produtos.filter(p=>chaveDoModelo(p)===chaveDoModelo(modelo)):[]
+  const mudarGrade=(parcial:Partial<ProdutoDoCardapio>)=>{if(modelo)mudar(c=>({...c,produtos:c.produtos.map(p=>chaveDoModelo(p)===chaveDoModelo(modelo)?{...p,...parcial}:p)}))}
+  function criarGrade(){
+    if(!modelo)return
+    const tamanhos=[...new Set(novosTamanhos.split(',').map(s=>s.trim()).filter(s=>s.length>0&&s.length<=40))]
+    const faltam=tamanhos.filter(t=>!grade.some(p=>p.tamanho===t))
+    if(cardapio.produtos.length+faltam.length>200){aoErrar('Limite de 200 variantes por catálogo.');return}
+    const modeloId=modelo.modeloId||idDoCardapio('modelo'), chave=chaveDoModelo(modelo)
+    mudar(c=>({...c,produtos:[...c.produtos.map(p=>chaveDoModelo(p)===chave?{...p,modeloId}:p),...faltam.map(tamanho=>({...modelo,id:idDoCardapio('prod'),modeloId,tamanho,estoque:0,disponivel:true}))]}))
+  }
+
   function adicionarProduto(){
     if(!categoriaAtual||cardapio.produtos.length>=200)return
     const novo=novoProduto(categoriaAtual.id)
@@ -175,7 +189,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
       const posicao=c.produtos.findIndex(p=>p.id===idOriginal)
       if(posicao<0||c.produtos.length>=200)return c
       const original=c.produtos[posicao]
-      const copia={...original,id,nome:original.nome.slice(0,110)+' (cópia)',coposDoCombo:original.coposDoCombo?.slice()}
+      const copia={...original,id,modeloId:undefined,nome:original.nome.slice(0,110)+' (cópia)',coposDoCombo:original.coposDoCombo?.slice()}
       return {...c,produtos:[...c.produtos.slice(0,posicao+1),copia,...c.produtos.slice(posicao+1)]}
     })
     selecionar(id)
@@ -229,6 +243,7 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
 
       <details className="detalhes">
         <summary>Textos do pedido e finalização</summary>
+        <label className="marcar"><input type="checkbox" checked={cardapio.vitrineLoja===true} onChange={e=>mudar(c=>({...c,vitrineLoja:e.target.checked}))}/> Vitrine de loja (grade por modelo)</label>
         <label className="marcar"><input type="checkbox" checked={cardapio.compraDemonstrativa===true} onChange={e=>mudar(c=>({...c,compraDemonstrativa:e.target.checked}))}/> Compra demonstrativa (sem enviar pedidos)</label>
         <label className="campo">Título do pedido
           <input maxLength={80} value={cardapio.tituloDoPedido ?? 'Meu pedido.'} onChange={e=>mudar(c=>({...c,tituloDoPedido:e.target.value}))}/>
@@ -264,6 +279,19 @@ function EditorDoCardapio({ edicao, componente, aoErrar }: PropsDoPainel) {
         <button type="button" className="botao-arquivo" onClick={() => { const id = idDoCardapio('cat'); mudar((c) => ({ ...c, categorias: [...c.categorias, { id, nome: `Categoria ${c.categorias.length + 1}` }] })); definirCategoria(id) }}>+ Categoria</button>
       </details>
 
+      {(cardapio.vitrineLoja||cardapio.compraDemonstrativa)&&modelo&&<details className="detalhes" open><summary>Grade e estoque · {modelo.nome}</summary>
+        <small>Selecione um produto na galeria para editar a grade daquele modelo. Estoque vazio = não informado.</small>
+        <div className="loja-editor-grade">{grade.map(p=><div key={p.id} className="numericos"><strong>{p.tamanho||'Único'}</strong><label className="campo">Estoque<input type="number" min={0} max={99999} value={p.estoque??''} onChange={e=>mudarProduto(p.id,{estoque:e.target.value===''?undefined:Math.max(0,Math.min(99999,Math.floor(Number(e.target.value)||0)))})}/></label><label className="marcar"><input type="checkbox" checked={p.disponivel} onChange={e=>mudarProduto(p.id,{disponivel:e.target.checked})}/> Disponível</label></div>)}</div>
+        <label className="campo">Novos tamanhos separados por vírgula<input value={novosTamanhos} onChange={e=>setNovosTamanhos(e.target.value)} maxLength={400}/></label><button type="button" onClick={criarGrade}>Adicionar tamanhos à grade</button>
+        <fieldset className="formatos"><legend>Campanha do modelo inteiro</legend>
+          <div className="numericos">{['Promoção','Black Friday','Liquidação','Lançamento','Últimas unidades'].map(etiqueta=><button type="button" key={etiqueta} onClick={()=>mudarGrade({promocao:{...modelo.promocao,etiqueta,descontoPercentual:modelo.promocao?.descontoPercentual??0}})}>{etiqueta}</button>)}</div>
+          <label className="campo">Etiqueta<input maxLength={60} value={modelo.promocao?.etiqueta??''} onChange={e=>mudarGrade({promocao:{...modelo.promocao,etiqueta:e.target.value,descontoPercentual:modelo.promocao?.descontoPercentual??0}})}/></label>
+          <label className="campo">Desconto (%)<input type="number" min={0} max={100} value={modelo.promocao?.descontoPercentual??0} onChange={e=>mudarGrade({promocao:{...modelo.promocao,etiqueta:modelo.promocao?.etiqueta??'Promoção',descontoPercentual:Math.max(0,Math.min(100,Math.round(Number(e.target.value)||0)))}})}/></label>
+          <label className="campo">Válida até (horário de Brasília)<input type="date" value={modelo.promocao?.terminaEm??''} onChange={e=>mudarGrade({promocao:{...modelo.promocao,etiqueta:modelo.promocao?.etiqueta??'Promoção',descontoPercentual:modelo.promocao?.descontoPercentual??0,terminaEm:e.target.value||undefined}})}/></label>
+          <label className="campo">Cor da etiqueta<input type="color" value={modelo.promocao?.cor??'#b91c1c'} onChange={e=>mudarGrade({promocao:{...modelo.promocao,etiqueta:modelo.promocao?.etiqueta??'Promoção',descontoPercentual:modelo.promocao?.descontoPercentual??0,cor:e.target.value}})}/></label>
+          <small>Preço atual: R$ {centavosParaCampo(precoAtual(modelo))}. Ao expirar, o preço normal volta automaticamente.</small><button type="button" onClick={()=>mudarGrade({promocao:undefined})}>Remover campanha do modelo</button>
+        </fieldset>
+      </details>}
       <details className="detalhes" open>
         <summary>Produtos{categoriaAtual ? ` de ${categoriaAtual.nome}` : ''}</summary>
         {cardapio.categorias.length > 1 && (

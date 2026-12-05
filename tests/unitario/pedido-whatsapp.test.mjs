@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   PEDIDO_VAZIO,
+  precoAtual, promocaoAtiva, fimDaPromocao, saldoNoPedido, chaveDoModelo,
   adicionarAoPedido,
   alternarComplemento,
   configDoWhatsappPadrao,
@@ -249,4 +250,28 @@ test('bairros atendidos exigem escolha válida e usam a taxa do bairro em vez da
   assert.equal(totalDoPedido(cardapio,mudarQuantidade(centro,cardapio,1,1),config),3200)
   assert.equal(totalDoPedido(cardapio,{...pedido,entrega:'retirada'},config),1600)
   assert.ok(montarLinkWhatsapp(config,cardapio,{...pedido,entrega:'retirada'}))
+})
+
+test('promoção: desconto em centavos e expiração no horário de Brasília, sem alterar o preço base',()=>{
+ const p={...produto('acai-500'),precoCentavos:34990,promocao:{etiqueta:'Liquidação',descontoPercentual:20,terminaEm:'2026-12-15'}}
+ assert.equal(precoAtual(p,Date.parse('2026-12-16T02:59:59.999Z')),27992)
+ assert.equal(precoAtual(p,Date.parse('2026-12-16T03:00:00Z')),34990)
+ assert.equal(promocaoAtiva(p,Date.parse('2026-12-16T03:00:00Z')),undefined)
+ assert.equal(fimDaPromocao('2026-02-30'),-Infinity)
+ assert.equal(precoAtual({...p,promocao:{...p.promocao,terminaEm:'2026-02-30'}},0),34990)
+ assert.equal(p.precoCentavos,34990)
+})
+test('grade: estoque limita a soma das linhas, reposição manual e tamanho esgotado',()=>{
+ const p={...produto('acai-500'),estoque:3,precoCentavos:10000,promocao:{etiqueta:'Promoção',descontoPercentual:25}}
+ const c={...cardapio,produtos:[p]}
+ let ped=adicionarAoPedido(PEDIDO_VAZIO,p,1)
+ ped=mudarQuantidade(ped,c,1,1)
+ ped=adicionarAoPedido(ped,p,2)
+ assert.equal(saldoNoPedido(p,ped),0)
+ assert.equal(adicionarAoPedido(ped,p,3).itens.length,2)
+ assert.equal(mudarQuantidade(ped,c,1,1).itens[0].quantidade,2)
+ assert.equal(totalDoPedido(c,ped),22500)
+ assert.equal(pedidoValido({...c,produtos:[{...p,estoque:1}]},ped).itens.reduce((n,i)=>n+i.quantidade,0),1)
+ assert.equal(adicionarAoPedido(PEDIDO_VAZIO,{...p,estoque:0},1).itens.length,0)
+ assert.equal(chaveDoModelo({...p,modeloId:'m'}),chaveDoModelo({...p,modeloId:'m',tamanho:'40',precoCentavos:20000}))
 })

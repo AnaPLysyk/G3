@@ -2,6 +2,7 @@ import { registrarDesempenho, linkComReferenciaPrumo } from './desempenho-public
 import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import {
   achar,
+  chaveDoModelo, precoAtual, promocaoAtiva, disponivelParaCompra, saldoNoPedido,
   adicionarAoPedido,
   alternarComplemento,
   incluidosEscolhidos,
@@ -104,7 +105,7 @@ export function BotaoWhatsapp({ cardapioId, whatsappId, config, cardapio, pedido
       </div>
     )
   }
-  return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer" onClick={e=>{const raiz=e.currentTarget.closest<HTMLElement>("[data-desempenho-site]");if(!raiz?.dataset.desempenhoSite||!raiz.dataset.desempenhoPagina||!whatsappId)return;const temPedido=Boolean(cardapio&&config.incluirPedido&&pedido.itens.length);const id=registrarDesempenho(raiz.dataset.desempenhoSite,raiz.dataset.desempenhoPagina,temPedido?'pedido':'whatsapp',temPedido?{componente:cardapioId,whatsappId,itens:pedido.itens.map(i=>({produtoId:i.produtoId,quantidade:i.quantidade,complementoIds:i.complementoIds,copos:i.copos})),entrega:pedido.entrega,bairroEntregaId:pedido.bairroEntregaId}:{whatsappId});if(id){const a=e.currentTarget;a.href=linkComReferenciaPrumo(link,id)}}}>{conteudo}</a>
+  return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer" onClick={e=>{const atualizado=montarLinkWhatsapp(config,cardapio,pedido);if(!atualizado){e.preventDefault();return}e.currentTarget.href=atualizado;const raiz=e.currentTarget.closest<HTMLElement>("[data-desempenho-site]");if(!raiz?.dataset.desempenhoSite||!raiz.dataset.desempenhoPagina||!whatsappId)return;const temPedido=Boolean(cardapio&&config.incluirPedido&&pedido.itens.length);const id=registrarDesempenho(raiz.dataset.desempenhoSite,raiz.dataset.desempenhoPagina,temPedido?'pedido':'whatsapp',temPedido?{componente:cardapioId,whatsappId,itens:pedido.itens.map(i=>({produtoId:i.produtoId,quantidade:i.quantidade,complementoIds:i.complementoIds,copos:i.copos})),entrega:pedido.entrega,bairroEntregaId:pedido.bairroEntregaId}:{whatsappId});if(id){const a=e.currentTarget;a.href=linkComReferenciaPrumo(atualizado,id)}}}>{conteudo}</a>
 }
 
 export function focarDadosEntrega(area: HTMLElement | null) {
@@ -136,6 +137,9 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   const [simulando, definirSimulando] = useState(false)
   const dialogo = useRef<HTMLDialogElement>(null)
   const demonstracao = cardapio.compraDemonstrativa === true
+  const loja = demonstracao || cardapio.vitrineLoja===true
+  const [agora,definirAgora]=useState(()=>Date.now())
+  useEffect(()=>{if(!cardapio.produtos.some(p=>p.promocao?.terminaEm))return;const timer=setInterval(()=>definirAgora(Date.now()),1000);return ()=>clearInterval(timer)},[cardapio.produtos])
   useEffect(()=>{const d=dialogo.current;if(simulando&&d&&!d.open)d.showModal();else if(!simulando&&d?.open)d.close()},[simulando])
   const [adicionado, definirAdicionado] = useState('')
   const proximoId = useRef(1)
@@ -149,8 +153,8 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   const complementos = cardapio.complementos.filter((complemento) => complemento.disponivel)
   const configPedido = demonstracao ? null : contexto.whatsappDoPedido ?? contexto.whatsappDoResumo
   const grupos = new Map<string, typeof produtos>()
-  if(demonstracao&&!modoEdicao)for(const p of produtos){const chave=JSON.stringify([p.nome,p.imagem,p.precoCentavos]);const lista=grupos.get(chave)??[];lista.push(p);grupos.set(chave,lista)}
-  const vitrines=demonstracao&&!modoEdicao?[...grupos.values()]:produtos.map(p=>[p])
+  if(loja&&!modoEdicao)for(const p of produtos){const chave=chaveDoModelo(p);const lista=grupos.get(chave)??[];lista.push(p);grupos.set(chave,lista)}
+  const vitrines=loja&&!modoEdicao?[...grupos.values()]:produtos.map(p=>[p])
   const total = totalDoPedido(cardapio, pedido, configPedido)
   const taxaEntrega = taxaDoPedido(cardapio, pedido, configPedido)
   const temItens = pedido.itens.length > 0
@@ -171,7 +175,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
     if (modoEdicao) return
     evento.stopPropagation()
     const produto = achar(cardapio.produtos, id)
-    if (!produto) return
+    if (!produto || !disponivelParaCompra(produto) || saldoNoPedido(produto,pedido)<1) return
     // Ao voltar para uma página, o carrinho é preservado, mas a referência pode ter sido remontada.
     const idDoItem = Math.max(proximoId.current, ...pedido.itens.map(item => item.id + 1))
     proximoId.current = idDoItem + 1
@@ -218,7 +222,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   )
 
   return (
-    <section {...extras} className={className} style={style} onClick={aoClicar} data-compra-demonstrativa={demonstracao?'sim':undefined} aria-label={titulo || (demonstracao?'Coleção':'Cardápio')}>
+    <section {...extras} className={className} style={style} onClick={aoClicar} data-compra-demonstrativa={demonstracao?'sim':undefined} data-vitrine-loja={loja?'sim':undefined} aria-label={titulo || (demonstracao?'Coleção':'Cardápio')}>
       <div className="cardapio__cabecalho">
         {editarTitulo ?? (titulo && <h2>{titulo}</h2>)}
         {subtitulo?.trim() && <p>{subtitulo}</p>}
@@ -233,10 +237,13 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
       <div className="cardapio__grade">
         {vitrines.map((opcoes, indice) => {
           const chave=opcoes[0].id
-          const produto=opcoes.find(p=>p.id===variantes[chave])??opcoes.find(p=>p.disponivel)??opcoes[0]
+          const produto=opcoes.find(p=>p.id===variantes[chave])??opcoes.find(p=>disponivelParaCompra(p))??opcoes[0]
           const imagem = seguro(produto.imagem)
+          const promo=promocaoAtiva(produto,agora),preco=precoAtual(produto,agora)
+          const antigo=promo?.descontoPercentual?produto.precoCentavos:produto.precoOriginalCentavos??0
+          const saldo=saldoNoPedido(produto,pedido)
           return (
-            <article key={produto.id} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}${modoEdicao && produtoSelecionado === produto.id ? ' cardapio__produto--selecionado' : ''}`} data-produto={produto.id} data-produto-estilo={produto.aparencia?'personalizado':undefined} data-produto-foto={produto.aparencia?.foto} data-produto-efeito={produto.aparencia?.efeito} style={estiloDoProduto(produto.aparencia)}
+            <article key={chave} className={`cardapio__produto${produto.visivel ? '' : ' cardapio__produto--oculto'}${modoEdicao && produtoSelecionado === produto.id ? ' cardapio__produto--selecionado' : ''}`} data-produto={produto.id} data-produto-estilo={produto.aparencia?'personalizado':undefined} data-produto-foto={produto.aparencia?.foto} data-produto-efeito={produto.aparencia?.efeito} style={estiloDoProduto(produto.aparencia)}
               tabIndex={modoEdicao && aoSelecionarProduto ? 0 : undefined}
               onClick={modoEdicao && aoSelecionarProduto ? e => { e.stopPropagation(); aoSelecionarProduto(produto.id) } : undefined}
               onKeyDown={modoEdicao && aoSelecionarProduto ? e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); aoSelecionarProduto(produto.id) } } : undefined}>
@@ -248,17 +255,19 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                 <button type="button" aria-label="Buscar produtos semelhantes" onClick={() => aoAcaoProduto(produto.id, 'similares')}>Similares</button>
               </div>}
               <div className="cardapio__texto">
-                <span className="cardapio__tipo">{demonstracao&&!modoEdicao?categoriaAtual?.nome:produto.tamanho ? produto.nome : ''}</span>
-                <h3>{demonstracao&&!modoEdicao?produto.nome:produto.tamanho || produto.nome}</h3>
-                {demonstracao&&!modoEdicao&&<div className="loja-demo__tamanhos" role="group" aria-label={'Tamanhos de '+produto.nome}>{opcoes.map(p=><button key={p.id} type="button" disabled={!p.disponivel} aria-pressed={p.id===produto.id} onClick={e=>{e.stopPropagation();definirVariantes(v=>({...v,[chave]:p.id}))}}>{p.tamanho||'Único'}</button>)}</div>}
+                <span className="cardapio__tipo">{loja&&!modoEdicao?categoriaAtual?.nome:produto.tamanho ? produto.nome : ''}</span>
+                <h3>{loja&&!modoEdicao?produto.nome:produto.tamanho || produto.nome}</h3>
+                {loja&&!modoEdicao&&<><small className="loja-grade__rotulo">Grade disponível</small><div className="loja-demo__tamanhos" role="group" aria-label={'Tamanhos de '+produto.nome}>{opcoes.map(p=><button key={p.id} type="button" disabled={!disponivelParaCompra(p)} title={disponivelParaCompra(p)?'Disponível':'Esgotado'} aria-label={(p.tamanho||'Único')+(disponivelParaCompra(p)?'':' — esgotado')} aria-pressed={p.id===produto.id} onClick={e=>{e.stopPropagation();definirVariantes(v=>({...v,[chave]:p.id}))}}>{p.tamanho||'Único'}</button>)}</div>{produto.estoque!==undefined&&<small className="loja-grade__estoque">{!disponivelParaCompra(produto)?'Esgotado':saldo===0?'Limite na sacola':produto.estoque<=3?'Últimas '+produto.estoque+' unidades':produto.estoque+' unidades disponíveis'}</small>}</>}
                 {produto.descricao && <p className="cardapio__descricao">{produto.descricao}</p>}
-                {(produto.precoOriginalCentavos ?? 0) > produto.precoCentavos && <s className="cardapio__preco-antigo">De {formatarReais(produto.precoOriginalCentavos ?? 0)}</s>}
-                <div className="cardapio__preco">{formatarReais(produto.precoCentavos)}</div>
-                {produto.disponivel
+                {antigo>preco && <s className="cardapio__preco-antigo">De {formatarReais(antigo)}</s>}
+                <div className="cardapio__preco">{formatarReais(preco)}</div>
+                {promo?.terminaEm&&<small className="loja-promo__prazo">Até {promo.terminaEm.split('-').reverse().join('/')} · Aproveite agora</small>}
+                {disponivelParaCompra(produto)&&saldo>0
                   ? <button type="button" className="cardapio__adicionar" data-adicionar={produto.id} aria-label={`Adicionar ${produto.nome} ${produto.tamanho}`.trim()} onClick={(e) => adicionar(e, produto.id)}>{adicionado === produto.id ? 'Adicionado ✓' : <>Adicionar <span aria-hidden="true">＋</span></>}</button>
-                  : <span className="cardapio__indisponivel">Indisponível</span>}
+                  : <span className="cardapio__indisponivel">{saldo===0&&disponivelParaCompra(produto)?'Limite na sacola':'Indisponível'}</span>}
                 {modoEdicao && !produto.visivel && <span className="cardapio__indisponivel">Oculto no site</span>}
               </div>
+              {promo&&(promo.etiqueta||promo.descontoPercentual>0)&&<div className="loja-promo__tag" style={{background:/^#[0-9a-f]{6}$/i.test(promo.cor??'')?promo.cor:undefined}}>{promo.etiqueta}{promo.descontoPercentual>0&&<strong>−{promo.descontoPercentual}%</strong>}</div>}
               {imagem && <img src={imagem} alt={`${produto.nome} ${produto.tamanho} — foto ilustrativa`.trim()} loading="lazy" decoding="async" />}
             </article>
           )
@@ -276,7 +285,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
         {temItens && (
           <div className="cardapio__pedido-grade">
             <div className="cardapio__painel">
-              <h3>{demonstracao?'Itens da sua sacola':'Seu copo, do seu jeito.'}</h3>
+              <h3>{loja?'Itens da sua sacola':'Seu copo, do seu jeito.'}</h3>
               {pedido.itens.map((item) => {
                 const produto = achar(cardapio.produtos, item.produtoId)
                 return (
@@ -289,7 +298,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                       <button type="button" aria-label={`Diminuir quantidade de ${produto?.nome ?? 'item'} ${produto?.tamanho ?? ''}`.trim()} onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, -1))}>−</button>
                       <span data-quantidade>{item.quantidade}</span>
                       <button type="button" aria-label={`Aumentar quantidade de ${produto?.nome ?? 'item'} ${produto?.tamanho ?? ''}`.trim()} onClick={() => aoMudarPedido(mudarQuantidade(pedido, cardapio, item.id, 1))}>+</button>
-                      <small>{demonstracao?'unidades':'copos iguais'}</small>
+                      <small>{loja?'unidades':'copos iguais'}</small>
                     </div>
                     {item.copos?.length
                       ? item.copos.map((copo, indice) => {
@@ -343,7 +352,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                 </label>
               )}
               {!demonstracao&&<><label htmlFor={`obs-${idCampos}`}>Observações (opcional)</label>
-              <TextoDoPedido id={`obs-${idCampos}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" valor={pedido.observacoes} aoConfirmar={(observacoes) => aoMudarPedido({ ...pedido, observacoes })} /></>}
+              <TextoDoPedido id={`obs-${idCampos}`} rows={2} maxLength={400} placeholder={loja?'Ex.: preferência de cor':'Ex.: sem banana'} valor={pedido.observacoes} aoConfirmar={(observacoes) => aoMudarPedido({ ...pedido, observacoes })} /></>}
             </div>
             <div className="cardapio__painel">
               <h3>Resumo</h3>
@@ -373,7 +382,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
       </dialog>}
       {!modoEdicao && contexto.mostrarDoca!==false && temItens && !pedidoNaTela && (
         <button type="button" className="cardapio__doca" onClick={() => areaDoPedido.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
-          {demonstracao?'Minha sacola':'Meu pedido'} · {formatarReais(total)} ↗
+          {loja?'Minha sacola':'Meu pedido'} · {formatarReais(total)} ↗
         </button>
       )}
     </section>

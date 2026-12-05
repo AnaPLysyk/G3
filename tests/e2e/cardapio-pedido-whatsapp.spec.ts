@@ -677,3 +677,37 @@ test('MVP Acai: cascata acompanha rolagem em todos os 12 dispositivos e na publi
     }
   } finally { await contexto.close() }
 })
+
+test('vitrine de loja: grade por modelo, estoque, promoção e expiração', async ({request,browser})=>{
+  const {token}=await criarConta(request,'Vitrine Grade QA')
+  const {primeiro}=await enderecosDaConta(request,token)
+  const website=siteComWhatsapp(null,'Loja de teste')
+  const c=website.paginas[0].secoes[1].componentes[0]
+  const base={id:'neon-38',categoriaId:'tenis',nome:'Tênis Neon',descricao:'Modelo esportivo',tamanho:'38',precoCentavos:20000,imagem:'',disponivel:true,visivel:true,quantidadeMaxima:10,estoque:2,modeloId:'neon',semComplementos:true,promocao:{etiqueta:'Liquidação',descontoPercentual:20,terminaEm:'2099-12-15'}}
+  c.cardapio={vitrineLoja:true,compraDemonstrativa:true,categorias:[{id:'tenis',nome:'Tênis'}],produtos:[base,{...base,id:'neon-39',tamanho:'39',estoque:0},{...base,id:'expirado',nome:'Tênis Clássico',modeloId:'classico',estoque:5,promocao:{etiqueta:'Oferta antiga',descontoPercentual:50,terminaEm:'2000-01-01'}}],complementos:[]}
+  const salvo=await publicar(request,token,primeiro,website)
+  expect(salvo.status(),await salvo.text()).toBe(200)
+  const {pagina,site}=await abrirSite(browser,primeiro)
+  try{
+    const cat=site.locator('[data-vitrine-loja=sim]')
+    await expect(cat.locator('[data-produto]')).toHaveCount(2)
+    const neon=cat.locator('[data-produto=neon-38]')
+    await expect(neon.getByRole('button',{name:'39 — esgotado'})).toBeDisabled()
+    await expect(neon.locator('.loja-promo__tag')).toContainText('Liquidação')
+    await expect(neon.locator('.loja-promo__tag')).toContainText('20%')
+    await expect(neon.locator('.loja-promo__prazo')).toContainText('15/12/2099')
+    await expect(neon.locator('.cardapio__preco')).toHaveText('R$ 160,00')
+    await expect(cat.locator('[data-produto=expirado] .loja-promo__tag')).toHaveCount(0)
+    await expect(cat.locator('[data-produto=expirado] .cardapio__preco')).toHaveText('R$ 200,00')
+    await cat.getByRole('button',{name:'Adicionar Tênis Neon 38',exact:true}).click()
+    await cat.getByRole('button',{name:'Aumentar quantidade de Tênis Neon 38'}).click()
+    await cat.getByRole('button',{name:'Aumentar quantidade de Tênis Neon 38'}).click()
+    await expect(cat.locator('[data-total]')).toHaveText('R$ 320,00')
+    await expect(neon.getByText('Limite na sacola').first()).toBeVisible()
+    await cat.getByRole('button',{name:'Finalizar compra (simulação)'}).click()
+    await expect(site.getByRole('dialog')).toContainText('R$ 320,00')
+    await site.getByRole('button',{name:'Continuar explorando'}).click()
+    await pagina.setViewportSize({width:390,height:844})
+    await expect.poll(()=>site.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2)
+  }finally{await pagina.context().close()}
+})

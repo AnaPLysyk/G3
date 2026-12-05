@@ -41,6 +41,9 @@ export interface ProdutoDoCardapio {
   quantidadeMaxima: number
   // Preço antigo, mostrado riscado ("De R$ 39,00") quando maior que o preço atual.
   precoOriginalCentavos?: number
+  estoque?: number
+  promocao?: { etiqueta: string; descontoPercentual: number; terminaEm?: string; cor?: string }
+  modeloId?: string
   // Quantos complementos de preço R$ 0,00 (incluídos) cada copo leva; ausente = sem limite.
   complementosInclusos?: number
   // Combos e itens fechados: o visitante não escolhe complementos.
@@ -52,6 +55,7 @@ export interface ProdutoDoCardapio {
 
 export interface ConfigDoCardapio {
   compraDemonstrativa?: boolean
+  vitrineLoja?: boolean
   categorias: CategoriaDoCardapio[]
   produtos: ProdutoDoCardapio[]
   complementos: ComplementoDoCardapio[]
@@ -134,11 +138,35 @@ export function complementosDoItem(item: ItemDoPedido) {
   return [...item.complementoIds, ...(item.copos ?? []).flatMap((copo) => copo.complementoIds)]
 }
 
+export function chaveDoModelo(p: ProdutoDoCardapio) {
+  return JSON.stringify([p.categoriaId,p.modeloId || [p.nome,p.imagem]])
+}
+export function fimDaPromocao(data?:string) {
+  if(!data)return Infinity
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data))return -Infinity
+  const utc=Date.parse(data+'T00:00:00Z')
+  if(!Number.isFinite(utc)||new Date(utc).toISOString().slice(0,10)!==data)return -Infinity
+  return Date.parse(data+'T23:59:59.999-03:00')+1
+}
+export function promocaoAtiva(p:ProdutoDoCardapio, agora=Date.now()) {
+  return p.promocao && agora<fimDaPromocao(p.promocao.terminaEm) ? p.promocao : undefined
+}
+export function precoAtual(p:ProdutoDoCardapio, agora=Date.now()) {
+  const desconto=Math.max(0,Math.min(100,promocaoAtiva(p,agora)?.descontoPercentual??0))
+  return Math.round(p.precoCentavos*(100-desconto)/100)
+}
+export function disponivelParaCompra(p:ProdutoDoCardapio) {
+  return p.disponivel&&p.visivel&&(p.estoque===undefined||p.estoque>0)
+}
+export function saldoNoPedido(p:ProdutoDoCardapio,pedido:Pedido,exceto?:number) {
+  return p.estoque===undefined?Infinity:Math.max(0,p.estoque-pedido.itens.filter(i=>i.produtoId===p.id&&i.id!==exceto).reduce((n,i)=>n+i.quantidade,0))
+}
+
 export function precoDoCopo(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
   const produto = achar(cardapio.produtos, item.produtoId)
   if (!produto) return 0
   const extras = complementosDoItem(item).reduce((soma, id) => soma + (achar(cardapio.complementos, id)?.precoCentavos ?? 0), 0)
-  return produto.precoCentavos + extras
+  return precoAtual(produto) + extras
 }
 
 export function subtotalDoItem(cardapio: ConfigDoCardapio, item: ItemDoPedido) {
@@ -168,7 +196,7 @@ export function totalDoPedido(cardapio: ConfigDoCardapio, pedido: Pedido, config
 
 // Operações do pedido. Cada uma devolve um pedido novo; o original nunca é alterado.
 export function adicionarAoPedido(pedido: Pedido, produto: ProdutoDoCardapio, proximoId: number, produtosDoCardapio: ProdutoDoCardapio[] = [produto]): Pedido {
-  if (!produto.disponivel || !produto.visivel) return pedido
+  if (!disponivelParaCompra(produto) || saldoNoPedido(produto,pedido)<1) return pedido
   const copos = (produto.coposDoCombo ?? []).filter((id) => achar(produtosDoCardapio, id)).map((id) => ({ produtoId: id, complementoIds: [] }))
   return { ...pedido, itens: [...pedido.itens, { id: proximoId, produtoId: produto.id, quantidade: 1, complementoIds: [], ...(copos.length ? { copos } : {}) }] }
 }
@@ -182,7 +210,8 @@ export function mudarQuantidade(pedido: Pedido, cardapio: ConfigDoCardapio, item
     ...pedido,
     itens: pedido.itens.map((item) => {
       if (item.id !== itemId) return item
-      const maximo = Math.max(1, Math.min(99, achar(cardapio.produtos, item.produtoId)?.quantidadeMaxima ?? 99))
+      const produto=achar(cardapio.produtos,item.produtoId)
+      const maximo = Math.max(1, Math.min(99, produto?.quantidadeMaxima ?? 99,produto?saldoNoPedido(produto,pedido,item.id):Infinity))
       return { ...item, quantidade: Math.min(maximo, Math.max(1, item.quantidade + passo)) }
     }),
   }
@@ -227,15 +256,20 @@ export function alternarComplemento(pedido: Pedido, cardapio: ConfigDoCardapio, 
 
 // Itens cujo produto sumiu do cardápio (apagado ou indisponível depois) saem do pedido.
 export function pedidoValido(cardapio: ConfigDoCardapio, pedido: Pedido): Pedido {
+  const saldos = new Map<string,number>()
   const itens = pedido.itens.filter((item) => {
     const produto = achar(cardapio.produtos, item.produtoId)
-    return produto && produto.disponivel && produto.visivel
+    return produto && disponivelParaCompra(produto)
   }).map((item) => {
     const disponiveis = (ids: string[]) => ids.filter((id) => achar(cardapio.complementos, id)?.disponivel)
     const copos = item.copos?.map((copo) => ({ ...copo, complementoIds: achar(cardapio.produtos, copo.produtoId)?.semComplementos ? [] : disponiveis(copo.complementoIds) }))
-    return { ...item, complementoIds: achar(cardapio.produtos, item.produtoId)?.semComplementos ? [] : disponiveis(item.complementoIds), ...(copos ? { copos } : {}) }
+    const produto=achar(cardapio.produtos,item.produtoId)!
+    const saldo=saldos.get(produto.id)??produto.estoque??Infinity
+    const quantidade=Math.max(0,Math.min(item.quantidade,produto.quantidadeMaxima??99,saldo))
+    saldos.set(produto.id,saldo-quantidade)
+    return { ...item, quantidade, complementoIds: produto.semComplementos ? [] : disponiveis(item.complementoIds), ...(copos ? { copos } : {}) }
   })
-  return { ...pedido, itens }
+  return { ...pedido, itens:itens.filter(i=>i.quantidade>0) }
 }
 
 // ---------- WhatsApp ----------
