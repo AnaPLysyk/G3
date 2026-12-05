@@ -597,8 +597,8 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
     void carregarModelo(async () => (await import('./modelo-g3-institucional')).criarSiteG3Institucional())
   }
 
-  function aplicarModeloNavalha27() {
-    void carregarModelo(async () => (await import('./modelo-navalha27')).criarSiteNavalha27())
+  function aplicarModeloBarbeariaDemo() {
+    void carregarModelo(async () => (await import('./modelo-barbearia-demo')).criarSiteBarbeariaDemo())
   }
 
   function aplicarModeloAcaiDaThais() {
@@ -1006,9 +1006,9 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
               <span className="modelo__estilos">Marca animada e fragmentos metálicos</span>
             </li>
             <li>
-              <button type="button" disabled={modeloCarregando} onClick={aplicarModeloNavalha27}>
+              <button type="button" disabled={modeloCarregando} onClick={aplicarModeloBarbeariaDemo}>
                 <span className="modelo__miniatura modelo__miniatura--institucional" aria-hidden="true" style={{ ['--m1' as string]: '#d5ad75', ['--m2' as string]: '#201e1b', ['--m3' as string]: '#111110' }}><i /><i /><i /><i /></span>
-                Navalha 27 — Barbearia
+                Barbearia Demo — Estabelecimento fictício
               </button>
               <span className="modelo__estilos">Serviços, horários e agenda demonstrativa</span>
             </li>

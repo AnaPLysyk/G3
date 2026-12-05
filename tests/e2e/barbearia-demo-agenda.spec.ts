@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test'
-import {criarSiteNavalha27} from '../../frontend/telas/editor/modelo-navalha27'
+import {criarSiteBarbeariaDemo} from '../../frontend/telas/editor/modelo-barbearia-demo'
 import {diaLocal} from '../../frontend/compartilhado/agendamento'
 test('agenda demonstrativa: publicar, solicitar, confirmar, cancelar e configurar',async({request,browser})=>{
  test.setTimeout(120000)
- const doc={website:criarSiteNavalha27()}
+ const doc={website:criarSiteBarbeariaDemo()}
  const email='agenda-qa-'+Date.now()+'@teste.local'
  expect((await request.post('/api/v1/auth/register',{data:{nome:'Agenda QA',email,password:'senha-segura-123'}})).status()).toBe(202)
  const reg=await request.post('/api/v1/auth/register/verify',{data:{email,codigo:'123456'}});expect(reg.status()).toBe(200)
@@ -56,9 +56,9 @@ test('agenda demonstrativa: publicar, solicitar, confirmar, cancelar e configura
  await a.locator('.agenda-etapa').evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}))
  await p.screenshot({path:'navalha27-desktop-temp.png',animations:'disabled'})
  await site.locator('#navalha-inicio').scrollIntoViewIfNeeded()
- const filme=site.locator('#navalha-inicio .site-secao-fundo--filme video')
- await expect(filme).toBeVisible()
- await expect(filme).toHaveAttribute('src','https://assets.mixkit.co/videos/40110/40110-720.mp4')
+ await expect(site.locator('.site-renderer__marca')).toContainText('BARBEARIA DEMO')
+ await expect(site.locator('.site-renderer__marca')).toContainText('ESTABELECIMENTO FICTÍCIO')
+ await expect(site.locator('video,img')).toHaveCount(0)
  await p.screenshot({path:'navalha27-abertura-temp.png'})
  }finally{await ctx.close()}
 })
