@@ -237,9 +237,9 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
     }
 
     function medir() {
-      W = moldura?.clientWidth || window.innerWidth
+      W = (moldura && raiz?.clientWidth) || moldura?.clientWidth || window.innerWidth
       H = moldura?.clientHeight || window.innerHeight
-      if (moldura) { canvas!.style.position = 'absolute'; canvas!.style.bottom = 'auto'; canvas!.style.height = H + 'px' }
+      if (moldura) { canvas!.style.position = 'absolute'; canvas!.style.bottom = 'auto'; canvas!.style.width = W + 'px'; canvas!.style.height = H + 'px' }
       dpr = Math.min(window.devicePixelRatio || 1, W <= 800 ? 1.25 : 1.5)
       canvas!.width = Math.round(W * dpr)
       canvas!.height = Math.round(H * dpr)
@@ -269,7 +269,7 @@ export function CascataContinua({ imagem, config, pausado }: { imagem: string; c
     textura.src = config.texturaLiquido
     const aoRolar = () => pintar(t)
     const observador = moldura && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null
-    if (moldura) { observador?.observe(moldura); moldura.addEventListener('scroll', aoRolar, { passive: true }) }
+    if (moldura) { observador?.observe(moldura); if(raiz)observador?.observe(raiz); moldura.addEventListener('scroll', aoRolar, { passive: true }); medir() }
     window.addEventListener('resize', medir)
     window.addEventListener('scroll', aoRolar, { passive: true })
     return () => {

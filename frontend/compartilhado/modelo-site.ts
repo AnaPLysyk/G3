@@ -179,6 +179,7 @@ export interface AparenciaDoSite {
   colunasComputador: number
   raioDaBorda: number
   cursorDoSite?: 'padrao'|'mira'|'precisao'|'circular'|'diamante'
+  efeitoDoCursor?: 'nenhum'|'rastro'|'elastico'
   movimento: 'nenhum' | 'suave'
   // Dinamismo (todos opcionais; ausente = padrão de dinamismoPadrao()).
   animacaoDeEntrada?: AnimacaoDeEntrada

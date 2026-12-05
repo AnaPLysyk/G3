@@ -3969,3 +3969,13 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-renderer[data-cursor=diamante],.cursor-amostra[data-cursor-amostra=diamante]{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 3 29 16 16 29 3 16Z' fill='%23005862' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M16 3 29 16 16 29 3 16Z' fill='none' stroke='%23fff' stroke-width='1.4'/%3E%3C/svg%3E") 16 16,auto}
 .site-renderer[data-cursor]:not([data-cursor=padrao]) :is(a[href],button:not(:disabled),[role=button]){cursor:pointer}
 .site-renderer[data-cursor]:not([data-cursor=padrao]) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable=true]){cursor:text}
+
+.site-efeito-cursor{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden;visibility:hidden}
+.site-efeito-cursor[data-ativo=true]{visibility:visible}
+.site-efeito-cursor i{position:absolute;top:0;left:0;border:1.5px solid currentColor;border-radius:50%;box-shadow:0 0 5px #0007;will-change:transform}
+.site-efeito-cursor[data-efeito=rastro] i{background:currentColor;border-color:#ffffff80}
+.site-efeito-cursor[data-efeito=elastico] i{width:30px!important;height:30px!important;background:none;border:2px solid currentColor;box-shadow:0 0 0 1px #fff8}
+@media(prefers-reduced-motion:reduce),(any-pointer:coarse) and (not (any-pointer:fine)){.site-efeito-cursor{display:none!important}}
+
+/* A cascata ocupa a prévia, não a janela inteira, desde a primeira pintura. */
+.site-editor__moldura .site-fluxo-cascata{position:absolute;inset:0 0 auto;width:100%;height:100%}

@@ -3535,6 +3535,12 @@ components:
                     - precisao
                     - circular
                     - diamante
+                efeitoDoCursor:
+                  type: string
+                  enum:
+                    - nenhum
+                    - rastro
+                    - elastico
                 duracaoDaAnimacao:
                   type: integer
                   minimum: 200

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {normalizarCena3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
+import {normalizarCena3D,FORMAS_3D,type Forma3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
 // Three.js 0.159.0 já distribuído localmente pelo Prumo (licença em compartilhado/assistente).
 // Carrega somente quando há uma cena, no documento correto (inclusive o iframe da prévia).
 type Biblioteca3D=any
@@ -14,6 +14,32 @@ function obterThree(doc:Document):Promise<Biblioteca3D>{
   s.onerror=()=>reject(Error('Motor 3D indisponível'));doc.head.append(s)
  })
  carregamentos.set(doc,promessa);promessa.catch(()=>carregamentos.delete(doc));return promessa
+}
+function geometriaDaForma(T:Biblioteca3D,forma:Forma3D){
+ const formas={cubo:()=>new T.BoxGeometry(1.5,1.5,1.5),esfera:()=>new T.SphereGeometry(.95,32,24),anel:()=>new T.TorusGeometry(.75,.28,16,48),octaedro:()=>new T.OctahedronGeometry(1),cone:()=>new T.ConeGeometry(.85,1.8,32),cilindro:()=>new T.CylinderGeometry(.75,.75,1.5,32),dodecaedro:()=>new T.DodecahedronGeometry(1)}
+ return formas[forma]()
+}
+
+export async function miniaturasCena3D(doc:Document,cor:string):Promise<Partial<Record<Forma3D,string>>>{
+ const T=await obterThree(doc)
+ let renderer:Biblioteca3D,material:Biblioteca3D
+ const imagens:Partial<Record<Forma3D,string>>={}
+ try{
+  renderer=new T.WebGLRenderer({canvas:doc.createElement('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:true})
+  renderer.setSize(144,104,false);renderer.setClearColor(0x000000,0)
+  const cena=new T.Scene(),camera=new T.PerspectiveCamera(38,144/104,.1,100)
+  camera.position.z=4.5
+  cena.add(new T.AmbientLight(0xffffff,.8))
+  const luz=new T.DirectionalLight(0xffffff,2);luz.position.set(3,4,5);cena.add(luz)
+  const preenchimento=new T.DirectionalLight(0xb9dfff,1);preenchimento.position.set(-4,-1,2);cena.add(preenchimento)
+  material=new T.MeshStandardMaterial({color:normalizarCena3D({cor}).cor,metalness:.15,roughness:.32})
+  for(const forma of FORMAS_3D){
+   const geometria=geometriaDaForma(T,forma),mesh=new T.Mesh(geometria,material)
+   try{mesh.rotation.set(.32,.5,.08);cena.add(mesh);renderer.render(cena,camera);imagens[forma]=renderer.domElement.toDataURL('image/png')}
+   finally{cena.remove(mesh);geometria.dispose()}
+  }
+  return imagens
+ }finally{material?.dispose();renderer?.dispose();renderer?.forceContextLoss()}
 }
 export default function Cena3D({config,modoEdicao,semMovimento=false}:{config?:Partial<ConfigCena3D>;modoEdicao:boolean;semMovimento?:boolean}){
  const ref=useRef<HTMLDivElement>(null)
@@ -33,8 +59,7 @@ export default function Cena3D({config,modoEdicao,semMovimento=false}:{config?:P
     renderer.setClearColor(0x000000,0)
     const cena=new T.Scene(),grupo=new T.Group(),camera=new T.PerspectiveCamera(40,1,.1,100)
     camera.position.set(0,0,c.distancia+Math.max(0,c.quantidade-1)*.7)
-    const formas={cubo:()=>new T.BoxGeometry(1.5,1.5,1.5),esfera:()=>new T.SphereGeometry(.95,32,24),anel:()=>new T.TorusGeometry(.75,.28,16,48),octaedro:()=>new T.OctahedronGeometry(1),cone:()=>new T.ConeGeometry(.85,1.8,32),cilindro:()=>new T.CylinderGeometry(.75,.75,1.5,32),dodecaedro:()=>new T.DodecahedronGeometry(1)}
-    geometria=formas[c.forma]();material=new T.MeshStandardMaterial({color:c.cor,metalness:c.metal/100,roughness:Math.max(.05,c.rugosidade/100)})
+    geometria=geometriaDaForma(T,c.forma);material=new T.MeshStandardMaterial({color:c.cor,metalness:c.metal/100,roughness:Math.max(.05,c.rugosidade/100)})
     for(let i=0;i<c.quantidade;i++){
      const mesh=new T.Mesh(geometria,material)
      if(c.quantidade>1){const a=i*Math.PI*2/c.quantidade;mesh.position.set(Math.cos(a)*1.45,Math.sin(a)*.7,Math.sin(a)*1.1);mesh.scale.setScalar(.72)}

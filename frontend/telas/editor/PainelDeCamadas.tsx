@@ -24,7 +24,7 @@ export default function PainelDeCamadas({edicao,aoBloquear}:{edicao:Edicao;aoBlo
   const filhos=[...(c.filhos??[]).map(f=>elemento(f,sid,bloqueado)).filter(Boolean),...produtos,...itens]
   if(!correspondeBusca(busca,nome,ROTULO_COMPONENTE[c.tipo])&&!filhos.length)return null
   const id='elemento:'+c.id,estado=expandido(id,temSelecao(c))
-  return <li key={c.id}><div className="camadas-linha">
+  return <li key={c.id} data-camada-cid={c.id}><div className="camadas-linha">
    {filhos.length?expandir(id,nome,estado,filhos.length):<span className="camadas-espaco" aria-hidden="true"/>}
    <button type="button" className="camadas-alvo" aria-pressed={edicao.componente?.id===c.id&&!edicao.produtoId&&edicao.itemIndice===undefined} onClick={()=>{edicao.localizarNaPrevia?.(sid,c.id);if(filhos.length)setRamos(a=>({...a,[id]:true}))}}>{rotulo(nome,ROTULO_COMPONENTE[c.tipo],miniaturas?<MiniaturaDeComponente c={c} compacta/>:SIMBOLO_COMPONENTE[c.tipo])}</button>
    <button className="camadas-bloqueio" type="button" disabled={herdado} aria-label={(c.bloqueadoEdicao?'Desbloquear ':'Bloquear ')+nome} aria-pressed={bloqueado} title={herdado?'Bloqueado pelo elemento pai':bloqueado?'Desbloquear elemento':'Bloquear elemento'} onClick={()=>aoBloquear(c.id)}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d={bloqueado?'M8 10V6a4 4 0 0 1 8 0v4':'M8 10V6a4 4 0 0 1 8 0'}/></svg></button>

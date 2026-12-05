@@ -1,3 +1,4 @@
+import EfeitoDoCursor from './EfeitoDoCursor'
 import {resolverColecao} from '../../compartilhado/colecoes-do-site'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
@@ -1506,6 +1507,7 @@ export default function RenderizadorDeSite({
       data-contornos={aparencia.contornos && aparencia.contornos !== 'padrao' ? aparencia.contornos : undefined}
       style={{ ...estiloDaPagina(aparencia), ['--site-marca-linha-1' as string]: JSON.stringify(marcaLinha1), ['--site-marca-linha-2' as string]: JSON.stringify(marcaLinha2) }}
     >
+      <EfeitoDoCursor efeito={aparencia.efeitoDoCursor} cor={aparencia.corDeDestaque} semMovimento={semMovimento||movimentoPausado}/>
       {!modoEdicao && secoes.length > 0 && (
         <a className="site-pular" href={`#${lojaDeCardapio && secoes.some((secao) => secao.id === 'cardapio') ? 'cardapio' : secoes[0].id}`}>
           {lojaDeCardapio ? 'Ir para o cardápio' : 'Pular para o conteúdo'}

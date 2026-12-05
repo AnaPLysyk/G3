@@ -52,7 +52,8 @@ import { FORMAS_DE_PARTICULA,normalizarMistura,type FormaDeParticula } from '../
 import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
 import type { Edicao } from './EditorDeSite'
-import {SeletorDeCursor,ReacaoDasParticulas} from './SeletorDeCursor'
+import {SeletorDeCursor,ReacaoDasParticulas,SeletorDeEfeitoDoCursor} from './SeletorDeCursor'
+import GaleriaDeFormas3D from './GaleriaDeFormas3D'
 
 type Escopo = 'site' | 'secao' | 'elemento'
 
@@ -462,7 +463,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             const c=normalizarCena3D(componente.cena3d)
             const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
             return <div className="bv"><h4>Estúdio 3D</h4>
-            <div className="editor-cartoes-opcoes" role="group" aria-label="Galeria de formas 3D">{FORMAS_3D.map(f=><button key={f} type="button" aria-pressed={c.forma===f} onClick={()=>mudar('forma',f)}><span className="forma3d-amostra" aria-hidden="true" data-forma3d={f} style={{'--forma-cor':c.cor} as CSSProperties}><i/></span>{({cubo:'Cubo',esfera:'Esfera',anel:'Anel',octaedro:'Octaedro',cone:'Cone',cilindro:'Cilindro',dodecaedro:'Dodecaedro'})[f]}</button>)}</div>
+            <GaleriaDeFormas3D cor={c.cor} valor={c.forma} aoMudar={v=>mudar('forma',v)}/>
             <small className="dica">Selecione uma forma. A cena na página é renderizada pelo mesmo motor da publicação.</small>
             <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
             <label className="campo">Cor do objeto 3D<input aria-label="Cor do objeto 3D" type="color" value={c.cor} onChange={e=>mudar('cor',e.target.value)}/></label>
@@ -845,7 +846,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
         </Grupo>
       )}
 
-      {escopo==='site'&&<Grupo titulo="Cursor e interação" apoio="Escolha o ponteiro do visitante. Ajuste a reação do fundo no grupo de partículas."><SeletorDeCursor valor={a.cursorDoSite??'padrao'} aoMudar={v=>mudarSite('cursorDoSite',v)}/></Grupo>}
+      {escopo==='site'&&<Grupo titulo="Cursor e interação" apoio="Escolha o ponteiro do visitante. Ajuste a reação do fundo no grupo de partículas."><SeletorDeCursor valor={a.cursorDoSite??'padrao'} aoMudar={v=>mudarSite('cursorDoSite',v)}/><SeletorDeEfeitoDoCursor valor={a.efeitoDoCursor??'nenhum'} aoMudar={v=>mudarSite('efeitoDoCursor',v)}/></Grupo>}
       <Grupo titulo="Movimento">
         <fieldset className="opcoes">
           <legend>Animação de entrada</legend>

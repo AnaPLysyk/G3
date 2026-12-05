@@ -423,6 +423,7 @@ export interface AparenciaDoSite {
   colunasComputador: number
   raioDaBorda: number
   cursorDoSite?: 'padrao'|'mira'|'precisao'|'circular'|'diamante'
+  efeitoDoCursor?: 'nenhum'|'rastro'|'elastico'
   movimento: 'nenhum' | 'suave'
   animacaoDeEntrada?: 'nenhuma' | 'suave' | 'deslizar' | 'zoom' | 'esquerda' | 'direita'
   efeitoAoPassar?: 'nenhum' | 'elevar' | 'ampliar' | 'brilho'

@@ -1369,6 +1369,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
               flutuacao: { type: 'boolean', description: 'Ícones e fotos do destaque flutuam suavemente.' },
               paralaxe: { type: 'boolean', description: 'O destaque se move um pouco mais devagar que a rolagem.' },
               cursorDoSite: {type:'string',enum:['padrao','mira','precisao','circular','diamante']},
+              efeitoDoCursor: {type:'string',enum:['nenhum','rastro','elastico']},
               duracaoDaAnimacao: { type: 'integer', minimum: 200, maximum: 1500, description: 'Duração das animações, em milissegundos.' },
               intensidadeDoMovimento: { type: 'integer', minimum: 0, maximum: 100, description: 'Força dos movimentos, de 0 a 100.' },
             },

@@ -730,7 +730,7 @@ export default function PainelDeConteudo({ edicao, aoErrar, somenteModelos=false
         if (lugarDoPai) mover(lugarDoPai.paiId, lugarDoPai.indice + 1)
       }
       const linha = (
-        <li key={filho.id} data-nivel={nivel} {...(nivel === 1 ? arrastavel('componentes', posicao, reordenarElementos) : {})}>
+        <li key={filho.id} data-cid-editor={filho.id} data-nivel={nivel} {...(nivel === 1 ? arrastavel('componentes', posicao, reordenarElementos) : {})}>
           {nivel === 1 && <span className="alca" aria-hidden="true">⠿</span>}
           <button type="button" className="nome" onClick={() => (edicao.localizarNaPrevia??edicao.selecionar)(item.id, filho.id)}>
             <span aria-hidden="true" className="simbolo">{filho.midia && ['imagem','gif','cartao','produto','projeto','marca-animada','fluxo'].includes(filho.tipo) ? <img className="editor-elemento-thumb" src={filho.midia} alt="" loading="lazy"/> : SIMBOLO_COMPONENTE[filho.tipo]}</span><span className="editor-elemento-nome">{nomeDoComponente(filho)}</span>
