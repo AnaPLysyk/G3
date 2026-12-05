@@ -35,17 +35,43 @@ interface RenderizadorDeRobos {
   criar: (host: HTMLElement, indice: number, modo?: string, areaOlhar?: HTMLElement) => HTMLElement | null
 }
 
+let carregamentoRobos: Promise<void> | undefined
+function carregarScriptVisual(src: string) {
+  return new Promise<void>((resolve,reject) => {
+    const script = document.createElement('script')
+    script.src = src
+    script.onload = () => resolve()
+    script.onerror = () => { script.remove(); reject(new Error('Falha ao carregar avatar 3D')) }
+    document.head.appendChild(script)
+  })
+}
+function carregarRobos3d() {
+  carregamentoRobos ??= (async () => {
+    if (!(window as typeof window & { THREE?: unknown }).THREE) await carregarScriptVisual('/compartilhado/assistente/three-0.159.0.min.js')
+    if (!(window as typeof window & { PrumoRobos?: RenderizadorDeRobos }).PrumoRobos) await carregarScriptVisual('/compartilhado/assistente/robos-3d-prumo.js')
+  })().catch(erro => { carregamentoRobos = undefined; throw erro })
+  return carregamentoRobos
+}
+
 function Robo3DDoAssistente({ indice, nome }: { indice: number; nome: string }) {
   const host = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const elemento = host.current
     if (!elemento || elemento.dataset.roboPronto === 'true') return
-    const robos = (window as typeof window & { PrumoRobos?: RenderizadorDeRobos }).PrumoRobos
-    if (robos?.criar(elemento, indice, 'lista', elemento)) elemento.dataset.roboPronto = 'true'
+    let ativo = true
+    void carregarRobos3d().then(() => {
+      if (!ativo || !elemento.isConnected || elemento.dataset.roboPronto === 'true') return
+      const robos = (window as typeof window & { PrumoRobos?: RenderizadorDeRobos }).PrumoRobos
+      if (robos?.criar(elemento, indice, 'lista', elemento)) {
+        elemento.dataset.roboPronto = 'true'
+        elemento.style.backgroundImage = 'none'
+      }
+    }).catch(() => {})
+    return () => { ativo = false }
   }, [indice])
 
-  return <span ref={host} className="assistente-robo-3d" role="img" aria-label={nome} />
+  return <span ref={host} className="assistente-robo-3d" role="img" aria-label={nome} style={{ backgroundImage: 'url(/portfolio-social.png)', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' }} />
 }
 
 function IconeDoAssistente({ url, nome }: { url: string; nome: string }) {

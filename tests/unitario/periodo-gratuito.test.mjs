@@ -288,6 +288,19 @@ test('página HTML de site suspenso é neutra e sem índice', { skip: !existsSyn
   const publicada = await salvar('avisos', true)
   assert.equal(publicada.statusCode, 200)
   const endereco = publicada.json().endereco
+  const original = repositorio.buscarPortfolioPublicado.bind(repositorio)
+  let leituras = 0
+  repositorio.buscarPortfolioPublicado = async e => { leituras++; return original(e) }
+  try {
+    const url = '/p/' + endereco
+    const primeira = await app.inject({method:'GET',url})
+    assert.equal(primeira.statusCode,200)
+    assert.ok(primeira.body.includes('Site Suspenso Da Visita'))
+    const feitas = leituras
+    const segunda = await app.inject({method:'GET',url})
+    assert.equal(segunda.body,primeira.body)
+    assert.equal(leituras,feitas,'cache HTML nao rele o documento')
+  } finally { repositorio.buscarPortfolioPublicado = original }
   deslocamentoMs = 31 * DIA_MS
   try {
     const pagina = await app.inject({ method: 'GET', url: `/p/${endereco}` })

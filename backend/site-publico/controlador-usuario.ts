@@ -27,7 +27,7 @@ export const registerPortfolioUsuarioRoutes = async (
   assinaturas?: ServicoAssinaturas,
 ) => {
   const portfolios = new PortfolioUsuarioService(repositorio, assinaturas)
-  const respostasPublicas = new Map<string, { versao: string; etag: string; corpo: string; bytes: number }>()
+  const respostasPublicas = new Map<string, { versao: string; etag: string; corpo: Buffer; bytes: number }>()
   let bytesEmCache = 0
   const removerCache = (endereco: string) => {
     const anterior = respostasPublicas.get(endereco)
@@ -68,8 +68,8 @@ export const registerPortfolioUsuarioRoutes = async (
               if (chave.startsWith('ana_portfolio_ai_')) delete publico.conteudo.prototypeState![chave]
             })
           }
-          const corpo = JSON.stringify(publico)
-          guardado = { versao, etag: `W/"${createHash('sha256').update(versao).digest('hex')}"`, corpo, bytes: Buffer.byteLength(corpo) }
+          const corpo = Buffer.from(JSON.stringify(publico))
+          guardado = { versao, etag: `W/"${createHash('sha256').update(versao).digest('hex')}"`, corpo, bytes: corpo.length }
           removerCache(portfolio.endereco)
           if (guardado.bytes <= LIMITE_BYTES_CACHE_PUBLICO) {
             while (respostasPublicas.size >= LIMITE_RESPOSTAS_PUBLICAS || bytesEmCache + guardado.bytes > LIMITE_BYTES_CACHE_PUBLICO) {
