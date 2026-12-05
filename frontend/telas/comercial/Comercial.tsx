@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   buscarConfiguracaoPix, buscarVisaoGeral, editarSiteAutorizado, formatarData, formatarReais,
-  lerSiteAutorizado, listarAuditoriaComercial, listarAutorizacoesComerciais, listarPlanosComerciais, listarServicosComerciais, listarUsuarios,
+  lerSiteAutorizado, listarAutorizacoesComerciais, listarPlanosComerciais, listarServicosComerciais, listarUsuarios,
   responderServico, salvarConfiguracaoPix, salvarPlano,
   type AutorizacaoEdicao, type Plano, type SolicitacaoServico, type StatusSolicitacaoServico, type VisaoGeral,
 } from '../assinatura/assinatura'
@@ -9,7 +9,8 @@ import AbaInfraestrutura from './AbaInfraestrutura'
 import AbaPagamentos, { usePagamentosComerciais } from './AbaPagamentos'
 import AbaSites from './AbaSites'
 import AbaUsuarios from './AbaUsuarios'
-import { ACOES, dataEHora, mensagemDe } from './rotulos'
+import AbaHistorico from './AbaHistorico'
+import { dataEHora, mensagemDe } from './rotulos'
 import './comercial.css'
 
 type Aba = 'visao-geral' | 'usuarios' | 'sites' | 'planos' | 'pagamentos' | 'servicos' | 'infraestrutura' | 'historico'
@@ -482,54 +483,5 @@ function AbaPix() {
       <button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar Pix'}</button>
       {mensagem && <p role="status">{mensagem}</p>}
     </form>
-  )
-}
-
-// "Quem fez o quê": cada ajuste do Comercial (plano, Pix, pagamento, cortesia, conta, administradores) com o nome da administradora.
-function AbaHistorico() {
-  const [eventos, setEventos] = useState<Awaited<ReturnType<typeof listarAuditoriaComercial>> | null>(null)
-  const [erro, setErro] = useState('')
-  useEffect(() => { listarAuditoriaComercial().then(setEventos).catch((falha) => setErro(mensagemDe(falha, 'Não foi possível carregar o histórico.'))) }, [])
-  if (erro) return <p className="comercial__erro" role="alert">{erro}</p>
-  if (!eventos) return <p>Carregando…</p>
-  if (eventos.length === 0) return <p>Nenhuma ação administrativa registrada.</p>
-  // O que mudou, em palavras: para plano compara antes e depois; para os demais mostra os campos simples (sem a justificativa).
-  const ROTULOS_DO_PLANO: Record<string, string> = {
-    nome: 'nome', descricao: 'descrição', valorCentavos: 'valor', limiteSitesPublicados: 'limite de sites', disponivel: 'disponível', periodicidade: 'periodicidade',
-    valorCriacaoCentavos: 'valor da criação', limiteManutencao: 'limite de manutenção', servicosInclusos: 'serviços inclusos',
-  }
-  const texto = (campo: string, valor: unknown) => {
-    if (campo.endsWith('Centavos') && typeof valor === 'number') return formatarReais(valor)
-    if (typeof valor === 'boolean') return valor ? 'sim' : 'não'
-    if (Array.isArray(valor)) return valor.length ? valor.join(', ') : 'nenhum'
-    return String(valor ?? '—')
-  }
-  const detalhesDoEvento = (detalhes: Record<string, unknown>) => {
-    const antes = detalhes.antes as Record<string, unknown> | undefined
-    const depois = detalhes.depois as Record<string, unknown> | undefined
-    if (antes && depois && typeof antes === 'object' && typeof depois === 'object') {
-      const mudancas = Object.keys(depois).filter((campo) => JSON.stringify(antes[campo]) !== JSON.stringify(depois[campo]))
-        .map((campo) => `${ROTULOS_DO_PLANO[campo] ?? campo}: ${texto(campo, antes[campo])} → ${texto(campo, depois[campo])}`)
-      return mudancas.length ? mudancas.join('; ').slice(0, 260) : 'sem mudança de valores'
-    }
-    return Object.entries(detalhes)
-      .filter(([chave, valor]) => chave !== 'justificativa' && valor !== undefined && valor !== null && typeof valor !== 'object')
-      .map(([chave, valor]) => `${chave}: ${String(valor)}`).join(' · ').slice(0, 180)
-  }
-  return (
-    <ul className="comercial__clientes" aria-label="Histórico administrativo">
-      {eventos.map((evento) => {
-        const quem = evento.administradora ? `${evento.administradora.nome} (${evento.administradora.email})` : 'Sistema'
-        const sobre = evento.alvoNome ? `${evento.alvoNome} (${evento.alvoEmail})` : evento.alvo
-        const justificativa = typeof evento.detalhes.justificativa === 'string' ? evento.detalhes.justificativa : ''
-        return (
-          <li className="comercial__plano comercial__evento" key={evento.id}>
-            <strong>{ACOES[evento.acao] ?? evento.acao.replaceAll('_', ' ')}</strong>
-            <span>{dataEHora(evento.criadaEm)} · por <b>{quem}</b></span>
-            <small>Sobre: {sobre}{justificativa ? ` · ${justificativa}` : ''}{detalhesDoEvento(evento.detalhes) ? ` · ${detalhesDoEvento(evento.detalhes)}` : ''}</small>
-          </li>
-        )
-      })}
-    </ul>
   )
 }

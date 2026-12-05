@@ -184,7 +184,7 @@ export default function DocumentacaoTecnica({commit}:{commit?:string|null}){
   if(!painel)return
   painel.scrollTop=0
   if(navegacao===0){const corpo=painel.closest('.comercial__corpo');if(corpo)corpo.scrollTop=0}
-  if(navegacao>0&&(window.innerWidth<=720||window.innerHeight<=580))painel.scrollIntoView({block:'start',behavior:'instant'})
+  if(navegacao>0&&(window.innerWidth<=720||window.innerHeight<=420))painel.scrollIntoView({block:'start',behavior:'instant'})
  },[navegacao,arquivo,capitulo])
  const mostrarLeitura=()=>setNavegacao(n=>n+1)
  const abrir=(p:string)=>{setArquivo(p);setBuscaSimbolo('');mostrarLeitura()}

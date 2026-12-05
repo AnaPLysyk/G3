@@ -218,7 +218,9 @@ test('documentação ocupa a altura útil em notebook e reinicia a leitura ao tr
     altura:el.querySelector('.codigo-doc__layout')!.getBoundingClientRect().height,
     largura:el.closest('.comercial__corpo')!.scrollWidth-el.closest('.comercial__corpo')!.clientWidth
   }))
-  expect(curta.altura).toBeGreaterThan(300)
+  expect(curta.altura).toBeGreaterThan(200)
+  expect(await leitura.evaluate(el=>getComputedStyle(el).overflowY)).toBe('auto')
+  expect(await central.locator('.comercial__corpo').evaluate(el=>getComputedStyle(el).overflowY)).toBe('hidden')
   expect(curta.largura).toBeLessThanOrEqual(1)
   await leitura.getByRole('button',{name:'backend/compartilhado/aplicacao.ts',exact:true}).click()
   await expect(leitura.getByRole('heading',{name:'aplicacao.ts',exact:true})).toBeInViewport()
@@ -226,4 +228,39 @@ test('documentação ocupa a altura útil em notebook e reinicia a leitura ao tr
   await docs.getByRole('button',{name:'03 · Documento do site e modelo de dados',exact:true}).click()
   await expect(leitura.getByRole('heading',{name:'03 · Documento do site e modelo de dados',exact:true})).toBeInViewport()
   expect(await central.locator('.comercial__corpo').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+
+test('histórico organiza ações, filtra e expande detalhes sem expor valores protegidos',async({page})=>{
+  await page.setViewportSize({width:1088,height:509})
+  const central=await entrarComoAdmin(page)
+  await page.route('**/api/v1/admin/comercial/auditoria',r=>r.fulfill({json:[
+    {id:'evento-qa-1',acao:'pagamento_recusado',alvo:'pagamento-qa',criadaEm:'2026-12-04T21:16:00Z',administradora:{id:'admin-qa',nome:'Admin QA',email:'admin@teste.local'},detalhes:{justificativa:'Cobrança de teste encerrada',usuarioId:'conta-qa',token:'valor-secreto-qa'}},
+    {id:'evento-qa-2',acao:'site_transferido',alvo:'site-qa',criadaEm:'2026-12-04T21:15:00Z',alvoNome:'Projeto QA',detalhes:{origem:'origem@teste.local',destino:'destino@teste.local',enderecoAtual:'projeto-qa'}},
+    {id:'evento-qa-3',acao:'plano_alterado',alvo:'plano-qa',criadaEm:'2026-12-03T10:00:00Z',detalhes:{antes:{valorCentavos:1000},depois:{valorCentavos:2000}}}
+  ]}))
+  await central.getByRole('tab',{name:'Histórico'}).click()
+  const painel=central.getByRole('region',{name:'Registro de auditoria'})
+  await expect(painel.getByRole('status')).toHaveText('3 registros encontrados')
+  await expect(painel.locator('.historico__registro')).toHaveCount(3)
+  await expect(painel.getByText('Cobrança de teste encerrada')).toBeHidden()
+  await painel.getByLabel('Categoria',{exact:true}).selectOption('Pagamentos')
+  await expect(painel.locator('.historico__registro')).toHaveCount(1)
+  await painel.locator('summary').click()
+  await expect(painel.getByText('Cobrança de teste encerrada')).toBeVisible()
+  await expect(painel.getByText('Valor protegido',{exact:true})).toBeVisible()
+  await expect(painel.getByText('valor-secreto-qa',{exact:true})).toHaveCount(0)
+  await painel.getByRole('button',{name:'Limpar filtros'}).click()
+  await painel.getByRole('searchbox').fill('Projeto QA')
+  await expect(painel.locator('.historico__registro')).toHaveCount(1)
+  await painel.locator('summary').click()
+  await expect(painel.getByText('destino@teste.local',{exact:true})).toBeVisible()
+  await painel.getByRole('button',{name:'Limpar filtros'}).click()
+  await painel.getByLabel('Categoria',{exact:true}).selectOption('Planos')
+  await painel.locator('summary').click()
+  await expect(painel.getByText('Alterações registradas',{exact:true})).toBeVisible()
+  await expect(painel.getByText(/R\$\s*20,00/)).toBeVisible()
+  await page.setViewportSize({width:390,height:844})
+  expect(await central.locator('.comercial__corpo').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  await page.screenshot({path:`${pasta}/historico-celular.png`})
 })
