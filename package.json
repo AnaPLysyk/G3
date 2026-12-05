@@ -22,7 +22,12 @@
     "seed:exemplos": "tsx backend/site-publico/banco/semear-exemplos.ts",
     "test:carga": "node --import tsx tests/carga/leitura-publica.mjs",
     "test:e2e": "playwright test",
-    "prebuild:front": "node --test tests/unitario/editor-auth.test.mjs"
+    "prebuild:front": "node --test tests/unitario/editor-auth.test.mjs",
+    "docs:codigo": "node gerar-documentacao-tecnica.mjs",
+    "prebuild:api": "npm run docs:codigo",
+    "predev:api": "npm run docs:codigo",
+    "pretest:unit": "npm run docs:codigo",
+    "docs:codigo:check": "node gerar-documentacao-tecnica.mjs --check"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",

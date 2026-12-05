@@ -5284,6 +5284,67 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+  /api/v1/admin/documentacao-codigo:
+    get:
+      summary: Índice de arquivos e declarações do código
+      tags:
+        - Health
+      description: >-
+        🔒 **Precisa de login.**
+
+
+        Somente administradora. Metadados do código desta compilação: caminhos,
+        linhas, declarações, dependências, referências HTTP e migrations. Não
+        inclui conteúdo de arquivos, valores de configuração ou dados de contas.
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        "401":
+          description: Precisa fazer login ou o token não é mais válido.
+          content:
+            application/json:
+              schema:
+                description: Precisa fazer login ou o token não é mais válido.
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    description: Código do erro.
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    description: Explicação do erro.
+                    example: Autenticação obrigatória ou token inválido.
+                  details:
+                    type: object
+                    additionalProperties: true
+                    description: Informações extras (opcional).
+              example:
+                code: UNAUTHORIZED
+                message: Autenticação obrigatória ou token inválido.
+        "403":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
+        "503":
+          description: Formato padrão de erro da API.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/def-0"
   /api/v1/admin/infraestrutura/configuracao:
     put:
       summary: Atualiza o inventário da infraestrutura

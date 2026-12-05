@@ -85,3 +85,14 @@ Implementação mínima quando houver conta e credenciais de homologação:
 7. Cobrir pagamento, atraso, cancelamento, estorno, chargeback e falha temporária com testes de API antes de ativar em produção.
 
 Segredos necessários no ambiente futuro: chave de API do provedor e token de autenticação do webhook, diferentes entre homologação e produção. O token do webhook não deve ser a própria chave da API. Nenhum segredo deve ir para o frontend ou para o repositório.
+
+
+## Documentação do código na central administrativa
+
+A aba Documentação técnica foi substituída por um manual de 11 capítulos e uma referência navegável dos arquivos de frontend, backend, migrations, configurações e testes. A referência é gerada pelo script `gerar-documentacao-tecnica.mjs` antes do build da API, com metadados do compilador TypeScript (declarações, parâmetros, linhas, importações e chamadas identificadas) e referências HTTP/SQL. Não inclui o conteúdo literal dos arquivos, credenciais ou dados de contas. O arquivo gerado não entra no bundle público.
+
+- `npm run docs:codigo`: gera o índice no backend de origem e compilado.
+- `npm run docs:codigo:check`: detecta índice de origem desatualizado.
+- `GET /api/v1/admin/documentacao-codigo`: consulta exclusiva da administradora (401 sem sessão, 403 para conta comum, 503 quando o índice está indisponível). Resposta sem cache.
+- `DocumentacaoTecnica.tsx`: capítulos, busca por módulo/arquivo/função/rota, explicações das rotinas principais e links para o código no GitHub. Quando o Render informa o commit, os links apontam para aquela revisão.
+- O índice automático não equivale à revisão semântica de todas as linhas, nem à aprovação dos testes identificados. As descrições gerais complementam as explicações manuais. Swagger permanece separado para o contrato HTTP.

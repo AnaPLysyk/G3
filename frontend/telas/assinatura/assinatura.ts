@@ -295,6 +295,7 @@ export const listarSitesAdministrativos = (filtro: { busca?: string; publicacao?
 export const suspenderSite = (id: string, justificativa: string) => chamar<unknown>(`/admin/sites/${id}/suspender`, 'POST', { justificativa })
 export const reativarSite = (id: string, justificativa: string) => chamar<unknown>(`/admin/sites/${id}/reativar`, 'POST', { justificativa })
 export const buscarInfraestrutura = () => chamar<Infraestrutura>('/admin/infraestrutura')
+export const buscarDocumentacaoCodigo = () => chamar<import('../comercial/DocumentacaoTecnica').ArquivoDocumentado[]>('/admin/documentacao-codigo')
 export const salvarInfraestrutura = (configuracao: Pick<ConfiguracaoInfraestrutura, 'itens' | 'observacoes'>) =>
   chamar<ConfiguracaoInfraestrutura>('/admin/infraestrutura/configuracao', 'PUT', configuracao)
 export const urlDaDocumentacaoApi = () => api('').replace(/\/api\/v1$/, '/docs')

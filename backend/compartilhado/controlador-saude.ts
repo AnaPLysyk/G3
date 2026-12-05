@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { readFile } from 'node:fs/promises'
 import type { DadosSessao } from './contratos.js'
 import type { RepositorioPlataforma } from './banco/repositorio-plataforma.js'
 import type { EnviadorEmail } from '../autenticacao/servico-email.js'
@@ -141,6 +142,26 @@ export const registerHealthRoutes = async (
       }
     },
   )
+
+  // Índice técnico estático gerado no build. Não entrega o código-fonte nem lê segredos.
+  app.get('/api/v1/admin/documentacao-codigo', {
+    schema: {
+      tags: ['Health'],
+      summary: 'Índice de arquivos e declarações do código',
+      description: privateDoc('Somente administradora. Metadados do código desta compilação: caminhos, linhas, declarações, dependências, referências HTTP e migrations. Não inclui conteúdo de arquivos, valores de configuração ou dados de contas.'),
+      security: secured,
+      response: { 200: { type: 'array', items: { type: 'object', additionalProperties: true } }, 401: err401, 403: { $ref: 'ErrorResponse#' }, 503: { $ref: 'ErrorResponse#' } },
+    },
+  }, async (request, reply) => {
+    const sessao = await request.jwtVerify<DadosSessao>()
+    if (sessao.papel !== 'administradora') return reply.code(403).send({ code: 'FORBIDDEN', message: 'Acesso exclusivo da administradora.' })
+    try {
+      const dados = JSON.parse(await readFile(new URL('./documentos/documentacao-inventario.json', import.meta.url), 'utf8'))
+      return reply.header('Cache-Control', 'no-store').send(dados)
+    } catch {
+      return reply.code(503).send({ code: 'DOCUMENTACAO_INDISPONIVEL', message: 'O índice de código ainda não foi gerado neste ambiente.' })
+    }
+  })
 
   app.put<{ Body: { itens?: unknown; observacoes?: unknown } }>(
     '/api/v1/admin/infraestrutura/configuracao',

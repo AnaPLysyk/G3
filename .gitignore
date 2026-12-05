@@ -8,3 +8,6 @@ tsconfig.tsbuildinfo
 test-results
 test-results-*
 playwright-report
+
+# Inventário técnico gerado no build; não publicar no bundle do frontend.
+/backend/compartilhado/documentos/documentacao-inventario.json

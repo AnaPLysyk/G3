@@ -182,3 +182,23 @@ test('inventário da infraestrutura é editável só pela administradora e fica 
   const auditoria = await repositorio.listarAuditoriaComercial()
   assert.ok(auditoria.some((evento) => evento.acao === 'infraestrutura_alterada'))
 })
+
+
+test('índice técnico exige administradora, não contém código ou segredos e identifica arquivos reais', async () => {
+  const url='/api/v1/admin/documentacao-codigo'
+  assert.equal((await app.inject({method:'GET',url})).statusCode,401)
+  assert.equal((await app.inject({method:'GET',url,headers:auth(tokenComum)})).statusCode,403)
+  const resposta=await app.inject({method:'GET',url,headers:auth(tokenAdmin)})
+  assert.equal(resposta.statusCode,200)
+  assert.equal(resposta.headers['cache-control'],'no-store')
+  const dados=resposta.json()
+  assert.ok(Array.isArray(dados)&&dados.length>300)
+  const editor=dados.find(a=>a.caminho==='frontend/telas/editor/EditorDeSite.tsx')
+  assert.ok(editor.simbolos.some(s=>s.nome==='atualizarSite'&&s.linha>0&&s.fim>=s.linha))
+  const authFile=dados.find(a=>a.caminho==='backend/autenticacao/servico-autenticacao.ts')
+  assert.ok(authFile.simbolos.some(s=>s.nome==='autenticar'&&s.pai==='AutenticacaoService'))
+  assert.ok(dados.some(a=>a.tipo==='sql'&&a.tabelas.length>0))
+  assert.ok(!dados.some(a=>a.caminho.startsWith('.env')||'fonte' in a||'conteudo' in a))
+  assert.ok(!resposta.body.includes(process.env.ADMIN_PASSWORD))
+  assert.ok(!resposta.body.includes(process.env.JWT_SECRET))
+})
