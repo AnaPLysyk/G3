@@ -90,15 +90,15 @@ for (const largura of [1440, 390]) {
         ...[1, 2, 3, 4, 5].flatMap((n) => [`main > section:nth-of-type(${n})`, `main > section:nth-of-type(${n}) .site-componente--titulo`])]
       const lista = []
       for (const alvo of alvos) lista.push(await medir(page, alvo))
-      const rotulos = await page.locator('main > section > h2').evaluateAll((titulos) => titulos.map((h2) => getComputedStyle(h2, '::after').content))
+      const rotulos = await page.locator('main > section[data-rotulo-numerado] > h2').allInnerTexts()
       return { lista, rotulos }
     }
     const modelo = await medidas('g3', criarSiteG3Institucional())
     const proprio = await medidas('g3-proprio', comIdsProprios(criarSiteG3Institucional(), { 'g3-abertura': 'a1', 'g3-empresa': 'b2', 'g3-produtos': 'c3', 'g3-tecnologia': 'd4', 'g3-fechamento': 'e5' }))
     expect(await page.locator('#a1, #b2, #c3, #d4, #e5').count(), 'ids próprios no DOM').toBe(5)
     expect(proprio).toEqual(modelo)
-    expect(modelo.rotulos).toContain('"01 / A EMPRESA"')
-    expect(modelo.rotulos).toContain('"03 / TECNOLOGIA"')
+    expect(modelo.rotulos).toContain('01 / A EMPRESA')
+    expect(modelo.rotulos).toContain('03 / TECNOLOGIA')
   })
 }
 

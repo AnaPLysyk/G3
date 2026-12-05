@@ -45,7 +45,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await expect(situacao).toContainText('ainda não publicado')
   await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
   await expect(await linkDoSite()).toBe('')
-  const caminho = `/p/${(await page.evaluate(async () => {
+  const caminho = `/${(await page.evaluate(async () => {
     const token = sessionStorage.getItem('portfolio_access_token')
     const resposta = await fetch('/api/v1/me/portfolio', { headers: { Authorization: `Bearer ${token}` } })
     return (await resposta.json()).endereco
@@ -61,6 +61,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await visitante.goto(caminho)
   const publicado = visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')
   await expect(publicado).toContainText('Versão 1', { timeout: 20_000 })
+  expect(new URL(await linkDoSite()).pathname).toBe(caminho)
 
   // Editar e salvar rascunho: o editor mostra a pendência e o visitante continua vendo a versão 1.
   await escreverNaPrevia(marca, 'Versão 2')
@@ -68,6 +69,7 @@ test('editar → salvar (visitante não vê) → publicar (visitante vê) → ed
   await expect(situacao).toContainText('alterações não publicadas')
   await visitante.reload()
   await expect(publicado).toContainText('Versão 1', { timeout: 20_000 })
+  expect(new URL(await linkDoSite()).pathname).toBe(caminho)
   await expect(publicado).not.toContainText('Versão 2')
   // O dono, ao recarregar o editor, continua vendo o rascunho.
   await page.reload()
