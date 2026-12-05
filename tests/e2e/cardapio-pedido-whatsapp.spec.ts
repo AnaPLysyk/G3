@@ -543,3 +543,27 @@ test('dois cardápios duplicados na mesma página mantêm pedidos e campos indep
   await expect(b.locator('[data-item]')).toHaveCount(0)
  }finally{await visita.pagina.context().close()}
 })
+
+test('links de contato do cardapio abrem WhatsApp fora do iframe', async ({ request, browser }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente de teste local.')
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  const documento = siteComWhatsapp(NUMERO_A)
+  documento.paginas[0].secoes[1].componentes.push({
+    id: 'contato-qa', tipo: 'botao', titulo: 'Contato QA', texto: '', link: '', midia: '', itens: [], preco: ''
+  })
+  expect((await publicar(request, token, primeiro, documento)).status()).toBe(200)
+  const { pagina, site } = await abrirSite(browser, primeiro)
+  try {
+    const contexto = pagina.context()
+    await contexto.route('https://wa.me/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'WhatsApp QA' }))
+    for (const link of [site.locator('.site-renderer__rodape a[href^="https://wa.me/"]'), site.getByRole('link', {name: 'Contato QA', exact: true})]) {
+      await expect(link).toHaveAttribute('href', 'https://wa.me/' + NUMERO_A)
+      await expect(link).toHaveAttribute('target', '_blank')
+      const [popup] = await Promise.all([contexto.waitForEvent('page'), link.click()])
+      await popup.waitForURL('https://wa.me/' + NUMERO_A)
+      await popup.close()
+    }
+    await expect(site.locator('.cardapio__produto').first()).toBeVisible()
+  } finally { await pagina.context().close() }
+})

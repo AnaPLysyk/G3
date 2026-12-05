@@ -1049,7 +1049,7 @@ function renderizarComponente({
       if (componente.tipo === 'link' && estiloDaSecao?.apresentacao === 'contato-de-portfolio') {
         return <a className={classe} style={estilo} href={link} target={link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" onClick={selecionar}><strong>{label}</strong><span>{alcanceDoLink(link)} ↗</span></a>
       }
-      return <a className={classe} style={estilo} href={modoEdicao ? undefined : link} onClick={selecionar}>{label}</a>
+      return <a className={classe} style={estilo} href={modoEdicao ? undefined : link} target={/^https?:/i.test(link) ? "_blank" : undefined} rel="noopener noreferrer" onClick={selecionar}>{label}</a>
     }
     return <button className={classe} style={estilo} type="button" onClick={selecionar}>{label}</button>
   }
@@ -1251,18 +1251,19 @@ export default function RenderizadorDeSite({
   const digitos = (site.whatsapp ?? '').replace(/\D/g, '')
   const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
   const emoji = EMOJI_POR_SEGMENTO[site.segmento] ?? EMOJI_POR_TIPO[site.tipo] ?? '✦'
-  const linkPadrao = numeroDoWhatsapp ? `https://wa.me/${numeroDoWhatsapp}` : ''
+  const linkGlobal = numeroDoWhatsapp ? `https://wa.me/${numeroDoWhatsapp}` : ''
   // Rodapé do cardápio: lema da abertura e WhatsApp da loja (o mesmo número do botão de pedido).
   const aberturaDaLoja = secoes.find((secao) => estiloDaSecaoComAcabamento(secao)?.apresentacao === 'abertura-de-loja')
   const lemaDaLoja = site.rodape?.lema ?? aberturaDaLoja?.componentes.find((componente) => componente.tipo === 'texto')?.texto ?? ''
   const { complemento: complementoDoRodape, aviso: avisoDoRodape } = complementoEAvisoDoRodape(site)
   const editarGlobal=(campo:CampoEditavel,secaoId='')=>modoEdicao&&aoEditarTexto?(valor:string)=>aoEditarTexto({campo,secaoId,componenteId:null},valor):undefined
   const [marcaLinha1, marcaLinha2] = linhasDaMarca(site.nome)
-  const numeroDaLoja = secoes.flatMap(componentesComFilhos).find((componente) => componente.tipo === 'whatsapp')?.whatsapp?.numero ?? ''
+  const numeroDaLoja = secoes.flatMap(componentesComFilhos).find((componente) => componente.tipo === 'whatsapp' && componente.whatsapp?.ativo)?.whatsapp?.numero ?? ''
   const lojaValida = numeroDaLoja ? validarNumeroWhatsapp(numeroDaLoja) : null
   const whatsappDaLoja = lojaValida?.valido
     ? { link: `https://wa.me/${lojaValida.numero}`, texto: lojaValida.numero.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') }
     : null
+  const linkPadrao = lojaDeCardapio ? (whatsappDaLoja?.link ?? linkGlobal) : linkGlobal
   const heroEscuroDaPagina = componentesDaSecao(secoes[0] ?? { id: '', titulo: '', visivel: true, componentes: [] })[0]?.tipo === 'titulo'
     && heroEscuro(secoes[0].estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao)
   const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
@@ -1646,7 +1647,7 @@ export default function RenderizadorDeSite({
               {lojaDeCardapio && cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`} onClick={(evento) => irParaSecaoDoMenu(evento, idDoResumo(cardapioAtivo?.id))}>{rotuloDoPedido}</a>}
             </nav>
             {site.chamada?.texto && urlSegura(site.chamada.link) && (
-              <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}><Editavel valor={site.chamada.texto} aoConfirmar={editarGlobal('chamadaDoSite')} placeholder="Texto do botão" /></a>
+              <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} target={/^https?:/i.test(urlSegura(site.chamada.link)) ? "_blank" : undefined} rel="noopener noreferrer" onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}><Editavel valor={site.chamada.texto} aoConfirmar={editarGlobal('chamadaDoSite')} placeholder="Texto do botão" /></a>
             )}
           </header>
         )}
@@ -1758,14 +1759,14 @@ export default function RenderizadorDeSite({
               <nav aria-label="Atalhos do rodapé">
                 {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!lojaDeCardapio || estiloDaSecaoComAcabamento(secao)?.apresentacao !== 'abertura-de-loja')).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={secao.rotuloDoMenu||secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do atalho" /></a>)}
                 {cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`}>{rotuloDoPedido}</a>}
-                {lojaDeCardapio && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
+                {lojaDeCardapio && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} target="_blank" rel="noopener noreferrer" onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{lojaDeCardapio ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
             )}
             {(modoEdicao || site.rodape?.esquerda || site.rodape?.direita) && (
               <p className="site-renderer__rodape-texto"><span><Editavel valor={site.rodape?.esquerda??''} aoConfirmar={editarGlobal('rodapeEsquerda')} placeholder="Texto esquerdo do rodapé" /></span><span><Editavel valor={site.rodape?.direita??''} aoConfirmar={editarGlobal('rodapeDireita')} placeholder="Texto direito do rodapé" /></span></p>
             )}
-            {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
+            {linkPadrao && aparencia.varianteDoRodape !== 'navegacao' && <a href={modoEdicao ? undefined : linkPadrao} target="_blank" rel="noopener noreferrer" onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>Fale com a gente no WhatsApp</a>}
             {lojaDeCardapio && (modoEdicao||lemaDaLoja) && <p className="acai-thais__lema"><Editavel valor={lemaDaLoja} aoConfirmar={editarGlobal('rodapeLema')} placeholder="Lema da loja" /></p>}
             <small>© {new Date().getFullYear()} <Editavel valor={site.nome} aoConfirmar={editarGlobal('nomeDoSite')} placeholder="Nome do site" />{lojaDeCardapio && <Editavel valor={complementoDoRodape} aoConfirmar={editarGlobal('rodapeComplemento')} placeholder="Complemento do copyright" />}</small>
             {lojaDeCardapio && (modoEdicao||avisoDoRodape) && <span className="acai-thais__valores"><Editavel valor={avisoDoRodape} aoConfirmar={editarGlobal('rodapeAviso')} placeholder="Aviso do rodapé" /></span>}
