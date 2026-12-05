@@ -43,9 +43,14 @@ export default function AbaHistorico(){
  if(erro)return <p className="comercial__erro" role="alert">{erro}</p>
  if(!eventos)return <p role="status">Carregando histórico…</p>
  return <section className="historico" aria-label="Registro de auditoria">
-  <header className="historico__topo"><div><h3>Histórico administrativo</h3><p>Registro cronológico das ações administrativas. Consulte os detalhes sem alterar os registros.</p></div><span>{eventos.length} registros retornados</span></header>
-  <div className="historico__filtros" role="search" aria-label="Filtrar histórico"><label>Buscar ação, pessoa ou identificação<input type="search" value={busca} onChange={e=>{setBusca(e.target.value);setLimite(30)}} placeholder="Ex.: pagamento, nome ou e-mail"/></label><label>Categoria<select aria-label="Categoria" value={grupo} onChange={e=>{setGrupo(e.target.value);setLimite(30)}}><option value="">Todas as categorias</option>{grupos.map(g=><option key={g}>{g}</option>)}</select></label><button type="button" onClick={()=>{setBusca('');setGrupo('');setLimite(30)}}>Limpar filtros</button></div>
-  <p className="historico__total" role="status">{filtrados.length} registros encontrados</p>
+  <header className="historico__topo">
+   <div className="historico__titulo"><h3>Histórico administrativo</h3><span className="historico__total" role="status">{filtrados.length} registros encontrados</span></div>
+   <div className="historico__filtros" role="search" aria-label="Filtrar histórico">
+    <input type="search" aria-label="Buscar ação, pessoa ou identificação" value={busca} onChange={e=>{setBusca(e.target.value);setLimite(30)}} placeholder="Buscar ação, nome ou e-mail"/>
+    <select aria-label="Categoria" value={grupo} onChange={e=>{setGrupo(e.target.value);setLimite(30)}}><option value="">Todas as categorias</option>{grupos.map(g=><option key={g}>{g}</option>)}</select>
+    <button type="button" aria-label="Limpar filtros" onClick={()=>{setBusca('');setGrupo('');setLimite(30)}}>Limpar</button>
+   </div>
+  </header>
   {filtrados.length===0?<p className="comercial__nota">{eventos.length?'Nenhum registro corresponde aos filtros.':'Nenhuma ação administrativa registrada.'}</p>:<ul className="historico__lista" aria-label="Histórico administrativo">{filtrados.slice(0,limite).map((e,i)=>{
    const anterior=filtrados[i-1]
    const alvo=e.alvoNome||e.alvoEmail||(typeof e.detalhes.enderecoAtual==='string'?e.detalhes.enderecoAtual:typeof e.detalhes.nome==='string'?e.detalhes.nome:undefined)||'Identificador disponível nos detalhes'

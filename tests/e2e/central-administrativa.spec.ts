@@ -243,6 +243,20 @@ test('histórico organiza ações, filtra e expande detalhes sem expor valores p
   const painel=central.getByRole('region',{name:'Registro de auditoria'})
   await expect(painel.getByRole('status')).toHaveText('3 registros encontrados')
   await expect(painel.locator('.historico__registro')).toHaveCount(3)
+  const topo=painel.locator('.historico__topo')
+  await expect(topo.getByRole('search')).toBeVisible()
+  const medidas=await painel.evaluate(el=>{
+    const topo=el.querySelector('.historico__topo')!,filtro=el.querySelector('input[type=search]')!,linha=el.querySelector('.historico__registro summary')!,corpo=el.closest('.comercial__corpo')!
+    return {topo:topo.getBoundingClientRect().height,filtro:filtro.getBoundingClientRect().height,linha:linha.getBoundingClientRect().height,scroll:getComputedStyle(corpo).scrollbarColor,overflow:getComputedStyle(corpo).overflowY}
+  })
+  expect(medidas.topo).toBeLessThanOrEqual(70)
+  expect(medidas.filtro).toBeLessThanOrEqual(32)
+  expect(medidas.linha).toBeLessThanOrEqual(65)
+  expect(medidas.scroll).not.toBe('auto')
+  expect(medidas.overflow).toBe('auto')
+  await page.setViewportSize({width:1360,height:636})
+  expect(await topo.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThanOrEqual(52)
+  await page.screenshot({path:`${pasta}/historico-compacto.png`})
   await expect(painel.getByText('Cobrança de teste encerrada')).toBeHidden()
   await painel.getByLabel('Categoria',{exact:true}).selectOption('Pagamentos')
   await expect(painel.locator('.historico__registro')).toHaveCount(1)

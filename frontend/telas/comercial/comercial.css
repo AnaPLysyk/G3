@@ -536,3 +536,28 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .historico__mudancas>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;border-top:1px solid var(--linha);padding:8px 0}
 .historico__mudancas span{display:grid;overflow-wrap:anywhere}
 @media(max-width:720px){.historico__filtros{grid-template-columns:1fr}.historico__registro summary{grid-template-columns:10px minmax(0,1fr) auto;gap:6px 9px}.historico__pessoa,.historico__alvo{grid-column:2}.historico__abrir{grid-row:1;grid-column:3}.historico__mudancas>div{grid-template-columns:1fr 1fr}.historico__mudancas strong{grid-column:1/-1}}
+
+/* Histórico: barra de ferramentas compacta e uma única rolagem do conteúdo. */
+.comercial__corpo[data-aba='historico']{padding-top:4px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--suave) 38%,transparent) transparent}
+.comercial__corpo[data-aba='historico']::-webkit-scrollbar{width:5px}
+.comercial__corpo[data-aba='historico']::-webkit-scrollbar-track{background:transparent}
+.comercial__corpo[data-aba='historico']::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--suave) 38%,transparent);border-radius:8px}
+.comercial__corpo[data-aba='historico']::-webkit-scrollbar-thumb:hover{background:var(--suave)}
+.historico{gap:5px;align-content:start}
+.historico__topo{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px 14px;padding:7px 2px;background:var(--fundo);border-bottom:1px solid var(--linha)}
+.historico__titulo{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
+.historico__topo h3{font-size:.95rem;line-height:1.25}
+.historico__total{margin:0;font-size:.72rem;white-space:nowrap}
+.historico__filtros{flex:0 1 560px;display:grid;grid-template-columns:minmax(120px,1fr) minmax(120px,170px) auto;align-items:center;gap:6px;padding:0;border:0;border-radius:0;background:transparent;min-width:0}
+.comercial .historico__filtros :is(input,select,button){height:30px;min-height:30px;font-size:.76rem;padding:3px 8px;box-sizing:border-box}
+.historico__filtros button{white-space:nowrap}
+.historico__lista{gap:4px}
+.historico__dia{margin:8px 0 4px;font-size:.74rem}
+.historico__registro summary{padding:7px 10px;gap:8px}
+.historico__acao,.historico__pessoa,.historico__alvo{gap:2px}
+@media(max-width:760px){
+ .historico__topo{align-items:stretch;gap:6px}
+ .historico__filtros{flex:1 1 100%;grid-template-columns:minmax(0,1fr) auto}
+ .historico__filtros input{grid-column:1/-1}
+ .historico__registro summary{padding:8px;gap:4px 8px}
+}
