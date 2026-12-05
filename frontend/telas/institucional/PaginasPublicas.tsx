@@ -25,7 +25,7 @@ function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) 
   }, [titulo])
 
   return (
-    <div className="institucional" data-tema={window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro'}>
+    <div className="institucional" tabIndex={0} role="region" aria-label={titulo} data-tema={window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro'}>
       <header className="institucional__topo">
         <a className="institucional__marca" href="/">Prumo</a>
         <nav aria-label="Páginas do Prumo">
@@ -54,7 +54,12 @@ export function PaginaDeDocumentacao() {
     ['Publique', 'Seu site recebe um endereço público próprio no Prumo. Você pode continuar editando e republicar quando quiser.'],
   ]
   const recursos = [
-    ['Editor visual', 'Criação de páginas sem precisar escrever código.'],
+    ['Editor visual', 'Selecione elementos na página ou na árvore de camadas, altere conteúdo, aparência e propriedades e confira a prévia.'],
+    ['Biblioteca de componentes', '40 tipos de componentes, incluindo textos, imagens, galerias, formulários, cardápios, movimento contínuo e cenas 3D paramétricas.'],
+    ['Modelos de site', 'Comece por um dos dez tipos de site ou por um site em branco; adapte a composição ao seu negócio.'],
+    ['Movimento e camadas', 'Configure fundos, partículas, cursor, animações e cascatas. Imagens compostas podem ser substituídas, mas suas partes raster não são objetos independentes.'],
+    ['Estúdio 3D', 'Escolha formas, quantidade, cor, material, iluminação, câmera e movimento. Não é um modelador de malhas livre.'],
+    ['Organização e revisão', 'Use seleção, agrupamento, bloqueio, busca, desfazer e refazer; confira desktop, tablet e celular antes de publicar.'],
     ['Sites independentes', 'Cada site mantém conteúdo, rascunho, publicação e endereço próprios.'],
     ['Assistente configurável', 'Crie fluxos de perguntas e respostas e publique o assistente junto com o site.'],
     ['Contato e pedidos', 'Recursos para receber contatos e montar experiências adequadas ao objetivo da página.'],
@@ -92,7 +97,7 @@ export function PaginaDeDocumentacao() {
     <section id="pagamento" className="institucional__bloco-doc">
       <h2>Período gratuito e planos</h2>
       <p>Você pode criar e salvar rascunhos gratuitamente. O período de teste começa na primeira publicação e dura 30 dias. Depois, um plano ativo mantém o site publicado e libera os serviços descritos na oferta escolhida.</p>
-      <p>Depois do período gratuito, o plano de R$ 19,90 por mês mantém um site no ar. O pagamento é feito por Pix: você aceita a assinatura, informa o nome de quem fez o pagamento e a equipe ativa o plano somente depois de conferir o recebimento.</p>
+      <p>Consulte os preços e limites vigentes na página de planos. O pagamento é feito por Pix: aceite a assinatura, informe o pagamento e aguarde a conferência pela equipe. Informar o pagamento não equivale à ativação. A administração também pode conceder acesso por cortesia, conforme as regras da plataforma.</p>
       <a href="/planos">Consultar planos e valores atuais</a>
     </section>
     <section id="seguranca" className="institucional__bloco-doc">
@@ -148,6 +153,7 @@ export function PaginaDePlanos() {
           ))}
         </div>
       )}
+      <section className="institucional__bloco-doc"><h2>Como contratar e acompanhar o pagamento</h2><p>Escolha um plano disponível na área da conta, aceite a assinatura, efetue o Pix conforme as instruções e informe o pagamento. Acompanhe a confirmação na área de assinatura; a liberação depende da conferência pela equipe.</p><p>O período gratuito é destinado a contas elegíveis e começa na primeira publicação bem-sucedida. Confira o limite de sites e os serviços incluídos em cada oferta.</p></section>
       <p className="institucional__sub">Ao criar a conta você concorda com os <a href="/termos">Termos de uso</a> e a <a href="/privacidade">Política de privacidade</a>.</p>
     </Moldura>
   )
@@ -165,7 +171,7 @@ export function PaginaDeTermos() {
       <h2>3. Conteúdo publicado</h2>
       <p>O conteúdo dos sites é de responsabilidade de quem o publica. Você declara ter direito de usar textos, imagens e marcas que publicar. Não é permitido publicar conteúdo ilegal, que viole direitos de terceiros, enganoso, de golpe ou que ataque pessoas. Sites que violem estes termos podem ser suspensos.</p>
       <h2>4. Período gratuito, planos e pagamento</h2>
-      <p>O período gratuito dura 30 dias a partir da primeira publicação. Depois dele, o plano de R$ 19,90 por mês mantém um site publicado. O aceite da assinatura e o aviso de pagamento são etapas separadas; a assinatura só é ativada depois que a equipe confere o Pix. Valores e limites atuais ficam na página de planos.</p>
+      <p>Para contas elegíveis, o período gratuito dura 30 dias a partir da primeira publicação bem-sucedida, com limite de um site publicado. O aceite da assinatura e o aviso de pagamento são etapas separadas; a assinatura só é ativada depois da conferência do Pix pela equipe. Os valores, limites e serviços vigentes são apresentados na <a href="/planos">página de planos</a>. A criação personalizada, quando oferecida, pode ter cobrança separada.</p>
       <h2>5. Cancelamento e suspensão</h2>
       <p>Você pode cancelar a assinatura quando quiser; o acesso segue até o fim do período já pago. Contas com pagamento vencido ou que descumpram estes termos podem ter os sites tirados do ar até a regularização.</p>
       <h2>6. Assistente</h2>
@@ -182,7 +188,7 @@ export function PaginaDePrivacidade() {
   return (
     <Moldura titulo="Política de privacidade">
       <h1>Política de privacidade</h1>
-      <p className="institucional__sub">Última atualização: dezembro de 2026. Segue a Lei Geral de Proteção de Dados (LGPD).</p>
+      <p className="institucional__sub">Última atualização: dezembro de 2026. Informações sobre tratamento de dados pessoais e direitos previstos na Lei Geral de Proteção de Dados (LGPD).</p>
       <h2>1. Quais dados coletamos</h2>
       <p>Nome, e-mail e senha (guardada de forma protegida) para criar a conta; o conteúdo dos seus sites; dados de assinatura e pagamento (plano, valores, datas e referência do Pix, sem número de cartão); e registros técnicos de acesso e segurança.</p>
       <h2>2. Para que usamos</h2>
@@ -190,7 +196,7 @@ export function PaginaDePrivacidade() {
       <h2>3. Visitantes dos seus sites</h2>
       <p>Perguntas feitas ao assistente de um site são enviadas ao Prumo para gerar a resposta. Quem publica o site é responsável por informar seus visitantes sobre o uso dos dados que coletar por pedidos ou contatos.</p>
       <h2>4. Compartilhamento</h2>
-      <p>Não vendemos seus dados. Usamos fornecedores para operar o serviço: hospedagem, banco de dados e envio de e-mails. Se você entrar com Google, recebemos nome e e-mail da sua conta Google.</p>
+      <p>Não vendemos seus dados. Usamos fornecedores para operar o serviço, incluindo hospedagem (Render), banco de dados (Neon) e e-mails transacionais (Brevo). Se você entrar com Google, recebemos informações de identificação necessárias à autenticação. Ao abrir um pedido no WhatsApp, você passa a utilizar um serviço externo, sujeito às próprias condições e política de privacidade.</p>
       <h2>5. Seus direitos</h2>
       <p>Você pode pedir acesso, correção ou exclusão dos seus dados, e a portabilidade, pelo canal de suporte indicado na sua conta. Alguns dados de cobrança podem ser mantidos pelo prazo exigido em lei.</p>
       <h2>6. Segurança e retenção</h2>

@@ -13,6 +13,8 @@ export interface ConfigDoFluxo {
   // ----- cascata -----
   // Textura do líquido que cai (imagem repetida na vertical).
   texturaLiquido: string
+  // Quando definido, a mão é uma camada separada da imagem de origem (mesmo quadro de referência).
+  imagemMao?: string
   // Linha (em unidades de uma foto com 600 de largura) em que a foto termina e a cascata continua.
   corte: number
   // Linha da foto em que começa a lista de bordas do líquido e as bordas esquerda/direita de cada linha (pares).

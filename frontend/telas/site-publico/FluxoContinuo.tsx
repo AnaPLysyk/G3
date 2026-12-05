@@ -6,6 +6,21 @@ import type { ConfigDoFluxo } from '../../compartilhado/fluxo'
 // É imagem + canvas: não há simulação física em 3D.
 
 const LARGURA_DA_FOTO = 600
+const maosNaEdicao = new WeakMap<HTMLCanvasElement,{imagem:HTMLImageElement;matriz:DOMMatrix}>()
+export function atingiuMaoDaCascata(tela:HTMLCanvasElement,x:number,y:number){
+  const mao=maosNaEdicao.get(tela)
+  if(!mao)return false
+  try{
+    const p=mao.matriz.inverse().transformPoint({x,y})
+    const escala=mao.imagem.naturalWidth/LARGURA_DA_FOTO
+    const sx=Math.floor(p.x*escala),sy=Math.floor(p.y*escala)
+    if(sx<0||sy<0||sx>=mao.imagem.naturalWidth||sy>=mao.imagem.naturalHeight)return false
+    const teste=tela.ownerDocument.createElement('canvas');teste.width=1;teste.height=1
+    const g=teste.getContext('2d');if(!g)return false
+    g.drawImage(mao.imagem,sx,sy,1,1,0,0,1,1)
+    return g.getImageData(0,0,1,1).data[3]>32
+  }catch{return false}
+}
 // Linha em que a cauda assume a largura e o caminho do protótipo aprovado (a fita antes disso segue as bordas medidas na foto).
 const CAUDA_DESDE = 426
 const suave = (a: number, b: number, v: number) => {
@@ -47,6 +62,8 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
     const rolagemAtual = () => moldura && raiz ? Math.max(0, moldura.getBoundingClientRect().top - raiz.getBoundingClientRect().top) : window.scrollY
     const foto = new Image()
     const textura = new Image()
+    const mao = config.imagemMao ? new Image() : null
+    const totalDeImagens = mao ? 3 : 2
     const corte = config.corte
     const limitesDe = lerLimites(config)
     const velocidade = Math.max(0, config.velocidade) / 100
@@ -167,7 +184,7 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
     }
 
     function pintar(tempo: number) {
-      if (carregadas < 2 || !W) return
+      if (carregadas < totalDeImagens || !W) return
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx!.clearRect(0, 0, W, H)
       const celular = W <= 800
@@ -186,6 +203,8 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
       // O limite da imagem e da cascata usa a mesma transformação do desenho.
       if(modoEdicao){
         const matriz=ctx!.getTransform()
+        canvas!.dataset.fluxoTransform=[matriz.a,matriz.b,matriz.c,matriz.d,matriz.e,matriz.f].join(',')
+        if(mao?.naturalWidth)maosNaEdicao.set(canvas!,{imagem:mao,matriz})
         const ponto=matriz.transformPoint({x:0,y:corte})
         canvas!.dataset.fluxoLimite=String(ponto.y-(matriz.b/matriz.a)*ponto.x)
         canvas!.dataset.fluxoInclinacao=String(matriz.b/matriz.a)
@@ -193,6 +212,7 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
       if (rolagem < topo + (corte + 10) * sx) {
         ctx!.drawImage(foto, 0, 0, foto.naturalWidth, corte * ih, 0, 0, LARGURA_DA_FOTO, corte)
         if (camada) { atualizarCamada(tempo); ctx!.drawImage(camada, 0, 0, camada.width, camada.height, 0, 0, LARGURA_DA_FOTO, corte) }
+        if (mao?.naturalWidth) ctx!.drawImage(mao,0,0,mao.naturalWidth,corte*mao.naturalWidth/LARGURA_DA_FOTO,0,0,LARGURA_DA_FOTO,corte)
       }
       // Fatias de 1 pixel perto da foto (onde as duas imagens se misturam) e de 3 pixels no resto: menos chamadas de desenho por quadro.
       const passo = 1 / (dpr * sx)
@@ -269,9 +289,10 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
       quadro = requestAnimationFrame(laco)
     }
 
-    const aoCarregar = () => { carregadas += 1; if (carregadas === 2) { try { prepararMovimento() } catch { camada = null } medir(); quadro = requestAnimationFrame(laco) } }
+    const aoCarregar = () => { if(!vivo)return; carregadas += 1; if (carregadas === totalDeImagens) { try { prepararMovimento() } catch { camada = null } medir(); quadro = requestAnimationFrame(laco) } }
     foto.onload = aoCarregar
     textura.onload = aoCarregar
+    if(mao){mao.onload=aoCarregar;mao.onerror=aoCarregar;mao.src=config.imagemMao!}
     foto.src = imagem
     textura.src = config.texturaLiquido
     const aoRolar = () => pintar(t)
@@ -281,6 +302,7 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
     window.addEventListener('scroll', aoRolar, { passive: true })
     return () => {
       vivo = false
+      maosNaEdicao.delete(canvas)
       observador?.disconnect()
       moldura?.removeEventListener('scroll', aoRolar)
       cancelAnimationFrame(quadro)
@@ -288,7 +310,7 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
       window.removeEventListener('scroll', aoRolar)
       repintar.current = () => {}
     }
-  }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha, modoEdicao])
+  }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha, config.imagemMao, modoEdicao])
 
   return <canvas ref={tela} className="site-fluxo-cascata" aria-hidden="true" />
 }

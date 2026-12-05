@@ -16,7 +16,7 @@ import type {
 } from '../../compartilhado/modelo-site'
 import { fluxoNormalizado } from '../../compartilhado/fluxo'
 import { PEDIDO_VAZIO, pedidoValido, validarNumeroWhatsapp, type ConfigDoCardapio, type ConfigDoWhatsapp, type Pedido } from '../../compartilhado/pedido'
-import { CamadaDeMidia, CascataContinua } from './FluxoContinuo'
+import { CamadaDeMidia, CascataContinua, atingiuMaoDaCascata } from './FluxoContinuo'
 import { BotaoWhatsapp, CardapioInterativo, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
 
@@ -608,6 +608,7 @@ function renderizarComponente({
   produtoSelecionado,
   aoSelecionarProduto,
   aoAcaoProduto,
+  aoSelecionarObjeto3D,
   primeiro,
 }: {
   // Desenha os elementos que estão dentro deste (cartão, container, colunas, grade); cada um volta a passar por Componente.
@@ -616,6 +617,7 @@ function renderizarComponente({
   secaoId: string
   // Primeiro elemento da seção: a trajetória do portfólio abre o primeiro marco, como no site aprovado.
   primeiro?: boolean
+  aoSelecionarObjeto3D?: (indice:number)=>void
   produtoSelecionado?: string
   aoSelecionarProduto?: (id: string) => void
   aoAcaoProduto?: (id: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
@@ -987,7 +989,7 @@ function renderizarComponente({
     )
   }
   if(componente.tipo==='cena-3d')return <figure className={classe} style={estilo} onClick={selecionar}>
-    <Cena3D config={componente.cena3d} modoEdicao={modoEdicao} semMovimento={aparencia.movimento==='nenhum'}/>
+    <Cena3D config={componente.cena3d} modoEdicao={modoEdicao} semMovimento={aparencia.movimento==='nenhum'} aoSelecionarObjeto={aoSelecionarObjeto3D}/>
     {(titulo||modoEdicao)&&<figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Título da cena"/></figcaption>}
     {(texto||modoEdicao)&&<p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Legenda da cena"/></p>}
   </figure>
@@ -1304,6 +1306,7 @@ export default function RenderizadorDeSite({
       modoEdicao={modoEdicao}
       selecionado={modoEdicao && componenteSelecionado === componente.id}
       aoSelecionar={() => aoSelecionarComponente?.(secao.id, componente.id)}
+      aoSelecionarObjeto3D={modoEdicao&&!bloqueadosDaPagina.has(componente.id)&&aoSelecionarParteFluxo?i=>aoSelecionarParteFluxo(secao.id,componente.id,'3d-objeto-'+i):undefined}
       produtoSelecionado={modoEdicao && produtoSelecionado?.componenteId === componente.id ? produtoSelecionado.produtoId : undefined}
       aoSelecionarProduto={modoEdicao && !bloqueadosDaPagina.has(componente.id) && aoSelecionarProduto ? id => aoSelecionarProduto(secao.id, componente.id, id) : undefined}
       aoAcaoProduto={modoEdicao && !bloqueadosDaPagina.has(componente.id) && aoAcaoProduto ? (id, acao) => aoAcaoProduto(secao.id, componente.id, id, acao) : undefined}
@@ -1510,7 +1513,7 @@ export default function RenderizadorDeSite({
               evento.stopPropagation();evento.preventDefault()
               const x=(evento.clientX-b.left)*tela.width/b.width, y=(evento.clientY-b.top)*tela.height/b.height
               const limite=Number(tela.dataset.fluxoLimite)+Number(tela.dataset.fluxoInclinacao)*x
-              if(aoSelecionarParteFluxo&&Number.isFinite(limite))aoSelecionarParteFluxo(origem.id,componenteDoFluxo.id,y<limite?'origem':'textura')
+              if(aoSelecionarParteFluxo&&Number.isFinite(limite))aoSelecionarParteFluxo(origem.id,componenteDoFluxo.id,y<limite?(atingiuMaoDaCascata(tela,x,y)?'mao':'origem'):'textura')
               else aoSelecionarComponente(origem.id,componenteDoFluxo.id)
               return
             }
@@ -1581,7 +1584,7 @@ export default function RenderizadorDeSite({
         <div className="site-renderer__overlay" aria-hidden="true" style={camadaDeSobreposicao(aparencia)} />
       )}
       {componenteDoFluxo && configDoFluxo && (configDoFluxo.modo === 'cascata'
-        ? <CascataContinua imagem={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado || semMovimento} modoEdicao={modoEdicao} />
+        ? <CascataContinua imagem={urlSegura(componenteDoFluxo.midia)} config={{...configDoFluxo,imagemMao:urlSegura(configDoFluxo.imagemMao)}} pausado={movimentoPausado || semMovimento} modoEdicao={modoEdicao} />
         : <CamadaDeMidia midia={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado} semMovimento={semMovimento} />)}
       <div className="site-renderer__conteudo">
         {(modoEdicao || site.nome || urlSegura(site.logo) || secoes.length > 1 || menuDePaginas.length > 1) && (

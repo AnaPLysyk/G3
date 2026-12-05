@@ -1,5 +1,8 @@
 /* Páginas públicas de documentação, planos, termos e privacidade. Usa as cores do sistema de design. */
-.institucional { min-height: 100dvh; color: var(--ds-texto); background: var(--ds-fundo); font-family: inherit; }
+.institucional { box-sizing: border-box; height: 100dvh; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; color: var(--ds-texto); background: var(--ds-fundo); font-family: inherit; }
+.institucional:focus-visible { outline: 2px solid var(--ds-acento); outline-offset: -2px; }
+.institucional__conteudo { overflow-wrap: anywhere; }
+.institucional__topo a[aria-current=page] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .institucional__topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 960px; margin: 0 auto; padding: 18px 16px; }
 .institucional__marca { color: var(--ds-titulo); font-size: 1.2rem; font-weight: 800; text-decoration: none; }
 .institucional__topo nav { display: flex; gap: 16px; flex-wrap: wrap; }

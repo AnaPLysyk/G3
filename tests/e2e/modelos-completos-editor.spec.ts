@@ -56,16 +56,48 @@ test('configured cascade uses the same renderer while editing and previewing', a
   await expect(composicao.getByRole('slider',{name:/Velocidade/})).toHaveValue('150')
   await camadas.getByRole('button',{name:/Gotas e respingos/}).click()
   await composicao.getByLabel('Gotas discretas').uncheck()
+  await composicao.getByRole('button',{name:/Separar mão e copo/}).click()
+  await expect(composicao.getByText('Copo e líquido de origem',{exact:true})).toBeVisible()
+  await expect(composicao.getByText('Imagem da mão',{exact:true})).toBeVisible()
+  await camadas.getByRole('button',{name:/Mão independente/}).click()
+  await expect(composicao.locator('[data-parte-fluxo="mao"]')).toHaveAttribute('aria-current','true')
+  const pontoDaFoto=(x:number,y:number)=>canvas.evaluate((el,p)=>{
+    const c=el as HTMLCanvasElement,r=c.getBoundingClientRect()
+    const t=c.dataset.fluxoTransform?.split(',').map(Number)
+    if(!t||!c.getContext('2d'))return null
+    const a=new DOMMatrix(t).transformPoint({x:p.x*600/941,y:p.y*600/941})
+    const px=r.left+a.x*r.width/c.width,py=r.top+a.y*r.height/c.height
+    const alvo=document.elementFromPoint(px,py)
+    if(!alvo?.closest('.site-renderer')||alvo.closest('[data-cid],a,button,header,footer'))return null
+    if(c.getContext('2d')!.getImageData(Math.floor(a.x),Math.floor(a.y),1,1).data[3]<128)return null
+    return {x:px,y:py}
+  },{x,y})
+  await expect.poll(()=>pontoDaFoto(210,260),{timeout:15000}).not.toBeNull()
+  const copo=(await pontoDaFoto(210,260))!
+  await page.mouse.click(copo.x,copo.y)
+  await expect(composicao.locator('[data-parte-fluxo="origem"]')).toHaveAttribute('aria-current','true')
+  await expect.poll(()=>pontoDaFoto(90,160),{timeout:15000}).not.toBeNull()
+  const mao=(await pontoDaFoto(90,160))!
+  await page.mouse.click(mao.x,mao.y)
+  await expect(composicao.locator('[data-parte-fluxo="mao"]')).toHaveAttribute('aria-current','true')
+  const recursoMao=composicao.locator('[data-parte-fluxo="mao"]')
+  await recursoMao.getByRole('button',{name:'Remover',exact:true}).click()
+  await expect(recursoMao.getByRole('button',{name:'Remover',exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'Desfazer',exact:true}).click()
+  await expect(recursoMao.getByRole('button',{name:'Remover',exact:true})).toBeVisible()
   await page.getByRole('button',{name:'Salvar rascunho'}).click()
   await expect(page.locator('[data-estado-salvamento="salvo"]')).toBeVisible({timeout:20000})
   const consultar = () => page.evaluate(async()=>{
     const r=await fetch('/api/v1/me/portfolio',{headers:{Authorization:'Bearer '+sessionStorage.getItem('portfolio_access_token')}})
     const dados=await r.json()
     const fluxo=dados.conteudo.website.paginas[0].secoes.flatMap((s:any)=>s.componentes).find((c:any)=>c.tipo==='fluxo')
-    return {endereco:dados.endereco,fluxo:fluxo.fluxo}
+    return {endereco:dados.endereco,fluxo:fluxo.fluxo,midia:fluxo.midia}
   })
   const salvo=await consultar()
   expect(salvo.fluxo).toMatchObject({velocidade:150,gotas:false})
+  expect(salvo.fluxo.imagemMao).toMatch(/^data:image\//)
+  expect(salvo.midia).toMatch(/^data:image\//)
+  expect(salvo.midia).not.toBe(salvo.fluxo.imagemMao)
   await page.reload()
   await expect(canvas).toBeVisible({timeout:20000})
   await page.getByRole('button',{name:'Publicar',exact:true}).click()
@@ -73,7 +105,8 @@ test('configured cascade uses the same renderer while editing and previewing', a
   const publicado=await page.request.get('/api/v1/portfolios/'+encodeURIComponent(salvo.endereco))
   expect(publicado.status()).toBe(200)
   const publico=(await publicado.json()).conteudo.website.paginas[0].secoes.flatMap((s:any)=>s.componentes).find((c:any)=>c.tipo==='fluxo')
-  expect(publico.fluxo).toMatchObject({velocidade:150,gotas:false})
+  expect(publico.fluxo).toMatchObject({velocidade:150,gotas:false,imagemMao:salvo.fluxo.imagemMao})
+  expect(publico.midia).toBe(salvo.midia)
   await page.setViewportSize({width:1024,height:768})
   await conferirLargura()
   await page.getByRole('button', { name: /Ver pr.via da publica..o/ }).click()

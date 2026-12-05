@@ -1,6 +1,28 @@
 import { expect, test } from '@playwright/test'
 
 // Dado alguém sem conta, quando abre documentação, planos, termos e privacidade, então lê sem precisar entrar.
+for (const viewport of [{width:1280,height:600},{width:390,height:640}]) {
+  test('links publicos e rolagem '+viewport.width,async({page})=>{
+    await page.setViewportSize(viewport)
+    for(const [nome,rota] of [['Como funciona','documentacao'],['Planos','planos'],['Termos','termos'],['Privacidade','privacidade']]){
+      await page.goto('/')
+      await page.locator('.inicio-credito').getByRole('link',{name:nome,exact:true}).click()
+      await expect(page).toHaveURL(new RegExp('/'+rota+'$'))
+      const pagina=page.locator('.institucional')
+      await expect(pagina).toBeVisible()
+      await expect.poll(()=>pagina.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+      const temRolagem=await pagina.evaluate(el=>el.scrollHeight>el.clientHeight+1)
+      if(temRolagem){
+        await pagina.focus()
+        await page.keyboard.press('End')
+        await expect.poll(()=>pagina.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop))).toBeLessThanOrEqual(2)
+      }else{
+        expect(rota).toBe('planos')
+      }
+      await expect(pagina.locator('.institucional__rodape')).toBeInViewport()
+    }
+  })
+}
 
 test('documentação pública explica a ferramenta e fica acessível pelo login', async ({ page }) => {
   await page.goto('/')

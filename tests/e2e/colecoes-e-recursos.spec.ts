@@ -83,15 +83,30 @@ test('estúdio 3D permite escolher forma e persistir configuração na prévia',
  await page.getByRole('group',{name:'Galeria de formas 3D'}).getByRole('button',{name:'Anel',exact:true}).click()
  await expect(page.getByLabel('Forma 3D',{exact:true})).toHaveValue('anel')
  const estudio=page.getByRole('region',{name:'Estúdio 3D'})
+ const camadas=page.getByRole('region',{name:'Painel de camadas'})
+ await camadas.getByRole('button',{name:/Camadas da p.gina/}).click()
+ for(const [nome,parte] of [['Geometria 3D','3d-geometria'],['Material 3D','3d-material'],['Iluminação e câmera','3d-camera'],['Movimento e interação','3d-movimento']]){
+   const alvo=camadas.getByRole('button',{name:new RegExp(nome)})
+   await alvo.click()
+   await expect(alvo).toHaveAttribute('aria-pressed','true')
+   await expect(estudio.locator('[data-parte-fluxo="'+parte+'"]')).toHaveAttribute('aria-current','true')
+ }
  for(const nome of ['1. Geometria','2. Material','3. Iluminação e câmera','4. Movimento e interação'])await expect(estudio.getByRole('group',{name:nome,exact:true})).toBeVisible()
  const controles=[['Quantidade de objetos',3],['Metalização',70],['Rugosidade',25],['Velocidade 3D',0],['Inclinação 3D',45],['Giro 3D',-35],['Intensidade da luz',80],['Distância da câmera',8]] as const
  for(const [nome,valor] of controles)await estudio.getByRole('slider',{name:nome,exact:true}).fill(String(valor))
  await estudio.getByLabel('Cor do objeto 3D',{exact:true}).fill('#704080')
  await estudio.getByRole('checkbox',{name:'Permitir visitante girar objeto'}).uncheck()
+ const objeto=camadas.getByRole('button',{name:/^Objeto 3D 2 Parte/})
+ await objeto.click()
+ await expect(objeto).toHaveAttribute('aria-pressed','true')
+ await estudio.getByLabel('Forma do objeto 2',{exact:true}).selectOption('esfera')
+ await estudio.getByLabel('Cor do objeto 2',{exact:true}).fill('#123456')
+ await estudio.getByRole('slider',{name:'Posição X do objeto 2',exact:true}).fill('2')
+ await expect(estudio.getByLabel('Forma do objeto 1',{exact:true})).toHaveValue('anel')
  await expect(cena).toHaveAttribute('data-forma-3d','anel')
  await page.getByRole('button',{name:'Salvar rascunho'}).click()
  const salvo=()=>captura.corpo?.conteudo.website.paginas[0].secoes.flatMap(s=>s.componentes).find(c=>c.tipo==='cena-3d')?.cena3d
- await expect.poll(salvo).toMatchObject({forma:'anel',cor:'#704080',quantidade:3,metal:70,rugosidade:25,velocidade:0,inclinacao:45,giro:-35,luz:80,distancia:8,interativo:false})
+ await expect.poll(salvo).toMatchObject({forma:'anel',cor:'#704080',quantidade:3,metal:70,rugosidade:25,velocidade:0,inclinacao:45,giro:-35,luz:80,distancia:8,interativo:false,objetos:[{},{forma:'esfera',cor:'#123456',x:2},{}]})
  await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
  await expect(cena).toHaveAttribute('data-forma-3d','anel')
  await expect(cena).toHaveAttribute('data-motor-3d',/^(3d|alternativo)$/,{timeout:15000})
@@ -204,7 +219,7 @@ test('cena 3D publicada preserva todas as propriedades e isola o rascunho',async
  const original=await resposta.json()
  const website=criarSite('branco','','Cena QA')
  const cena=criarComponente('cena-3d')
- cena.cena3d={forma:'anel',cor:'#704080',quantidade:3,metal:70,rugosidade:25,velocidade:0,inclinacao:45,giro:-35,luz:80,distancia:8,interativo:false}
+ cena.cena3d={forma:'anel',cor:'#704080',quantidade:3,metal:70,rugosidade:25,velocidade:0,inclinacao:45,giro:-35,luz:80,distancia:8,interativo:false,objetos:[{},{forma:'esfera',cor:'#123456',x:2,metal:10,escala:1.2},{}]}
  website.paginas=[{id:'pagina-qa',titulo:'Início',slug:'/',secoes:[{id:'secao-qa',titulo:'Cena QA',visivel:true,componentes:[cena]}]}]
  const caminho='/api/v1/me/portfolio?endereco='+encodeURIComponent(original.endereco)
  const publicada=await request.put(caminho,{headers,data:{revisaoEsperada:original.revisao,conteudo:{...original.conteudo,website},publicado:true}})
@@ -221,15 +236,18 @@ test('cena 3D publicada preserva todas as propriedades e isola o rascunho',async
  // Gravar outra forma sem publicar não pode mudar a versão do visitante.
  const alterado=structuredClone(salvo.conteudo)
  alterado.website.paginas[0].secoes[0].componentes[0].cena3d.forma='esfera'
+ alterado.website.paginas[0].secoes[0].componentes[0].cena3d.objetos[1].cor='#abcdef'
  const rascunho=await request.put(caminho,{headers,data:{revisaoEsperada:salvo.revisao,conteudo:alterado,publicado:false}})
  expect(rascunho.ok(),await rascunho.text()).toBe(true)
  expect((await buscarCena()).forma).toBe('anel')
+ expect((await buscarCena()).objetos[1].cor).toBe('#123456')
  await page.reload()
  await expect(visitante).toHaveAttribute('data-forma-3d','anel')
  const atual=await rascunho.json()
  const republicada=await request.put(caminho,{headers,data:{revisaoEsperada:atual.revisao,conteudo:atual.conteudo,publicado:true}})
  expect(republicada.ok(),await republicada.text()).toBe(true)
  expect((await buscarCena()).forma).toBe('esfera')
+ expect((await buscarCena()).objetos[1].cor).toBe('#abcdef')
  await page.reload()
  await expect(visitante).toHaveAttribute('data-forma-3d','esfera')
 })

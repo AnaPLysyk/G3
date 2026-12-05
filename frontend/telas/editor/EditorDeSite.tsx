@@ -65,6 +65,7 @@ export interface Edicao {
   itemIndice?: number
   selecionarItem?: (sid:string,cid:string,indice:number)=>void
   parteFluxo?: string
+  abrirAjusteVisual?: (sid:string,cid:string,rotulo:string)=>void
   selecionarParteFluxo?: (sid:string,cid:string,parte:string)=>void
   selecionarProduto?: (secaoId: string, componenteId: string, produtoId: string) => void
   atualizarSite: (alterar: (atual: WebsiteDocument) => WebsiteDocument) => void
@@ -700,11 +701,21 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     produtoId: produtoSelecionado?.produtoId,
     itemIndice: itemAlvo?.cid===componenteId?itemAlvo.indice:undefined,
     selecionarItem,
+    abrirAjusteVisual: (sid,cid,rotulo)=>{
+      if(cid&&elementoBloqueado(site,cid))return
+      setParteFluxo(undefined);setItemAlvo(undefined);setProdutoAlvo(undefined);setSelecaoLote([]);setCamada(null)
+      setSecaoId(sid);setComponenteId(cid);setAba('aparencia');setLateralRecolhida(false);setConfigurarNoCanvas(false)
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const raiz=painelLateral.current
+        const alvo=Array.from(raiz?.querySelectorAll<HTMLElement>('.aparencia legend,.aparencia .grupo>h3')??[]).find(el=>el.textContent?.trim()===rotulo||el.textContent?.trim().endsWith(rotulo))
+        alvo?.scrollIntoView({block:'center',inline:'nearest'})
+      }))
+    },
     parteFluxo: parteFluxo?.cid===componenteId?parteFluxo.parte:undefined,
     selecionarParteFluxo: (sid,cid,parte)=>{
       if(elementoBloqueado(site,cid))return
       setParteFluxo({cid,parte});setItemAlvo(undefined);setProdutoAlvo(undefined);setSelecaoLote([]);setCamada(null)
-      setSecaoId(sid);setComponenteId(cid);setAba('conteudo');setLateralRecolhida(false);setConfigurarNoCanvas(false)
+      setSecaoId(sid);setComponenteId(cid);setAba(parte.startsWith('3d-')?'aparencia':'conteudo');setLateralRecolhida(false);setConfigurarNoCanvas(false)
     },
     selecionarProduto,
     atualizarSite,

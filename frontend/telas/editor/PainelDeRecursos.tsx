@@ -373,6 +373,40 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
       aoErrar('Não consegui ler a foto. Importe a imagem do seu computador (fotos de outros sites não podem ser lidas).')
     }
   }
+  // A conversão só usa o recorte conhecido do recurso original do modelo.
+  // Não tenta adivinhar contornos de fotografias arbitrárias nem reconstruir regiões ocultas.
+  async function separarOrigem() {
+    try {
+      const { ACAI_MAO_E_COPO }=await import('./modelo-acai-imagens')
+      if(componente.midia!==ACAI_MAO_E_COPO){aoErrar('A separação automática está disponível apenas para a fotografia original do modelo de açaí.');return}
+      const foto=new Image();foto.src=componente.midia;await foto.decode()
+      const criarTela=()=>{const c=document.createElement('canvas');c.width=foto.naturalWidth;c.height=foto.naturalHeight;return c}
+      const base=criarTela(),mao=criarTela(),mascara=criarTela()
+      const gb=base.getContext('2d')!,gm=mao.getContext('2d')!,g=mascara.getContext('2d')!
+      gb.drawImage(foto,0,0)
+      const original=gb.getImageData(0,0,base.width,base.height)
+      const recorte=gm.createImageData(base.width,base.height)
+      g.scale(base.width/941,base.height/801)
+      const pontos=[[0,0],[0,89],[90,106],[190,106],[210,115],[252,143],[281,175],[305,198],[314,213],[280,203],[250,192],[220,187],[190,185],[165,189],[142,202],[127,229],[131,240],[147,264],[165,288],[180,318],[184,340],[173,358],[157,361],[141,349],[122,323],[105,298],[85,278],[70,272],[0,272]]
+      g.beginPath();pontos.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()
+      const pixels=g.getImageData(0,0,base.width,base.height).data
+      for(let i=0;i<original.data.length;i+=4){
+        if(pixels[i+3]<128)continue
+        recorte.data.set(original.data.subarray(i,i+4),i)
+        original.data[i+3]=0
+      }
+      gb.putImageData(original,0,0);gm.putImageData(recorte,0,0)
+      const exportar=(c:HTMLCanvasElement)=>{
+        const png=c.toDataURL('image/png')
+        const valor=png.length<=700000?png:c.toDataURL('image/webp',0.98)
+        if(valor.length>700000)throw new Error('Imagem excede o limite do editor.')
+        return valor
+      }
+      const midia=exportar(base),imagemMao=exportar(mao)
+      edicao.atualizarComponente(componente.id,atual=>atual.midia===ACAI_MAO_E_COPO?{...atual,midia,fluxo:{...fluxoNormalizado(atual.fluxo),imagemMao}}:atual)
+      aoErrar('')
+    }catch(e){aoErrar(e instanceof Error?e.message:'Não foi possível separar a fotografia.')}
+  }
   const linhasDoContorno = Math.floor(config.limites.length / 2)
   const painel = useRef<HTMLDivElement>(null)
   useEffect(()=>{if(edicao.parteFluxo){const alvo=painel.current?.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');alvo?.scrollIntoView({block:'nearest'});alvo?.focus({preventScroll:true})}},[edicao.parteFluxo])
@@ -386,8 +420,10 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
         </select>
       </label>
       <label className="marcar"><input type="checkbox" checked={config.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} /> Ativo no site</label>
-      <p className="dica">Composição: imagem de origem, textura, contorno e animação. A mão e o copo pertencem à mesma imagem; não são objetos independentes.</p>
-      <fieldset {...parte('origem')}><legend>Origem visual</legend><CampoDeImagem rotulo={config.modo==='cascata'?'Imagem de origem (mão e copo)':'Mídia de origem'} valor={componente.midia} aoMudar={(midia) => edicao.atualizarComponente(componente.id, atual => ({ ...atual, midia, exemplo: false }))} aoErrar={aoErrar} /></fieldset>
+      <p className="dica">Composição: imagem de origem, textura, contorno e animação. A separação da foto original recorta apenas pixels visíveis; áreas encobertas não são reconstruídas.</p>
+      <fieldset {...parte('origem')}><legend>Origem visual</legend><CampoDeImagem rotulo={config.modo==='cascata'?(config.imagemMao===undefined?'Imagem de origem (mão e copo)':'Copo e líquido de origem'):'Mídia de origem'} valor={componente.midia} aoMudar={(midia) => edicao.atualizarComponente(componente.id, atual => ({ ...atual, midia, exemplo: false }))} aoErrar={aoErrar} /></fieldset>
+      {config.modo==='cascata'&&config.imagemMao===undefined&&<button type="button" onClick={()=>void separarOrigem()}>Separar mão e copo (foto do modelo)</button>}
+      {config.modo==='cascata'&&config.imagemMao!==undefined&&<fieldset {...parte('mao')}><legend>Mão independente</legend><CampoDeImagem rotulo="Imagem da mão" valor={config.imagemMao} aoMudar={imagemMao=>mudar({imagemMao})} aoErrar={aoErrar}/><p className="dica">Use uma imagem transparente alinhada ao mesmo quadro da foto de origem.</p></fieldset>}
       <fieldset {...parte('velocidade')}><legend>Velocidade da animação</legend>{numero('velocidade', 'Velocidade (%)', 0, 300)}</fieldset>
       {config.modo === 'cascata' ? (
         <>

@@ -1455,6 +1455,54 @@ components:
           type: object
           additionalProperties: false
           properties:
+            objetos:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  forma:
+                    type: string
+                    enum:
+                      - cubo
+                      - esfera
+                      - anel
+                      - octaedro
+                      - cone
+                      - cilindro
+                      - dodecaedro
+                  cor:
+                    type: string
+                    pattern: ^#[0-9a-fA-F]{6}$
+                  metal:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  rugosidade:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  x:
+                    type: number
+                    minimum: -4
+                    maximum: 4
+                  y:
+                    type: number
+                    minimum: -4
+                    maximum: 4
+                  z:
+                    type: number
+                    minimum: -4
+                    maximum: 4
+                  escala:
+                    type: number
+                    minimum: 0.2
+                    maximum: 2
+                  giro:
+                    type: number
+                    minimum: -180
+                    maximum: 180
             forma:
               type: string
               enum:
@@ -1886,6 +1934,10 @@ components:
             texturaLiquido:
               type: string
               maxLength: 700000
+            imagemMao:
+              type: string
+              maxLength: 700000
+              description: Camada raster independente da mão, alinhada à imagem de origem.
             corte:
               type: number
               minimum: 0

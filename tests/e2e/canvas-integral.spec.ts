@@ -110,6 +110,29 @@ test('fundo e partículas selecionáveis diretamente no canvas',async({page})=>{
 })
 
 
+test('árvore acessa efeitos globais, de seção e de elemento',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await abrir(page)
+ const arvore=page.getByRole('region',{name:'Painel de camadas'})
+ await arvore.getByRole('button',{name:'Camadas da página'}).click()
+ for(const [nome,alvo] of [['Cabeçalho','Cabeçalho'],['Rodapé','Rodapé'],['Cursor e interação','Cursor e interação'],['Animações do site','Movimento']]){
+   await arvore.getByRole('button',{name:new RegExp('^'+nome+' Ajuste visual$')}).click()
+   await expect(page.locator('.aparencia').getByText(alvo,{exact:true}).first()).toBeVisible()
+ }
+ const secao=arvore.locator('.camadas-secao').first()
+ await secao.getByRole('button',{name:/^Fundo da seção/}).click()
+ await expect(page.getByLabel('Ajustes do fundo',{exact:true})).toBeVisible()
+ await secao.getByRole('button',{name:/^Partículas da seção/}).click()
+ await expect(page.getByLabel('Ajustes das partículas',{exact:true})).toBeVisible()
+ await secao.getByRole('button',{name:/^Animação da seção/}).click()
+ await expect(page.getByLabel('Seção para estilizar')).toHaveValue('s1')
+ const elemento=arvore.locator('[data-camada-cid="c1"]')
+ await elemento.getByRole('button',{name:/^Expandir /}).click()
+ await elemento.getByRole('button',{name:/^Animação do elemento/}).click()
+ await expect(page.getByLabel('Elemento para estilizar')).toHaveValue('c1')
+ await expect(page.locator('.aparencia').getByRole('group',{name:'Animação de entrada'})).toBeVisible()
+})
+
 test('busca por sinônimos, localização, ajustes e criação no editor',async({page})=>{
  await page.setViewportSize({width:1440,height:900})
  await abrir(page)

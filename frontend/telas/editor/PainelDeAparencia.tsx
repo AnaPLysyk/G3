@@ -1,5 +1,5 @@
-import {FORMAS_3D,normalizarCena3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
-import { useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
+import {FORMAS_3D,normalizarCena3D,objetoEfetivo3D,type ObjetoCena3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
+import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
 import BibliotecaDeVariacoes from './BibliotecaDeVariacoes'
 import BibliotecaExterna from './BibliotecaExterna'
@@ -216,6 +216,8 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
   const [corBase, definirCorBase] = useState('#3868ec')
   const [harmonia, definirHarmonia] = useState<HarmoniaDeCores>('analogas')
   const [todasAsPaletas, definirTodasAsPaletas] = useState(false)
+  useEffect(()=>{if(!edicao.parteFluxo?.startsWith('3d-'))return;const alvo=document.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');alvo?.scrollIntoView({block:'nearest'});alvo?.focus({preventScroll:true})},[edicao.parteFluxo,componente?.id])
+  const parte3d=(id:string)=>({'data-parte-fluxo':id,tabIndex:-1,'aria-current':edicao.parteFluxo===id?'true' as const:undefined})
 
   // Ao trocar o fundo (cor, degradê, foto, sobreposição) o texto acompanha se ficar ilegível.
   const CAMPOS_DE_FUNDO: ReadonlyArray<keyof AparenciaDoSite> = ['tipoDeFundo', 'corDeFundo', 'imagemDeFundo', 'inicioDoDegrade', 'fimDoDegrade', 'corSobreposta', 'opacidadeSobreposta']
@@ -462,26 +464,36 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           {componente.tipo==='cena-3d'&&(()=>{
             const c=normalizarCena3D(componente.cena3d)
             const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
-            const controles=(itens:ReadonlyArray<readonly [Exclude<keyof ConfigCena3D,'forma'|'cor'|'interativo'>,string,number,number,string]>)=>itens.map(([k,n,min,max,unidade])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} formato={v=>String(v)+unidade} aoMudar={v=>mudar(k,v)}/>)
+            const controles=(itens:ReadonlyArray<readonly [Exclude<keyof ConfigCena3D,'forma'|'cor'|'interativo'|'objetos'>,string,number,number,string]>)=>itens.map(([k,n,min,max,unidade])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} formato={v=>String(v)+unidade} aoMudar={v=>mudar(k,v)}/>)
             return <section className="estudio-3d" aria-label="Estúdio 3D">
               <header><h4>Estúdio 3D</h4><p>Configure o objeto e acompanhe a cena na página.</p></header>
-              <fieldset><legend>1. Geometria</legend>
+              <fieldset {...parte3d('3d-geometria')}><legend>1. Geometria</legend>
                 <GaleriaDeFormas3D cor={c.cor} valor={c.forma} aoMudar={v=>mudar('forma',v)}/>
                 <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
                 {controles([['quantidade','Quantidade de objetos',1,5,'']])}
               </fieldset>
-              <fieldset><legend>2. Material</legend>
+              <fieldset {...parte3d('3d-material')}><legend>2. Material</legend>
                 <label className="campo estudio-3d__cor">Cor do objeto 3D<input aria-label="Cor do objeto 3D" type="color" value={c.cor} onChange={e=>mudar('cor',e.target.value)}/><output>{c.cor.toUpperCase()}</output></label>
                 {controles([['metal','Metalização',0,100,'%'],['rugosidade','Rugosidade',0,100,'%']])}
               </fieldset>
-              <fieldset><legend>3. Iluminação e câmera</legend>
+              <fieldset {...parte3d('3d-camera')}><legend>3. Iluminação e câmera</legend>
                 {controles([['luz','Intensidade da luz',10,100,'%'],['distancia','Distância da câmera',4,12,''],['inclinacao','Inclinação 3D',-180,180,'°'],['giro','Giro 3D',-180,180,'°']])}
               </fieldset>
-              <fieldset><legend>4. Movimento e interação</legend>
+              <fieldset {...parte3d('3d-movimento')}><legend>4. Movimento e interação</legend>
                 {controles([['velocidade','Velocidade 3D',0,100,'%']])}
                 <label className="marcar"><input type="checkbox" checked={c.interativo} onChange={e=>mudar('interativo',e.target.checked)}/> Permitir visitante girar objeto</label>
                 <small className="dica">A velocidade zero mantém a cena parada. A rotação manual depende da opção acima.</small>
               </fieldset>
+              {Array.from({length:c.quantidade},(_,i)=>{
+                const o=objetoEfetivo3D(c,i)
+                const alterar=<K extends keyof ObjetoCena3D>(k:K,v:ObjetoCena3D[K])=>mudar('objetos',Array.from({length:c.quantidade},(_,j)=>j===i?{...c.objetos?.[j],[k]:v}:c.objetos?.[j]??{}))
+                return <fieldset key={i} {...parte3d('3d-objeto-'+i)}><legend>Objeto 3D {i+1}</legend>
+                  <label className="campo">Forma individual<select aria-label={'Forma do objeto '+(i+1)} value={o.forma} onChange={e=>alterar('forma',e.target.value as ObjetoCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
+                  <label className="campo">Cor individual<input type="color" aria-label={'Cor do objeto '+(i+1)} value={o.cor} onChange={e=>alterar('cor',e.target.value)}/></label>
+                  {([['metal','Metalização',0,100,1],['rugosidade','Rugosidade',0,100,1],['x','Posição X',-4,4,.1],['y','Posição Y',-4,4,.1],['z','Posição Z',-4,4,.1],['escala','Escala',.2,2,.1],['giro','Giro',-180,180,1]] as const).map(([k,n,min,max,passo])=><Deslizante key={k} rotulo={n+' do objeto '+(i+1)} valor={o[k]} minimo={min} maximo={max} passo={passo} aoMudar={v=>alterar(k,v)}/>)}
+                  <button type="button" onClick={()=>mudar('objetos',Array.from({length:c.quantidade},(_,j)=>j===i?{}:c.objetos?.[j]??{}))}>Restaurar objeto {i+1}</button>
+                </fieldset>
+              })}
               <button className="estudio-3d__restaurar" type="button" onClick={()=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:normalizarCena3D(undefined)}))}>Restaurar cena 3D</button>
             </section>
           })()}

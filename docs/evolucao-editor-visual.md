@@ -204,3 +204,16 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - A mão e o copo estão na mesma imagem raster original. São substituíveis em conjunto, mas ainda não são objetos independentes; separar exige recursos gráficos próprios.
 - Testes locais: 7/7 na suíte de modelos completos após a edição das subcamadas e a persistência por API; depois 1/1 no reteste de clique direto na origem e no líquido, edição, rascunho, recarga, publicação e prévia.
 - A cobertura total de seleção e edição de todos os elementos e propriedades de todos os modelos ainda requer auditoria. Nenhum site real foi alterado.
+
+### Documentação pública, rolagem e edição de subcamadas
+- As quatro páginas públicas (Como funciona, Planos, Termos e Privacidade) têm rolagem própria; a tela de entrada permite rolagem vertical. Foram atualizadas as descrições de recursos, pagamento e fornecedores. Os textos jurídicos continuam sujeitos a revisão da responsável pelo serviço.
+- Validação local das páginas públicas: 5/5 PASS, incluindo navegação pelos quatro links e acesso ao rodapé em desktop de 1280 × 600 e celular de 390 × 640.
+- A foto original do açaí pode ser separada explicitamente no editor em duas imagens raster alinhadas: mão e copo com líquido de origem. Os pixels visíveis são preservados, sem reconstrução das regiões ocluídas. A mão ganha recurso próprio no documento, seleção por pixel, substituição e remoção. Documentos antigos permanecem compatíveis.
+- Validação local da separação: 1/1 PASS, com seleção da mão e do copo, salvamento, recarga e publicação dos recursos separados via API local.
+- O Estúdio 3D paramétrico ganha subcamadas de geometria, material, iluminação/câmera e movimento/interação. Não há modelagem de malhas livre nem materiais independentes por instância.
+- A árvore oferece acesso direto às configurações de cabeçalho, rodapé, cursor, animações globais, animações de seção e elemento, fundos e partículas de seção. A seleção de fundos e partículas pelo canvas continua disponível.
+- Testes direcionados de camadas/3D: 3/3 PASS. Auditoria anterior à separação da mão: 90/90 PASS (40 operações de edição, 40 publicações individuais via API e 10 comparações de prévia/publicação).
+- Regressão conjunta: 102/102 PASS (245,76 s), incluindo auditoria de componentes, fidelidade, páginas públicas e modelos completos, antes do refinamento de objetos 3D.
+- Refinamento posterior: cada instância 3D (até cinco) pode sobrescrever forma, cor, metalização, rugosidade, posição XYZ, escala e giro, herdando os demais valores da cena. A árvore expõe cada objeto; a seleção por raio no motor WebGL encaminha ao objeto atingido. No modo alternativo, a seleção permanece disponível pela árvore. A malha continua paramétrica.
+- Testes do refinamento: 2/2 unitários e 2/2 E2E (edição individual e isolamento do rascunho/publicação pela API). Contrato OpenAPI atualizado e sincronizado. A seleção direta por raio ainda precisa de teste específico em WebGL.
+- Permanecem pendentes a cobertura exaustiva das propriedades específicas e a confirmação da regressão integral e da implantação em homologação do novo commit.

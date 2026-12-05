@@ -289,7 +289,7 @@ export interface ComponenteDoSite {
   grupoEdicao?: string
   bloqueadoEdicao?: boolean
   colecaoId?: string
-  cena3d?: {forma?:'cubo'|'esfera'|'anel'|'octaedro'|'cone'|'cilindro'|'dodecaedro';cor?:string;quantidade?:number;metal?:number;rugosidade?:number;velocidade?:number;inclinacao?:number;giro?:number;luz?:number;distancia?:number;interativo?:boolean}
+  cena3d?: {objetos?: {forma?:'cubo'|'esfera'|'anel'|'octaedro'|'cone'|'cilindro'|'dodecaedro';cor?:string;metal?:number;rugosidade?:number;x?:number;y?:number;z?:number;escala?:number;giro?:number}[];forma?:'cubo'|'esfera'|'anel'|'octaedro'|'cone'|'cilindro'|'dodecaedro';cor?:string;quantidade?:number;metal?:number;rugosidade?:number;velocidade?:number;inclinacao?:number;giro?:number;luz?:number;distancia?:number;interativo?:boolean}
   id: string
   tipo: TipoDeComponente
   titulo: string
@@ -360,6 +360,7 @@ export interface ConfigDoFluxo {
   velocidade: number
   imagemEstatica: string
   texturaLiquido: string
+  imagemMao?: string
   corte: number
   limitesInicio: number
   limites: number[]
