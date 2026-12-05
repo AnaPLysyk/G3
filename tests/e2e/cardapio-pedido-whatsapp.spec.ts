@@ -459,3 +459,51 @@ test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entreg
     }
   }finally{await visitante.pagina.context().close()}
 })
+
+
+test('dois cardápios duplicados na mesma página mantêm pedidos e campos independentes', async ({request,browser})=>{
+ test.skip(Boolean(process.env.BASE_URL),'Somente ambiente de teste local.')
+ const {token}=await criarConta(request,'Cardápios independentes')
+ const {primeiro}=await enderecosDaConta(request,token)
+ const site=siteComWhatsapp(NUMERO_A,'Duas vitrines QA')
+ const secao=site.paginas[0].secoes.find(s=>s.componentes.some(c=>c.tipo==='cardapio'))!
+ const original=secao.componentes.find(c=>c.tipo==='cardapio')!
+ const copia=structuredClone(original)
+ copia.id='cardapio-copia-qa'
+ copia.titulo='Segunda vitrine QA'
+ const produto=copia.cardapio!.produtos.find(p=>p.id==='acai-300')!
+ produto.nome='Copo especial QA'
+ produto.precoCentavos=2300
+ secao.componentes.push(copia)
+ const whatsapp=site.paginas[0].secoes.flatMap(s=>s.componentes).find(c=>c.tipo==='whatsapp')!
+ whatsapp.whatsapp!.perguntarEntrega=true
+ const publicado=await publicar(request,token,primeiro,site)
+ expect(publicado.status(),await publicado.text()).toBe(200)
+ const visita=await abrirSite(browser,primeiro)
+ try{
+  const menus=visita.site.locator('.site-componente--cardapio')
+  await expect(menus).toHaveCount(2)
+  const a=menus.nth(0),b=menus.nth(1)
+  await a.locator('[data-adicionar="acai-300"]').click()
+  await a.getByRole('radio',{name:'Retirada na loja'}).check()
+  await expect(b.locator('[data-item]')).toHaveCount(0)
+  await b.locator('[data-adicionar="acai-300"]').click()
+  await expect(a.locator('[data-item]')).toHaveCount(1)
+  await expect(b.locator('[data-item]')).toHaveCount(1)
+  await expect(b.locator('[data-total]')).toHaveText('R$ 23,00')
+  await expect(a.locator('[data-total]')).not.toHaveText('R$ 23,00')
+  await expect(a.getByRole('radio',{name:'Retirada na loja'})).toBeChecked()
+  await expect(b.getByRole('radio',{name:'Entrega no endereço'})).toBeChecked()
+  await b.getByLabel('Endereço de entrega',{exact:true}).fill('Endereço de teste')
+  const mensagem=async(m:typeof a)=>new URL((await m.locator('a.site-whatsapp').getAttribute('href'))!).searchParams.get('text')||''
+  await expect.poll(()=>mensagem(b)).toContain('Copo especial QA')
+  expect(await mensagem(a)).not.toContain('Copo especial QA')
+  const ids=await visita.site.locator('[data-meu-pedido], textarea[id]').evaluateAll(es=>es.map(e=>e.id))
+  expect(new Set(ids).size).toBe(ids.length)
+  const alvo=await b.locator('[data-meu-pedido]').getAttribute('id')
+  await expect(visita.site.locator('[data-link-pedido]').first()).toHaveAttribute('href','#'+alvo)
+  await b.getByRole('button',{name:/Remover .* do pedido/}).click()
+  await expect(b.locator('[data-item]')).toHaveCount(0)
+  await expect(a.locator('[data-item]')).toHaveCount(1)
+ }finally{await visita.pagina.context().close()}
+})

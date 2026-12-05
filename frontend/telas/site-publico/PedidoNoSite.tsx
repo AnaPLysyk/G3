@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import {
   achar,
   adicionarAoPedido,
@@ -57,6 +57,8 @@ export interface ContextoDoPedido {
   // Botão do WhatsApp configurado para aparecer dentro do resumo (ou null).
   whatsappDoResumo: ConfigDoWhatsapp | null
   whatsappDoPedido?: ConfigDoWhatsapp | null
+  idDoResumo?: string
+  mostrarDoca?: boolean
 }
 
 function IconeWhatsapp() {
@@ -113,6 +115,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   aoAcaoProduto?: (id: string, acao: 'duplicar' | 'subir' | 'descer' | 'editar' | 'similares') => void
 } & AtributosExtras) {
   const { pedido, aoMudarPedido } = contexto
+  const idCampos = useId()
   const [categoriaId, definirCategoria] = useState('')
   const [adicionado, definirAdicionado] = useState('')
   const proximoId = useRef(1)
@@ -143,7 +146,10 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
     evento.stopPropagation()
     const produto = achar(cardapio.produtos, id)
     if (!produto) return
-    aoMudarPedido(adicionarAoPedido(pedido, produto, proximoId.current++, cardapio.produtos))
+    // Ao voltar para uma página, o carrinho é preservado, mas a referência pode ter sido remontada.
+    const idDoItem = Math.max(proximoId.current, ...pedido.itens.map(item => item.id + 1))
+    proximoId.current = idDoItem + 1
+    aoMudarPedido(adicionarAoPedido(pedido, produto, idDoItem, cardapio.produtos))
     definirAdicionado(id)
     window.setTimeout(() => definirAdicionado(''), 850)
   }
@@ -228,7 +234,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
         {texto.trim() && <div className="cardapio__produto cardapio__nota"><p>{texto}</p></div>}
       </div>
 
-      <div className="cardapio__pedido" id={modoEdicao ? 'meu-pedido-edicao' : 'meu-pedido'} data-meu-pedido ref={areaDoPedido}>
+      <div className="cardapio__pedido" id={(contexto.idDoResumo ?? 'meu-pedido')+(modoEdicao?'-edicao':'')} data-meu-pedido ref={areaDoPedido}>
         <h2>Meu pedido.</h2>
         <ol className="cardapio__etapas" aria-label="Etapas do pedido">
           {['Escolher','Personalizar','Receber','Enviar'].map((nome,i)=><li key={nome} data-concluida={i===0?temItens:i===2?pronto:false} aria-current={(!temItens?0:!configPedido?1:!pronto?2:3)===i?'step':undefined}><span>{i+1}</span>{nome}</li>)}
@@ -269,18 +275,18 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
               {configPedido?.perguntarEntrega ? (
                 <div className="cardapio__complementos" role="radiogroup" aria-label="Como você quer receber">
                   <label className="cardapio__complemento">
-                    <input type="radio" name={`entrega-${cardapio.categorias[0]?.id ?? 'x'}`} checked={(pedido.entrega ?? 'entrega') === 'entrega'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'entrega' })} />
+                    <input type="radio" name={`entrega-${idCampos}`} checked={(pedido.entrega ?? 'entrega') === 'entrega'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'entrega' })} />
                     <span>Entrega no endereço</span>
                   </label>
                   <label className="cardapio__complemento">
-                    <input type="radio" name={`entrega-${cardapio.categorias[0]?.id ?? 'x'}`} checked={pedido.entrega === 'retirada'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'retirada' })} />
+                    <input type="radio" name={`entrega-${idCampos}`} checked={pedido.entrega === 'retirada'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'retirada' })} />
                     <span>Retirada na loja</span>
                   </label>
                   {(pedido.entrega ?? 'entrega') === 'entrega' && Boolean(configPedido.bairrosEntrega?.length) && <label>Bairro de entrega<select value={configPedido.bairrosEntrega?.some(b=>b.id===pedido.bairroEntregaId)?pedido.bairroEntregaId:''} onChange={e=>aoMudarPedido({...pedido,bairroEntregaId:e.target.value})}><option value="">Selecione o bairro</option>{configPedido.bairrosEntrega?.map(b=><option key={b.id} value={b.id}>{b.nome} · {formatarReais(b.taxaCentavos)}</option>)}</select><small>Entrega disponível nos bairros cadastrados.</small></label>}
                   {(pedido.entrega ?? 'entrega') === 'entrega' && (
-                    <label htmlFor={`endereco-entrega-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega
+                    <label htmlFor={`endereco-entrega-${idCampos}`}>Endereço de entrega
                       <TextoDoPedido
-                        id={`endereco-entrega-${cardapio.categorias[0]?.id ?? 'x'}`}
+                        id={`endereco-entrega-${idCampos}`}
                         rows={2}
                         maxLength={300}
                         placeholder="Rua, número, bairro e complemento"
@@ -291,9 +297,9 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   )}
                 </div>
               ) : configPedido?.solicitarEndereco && (
-                <label htmlFor={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}>Endereço de entrega (opcional)
+                <label htmlFor={`endereco-${idCampos}`}>Endereço de entrega (opcional)
                   <TextoDoPedido
-                    id={`endereco-${cardapio.categorias[0]?.id ?? 'x'}`}
+                    id={`endereco-${idCampos}`}
                     rows={2}
                     maxLength={300}
                     placeholder="Rua, número, bairro e complemento"
@@ -302,8 +308,8 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                   />
                 </label>
               )}
-              <label htmlFor={`obs-${cardapio.categorias[0]?.id ?? 'x'}`}>Observações (opcional)</label>
-              <TextoDoPedido id={`obs-${cardapio.categorias[0]?.id ?? 'x'}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" valor={pedido.observacoes} aoConfirmar={(observacoes) => aoMudarPedido({ ...pedido, observacoes })} />
+              <label htmlFor={`obs-${idCampos}`}>Observações (opcional)</label>
+              <TextoDoPedido id={`obs-${idCampos}`} rows={2} maxLength={400} placeholder="Ex.: sem banana" valor={pedido.observacoes} aoConfirmar={(observacoes) => aoMudarPedido({ ...pedido, observacoes })} />
             </div>
             <div className="cardapio__painel">
               <h3>Resumo</h3>
@@ -326,7 +332,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
         )}
       </div>
 
-      {!modoEdicao && temItens && !pedidoNaTela && (
+      {!modoEdicao && contexto.mostrarDoca!==false && temItens && !pedidoNaTela && (
         <button type="button" className="cardapio__doca" onClick={() => areaDoPedido.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
           Meu pedido · {formatarReais(total)} ↗
         </button>

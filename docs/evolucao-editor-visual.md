@@ -187,3 +187,11 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Na versão consolidada 68bb786, 23/23 cenários E2E locais aprovados: 10 modelos comparados entre prévia e site publicado em quatro resoluções (1440, 1280, 768 e 390 px), recursos de conta comum, coleções, gamificação, 3D, criação assistida e rascunho/publicação.
 - O divisor agora recebe os estilos locais no renderizador compartilhado, nasce como elemento estrutural não marcado como exemplo e a alteração de sua aparência também libera divisores antigos marcados como exemplo. Teste específico 1/1 PASS: cor da borda, opacidade e espaçamento em edição/prévia, além de seleção, movimentação, duplicação e exclusão.
 - Não houve alteração de sites reais. A cobertura individual exaustiva da publicação dos 40 tipos permanece pendente; não confundir a aprovação das operações básicas nem a comparação dos modelos com essa cobertura.
+
+
+### Cardápios duplicados e pedidos independentes
+- A página pode apresentar mais de um cardápio. O carrinho é isolado por identificador da página e do componente; produtos com o mesmo identificador em cópias distintas não misturam preços, quantidades, complementos ou endereços.
+- O WhatsApp continua configurado por página. Cada resumo gera sua mensagem própria; o botão de WhatsApp fora do resumo, os atalhos de pedido e a barra flutuante acompanham o último cardápio manipulado. Não há envio automático.
+- Campos de entrega e observações têm identificadores HTML únicos. O primeiro resumo mantém o endereço #meu-pedido para compatibilidade; os demais têm âncoras próprias.
+- Regressão local do arquivo cardapio-pedido-whatsapp.spec.ts: 8/8 PASS, incluindo dois cardápios na mesma página com produtos de mesmo ID e preços diferentes, retirada e entrega independentes, links de WhatsApp distintos e remoção isolada. O contador de itens também evita repetir IDs se a página for remontada; a navegação de ida e volta entre páginas não foi exercitada especificamente nesta rodada.
+- Build aprovado. Sem mudanças em clientes, banco real, produção ou números comerciais. A auditoria exaustiva da publicação dos 40 tipos continua pendente.

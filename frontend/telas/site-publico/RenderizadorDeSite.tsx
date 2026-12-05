@@ -1260,14 +1260,35 @@ export default function RenderizadorDeSite({
     && heroEscuro(secoes[0].estilo?.varianteDoHero ?? aparencia.varianteDoHero, aparencia.composicao)
   const menuDePaginas = site.paginas.filter((item) => item.visivel !== false && item.noMenu !== false)
 
-  // Pedido do visitante: fica só neste navegador. Vale o primeiro cardápio da página.
+  // Cada cardápio tem seu pedido; duplicar o componente não compartilha o carrinho.
   const componentesDaPagina = secoes.flatMap(componentesComFilhos)
-  const cardapioDaPagina: ConfigDoCardapio | null = componentesDaPagina.find((componente) => componente.tipo === 'cardapio' && componente.cardapio)?.cardapio ?? null
-  const whatsappDoResumo: ConfigDoWhatsapp | null = componentesDaPagina.find((componente) => componente.tipo === 'whatsapp' && componente.whatsapp?.ativo && componente.whatsapp.posicao === 'resumo')?.whatsapp ?? null
+  const cardapiosDaPagina = componentesDaPagina.filter(c=>c.tipo==='cardapio'&&c.cardapio)
+  const whatsappDoResumo: ConfigDoWhatsapp | null = componentesDaPagina.find(c=>c.tipo==='whatsapp'&&c.whatsapp?.ativo&&c.whatsapp.posicao==='resumo')?.whatsapp ?? null
   const whatsappDoPedido = whatsappDoResumo ?? componentesDaPagina.find(c=>c.tipo==='whatsapp'&&c.whatsapp?.ativo)?.whatsapp ?? null
-  const [pedidoBruto, definirPedido] = useState<Pedido>(PEDIDO_VAZIO)
-  const pedido = cardapioDaPagina ? pedidoValido(cardapioDaPagina, pedidoBruto) : PEDIDO_VAZIO
-  const contextoDoPedido: ContextoDoPedido = { cardapio: cardapioDaPagina, pedido, aoMudarPedido: definirPedido, whatsappDoResumo: modoEdicao ? null : whatsappDoResumo, whatsappDoPedido: modoEdicao ? null : whatsappDoPedido }
+  const [pedidosPorCardapio, definirPedidos] = useState<Record<string,Pedido>>({})
+  const [ativosPorPagina, definirAtivos] = useState<Record<string,string>>({})
+  const chavePagina = JSON.stringify([pagina?.id])
+  const cardapioAtivo = cardapiosDaPagina.find(c=>c.id===ativosPorPagina[chavePagina]) ?? cardapiosDaPagina[0]
+  const cardapioDaPagina: ConfigDoCardapio | null = cardapioAtivo?.cardapio ?? null
+  const idDoResumo = (id?:string) => id && id!==cardapiosDaPagina[0]?.id ? 'meu-pedido-'+encodeURIComponent(id) : 'meu-pedido'
+  function contextoPara(c?:ComponenteDoSite):ContextoDoPedido {
+    const cardapio=c?.cardapio ?? null
+    const chave=JSON.stringify([pagina?.id,c?.id])
+    return {
+      cardapio,
+      pedido:cardapio?pedidoValido(cardapio,pedidosPorCardapio[chave]??PEDIDO_VAZIO):PEDIDO_VAZIO,
+      aoMudarPedido:proximo=>{
+        if(!c||modoEdicao)return
+        definirPedidos(atuais=>({...atuais,[chave]:proximo}))
+        definirAtivos(atuais=>({...atuais,[chavePagina]:c.id}))
+      },
+      whatsappDoResumo:modoEdicao?null:whatsappDoResumo,
+      whatsappDoPedido:modoEdicao?null:whatsappDoPedido,
+      idDoResumo:idDoResumo(c?.id),
+      mostrarDoca:c?.id===cardapioAtivo?.id,
+    }
+  }
+  const contextoDoPedido = contextoPara(cardapioAtivo)
   // Um elemento da seção e, recursivamente, os que estão dentro dele: todos usam o mesmo desenho e a mesma seleção.
   const bloqueadosDaPagina=new Set<string>()
   if(modoEdicao){const visitar=(lista:ComponenteDoSite[],herdado=false)=>{for(const c of lista){const b=herdado||c.bloqueadoEdicao===true;if(b)bloqueadosDaPagina.add(c.id);visitar(c.filhos??[],b)}};for(const s of secoes)visitar(s.componentes)}
@@ -1287,7 +1308,7 @@ export default function RenderizadorDeSite({
       emoji={emoji}
       estiloDaSecao={secao.estilo}
       linkPadrao={linkPadrao}
-      pedido={contextoDoPedido}
+      pedido={componente.tipo==='cardapio'?contextoPara(componente):contextoDoPedido}
       tituloPrincipal={componente.id === idDoTituloPrincipal}
       primeiro={indice === 0}
       aoEditar={modoEdicao && aoEditarTexto && !bloqueadosDaPagina.has(componente.id) ? (campo, valor, indice) => aoEditarTexto({ secaoId: secao.id, componenteId: componente.id, campo, indice }, valor) : undefined}
@@ -1566,7 +1587,7 @@ export default function RenderizadorDeSite({
                   >{item.titulo}</a>
                 ))
                 : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}><Editavel valor={secao.rotuloDoMenu || secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do menu" /></a>)}
-              {lojaDeCardapio && cardapioDaPagina && <a href="#meu-pedido" onClick={(evento) => irParaSecaoDoMenu(evento, 'meu-pedido')}>Meu pedido</a>}
+              {lojaDeCardapio && cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`} onClick={(evento) => irParaSecaoDoMenu(evento, idDoResumo(cardapioAtivo?.id))}>Meu pedido</a>}
             </nav>
             {site.chamada?.texto && urlSegura(site.chamada.link) && (
               <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}><Editavel valor={site.chamada.texto} aoConfirmar={editarGlobal('chamadaDoSite')} placeholder="Texto do botão" /></a>
@@ -1680,7 +1701,7 @@ export default function RenderizadorDeSite({
             {aparencia.varianteDoRodape === 'navegacao' && (
               <nav aria-label="Atalhos do rodapé">
                 {secoes.filter((secao) => secao.noMenu !== false && secao.titulo && secao.noRodape !== false && (!lojaDeCardapio || estiloDaSecaoComAcabamento(secao)?.apresentacao !== 'abertura-de-loja')).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={secao.rotuloDoMenu||secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do atalho" /></a>)}
-                {cardapioDaPagina && <a href="#meu-pedido">Meu pedido</a>}
+                {cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`}>Meu pedido</a>}
                 {lojaDeCardapio && whatsappDaLoja && <a href={modoEdicao ? undefined : whatsappDaLoja.link} onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}>WhatsApp {whatsappDaLoja.texto}</a>}
                 <a href="#site-inicio">{lojaDeCardapio ? 'Voltar ao topo ↑' : 'Voltar ao início ↑'}</a>
               </nav>
