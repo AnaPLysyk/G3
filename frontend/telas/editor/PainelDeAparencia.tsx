@@ -462,15 +462,28 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           {componente.tipo==='cena-3d'&&(()=>{
             const c=normalizarCena3D(componente.cena3d)
             const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
-            return <div className="bv"><h4>Estúdio 3D</h4>
-            <GaleriaDeFormas3D cor={c.cor} valor={c.forma} aoMudar={v=>mudar('forma',v)}/>
-            <small className="dica">Selecione uma forma. A cena na página é renderizada pelo mesmo motor da publicação.</small>
-            <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
-            <label className="campo">Cor do objeto 3D<input aria-label="Cor do objeto 3D" type="color" value={c.cor} onChange={e=>mudar('cor',e.target.value)}/></label>
-            {([['quantidade','Quantidade de objetos',1,5],['metal','Metalização',0,100],['rugosidade','Rugosidade',0,100],['velocidade','Velocidade 3D',0,100],['inclinacao','Inclinação 3D',-180,180],['giro','Giro 3D',-180,180],['luz','Intensidade da luz',10,100],['distancia','Distância da câmera',4,12]] as const).map(([k,n,min,max])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} aoMudar={v=>mudar(k,v)}/>)}
-            <label className="marcar"><input type="checkbox" checked={c.interativo} onChange={e=>mudar('interativo',e.target.checked)}/> Permitir visitante girar objeto</label>
-            <button type="button" onClick={()=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:normalizarCena3D(undefined)}))}>Restaurar cena 3D</button>
-            </div>
+            const controles=(itens:ReadonlyArray<readonly [Exclude<keyof ConfigCena3D,'forma'|'cor'|'interativo'>,string,number,number,string]>)=>itens.map(([k,n,min,max,unidade])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} formato={v=>String(v)+unidade} aoMudar={v=>mudar(k,v)}/>)
+            return <section className="estudio-3d" aria-label="Estúdio 3D">
+              <header><h4>Estúdio 3D</h4><p>Configure o objeto e acompanhe a cena na página.</p></header>
+              <fieldset><legend>1. Geometria</legend>
+                <GaleriaDeFormas3D cor={c.cor} valor={c.forma} aoMudar={v=>mudar('forma',v)}/>
+                <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
+                {controles([['quantidade','Quantidade de objetos',1,5,'']])}
+              </fieldset>
+              <fieldset><legend>2. Material</legend>
+                <label className="campo estudio-3d__cor">Cor do objeto 3D<input aria-label="Cor do objeto 3D" type="color" value={c.cor} onChange={e=>mudar('cor',e.target.value)}/><output>{c.cor.toUpperCase()}</output></label>
+                {controles([['metal','Metalização',0,100,'%'],['rugosidade','Rugosidade',0,100,'%']])}
+              </fieldset>
+              <fieldset><legend>3. Iluminação e câmera</legend>
+                {controles([['luz','Intensidade da luz',10,100,'%'],['distancia','Distância da câmera',4,12,''],['inclinacao','Inclinação 3D',-180,180,'°'],['giro','Giro 3D',-180,180,'°']])}
+              </fieldset>
+              <fieldset><legend>4. Movimento e interação</legend>
+                {controles([['velocidade','Velocidade 3D',0,100,'%']])}
+                <label className="marcar"><input type="checkbox" checked={c.interativo} onChange={e=>mudar('interativo',e.target.checked)}/> Permitir visitante girar objeto</label>
+                <small className="dica">A velocidade zero mantém a cena parada. A rotação manual depende da opção acima.</small>
+              </fieldset>
+              <button className="estudio-3d__restaurar" type="button" onClick={()=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:normalizarCena3D(undefined)}))}>Restaurar cena 3D</button>
+            </section>
           })()}
           {componente.tipo === 'marca-animada' && (() => {
             const marca = normalizarMarca(marcaComPadraoDaG3(componente.marca, secao?.id))

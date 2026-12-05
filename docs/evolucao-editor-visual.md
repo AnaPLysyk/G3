@@ -174,3 +174,10 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Hardware verificado em Chromium com ANGLE Direct3D 11, sem rasterização por software: Intel(R) Iris(R) Xe Graphics (0x00009A49). Teste WebGL estrito 1/1 PASS: sete miniaturas distintas, cena real, rotação por teclado com mudança de imagem, fallback após perda simulada do contexto. Executar no Windows com `E2E_GPU_3D=1` e `npx playwright test tests/e2e/colecoes-e-recursos.spec.ts --grep "WebGL renderiza"`. O CI padrão continua usando SwiftShader para portabilidade.
 - Commit be686f5 impede que o pré-aquecimento tardio remonte o Assistente durante edição. O teste de 12 fluxos exige resposta de salvamento HTTP 200 contendo o nome de cada fluxo e ausência de recarga do quadro original.
 - Reteste consolidado local (be686f5): 3/3 PASS — promoção administrativa com cobrança, suspensão/reativação e paginação/pesquisa dos 12 fluxos. A regressão comercial anterior teve 8 PASS e 1 FAIL na abertura após reativação durante compilações concorrentes; a falha não se reproduziu na execução isolada. Não constitui certificação integral do CI nem de todos os modelos de GPU.
+
+
+### Organização e publicação do Estúdio 3D
+- Os 11 atributos existentes estão separados em Geometria, Material, Iluminação e câmera, Movimento e interação. Os valores de porcentagem e ângulo têm unidades; a cor mostra seu hexadecimal. Sem alteração do contrato, limites ou modelo persistido.
+- E2E de edição com API controlada: configuração das 11 propriedades, acesso aos quatro grupos, gravação, prévia com interação desativada e restauração dos padrões; PASS. WebGL estrito com Intel Iris Xe/Direct3D11: PASS. Build: PASS (aviso preexistente de tamanho de chunk).
+- E2E com API local real em memória: publicação das 11 propriedades, leitura pública, visitante sem editor, alteração de anel para esfera somente em rascunho, republicação na mesma URL; PASS. Nenhum dado real modificado.
+- Escopo: geometrias paramétricas, não um modelador de malhas avançado. Ainda faltam auditoria exaustiva das propriedades específicas dos demais componentes e confirmação do CI integral do último commit.

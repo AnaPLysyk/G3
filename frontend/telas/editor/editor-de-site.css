@@ -1525,3 +1525,14 @@
 .site-editor .aparencia .trilho-grade .aparencia-trilho .mini{height:48px}
 .site-editor .aparencia .trilho-grade .ladrilhos button>span{height:58px}
 .site-editor .aparencia .trilho-grade button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
+
+/* Estúdio 3D: propriedades organizadas por tarefa. */
+.site-editor .estudio-3d{display:grid;gap:12px;min-width:0;margin:12px 0}
+.site-editor .estudio-3d header h4{margin:0 0 4px}
+.site-editor .estudio-3d header p{margin:0;color:var(--texto-suave);font-size:.75rem;line-height:1.5}
+.site-editor .estudio-3d fieldset{display:grid;gap:12px;min-width:0;margin:0;padding:12px;border:1px solid var(--linha-suave);border-radius:9px}
+.site-editor .estudio-3d legend{padding:0 6px;font-size:.75rem;font-weight:700;color:var(--texto)}
+.site-editor .estudio-3d__cor{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.site-editor .estudio-3d__cor input{width:42px;height:32px;padding:2px}
+.site-editor .estudio-3d__cor output{font-variant-numeric:tabular-nums;font-size:.75rem}
+.site-editor .estudio-3d__restaurar{min-height:40px;border:1px solid var(--linha-suave);border-radius:7px;background:transparent;color:var(--texto)}

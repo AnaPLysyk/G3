@@ -82,13 +82,25 @@ test('estúdio 3D permite escolher forma e persistir configuração na prévia',
  await page.getByRole('button',{name:/Aparência/}).first().click()
  await page.getByRole('group',{name:'Galeria de formas 3D'}).getByRole('button',{name:'Anel',exact:true}).click()
  await expect(page.getByLabel('Forma 3D',{exact:true})).toHaveValue('anel')
- await page.getByRole('slider',{name:'Quantidade de objetos',exact:true}).fill('3')
+ const estudio=page.getByRole('region',{name:'Estúdio 3D'})
+ for(const nome of ['1. Geometria','2. Material','3. Iluminação e câmera','4. Movimento e interação'])await expect(estudio.getByRole('group',{name:nome,exact:true})).toBeVisible()
+ const controles=[['Quantidade de objetos',3],['Metalização',70],['Rugosidade',25],['Velocidade 3D',0],['Inclinação 3D',45],['Giro 3D',-35],['Intensidade da luz',80],['Distância da câmera',8]] as const
+ for(const [nome,valor] of controles)await estudio.getByRole('slider',{name:nome,exact:true}).fill(String(valor))
+ await estudio.getByLabel('Cor do objeto 3D',{exact:true}).fill('#704080')
+ await estudio.getByRole('checkbox',{name:'Permitir visitante girar objeto'}).uncheck()
  await expect(cena).toHaveAttribute('data-forma-3d','anel')
  await page.getByRole('button',{name:'Salvar rascunho'}).click()
- await expect.poll(()=>captura.corpo?.conteudo.website.paginas[0].secoes.flatMap(s=>s.componentes).find(c=>c.tipo==='cena-3d')?.cena3d?.quantidade).toBe(3)
+ const salvo=()=>captura.corpo?.conteudo.website.paginas[0].secoes.flatMap(s=>s.componentes).find(c=>c.tipo==='cena-3d')?.cena3d
+ await expect.poll(salvo).toMatchObject({forma:'anel',cor:'#704080',quantidade:3,metal:70,rugosidade:25,velocidade:0,inclinacao:45,giro:-35,luz:80,distancia:8,interativo:false})
  await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
  await expect(cena).toHaveAttribute('data-forma-3d','anel')
  await expect(cena).toHaveAttribute('data-motor-3d',/^(3d|alternativo)$/,{timeout:15000})
+ await expect(cena).not.toHaveAttribute('tabindex','0')
+ await page.getByRole('button',{name:'Voltar à edição'}).click()
+ await estudio.getByRole('button',{name:'Restaurar cena 3D'}).click()
+ await expect(estudio.getByRole('slider',{name:'Quantidade de objetos'})).toHaveValue('1')
+ await expect(estudio.getByRole('checkbox',{name:'Permitir visitante girar objeto'})).toBeChecked()
+ await expect(estudio.getByLabel('Forma 3D',{exact:true})).toHaveValue('cubo')
 })
 
 test('IA apresenta proposta revisável e insere apenas após confirmação',async({page})=>{
@@ -176,4 +188,48 @@ test('WebGL renderiza as sete miniaturas e a cena interativa; perda do contexto 
   await expect(cena.locator('canvas')).toHaveCount(0)
   await expect(cena.locator('.site-cena-3d__alternativa')).toBeVisible()
  }finally{await navegador.close()}
+})
+
+
+test('cena 3D publicada preserva todas as propriedades e isola o rascunho',async({request,page})=>{
+ const {criarSite,criarComponente}=await import('../../frontend/compartilhado/modelo-site')
+ const email='cena3d-'+Date.now()+'@teste.local'
+ const registro=await request.post('/api/v1/auth/register',{data:{nome:'Cena QA',email,password:'senha-segura-123'}})
+ expect(registro.ok()).toBe(true)
+ const verifica=await request.post('/api/v1/auth/register/verify',{data:{email,codigo:'123456'}})
+ expect(verifica.ok()).toBe(true)
+ const headers={Authorization:'Bearer '+(await verifica.json()).accessToken}
+ const resposta=await request.get('/api/v1/me/portfolio',{headers})
+ expect(resposta.ok()).toBe(true)
+ const original=await resposta.json()
+ const website=criarSite('branco','','Cena QA')
+ const cena=criarComponente('cena-3d')
+ cena.cena3d={forma:'anel',cor:'#704080',quantidade:3,metal:70,rugosidade:25,velocidade:0,inclinacao:45,giro:-35,luz:80,distancia:8,interativo:false}
+ website.paginas=[{id:'pagina-qa',titulo:'Início',slug:'/',secoes:[{id:'secao-qa',titulo:'Cena QA',visivel:true,componentes:[cena]}]}]
+ const caminho='/api/v1/me/portfolio?endereco='+encodeURIComponent(original.endereco)
+ const publicada=await request.put(caminho,{headers,data:{revisaoEsperada:original.revisao,conteudo:{...original.conteudo,website},publicado:true}})
+ expect(publicada.status(),await publicada.text()).toBe(200)
+ const salvo=await publicada.json()
+ const caminhoPublico='/api/v1/portfolios/'+encodeURIComponent(original.endereco)
+ const buscarCena=async()=>{const r=await request.get(caminhoPublico);expect(r.status()).toBe(200);return (await r.json()).conteudo.website.paginas[0].secoes[0].componentes[0].cena3d}
+ expect(await buscarCena()).toMatchObject(cena.cena3d)
+ await page.goto('/p/'+original.endereco)
+ const visitante=page.frameLocator('iframe.prototype-frame').locator('.site-cena-3d')
+ await expect(visitante).toHaveAttribute('data-forma-3d','anel',{timeout:20000})
+ await expect(visitante).not.toHaveAttribute('tabindex','0')
+ await expect(page.locator('.barra-conta')).toHaveCount(0)
+ // Gravar outra forma sem publicar não pode mudar a versão do visitante.
+ const alterado=structuredClone(salvo.conteudo)
+ alterado.website.paginas[0].secoes[0].componentes[0].cena3d.forma='esfera'
+ const rascunho=await request.put(caminho,{headers,data:{revisaoEsperada:salvo.revisao,conteudo:alterado,publicado:false}})
+ expect(rascunho.ok(),await rascunho.text()).toBe(true)
+ expect((await buscarCena()).forma).toBe('anel')
+ await page.reload()
+ await expect(visitante).toHaveAttribute('data-forma-3d','anel')
+ const atual=await rascunho.json()
+ const republicada=await request.put(caminho,{headers,data:{revisaoEsperada:atual.revisao,conteudo:atual.conteudo,publicado:true}})
+ expect(republicada.ok(),await republicada.text()).toBe(true)
+ expect((await buscarCena()).forma).toBe('esfera')
+ await page.reload()
+ await expect(visitante).toHaveAttribute('data-forma-3d','esfera')
 })
