@@ -5,7 +5,63 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Prumo QA</title>
-  <link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="qc.css"><link rel="stylesheet" href="status.css"><link rel="stylesheet" href="modal-de-detalhes.css"><link rel="stylesheet" href="ds.css"><link rel="stylesheet" href="calendario-agendamentos.css"><link rel="stylesheet" href="vendor/drawflow-0.0.60.min.css"><link rel="stylesheet" href="editor-visual-de-fluxos.css"><link rel="stylesheet" href="interfaces.css"><link rel="stylesheet" href="seletor-qualidade.css"><link rel="stylesheet" href="qualidade.css"><link rel="stylesheet" href="cursor.css"></head>
+  <link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="qc.css"><link rel="stylesheet" href="status.css"><link rel="stylesheet" href="modal-de-detalhes.css"><link rel="stylesheet" href="ds.css"><link rel="stylesheet" href="calendario-agendamentos.css"><link rel="stylesheet" href="vendor/drawflow-0.0.60.min.css"><link rel="stylesheet" href="editor-visual-de-fluxos.css"><link rel="stylesheet" href="interfaces.css"><link rel="stylesheet" href="seletor-qualidade.css"><link rel="stylesheet" href="qualidade.css"><link rel="stylesheet" href="cursor.css"><link rel="preload" as="script" href="ponte.js">
+<link rel="preload" as="script" href="i18n.js">
+<link rel="preload" as="script" href="qc.js">
+<link rel="preload" as="script" href="app.js">
+<link rel="preload" as="script" href="vendor/markdown-it-15.0.3.min.js">
+<link rel="preload" as="script" href="documentos.js">
+<link rel="preload" as="script" href="telas/compartilhado/sons-das-notificacoes.js">
+<link rel="preload" as="script" href="telas/compartilhado/notificacoes.js">
+<link rel="preload" as="script" href="telas/ajuda/paineis-da-ajuda.js">
+<link rel="preload" as="script" href="telas/projetos/fluxo-do-codigo.js">
+<link rel="preload" as="script" href="telas/projetos/guia-do-ci-cd.js">
+<link rel="preload" as="script" href="telas/projetos/tela-projetos.js">
+<link rel="preload" as="script" href="telas/projetos/mapa-e-vinculos-do-projeto.js">
+<link rel="preload" as="script" href="telas/projetos/listagem-e-qase-do-projeto.js">
+<link rel="preload" as="script" href="telas/projetos/formulario-de-conexao.js">
+<link rel="preload" as="script" href="telas/projetos/conexoes-e-operacoes-do-projeto.js">
+<link rel="preload" as="script" href="telas/agentes/mostrarConfiguracaoMcp.js">
+<link rel="preload" as="script" href="telas/compartilhado/servicosExternos.js">
+<link rel="preload" as="script" href="telas/testes/mostrarAutomacoes.js">
+<link rel="preload" as="script" href="telas/compartilhado/workerDaJanela.js">
+<link rel="preload" as="script" href="telas/configuracoes/preferenciasDaJanela.js">
+<link rel="preload" as="script" href="telas/compartilhado/navegacaoDaJanela.js">
+<link rel="preload" as="script" href="telas/testes/propostas.js">
+<link rel="preload" as="script" href="vendor/three-0.159.0.min.js">
+<link rel="preload" as="script" href="robos.js">
+<link rel="preload" as="script" href="orbitas.js">
+<link rel="preload" as="script" href="base-das-atividades.js">
+<link rel="preload" as="script" href="modelo-das-atividades.js">
+<link rel="preload" as="script" href="painel-atividades.js">
+<link rel="preload" as="script" href="interfaces.js">
+<link rel="preload" as="script" href="modal-de-detalhes.js">
+<link rel="preload" as="script" href="vendor/floating-ui-1.8.0.min.js">
+<link rel="preload" as="script" href="ds.js">
+<link rel="preload" as="script" href="fluxos.js">
+<link rel="preload" as="script" href="tela-ide.parte.js">
+<link rel="preload" as="script" href="tela-testes.js">
+<link rel="preload" as="script" href="execucoes-e-evidencias.js">
+<link rel="preload" as="script" href="base-agendamentos.js">
+<link rel="preload" as="script" href="vendor/drawflow-0.0.60.min.js">
+<link rel="preload" as="script" href="editor-visual-de-fluxos.js">
+<link rel="preload" as="script" href="camada-agendamentos.js">
+<link rel="preload" as="script" href="formulario-agendamentos.js">
+<link rel="preload" as="script" href="detalhes-agendamentos.js">
+<link rel="preload" as="script" href="calendario-agendamentos.js">
+<link rel="preload" as="script" href="tela-agendamentos.js">
+<link rel="preload" as="script" href="suporte.js">
+<link rel="preload" as="script" href="ajuda.js">
+<link rel="preload" as="script" href="telas/login/vitrineDaEntrada.js">
+<link rel="preload" as="script" href="telas/login/mensagensDeEntrada.js">
+<link rel="preload" as="script" href="telas/login/entradaRemota.js">
+<link rel="preload" as="script" href="telas/login/entradaPorProvedor.js">
+<link rel="preload" as="script" href="telas/login/entrarNaConta.js">
+<link rel="preload" as="script" href="telas/agentes/abrirContextos.js">
+<link rel="preload" as="script" href="telas/metricas/painel-qualidade.js">
+<link rel="preload" as="script" href="casca.js">
+<link rel="preload" as="script" href="jogador.js">
+</head>
 <body>
   <header id="lateral">
       <div class="marca"><img src="prumo.png" alt="" width="26" height="26"><strong>Prumo QA</strong><span id="versao" class="suave"></span><button id="menu-alternar" class="menu-alternar" type="button" aria-controls="nav" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button></div>

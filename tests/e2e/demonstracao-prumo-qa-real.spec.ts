@@ -5,11 +5,17 @@ test('player real isolado: login opcional e busca bidirecional por etapa', async
   const url='/telas/site-publico/prumo-qa-demo/index.html'
   const r=await request.get(url)
   expect(r.status()).toBe(200)
+  const html=await r.text()
+  const scripts=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1])
+  const preloads=[...html.matchAll(/<link rel="preload" as="script" href="([^"]+)">/g)].map(m=>m[1])
+  expect(scripts.length).toBeGreaterThan(40)
+  expect(preloads).toEqual(scripts)
+
   const csp=r.headers()['content-security-policy']
   expect(csp).toContain("connect-src 'none'")
   expect(csp).toContain('sandbox allow-scripts allow-forms')
   const host='/__qa_player_host'
-  await page.route('**'+host, route=>route.fulfill({status:200,contentType:'text/html',body:`<iframe style="width:1400px;height:820px" sandbox="allow-scripts allow-forms" src="${url}"></iframe><script>window.last=null;addEventListener('message',e=>{if(e.source===document.querySelector('iframe').contentWindow&&e.origin==='null'&&e.data?.tipo==='estado')window.last=e.data.estado})</script>`}))
+  await page.route('**'+host, route=>route.fulfill({status:200,contentType:'text/html',body:`<iframe style="width:1400px;height:820px" sandbox="allow-scripts allow-forms" src="${url}"></iframe><script>window.last=null;window.readyCount=0;addEventListener('message',e=>{if(e.source===document.querySelector('iframe').contentWindow&&e.origin==='null'&&e.data?.tipo==='estado'){if(e.data.estado?.pronto&&!window.last?.pronto)window.readyCount++;window.last=e.data.estado}})</script>`}))
   await page.setViewportSize({width:1440,height:900})
   await page.emulateMedia({reducedMotion:'reduce'})
   const requisicoes:string[]=[]
@@ -19,9 +25,11 @@ test('player real isolado: login opcional e busca bidirecional por etapa', async
   await page.waitForFunction(()=>Boolean((window as any).last?.pronto),null,{timeout:30000})
   await expect(iframe.locator('#entrada-login')).toHaveValue('')
   await expect(iframe.locator('#entrada-senha')).toHaveValue('')
+  const readyBefore=await page.evaluate(()=>(window as any).readyCount)
   await iframe.locator('#entrada-enviar').click()
   await expect(iframe.locator('#entrada[open]')).toHaveCount(0,{timeout:20000})
   await expect(iframe.locator('#conteudo[data-tela-renderizada]')).toBeVisible()
+  await page.waitForFunction(n=>(window as any).readyCount>n&&(window as any).last?.pronto,readyBefore,{timeout:30000})
   const enviar=(tipo:string,extra:Record<string,unknown>={})=>page.evaluate(({tipo,extra})=>document.querySelector('iframe')!.contentWindow!.postMessage({prumoDemo:1,tipo,...extra},'*'),{tipo,extra})
   await enviar('saltar',{indice:3,retomar:false})
   await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===3&&e.buscando===null&&e.pausado},null,{timeout:30000})
