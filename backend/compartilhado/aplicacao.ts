@@ -112,7 +112,10 @@ export const buildApp = async (options: {
     if (String(reply.getHeader('content-type') ?? '').includes('text/html')) {
       const politicaBase = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
       // React, protótipo e Swagger carregam scripts externos da mesma origem.
-      reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'" + (/^\/(?:site-generico\.html|index\.html)?$/.test(caminho) ? " 'wasm-unsafe-eval'" : '') + "; script-src-attr 'none'")
+      if (caminho === '/telas/site-publico/prumo-qa-demo' || caminho.startsWith('/telas/site-publico/prumo-qa-demo/')) {
+        // O aplicativo demonstrativo contém somente dados fictícios e nunca pode acessar a sessão do G3.
+        reply.header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-forms")
+      } else reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'" + (/^\/(?:site-generico\.html|index\.html)?$/.test(caminho) ? " 'wasm-unsafe-eval'" : '') + "; script-src-attr 'none'")
     }
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')

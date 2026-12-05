@@ -145,6 +145,7 @@ function QuadroDoPortfolio({ endereco, prototipo }: QuadroProps) {
     <main className="prototype-shell">
       <iframe
         className="prototype-frame"
+        allowFullScreen
         src={`${prototipo ? '/prototipo.html' : '/site-generico.html'}?portfolio=${encodeURIComponent(endereco)}`}
         title="Portfólio profissional"
         style={{ visibility: conteudoDaContaPronto ? 'visible' : 'hidden' }}

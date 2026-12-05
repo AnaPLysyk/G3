@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+
+test('player real isolado: login opcional e busca bidirecional por etapa', async ({page,request}) => {
+  test.setTimeout(90000)
+  const url='/telas/site-publico/prumo-qa-demo/index.html'
+  const r=await request.get(url)
+  expect(r.status()).toBe(200)
+  const csp=r.headers()['content-security-policy']
+  expect(csp).toContain("connect-src 'none'")
+  expect(csp).toContain('sandbox allow-scripts allow-forms')
+  const host='/__qa_player_host'
+  await page.route('**'+host, route=>route.fulfill({status:200,contentType:'text/html',body:`<iframe style="width:1400px;height:820px" sandbox="allow-scripts allow-forms" src="${url}"></iframe><script>window.last=null;addEventListener('message',e=>{if(e.source===document.querySelector('iframe').contentWindow&&e.origin==='null'&&e.data?.tipo==='estado')window.last=e.data.estado})</script>`}))
+  await page.setViewportSize({width:1440,height:900})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const requisicoes:string[]=[]
+  page.on('request',r=>requisicoes.push(r.url()))
+  await page.goto(host)
+  const iframe=page.frameLocator('iframe')
+  await page.waitForFunction(()=>Boolean((window as any).last?.pronto),null,{timeout:30000})
+  await expect(iframe.locator('#entrada-login')).toHaveValue('')
+  await expect(iframe.locator('#entrada-senha')).toHaveValue('')
+  await iframe.locator('#entrada-enviar').click()
+  await expect(iframe.locator('#entrada[open]')).toHaveCount(0,{timeout:20000})
+  await expect(iframe.locator('#conteudo[data-tela-renderizada]')).toBeVisible()
+  const enviar=(tipo:string,extra:Record<string,unknown>={})=>page.evaluate(({tipo,extra})=>document.querySelector('iframe')!.contentWindow!.postMessage({prumoDemo:1,tipo,...extra},'*'),{tipo,extra})
+  await enviar('saltar',{indice:3,retomar:false})
+  await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===3&&e.buscando===null&&e.pausado},null,{timeout:30000})
+  await enviar('saltar',{indice:1,retomar:false})
+  await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===1&&e.buscando===null&&e.pausado},null,{timeout:30000})
+  await enviar('assumir')
+  await page.waitForFunction(()=>Boolean((window as any).last?.livre))
+  // Nova janela, também aceita campos fictícios preenchidos.
+  await page.goto('about:blank')
+  await page.goto(host)
+  await page.waitForFunction(()=>Boolean((window as any).last?.pronto),null,{timeout:30000})
+  await iframe.locator('#entrada-login').fill('pessoa@example.test')
+  await iframe.locator('#entrada-senha').fill('apenas-ficticia')
+  await iframe.locator('#entrada-enviar').click()
+  await expect(iframe.locator('#entrada[open]')).toHaveCount(0,{timeout:20000})
+  const origem=new URL(page.url()).origin
+  expect(requisicoes.filter(u=>u.startsWith('http')&&(!u.startsWith(origem+'/')||u.includes('/api/v1/')))).toEqual([])
+})

@@ -1,0 +1,65 @@
+/* O cursor virtual e o destaque do clique, dentro da janela da Demonstração. Só o que o jogador acrescenta: o resto é o CSS real do aplicativo. */
+.prumo-cursor { position: fixed; left: 0; top: 0; z-index: 2147483000; width: 28px; height: 28px; margin: -3px 0 0 -3px; pointer-events: none; opacity: 0; transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 200ms; filter: drop-shadow(0 3px 5px rgba(10, 20, 60, .45)); }
+.prumo-cursor.ativo { opacity: 1; }
+.prumo-cursor svg { display: block; width: 28px; height: 28px; }
+.prumo-cursor::after { content: ""; position: absolute; left: -9px; top: -9px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #4f8cff; opacity: 0; scale: .4; }
+.prumo-cursor.clique::after { animation: prumo-clique .55s ease-out; }
+@keyframes prumo-clique { 0% { opacity: .9; scale: .4; } 100% { opacity: 0; scale: 1.5; } }
+.prumo-destaque { outline: 2px solid #4f8cff; outline-offset: 2px; transition: outline-color .6s; }
+@media (prefers-reduced-motion: reduce) { .prumo-cursor { transition: opacity 1ms; } .prumo-cursor.clique::after { animation: none; } }
+
+/* A entrada real, na demonstração: o aviso de que tudo é simulado e o que não existe aqui (idioma e site externo). */
+.demo-simulado { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, #d99a1d 55%, transparent); background: color-mix(in srgb, #d99a1d 14%, transparent); color: inherit; font-size: 12.5px; line-height: 1.45; }
+#entrada-idioma, #entrada-site { display: none !important; }
+
+/* O visualizador de código da IDE na demonstração: ocupa a área do editor e rola por dentro, com a numeração e as cores da própria IDE. */
+.demo-editor { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: auto; background: var(--painel, transparent); }
+.demo-editor ol.ds-ide-linhas { flex: 1 1 auto; }
+
+/* O terminal simulado da IDE (site/scripts/ide-simulada.js): saída que rola e uma linha para digitar, no mesmo lugar do terminal real. */
+.demo-terminal { display: none; flex-direction: column; background: #10151f; color: #d7e0ee; font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
+.ds-wb[data-painel="aberto"][data-painel-aba="terminal"] .demo-terminal { display: flex; }
+.demo-terminal-texto { flex: 1 1 auto; min-height: 0; margin: 0; padding: 10px 12px; overflow: auto; white-space: pre-wrap; }
+.demo-terminal-linha { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.demo-terminal-prompt { color: #7fd1a0; }
+.demo-terminal-entrada { flex: 1 1 auto; min-width: 0; padding: 4px 6px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.demo-terminal-executar { padding: 4px 12px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 6px; background: #2a3a5c; color: #fff; font: inherit; cursor: pointer; }
+
+/* O Navegador (simulado): um painel sobre a IDE com uma página fictícia de portfólio. A página tem sempre cores claras, como um site de verdade. */
+.demo-navegador { position: fixed; z-index: 9000; top: 64px; right: 16px; display: flex; flex-direction: column; width: min(46vw, 520px); height: min(62vh, 470px); border: 1px solid rgba(0, 0, 0, .25); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+.demo-navegador[hidden] { display: none; }
+.demo-nav-barra { display: flex; align-items: center; gap: 10px; flex: none; padding: 8px 10px; background: #e9edf3; color: #1b2a3f; font-size: 12px; }
+.demo-nav-url { flex: 1 1 auto; padding: 3px 10px; border-radius: 999px; background: #fff; color: #44546a; }
+.demo-nav-fechar { border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.demo-nav-pagina { flex: 1 1 auto; padding: 16px 18px; overflow: auto; background: #fff; color: #1b2a3f; font: 14px/1.45 system-ui, sans-serif; }
+.demo-nav-pagina h2 { margin: 0; font-size: 22px; } .demo-nav-pagina h3 { margin: 16px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: #5a6b82; }
+.demo-nav-sub { margin: 2px 0 0; color: #5a6b82; }
+.demo-nav-projetos { margin: 0; padding-left: 18px; }
+.demo-nav-post { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #d9e0ea; border-radius: 10px; } .demo-nav-post p { margin: 2px 0 6px; }
+.demo-nav-curtir, .demo-nav-enviar { padding: 4px 12px; border: 1px solid #b9c4d4; border-radius: 999px; background: #f4f7fb; color: #1b2a3f; font: inherit; cursor: pointer; }
+.demo-nav-curtir[aria-pressed="true"] { background: #d63a6a; border-color: #d63a6a; color: #fff; }
+.demo-nav-campo { display: block; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 6px 8px; border: 1px solid #b9c4d4; border-radius: 8px; font: inherit; color: #1b2a3f; background: #fff; }
+.demo-nav-estado { min-height: 1.4em; margin: 6px 0 0; color: #1d7a46; }
+.demo-nav-robo { margin: 0 0 10px; padding: 4px 10px; border-radius: 999px; background: #1b2a3f; color: #fff; font-size: 12px; }
+.demo-nav-robo[hidden] { display: none; }
+
+/* Destaque do botão Qualidade no menu (o único do menu sem data-aba: abre o painel lateral): um anel fixo e suave. Nada pisca dentro do aplicativo. */
+#nav button:not([data-aba]) { position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, #4f8cff 55%, transparent), 0 0 14px color-mix(in srgb, #4f8cff 35%, transparent); background: color-mix(in srgb, #4f8cff 12%, transparent); }
+
+/* Dica de rolagem do menu lateral (site/scripts/casca-da-demonstracao.js): degradê no pé da lista e uma seta que flutua; clicar rola o menu. */
+.demo-rolar { position: absolute; z-index: 5; height: 54px; padding: 0 0 6px; border: 0; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; color: var(--acento, #6ea8ff); opacity: 0; pointer-events: none; transition: opacity .3s;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--painel, #0a1122) 55%, transparent)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 65%); mask-image: linear-gradient(to bottom, transparent, #000 65%); }
+.demo-rolar[data-visivel="true"] { opacity: 1; pointer-events: auto; }
+.demo-rolar svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acento, #6ea8ff) 60%, transparent)); }
+@keyframes prumo-rolar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+@media (prefers-reduced-motion: no-preference) { .demo-rolar[data-visivel="true"] svg { animation: prumo-rolar 1.6s ease-in-out infinite; } }
+.demo-rolar:focus-visible { outline: 2px solid var(--acento, #6ea8ff); outline-offset: -2px; }
+
+/* Barra de rolagem do menu lateral, sempre à vista quando a lista passa da altura: fina, com a cor de destaque, para a pessoa ver que dá para rolar.
+   O aplicativo esconde a barra do menu (header#lateral nav); na demonstração ela volta, e o seletor igual ao dele com !important garante a vez. */
+header#lateral nav#nav { scrollbar-width: thin !important; scrollbar-color: color-mix(in srgb, var(--acento, #6ea8ff) 70%, transparent) transparent; }
+header#lateral nav#nav::-webkit-scrollbar { display: block !important; width: 6px; }
+header#lateral nav#nav::-webkit-scrollbar-track { background: color-mix(in srgb, var(--acento, #6ea8ff) 10%, transparent); border-radius: 6px; }
+header#lateral nav#nav::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--acento, #6ea8ff) 70%, transparent); border-radius: 6px; }
+header#lateral nav#nav::-webkit-scrollbar-thumb:hover { background: var(--acento, #6ea8ff); }

@@ -1,0 +1,14 @@
+/* Fluxos v39 com tokens nativos e conteúdo real do núcleo. */
+.qualidade-dialog { color: var(--texto); background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; padding: 0; width: min(1000px, calc(100vw - 32px)); max-height: calc(100vh - 40px); box-shadow: 0 24px 90px #0008; }
+.qualidade-dialog::backdrop { background: #020713aa; backdrop-filter: blur(5px); }
+.qualidade-dialog-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--linha); }
+.qualidade-dialog-cabecalho h2 { margin: 0; font-size: 19px; }
+.qualidade-dialog-fechar { width: 36px; height: 36px; padding: 0; font-size: 25px; border: 1px solid var(--linha); border-radius: 8px; color: var(--texto); background: var(--fundo2); cursor: pointer; }
+.qualidade-dialog-corpo { padding: 24px; overflow: auto; max-height: calc(100vh - 130px); }
+.qualidade-dialog-corpo .formulario { max-width: none; }
+.qualidade-dialog-corpo pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qualidade-dialog-corpo .nota { border-radius: 10px; }
+.qualidade-dialog-corpo .agenda-acoes { flex-wrap: wrap; }
+.qualidade-dialog :focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+@media (max-width: 600px) { .qualidade-dialog-corpo { padding: 16px; } .qualidade-dialog-cabecalho { padding: 14px 16px; } }
+@media (prefers-reduced-motion: reduce) { .qualidade-dialog::backdrop { backdrop-filter: none; } }

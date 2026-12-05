@@ -1,0 +1,160 @@
+/* Qualidade do projeto no painel lateral: selo, nota por grupo, distribuição e problemas com lugar e remédio.
+   Visual de ferramenta: filetes de 1px, nada de caixa sobre caixa, texto quebra em vez de ser cortado. */
+
+.qp { padding-bottom: 8px; }
+.qp .qp-corpo { display: grid; gap: 14px; padding-top: 8px; font-size: 13px; line-height: 1.5; }
+.qp .qp-acoes { display: flex; gap: 8px; align-items: center; }
+.qp .qp-quando { font-size: 11.5px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.qp .qp-icone { width: 28px; height: 28px; }
+
+.qp .qp-bloco { display: grid; gap: 8px; min-width: 0; }
+.qp .qp-subtitulo { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 0; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--linha) 70%, transparent); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--suave); }
+.qp .qp-contagem { margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; }
+.qp .qp-linha, .qp .qp-aviso, .qp .qp-leitura { margin: 0; font-size: 12px; color: var(--suave); overflow-wrap: anywhere; }
+.qp .qp-tudo-certo { margin: 0; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); color: var(--ok); font-size: 12.5px; }
+.qp .qp-rede { min-width: 0; }
+.qp .qp-rede .acao { margin-left: 8px; }
+
+/* 1. Selo: medidor à esquerda, veredito e condições à direita, sem moldura em volta. */
+.qp .qp-selo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 18px; padding: 2px 0 12px; border-bottom: 1px solid color-mix(in srgb, var(--linha) 70%, transparent); }
+.qp .qp-selo-grafico { flex: 0 0 172px; min-width: 0; }
+.qp .qp-selo-texto { display: grid; gap: 7px; flex: 1 1 250px; min-width: 0; }
+.qp .qp-grafico { min-width: 0; }
+.v36m-secao.qp .qp-grafico.qp-grafico-selo { height: 168px; }
+.qp .qp-veredito { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 0; }
+.qp .qp-veredito > strong { font-size: 14px; font-weight: 650; }
+.qp .qp-veredito[data-aprovada="true"] > strong { color: var(--ok); }
+.qp .qp-veredito[data-aprovada="false"] > strong { color: var(--falha); }
+.qp .qp-veredito-nota { display: inline-flex; align-items: baseline; gap: 6px; margin-left: auto; }
+.qp .qp-veredito-letra { font-size: 20px; font-weight: 800; line-height: 1; }
+.qp .qp-veredito-letra[data-tom="ok"] { color: var(--ok); }
+.qp .qp-veredito-letra[data-tom="aviso"] { color: var(--aviso); }
+.qp .qp-veredito-letra[data-tom="falha"] { color: var(--falha); }
+.qp .qp-veredito-numero { font-size: 11.5px; color: var(--suave); font-variant-numeric: tabular-nums; }
+
+.qp .qp-condicoes { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.qp .qp-cond { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--linha) 45%, transparent); font-size: 12px; }
+.qp .qp-cond:first-child { border-top: 0; }
+.qp .qp-cond-texto { min-width: 0; color: var(--suave); overflow-wrap: anywhere; }
+.qp .qp-cond[data-aprovada="true"] .qp-cond-texto { color: var(--texto); }
+.qp .qp-cond-valor { justify-self: end; font-size: 11.5px; font-weight: 650; color: var(--texto); font-variant-numeric: tabular-nums; text-align: right; }
+.qp .qp-cond[data-aprovada="true"] .qp-cond-valor { color: var(--ok); }
+.qp .qp-cond[data-aprovada="false"] .qp-cond-valor { color: var(--falha); }
+.qp .qp-marco { display: inline-grid; place-items: center; width: 14px; height: 14px; color: var(--suave); }
+.qp .qp-marco svg { width: 11px; height: 11px; }
+.qp .qp-marco[data-aprovada="true"] { color: var(--ok); }
+.qp .qp-marco[data-aprovada="false"] { color: var(--falha); }
+
+.qp .qp-fichas { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.qp .qp-ficha { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.qp .qp-ficha b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.qp .qp-ficha span { font-size: 11px; color: var(--suave); }
+.qp .qp-seletor { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; font-size: 12px; color: var(--suave); }
+.qp .qp-seletor-nomes span { color: var(--texto); }
+.qp .qp-seletor-nomes i { font-style: normal; color: var(--suave); padding: 0 4px; }
+.qp .qp-cache, .qp .qp-vigilia { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; font-size: 11.5px; color: var(--suave); }
+.qp .qp-cache svg, .qp .qp-vigilia > svg { width: 12px; height: 12px; }
+.qp .qp-vigilia-conta { display: inline-flex; gap: 8px; }
+.qp .qp-vigilia-conta b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.qp .qp-vigilia-conta b[data-sentido="novo"] { color: var(--aviso); }
+.qp .qp-vigilia-conta b[data-sentido="resolvido"] { color: var(--ok); }
+.qp .qp-vigilia small { opacity: .8; }
+.qp .qp-link { padding: 0; border: 0; background: none; color: var(--acento); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* 2. Nota por grupo: barras e a letra que a pessoa lê, separadas por filete fino. */
+.qp .qp-grupos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 18px; }
+.v36m-secao.qp .qp-grafico.qp-grafico-grupos { flex: 1 1 240px; height: 168px; }
+.qp .qp-letras { display: grid; gap: 0; flex: 1 1 236px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.qp .qp-letra-linha { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 5px 0; border-top: 1px solid color-mix(in srgb, var(--linha) 45%, transparent); }
+.qp .qp-letra-linha:first-child { border-top: 0; }
+.qp .qp-letra { font-size: 14px; font-weight: 800; line-height: 1; }
+.qp .qp-letra-linha[data-tom="ok"] .qp-letra { color: var(--ok); }
+.qp .qp-letra-linha[data-tom="aviso"] .qp-letra { color: var(--aviso); }
+.qp .qp-letra-linha[data-tom="falha"] .qp-letra { color: var(--falha); }
+.qp .qp-letra-grupo { min-width: 0; font-size: 12.5px; color: var(--texto); overflow-wrap: anywhere; }
+.qp .qp-letra-nota { font-size: 11.5px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.qp .qp-letra-conta { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; }
+.qp .qp-letra-conta .qp-g-pilula { font-variant-numeric: tabular-nums; }
+.qp .qp-sem-pendencia { color: var(--suave); }
+
+/* 3. Distribuição: uma barra fina com a legenda em texto. */
+.v36m-secao.qp .qp-grafico.qp-grafico-faixa { height: 72px; }
+.qp .qp-distribuicao .qp-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 12px; color: var(--suave); }
+.qp .qp-distribuicao .qp-legenda i { font-style: normal; color: color-mix(in srgb, var(--suave) 55%, transparent); }
+.qp .qp-distribuicao .qp-legenda span { font-variant-numeric: tabular-nums; }
+.qp .qp-distribuicao .qp-legenda span[data-situacao="falha"] { color: var(--falha); font-weight: 650; }
+.qp .qp-distribuicao .qp-legenda span[data-situacao="atencao"] { color: var(--aviso); font-weight: 650; }
+.qp .qp-distribuicao .qp-legenda span[data-situacao="ok"] { color: var(--ok); }
+
+/* 4. Problemas: linhas separadas por filete, régua de severidade à esquerda, nada escondido. */
+.qp .qp-problemas { display: grid; gap: 0; min-width: 0; }
+.qp .qp-problema { display: grid; gap: 5px; padding: 10px 0 12px 12px; margin-left: -2px; border-top: 1px solid color-mix(in srgb, var(--linha) 55%, transparent); border-left: 2px solid var(--linha); }
+.qp .qp-problema:first-child { border-top: 0; }
+.qp .qp-problema[data-situacao="falha"] { border-left-color: var(--falha); }
+.qp .qp-problema[data-situacao="atencao"] { border-left-color: var(--aviso); }
+.qp .qp-problema-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.qp .qp-problema-titulo { margin: 0; font-size: 13px; font-weight: 650; color: var(--texto); overflow-wrap: anywhere; }
+.qp .qp-problema-grupo { font-size: 11px; color: var(--suave); }
+.qp .qp-problema-pontos { margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--aviso); font-variant-numeric: tabular-nums; }
+.qp .qp-problema-pontos[data-situacao="falha"] { color: var(--falha); }
+.qp .qp-problema-detalhe { margin: 0; font-size: 12.5px; color: var(--suave); overflow-wrap: anywhere; }
+.qp .qp-problema-sugestao, .qp .qp-problema-remedio { margin: 0; font-size: 12.5px; color: var(--texto); overflow-wrap: anywhere; }
+.qp .qp-problema-remedio { padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); }
+
+.qp .qp-ocorrencias { display: grid; gap: 0; margin: 2px 0 0; padding: 0; list-style: none; }
+.qp .qp-ocorrencia { min-width: 0; border-top: 1px solid color-mix(in srgb, var(--linha) 35%, transparent); }
+.qp .qp-ocorrencia:first-child { border-top: 0; }
+.qp .qp-ocorrencia-ir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; width: 100%; padding: 5px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.qp .qp-ocorrencia-ir:hover .qp-ocorrencia-lugar, .qp .qp-ocorrencia-ir:focus-visible .qp-ocorrencia-lugar { text-decoration: underline; text-underline-offset: 2px; }
+.qp .qp-ocorrencia-ir:focus-visible { outline: 1px solid var(--acento); outline-offset: 1px; }
+.qp .qp-ocorrencia-lugar { grid-column: 1; font: 12px/1.45 var(--fonte-mono); color: var(--acento); overflow-wrap: anywhere; }
+.qp .qp-ocorrencia-ir-marco { grid-row: 1; grid-column: 2; display: inline-grid; place-items: center; width: 16px; height: 16px; color: color-mix(in srgb, var(--suave) 70%, transparent); }
+.qp .qp-ocorrencia-ir-marco svg { width: 12px; height: 12px; }
+.qp .qp-ocorrencia-trecho { grid-column: 1 / -1; margin: 0; color: var(--suave); font: 11.5px/1.5 var(--fonte-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.qp .qp-ocorrencia-como { grid-column: 1 / -1; font-size: 11.5px; color: var(--suave); overflow-wrap: anywhere; }
+
+/* 5. O que está bom: uma linha por item. */
+.qp .qp-bons { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.qp .qp-bom { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 8px; align-items: baseline; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--linha) 40%, transparent); font-size: 12px; }
+.qp .qp-bom:first-child { border-top: 0; }
+.qp .qp-bom strong { min-width: 0; font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
+.qp .qp-bom-grupo { color: var(--suave); font-size: 11px; }
+.qp .qp-bom-detalhe { grid-column: 2; color: var(--suave); font-size: 11.5px; overflow-wrap: anywhere; }
+
+/* Contexto da medição e rodapé. */
+.qp .qp-bloco-onde { gap: 6px; }
+.qp .qp-onde { display: grid; gap: 0; min-width: 0; }
+.qp .qp-onde-titulo { margin: 6px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); }
+.qp .qp-onde-lista { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.qp .qp-onde-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--linha) 35%, transparent); }
+.qp .qp-onde-linha:first-child { border-top: 0; }
+.qp .qp-onde-lugar { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--acento); font: 12px/1.5 var(--fonte-mono); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.qp .qp-onde-lugar svg { width: 11px; height: 11px; flex: none; color: var(--suave); }
+.qp .qp-onde-lugar:hover, .qp .qp-onde-lugar:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.qp .qp-onde-lugar:focus-visible { outline: 1px solid var(--acento); outline-offset: 1px; }
+.qp .qp-onde-linha > span.qp-onde-lugar { color: var(--texto); font-family: var(--fonte-ui); cursor: default; }
+.qp .qp-onde-medida { font-size: 11.5px; color: var(--suave); font-variant-numeric: tabular-nums; text-align: right; }
+.qp .qp-rodape { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--linha); font-size: 11.5px; color: var(--suave); }
+.qp .qp-exclusoes { margin: 0; overflow-wrap: anywhere; }
+.qp .qp-exclusoes b { font-weight: 600; color: var(--texto); }
+.qp .qp-exclusoes-pastas { font-family: var(--fonte-mono); font-size: 11px; overflow-wrap: anywhere; }
+
+/* 7. Grau do próprio Prumo dentro da engrenagem. */
+#drawer-qualidade .drawer-prumo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 18px; margin: 4px 0 10px; }
+#drawer-qualidade .drawer-selo { flex: 0 0 168px; height: 156px; }
+#drawer-qualidade .drawer-prumo-texto { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; }
+#drawer-qualidade .drawer-prumo .drawer-score { position: static; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0; background: none; border-radius: 0; box-shadow: none; }
+#drawer-qualidade .drawer-barras { min-width: 0; height: 160px; }
+
+/* 8. Alternador das três qualidades: uma linha de texto com a régua embaixo, não três cartões. */
+.qp .qp-visoes { display: flex; flex-wrap: wrap; gap: 0 18px; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; overflow: visible; }
+.qp .qp-visao { flex: 1 1 132px; min-width: 0; gap: 8px; padding: 7px 2px 8px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--suave); }
+.qp .qp-visao[aria-pressed="true"] { border-top: 0; border-color: transparent; border-bottom-color: var(--qp-cor, var(--acento)); background: none; color: var(--texto); }
+.qp .qp-visao[data-visao="prumo"] { --qp-cor: var(--ok); }
+.qp .qp-visao-icone { width: 22px; height: 22px; border-radius: 6px; background: none; }
+.qp .qp-visao-icone svg { width: 15px; height: 15px; }
+.qp .qp-visao-texto strong { font-size: 12.5px; font-weight: 650; }
+.qp .qp-visao-texto small { display: none; }
+
+.qp .qp-seletor-grau { color: var(--texto); font-weight: 600; }
+.qp .qp-parcial { margin: 0; color: var(--aviso); font-size: 12px; }
