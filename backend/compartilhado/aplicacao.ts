@@ -27,6 +27,7 @@ import { registerHealthRoutes } from './controlador-saude.js'
 import { Monitoramento } from './monitoramento.js'
 import { registerPortfolioRoutes } from '../site-publico/controlador-publico.js'
 import { registerPortfolioUsuarioRoutes } from '../site-publico/controlador-usuario.js'
+import { registerDesempenhoRoutes } from '../site-publico/controlador-desempenho.js'
 import { registerContatoRoutes } from '../site-publico/controlador-contato.js'
 import { registerProfileRoutes } from '../editor/controlador-perfil.js'
 import { registerProjectRoutes } from '../editor/controlador-projetos.js'
@@ -278,7 +279,7 @@ export const buildApp = async (options: {
       caminho.startsWith('/api/v1/admin/') ||
       caminho === '/api/v1/assistant/messages' ||
       caminho === '/api/v1/editor/geracao-ia' ||
-      /^\/api\/v1\/portfolios\/[^/]+\/(assistant\/messages|contato)$/.test(caminho)
+      /^\/api\/v1\/portfolios\/[^/]+\/(assistant\/messages|contato|eventos)$/.test(caminho)
     if (!escrita || rotaNova || !caminho.startsWith('/api/v1/')) return
 
     const sessao = await request.jwtVerify<DadosSessao>()
@@ -298,6 +299,7 @@ export const buildApp = async (options: {
   const administracao = new ServicoAdministracao(repositorioPlataforma, assinaturas, { relogio: options.relogio, emailDaAdministradoraPrincipal: adminEmail() })
   await registerUsuarioRoutes(app, repositorioPlataforma, administracao, assinaturas)
   await registerPortfolioUsuarioRoutes(app, repositorioPlataforma, controleDePublicacao)
+  await registerDesempenhoRoutes(app, repositorioPlataforma, controleDePublicacao)
   await registerAssinaturasRoutes(app, assinaturas)
   const servicos = new ServicoServicos(repositorioPlataforma, { enviadorEmail, relogio: options.relogio })
   await registerServicosRoutes(app, servicos)

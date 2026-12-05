@@ -1,5 +1,7 @@
+import type {IntervaloSite} from '../../site-publico/desempenho-periodo.js'
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
+import {resumirEventos,type EventoSite,type ResumoEventoSite} from '../../site-publico/desempenho-tipos.js'
 import type {
   Assinatura,
   ConfiguracaoPix,
@@ -45,6 +47,9 @@ export interface SaudeDoBanco {
 }
 
 export interface RepositorioPlataforma {
+  registrarEventoSite(evento:EventoSite):Promise<void>
+  resumoEventoSite(ids:string[],intervalos:IntervaloSite[],detalhes:boolean,limiteRegistros?:number):Promise<ResumoEventoSite>
+
   /** Consulta mínima com limite de tempo: diz se a persistência está respondendo agora. */
   verificarSaude(): Promise<SaudeDoBanco>
   buscarUsuarioPorEmail(email: string): Promise<Usuario | undefined>
@@ -254,6 +259,10 @@ function comVersaoPublicada(portfolio: PortfolioUsuario): PortfolioUsuario {
 }
 
 export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
+  private eventosSite = new Map<string,EventoSite>()
+  async registrarEventoSite(e:EventoSite){if(!this.portfolios.has(e.portfolioId))return;const chave=e.portfolioId+":"+e.id;if(this.eventosSite.has(chave))return;this.eventosSite.set(chave,e)}
+  async resumoEventoSite(ids:string[],intervalos:IntervaloSite[],detalhes:boolean,limiteRegistros=100){const conjunto=new Set(ids);return resumirEventos([...this.eventosSite.values()].filter(e=>conjunto.has(e.portfolioId)&&intervalos.some(i=>e.criadoEm>=i.inicio&&e.criadoEm<i.fim)),detalhes,limiteRegistros,intervalos)}
+
   private usuarios = new Map<string, Usuario>()
   private portfolios = new Map<string, PortfolioUsuario>()
   private sessoes = new Map<string, SessaoUsuario>()
@@ -328,6 +337,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       if (portfolio.usuarioId !== usuarioId) continue
       this.portfolios.delete(chave)
       this.apagarContatosDoPortfolio(portfolio.id)
+    for(const [chave,e] of this.eventosSite)if(e.portfolioId===portfolio.id)this.eventosSite.delete(chave)
       this.apagarAliasesDoPortfolio(portfolio.id)
       this.apagarSolicitacoesDoPortfolio(portfolio.id)
       this.apagarAutorizacoesDoPortfolio(portfolio.id)
@@ -390,6 +400,7 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     if (!portfolio) return
     this.portfolios.delete(portfolio.id)
     this.apagarContatosDoPortfolio(portfolio.id)
+    for(const [chave,e] of this.eventosSite)if(e.portfolioId===portfolio.id)this.eventosSite.delete(chave)
     this.apagarAliasesDoPortfolio(portfolio.id)
     this.apagarSolicitacoesDoPortfolio(portfolio.id)
     this.apagarAutorizacoesDoPortfolio(portfolio.id)
@@ -1206,6 +1217,22 @@ const mapearContato = (linha: any): MensagemContato => ({
 })
 
 export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
+  async registrarEventoSite(e:EventoSite){await this.pool.query('INSERT INTO eventos_desempenho_site (portfolio_id,id,visita,tipo,rotulo,origem,detalhe,criado_em,canal_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING',[e.portfolioId,e.id,e.visita,e.tipo,e.rotulo,e.origem,e.detalhe??null,e.criadoEm,e.canalId??null])}
+  async resumoEventoSite(ids:string[],intervalos:IntervaloSite[],detalhes:boolean,limiteRegistros=100):Promise<ResumoEventoSite>{
+    if(!ids.length)return resumirEventos([])
+    const p=[ids,intervalos.map(i=>i.inicio),intervalos.map(i=>i.fim)],where='portfolio_id = ANY($1::uuid[]) AND EXISTS (SELECT 1 FROM unnest($2::timestamptz[],$3::timestamptz[]) AS janela(inicio,fim) WHERE criado_em >= janela.inicio AND criado_em < janela.fim)'
+    const [total,dias,horas,origens,acoes,registros,contatos]=await Promise.all([
+      this.pool.query("SELECT count(*) FILTER (WHERE tipo='acesso')::int AS acessos,count(DISTINCT (portfolio_id,visita)) FILTER (WHERE tipo='acesso')::int AS visitantes,count(*) FILTER (WHERE tipo='interacao')::int AS interacoes,count(*) FILTER (WHERE tipo='pedido')::int AS pedidos,count(*) FILTER (WHERE tipo IN ('pedido','whatsapp'))::int AS \"contatosWhatsapp\" FROM eventos_desempenho_site WHERE "+where,p),
+      this.pool.query("SELECT to_char((SELECT janela.inicio FROM unnest($2::timestamptz[],$3::timestamptz[]) AS janela(inicio,fim) WHERE criado_em >= janela.inicio AND criado_em < janela.fim LIMIT 1) AT TIME ZONE 'America/Sao_Paulo','YYYY-MM-DD') AS dia,count(*)::int AS acessos FROM eventos_desempenho_site WHERE "+where+" AND tipo='acesso' GROUP BY 1 ORDER BY 1",p),
+      this.pool.query("SELECT extract(hour FROM criado_em AT TIME ZONE 'America/Sao_Paulo')::int AS hora,count(*)::int AS acessos FROM eventos_desempenho_site WHERE "+where+" AND tipo='acesso' GROUP BY 1 ORDER BY 1",p),
+      this.pool.query("SELECT origem AS rotulo,count(*)::int AS quantidade FROM eventos_desempenho_site WHERE "+where+" AND tipo='acesso' GROUP BY 1 ORDER BY 2 DESC",p),
+      this.pool.query("SELECT rotulo,count(*)::int AS quantidade FROM eventos_desempenho_site WHERE "+where+" AND tipo='interacao' GROUP BY 1 ORDER BY 2 DESC LIMIT 30",p),
+      detalhes?this.pool.query("SELECT id,criado_em AS criadoem,detalhe FROM eventos_desempenho_site WHERE "+where+" AND tipo='pedido' AND detalhe IS NOT NULL ORDER BY criado_em DESC,id LIMIT $4",[...p,limiteRegistros]):Promise.resolve({rows:[]}),
+      detalhes?this.pool.query("SELECT id,criado_em AS criadoem,origem,tipo,canal_id FROM eventos_desempenho_site WHERE "+where+" AND tipo IN ('pedido','whatsapp') ORDER BY criado_em DESC,id LIMIT $4",[...p,limiteRegistros]):Promise.resolve({rows:[]})
+    ])
+    return {...total.rows[0],dias:dias.rows,horas:horas.rows,contatos:contatos.rows.map(r=>({id:r.id,criadoEm:new Date(r.criadoem).toISOString(),origem:r.origem,canalId:r.canal_id??undefined,tipo:r.tipo})),origens:origens.rows,acoes:acoes.rows,registros:registros.rows.map(r=>({id:r.id,detalhe:r.detalhe,criadoEm:new Date(r.criadoem).toISOString()}))}
+  }
+
   private readonly pool: Pool
 
   constructor(databaseUrl: string) {

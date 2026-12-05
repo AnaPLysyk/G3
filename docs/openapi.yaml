@@ -7863,6 +7863,292 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/def-0"
+  /api/v1/portfolios/{endereco}/eventos:
+    post:
+      summary: Registra interação anônima de site publicado
+      tags:
+        - Desempenho
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - id
+                - visita
+                - tipo
+                - pagina
+                - origem
+              properties:
+                id:
+                  type: string
+                  maxLength: 36
+                visita:
+                  type: string
+                  maxLength: 36
+                tipo:
+                  type: string
+                  enum:
+                    - acesso
+                    - interacao
+                    - pedido
+                    - whatsapp
+                pagina:
+                  type: string
+                  maxLength: 160
+                origem:
+                  type: string
+                  enum:
+                    - Direto / desconhecido
+                    - Redes sociais
+                    - WhatsApp
+                    - Busca
+                    - Outros
+                componente:
+                  type: string
+                  maxLength: 160
+                whatsappId:
+                  type: string
+                  maxLength: 160
+                entrega:
+                  type: string
+                  enum:
+                    - entrega
+                    - retirada
+                bairroEntregaId:
+                  type: string
+                  maxLength: 160
+                itens:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - produtoId
+                      - quantidade
+                    properties:
+                      produtoId:
+                        type: string
+                        maxLength: 160
+                      quantidade:
+                        type: integer
+                        minimum: 1
+                        maximum: 99
+                      complementoIds:
+                        type: array
+                        maxItems: 50
+                        items:
+                          type: string
+                          maxLength: 160
+                      copos:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - produtoId
+                            - complementoIds
+                          properties:
+                            produtoId:
+                              type: string
+                              maxLength: 160
+                            complementoIds:
+                              type: array
+                              maxItems: 50
+                              items:
+                                type: string
+                                maxLength: 160
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+          in: path
+          name: endereco
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/me/desempenho:
+    get:
+      summary: Indicadores do próprio site
+      tags:
+        - Desempenho
+      parameters:
+        - schema:
+            type: string
+            maxLength: 80
+          in: query
+          name: endereco
+          required: false
+        - schema:
+            type: integer
+            enum:
+              - 1
+              - 7
+              - 30
+          in: query
+          name: dias
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaInicio
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaFim
+          required: false
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          in: query
+          name: data
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/me/desempenho/exportar:
+    get:
+      summary: Exporta os pedidos encaminhados do proprio site em CSV
+      tags:
+        - Desempenho
+      parameters:
+        - schema:
+            type: string
+            maxLength: 80
+          in: query
+          name: endereco
+          required: false
+        - schema:
+            type: integer
+            enum:
+              - 1
+              - 7
+              - 30
+          in: query
+          name: dias
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaInicio
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaFim
+          required: false
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          in: query
+          name: data
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/me/desempenho/contatos/exportar:
+    get:
+      summary: Exporta encaminhamentos WhatsApp do proprio site
+      tags:
+        - Desempenho
+      parameters:
+        - schema:
+            type: string
+            maxLength: 80
+          in: query
+          name: endereco
+          required: false
+        - schema:
+            type: integer
+            enum:
+              - 1
+              - 7
+              - 30
+          in: query
+          name: dias
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaInicio
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaFim
+          required: false
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          in: query
+          name: data
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/admin/desempenho:
+    get:
+      summary: Indicadores agregados da plataforma
+      tags:
+        - Desempenho
+      parameters:
+        - schema:
+            type: string
+            maxLength: 80
+          in: query
+          name: endereco
+          required: false
+        - schema:
+            type: integer
+            enum:
+              - 1
+              - 7
+              - 30
+          in: query
+          name: dias
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaInicio
+          required: false
+        - schema:
+            type: string
+            maxLength: 5
+          in: query
+          name: horaFim
+          required: false
+        - schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          in: query
+          name: data
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
   /api/v1/planos:
     get:
       summary: Lista os planos pagos disponíveis para contratação

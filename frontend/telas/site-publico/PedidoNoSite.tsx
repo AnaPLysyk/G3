@@ -1,3 +1,4 @@
+import { registrarDesempenho, linkComReferenciaPrumo } from './desempenho-publico'
 import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import {
   achar,
@@ -51,6 +52,8 @@ function TextoDoPedido({ valor, aoConfirmar, ...campo }: { valor: string; aoConf
 }
 
 export interface ContextoDoPedido {
+  cardapioId?:string
+  whatsappResumoId?:string
   cardapio: ConfigDoCardapio | null
   pedido: Pedido
   aoMudarPedido: (proximo: Pedido) => void
@@ -72,7 +75,9 @@ function IconeWhatsapp() {
 // Atributos extras (data-cid, tabIndex...) vêm do editor e são repassados ao elemento principal.
 type AtributosExtras = { className?: string; style?: CSSProperties; [atributo: string]: unknown }
 
-export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className = '', style, aoClicar, ...extras }: {
+export function BotaoWhatsapp({ cardapioId, whatsappId, config, cardapio, pedido, modoEdicao, className = '', style, aoClicar, ...extras }: {
+  cardapioId?:string
+  whatsappId?:string
   config: ConfigDoWhatsapp
   cardapio: ConfigDoCardapio | null
   pedido: Pedido
@@ -97,7 +102,7 @@ export function BotaoWhatsapp({ config, cardapio, pedido, modoEdicao, className 
       </div>
     )
   }
-  return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer">{conteudo}</a>
+  return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer" onClick={e=>{const raiz=e.currentTarget.closest<HTMLElement>("[data-desempenho-site]");if(!raiz?.dataset.desempenhoSite||!raiz.dataset.desempenhoPagina||!whatsappId)return;const temPedido=Boolean(cardapio&&config.incluirPedido&&pedido.itens.length);const id=registrarDesempenho(raiz.dataset.desempenhoSite,raiz.dataset.desempenhoPagina,temPedido?'pedido':'whatsapp',temPedido?{componente:cardapioId,whatsappId,itens:pedido.itens.map(i=>({produtoId:i.produtoId,quantidade:i.quantidade,complementoIds:i.complementoIds,copos:i.copos})),entrega:pedido.entrega,bairroEntregaId:pedido.bairroEntregaId}:{whatsappId});if(id){const a=e.currentTarget;a.href=linkComReferenciaPrumo(link,id)}}}>{conteudo}</a>
 }
 
 export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, editarAviso, produtoSelecionado, aoSelecionarProduto, aoAcaoProduto, ...extras }: {
@@ -188,7 +193,7 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
   }
 
   const botaoWhatsapp = contexto.whatsappDoResumo && (
-    <BotaoWhatsapp config={contexto.whatsappDoResumo} cardapio={cardapio} pedido={pedido} modoEdicao={false} className="site-whatsapp--resumo" />
+    <BotaoWhatsapp cardapioId={contexto.cardapioId} whatsappId={contexto.whatsappResumoId} config={contexto.whatsappDoResumo} cardapio={cardapio} pedido={pedido} modoEdicao={false} className="site-whatsapp--resumo" />
   )
 
   return (

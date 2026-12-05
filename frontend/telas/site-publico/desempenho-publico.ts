@@ -1,0 +1,29 @@
+// A telemetria pode ser importada pelo renderizador tamb?m em testes Node.
+const api=(caminho:string)=>{const local=['localhost','127.0.0.1','::1'].includes(window.location.hostname)&&window.location.port==='5173';return (local?'http://127.0.0.1:3333':'')+'/api/v1'+caminho}
+
+const visitas = new Map<string,string>()
+const ultimos = new Map<string,{hora:number;id:string}>()
+function origem(){
+ try { const host=new URL(document.referrer).hostname.toLowerCase();if(host===location.hostname)return 'Direto / desconhecido';if(/(^|\.)whatsapp\.(com|net)$/.test(host)||host==='wa.me')return 'WhatsApp';if(/(^|\.)(instagram|facebook|linkedin|tiktok)\.com$/.test(host))return 'Redes sociais';if(/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(host))return 'Busca';return 'Outros' }catch{return 'Direto / desconhecido'}
+}
+export function registrarDesempenho(endereco:string,pagina:string,tipo:'acesso'|'interacao'|'pedido'|'whatsapp',dados:{componente?:string;itens?:{produtoId:string;quantidade:number;complementoIds?:string[];copos?:{produtoId:string;complementoIds:string[]}[]}[];entrega?:'entrega'|'retirada';bairroEntregaId?:string;whatsappId?:string}={}){
+ if(!endereco||!pagina||!crypto.randomUUID)return
+ try{
+  let visita=visitas.get(endereco)
+  if(!visita){try{visita=sessionStorage.getItem('prumo_visita_'+endereco)||undefined}catch{};if(!visita)visita=crypto.randomUUID();visitas.set(endereco,visita);try{sessionStorage.setItem('prumo_visita_'+endereco,visita)}catch{}}
+  const chave=JSON.stringify([endereco,pagina,tipo,dados]), agora=Date.now()
+  const encaminhamento=tipo==='pedido'||tipo==='whatsapp'
+  const anterior=ultimos.get(chave)
+  if(encaminhamento&&anterior&&agora-anterior.hora<3000)return anterior.id
+  const id=crypto.randomUUID()
+  if(encaminhamento){for(const [k,v] of ultimos)if(agora-v.hora>3000)ultimos.delete(k);ultimos.set(chave,{hora:agora,id})}
+  void fetch(api('/portfolios/'+encodeURIComponent(endereco)+'/eventos'),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',keepalive:true,body:JSON.stringify({id,visita,tipo,pagina,origem:origem(),...dados})}).catch(()=>{})
+  return id
+ }catch{/* telemetria não interfere na página pública */}
+}
+
+// Referencia opaca para correlacao futura; nunca comprova envio ou identifica o visitante.
+export function linkComReferenciaPrumo(link:string,id:string){
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return link
+ try{const u=new URL(link);if(u.protocol!=='https:'||u.hostname!=='wa.me')return link;u.searchParams.set('text',(u.searchParams.get('text')??'')+'\n\nReferencia Prumo: '+id);return u.toString()}catch{return link}
+}

@@ -1,3 +1,4 @@
+import Desempenho from './Desempenho'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   buscarConfiguracaoPix, buscarModalidadesPagamento, buscarVisaoGeral, editarSiteAutorizado, formatarData, formatarReais, type ModalidadesPagamento,
@@ -13,12 +14,13 @@ import AbaHistorico from './AbaHistorico'
 import { dataEHora, mensagemDe } from './rotulos'
 import './comercial.css'
 
-type Aba = 'visao-geral' | 'usuarios' | 'sites' | 'planos' | 'pagamentos' | 'servicos' | 'infraestrutura' | 'historico'
+type Aba = 'visao-geral' | 'usuarios' | 'sites' | 'planos' | 'pagamentos' | 'servicos' | 'infraestrutura' | 'historico' | 'desempenho'
 
 const ABAS: Array<{ id: Aba; rotulo: string }> = [
   { id: 'visao-geral', rotulo: 'Visão geral' },
   { id: 'usuarios', rotulo: 'Usuários' },
   { id: 'sites', rotulo: 'Sites' },
+  { id: 'desempenho', rotulo: 'Desempenho' },
   { id: 'planos', rotulo: 'Planos' },
   { id: 'pagamentos', rotulo: 'Pagamentos' },
   { id: 'servicos', rotulo: 'Serviços' },
@@ -68,6 +70,7 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
         {aba === 'servicos' && <AbaServicos />}
         {aba === 'infraestrutura' && <AbaInfraestrutura />}
         {aba === 'historico' && <AbaHistorico />}
+        {aba === 'desempenho' && <Desempenho admin/>}
       </div>
     </section>
   )

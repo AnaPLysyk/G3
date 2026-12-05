@@ -6,6 +6,7 @@ import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
 import SolicitacoesDeServico from '../telas/assinatura/SolicitacoesDeServico'
 import AutorizacoesDeEdicao from '../telas/assinatura/AutorizacoesDeEdicao'
 const Comercial = lazy(() => import('../telas/comercial/Comercial'))
+const Desempenho = lazy(() => import('../telas/comercial/Desempenho'))
 
 // O editor só entra em cena quando a pessoa abre o próprio site. Carregado sob demanda,
 // ele não pesa no login, nos exemplos nem nos sites publicados.
@@ -219,6 +220,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   // O botão "Comercial" só aparece para a administradora; a API confere o papel de novo em cada chamada.
   const [ehAdministradora, setEhAdministradora] = useState(false)
   const [painelComercial, setPainelComercial] = useState(false)
+  const [siteDesempenho,setSiteDesempenho]=useState<string|null>(null)
   // A API não respondeu ao abrir o site: mostra o aviso e reconecta sem desconectar a pessoa.
   const [indisponivel, setIndisponivel] = useState(false)
   const [tentativaDeConexao, setTentativaDeConexao] = useState(0)
@@ -553,6 +555,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         {sessaoRevogada && ocultarAvisoSessao && <button type="button" onClick={entrarNovamente} title="Sua sessão expirou">Entrar novamente</button>}
       </nav>
       {sessaoRevogada && !ocultarAvisoSessao && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button><button type="button" aria-label="Fechar aviso de sessão" onClick={()=>setOcultarAvisoSessao(true)}>×</button></div>}
+      {siteDesempenho&&<Suspense fallback={<div role="status">Carregando desempenho?</div>}><Desempenho sites={sites} enderecoInicial={siteDesempenho} aoFechar={()=>setSiteDesempenho(null)}/></Suspense>}
       {painelComercial && ehAdministradora && <Suspense fallback={<div className="comercial" role="status">Carregando Comercial…</div>}><Comercial aoFechar={() => setPainelComercial(false)} /></Suspense>}
       {painelSites && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
@@ -572,6 +575,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
                     {(atual || site.suspenso) && <small>{[atual && 'Editando', site.suspenso && situacao.texto].filter(Boolean).join(' · ')}</small>}
                   </div>
                   <div className="barra-site-acoes">
+                    <button type="button" onClick={()=>{setPainelSites(false);setPainelComercial(false);setSiteDesempenho(site.endereco)}}>Desempenho</button>
                     {!atual && <button type="button" onClick={() => abrirSite(site.endereco)}>Editar</button>}
                     {site.publicado && !site.suspenso && <a className="link-visitar-site" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${nome}`}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}
                     {sites.length > 1 && <button type="button" className="barra-site-excluir" onClick={() => excluirSite(site, nome)}>Excluir</button>}

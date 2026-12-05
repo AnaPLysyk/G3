@@ -1,3 +1,4 @@
+import { registrarDesempenho } from './desempenho-publico'
 import EfeitoDoCursor from './EfeitoDoCursor'
 import {resolverColecao} from '../../compartilhado/colecoes-do-site'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
@@ -714,7 +715,7 @@ function renderizarComponente({
     if (!config) return null
     // Dentro do resumo do pedido o botão é desenhado pelo cardápio; aqui só aparece na edição.
     if (!modoEdicao && config.posicao === 'resumo' && pedido.cardapio) return null
-    return <BotaoWhatsapp config={config} cardapio={pedido.cardapio} pedido={pedido.pedido} modoEdicao={modoEdicao} className={classe} style={estilo} aoClicar={selecionar} />
+    return <BotaoWhatsapp cardapioId={pedido.cardapioId} whatsappId={componente.id} config={config} cardapio={pedido.cardapio} pedido={pedido.pedido} modoEdicao={modoEdicao} className={classe} style={estilo} aoClicar={selecionar} />
   }
   if (componente.tipo === 'fluxo') {
     // O fluxo configurado é desenhado na camada da página; somente o vazio ocupa espaço no editor.
@@ -1198,6 +1199,7 @@ function Componente(props: PropsDoComponente) {
     'data-card-formato': ['cartao','produto','projeto'].includes(props.componente.tipo) ? props.componente.formato : undefined,
     'data-botao-local': props.componente.estilo?.estiloDosBotoes,
   }
+  if (!props.modoEdicao && props.enderecoPublico) extra['data-desempenho-componente'] = props.componente.id
   if (props.modoEdicao) {
     extra['data-cid'] = props.componente.id
     if(props.componente.bloqueadoEdicao)extra['data-bloqueado-edicao']='true'
@@ -1282,6 +1284,8 @@ export default function RenderizadorDeSite({
     const chave=JSON.stringify([pagina?.id,c?.id])
     return {
       cardapio,
+      cardapioId:c?.id,
+      whatsappResumoId:componentesDaPagina.find(x=>x.tipo==='whatsapp'&&x.whatsapp===whatsappDoResumo)?.id,
       pedido:cardapio?pedidoValido(cardapio,pedidosPorCardapio[chave]??PEDIDO_VAZIO):PEDIDO_VAZIO,
       aoMudarPedido:proximo=>{
         if(!c||modoEdicao)return
@@ -1329,6 +1333,8 @@ export default function RenderizadorDeSite({
 
   // Movimento só existe no site publicado (e na paralaxe da prévia); com "reduzir movimento" nada se move.
   const raiz = useRef<HTMLDivElement>(null)
+  const ultimaPaginaDeDesempenho=useRef('')
+  useEffect(()=>{if(modoEdicao||!enderecoPublico||!pagina?.id)return;const chave=enderecoPublico+':'+pagina.id;if(ultimaPaginaDeDesempenho.current===chave)return;ultimaPaginaDeDesempenho.current=chave;registrarDesempenho(enderecoPublico,pagina.id,'acesso')},[modoEdicao,enderecoPublico,pagina?.id])
   const semMovimento = aparencia.movimento === 'nenhum'
     || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const entradaDoSite = aparencia.animacaoDeEntrada ?? DINAMISMO_NEUTRO.animacaoDeEntrada
@@ -1495,7 +1501,9 @@ export default function RenderizadorDeSite({
   return (
     <div
       ref={raiz}
-      onClickCapture={modoEdicao&&aoSelecionarCamada ? (evento)=>{
+      data-desempenho-site={!modoEdicao?enderecoPublico:undefined}
+      data-desempenho-pagina={!modoEdicao?pagina?.id:undefined}
+      onClickCapture={!modoEdicao&&enderecoPublico&&pagina?.id ? (evento)=>{const alvo=evento.target instanceof Element?evento.target:null;const acao=alvo?.closest("a,button");const componente=acao?.closest<HTMLElement>("[data-desempenho-componente]")?.dataset.desempenhoComponente;if(componente)registrarDesempenho(enderecoPublico,pagina.id,"interacao",{componente})} : modoEdicao&&aoSelecionarCamada ? (evento)=>{
         const alvo=evento.target as HTMLElement
         if(!alvo.closest||alvo.closest('[data-cid],a,button,input,textarea,select,[contenteditable],header,footer'))return
         const secao=alvo.closest<HTMLElement>('.site-renderer__secao')
