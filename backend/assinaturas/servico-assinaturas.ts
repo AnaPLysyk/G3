@@ -172,24 +172,18 @@ export class ServicoAssinaturas {
   // Conta bloqueada ou removida vale acima de tudo; o desbloqueio não libera sozinho uma assinatura vencida,
   // porque o acesso é recalculado aqui a cada visita.
   async motivoDaSuspensao(usuarioId: string, portfolioId?: string, agora = this.agora()): Promise<string | undefined> {
-    // Tudo é buscado de uma vez: o banco fica em outra região e cada ida em fila soma latência a cada visita.
-    const [usuario, doSite, suspensao, assinatura, cortesias, periodo] = await Promise.all([
-      this.repositorio.buscarUsuarioPorId(usuarioId),
-      portfolioId ? this.repositorio.buscarSuspensaoDeSite(portfolioId) : undefined,
-      this.repositorio.buscarSuspensaoAdministrativa(usuarioId),
-      this.repositorio.buscarAssinatura(usuarioId),
-      this.repositorio.listarCortesias(usuarioId),
-      this.repositorio.buscarPeriodoGratuito(usuarioId),
+    return (await this.motivosDaSuspensaoDosSites(usuarioId,[portfolioId],agora)).get(portfolioId)
+  }
+
+  // Leitura por requisicao: os dados da conta sao consultados uma vez, sem cache de permissoes.
+  async motivosDaSuspensaoDosSites(usuarioId:string, ids:(string|undefined)[], agora=this.agora()):Promise<Map<string|undefined,string|undefined>>{
+    if(!ids.length)return new Map()
+    const [usuario,suspensao,assinatura,cortesias,periodo,sites]=await Promise.all([
+      this.repositorio.buscarUsuarioPorId(usuarioId),this.repositorio.buscarSuspensaoAdministrativa(usuarioId),this.repositorio.buscarAssinatura(usuarioId),this.repositorio.listarCortesias(usuarioId),this.repositorio.buscarPeriodoGratuito(usuarioId),Promise.all(ids.map(id=>id?this.repositorio.buscarSuspensaoDeSite(id):undefined))
     ])
-    if (usuario?.status === 'removido') return 'Conta removida'
-    if (usuario?.status === 'bloqueado') return 'Conta bloqueada pela administração'
-    if (doSite && !doSite.reativadoEm) return doSite.motivo
-    if (suspensao && !suspensao.reativadaEm) return suspensao.justificativa
-    if (!usuario || usuario.papel === 'administradora') return undefined
-    if (cortesias.length > 0) return undefined
-    if (assinatura && assinatura.status !== 'pendente' && vigente(assinatura, agora)) return undefined
-    if (periodo && new Date(periodo.venceEm) > agora) return undefined
-    return 'Período gratuito ou assinatura vencidos'
+    const motivoConta=usuario?.status==='removido'?'Conta removida':usuario?.status==='bloqueado'?'Conta bloqueada pela administra\u00e7\u00e3o':undefined
+    const motivoAcesso=suspensao&&!suspensao.reativadaEm?suspensao.justificativa:!usuario||usuario.papel==='administradora'||cortesias.length>0||(assinatura&&assinatura.status!=='pendente'&&vigente(assinatura,agora))||(periodo&&new Date(periodo.venceEm)>agora)?undefined:'Per\u00edodo gratuito ou assinatura vencidos'
+    return new Map(ids.map((id,i)=>[id,motivoConta??(sites[i]&&!sites[i]!.reativadoEm?sites[i]!.motivo:motivoAcesso)]))
   }
 
   // Sites suspensos um a um pela administração, por endereço (a galeria filtra por endereço).

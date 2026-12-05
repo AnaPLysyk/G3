@@ -1,3 +1,4 @@
+import { resumirSite, nomeDoSite, alteracoesNoResumo, type ResumoDeSitePersistido } from '../../site-publico/resumo-de-site.js'
 import type {IntervaloSite} from '../../site-publico/desempenho-periodo.js'
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
@@ -68,6 +69,7 @@ export interface RepositorioPlataforma {
   buscarPortfolioPorUsuario(usuarioId: string, endereco?: string): Promise<PortfolioUsuario | undefined>
   /** Todos os sites da conta, do mais antigo para o mais novo. */
   listarPortfoliosDoUsuario(usuarioId: string): Promise<PortfolioUsuario[]>
+  listarResumosDoUsuario(usuarioId: string): Promise<ResumoDeSitePersistido[]>
   // Com limiteDeSites, a contagem e a criação são atômicas: lança LIMITE_DE_SITES se a conta já atingiu o limite.
   criarPortfolio(portfolio: PortfolioUsuario, limiteDeSites?: number): Promise<void>
   excluirPortfolio(usuarioId: string, endereco: string): Promise<void>
@@ -377,6 +379,10 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
   async buscarPortfolioPorUsuario(usuarioId: string, endereco?: string) {
     const portfolio = this.acharPortfolio(usuarioId, endereco)
     return portfolio ? copiar(portfolio) : undefined
+  }
+
+  async listarResumosDoUsuario(usuarioId:string){
+    return [...this.portfolios.values()].filter(p=>p.usuarioId===usuarioId).map(resumirSite)
   }
 
   async listarPortfoliosDoUsuario(usuarioId: string) {
@@ -1346,6 +1352,11 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       [usuarioId, endereco ?? null],
     )
     return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+  }
+
+  async listarResumosDoUsuario(usuarioId:string):Promise<ResumoDeSitePersistido[]>{
+    const result=await this.pool.query("SELECT id,endereco,publicado,em_exemplos,atualizado_em,conteudo->'website'->>'nome' AS nome_site,conteudo->'profile'->>'name' AS nome_perfil,conteudo->'prototypeState' AS estado,conteudo_publicado->'prototypeState' AS estado_publicado,COALESCE(conteudo_publicado ? 'prototypeState',false) AS publicado_tem_estado,COALESCE((conteudo - 'prototypeState')=(conteudo_publicado - 'prototypeState'),false) AS outros_iguais FROM portfolios WHERE usuario_id=$1 ORDER BY criado_em,id",[usuarioId])
+    return result.rows.map(l=>({id:l.id,endereco:l.endereco,publicado:l.publicado,emExemplos:l.em_exemplos,atualizadoEm:l.atualizado_em.toISOString(),nome:nomeDoSite(l.nome_site,l.estado?.ana_portfolio_editor_v106,l.nome_perfil),alteracoesNaoPublicadas:alteracoesNoResumo(l.outros_iguais,l.estado??undefined,l.estado_publicado,l.publicado_tem_estado)}))
   }
 
   async listarPortfoliosDoUsuario(usuarioId: string) {

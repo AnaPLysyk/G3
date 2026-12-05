@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import BibliotecaRapida from './BibliotecaRapida'
 import PainelDeItens from './PainelDeItens'
-import FluxoComercialDoSite from './FluxoComercialDoSite'
+const FluxoComercialDoSite = lazy(()=>import('./FluxoComercialDoSite'))
 import { PainelDeRecursos } from './PainelDeRecursos'
 import { idDoCardapio } from '../../compartilhado/pedido'
 import {sincronizarColecoes} from '../../compartilhado/colecoes-do-site'
@@ -25,16 +25,16 @@ import MarcaPrumo from '../../compartilhado/MarcaPrumo'
 import RenderizadorDeSite, { type AlvoDeTexto } from '../site-publico/RenderizadorDeSite'
 import { AssinaturaNecessariaError, buscarMeuPortfolio, ConflitoDeRevisaoError, ContaSuspensaError, esperaDaTentativa, salvarMeuPortfolio, ServicoIndisponivelError, TENTATIVAS_AUTOMATICAS, type MeuPortfolio } from '../login/sessao'
 import { apagarRascunho, guardarRascunho, lerRascunho, type RascunhoLocal } from './rascunho-local'
-import ContratarParaPublicar from '../assinatura/ContratarParaPublicar'
+const ContratarParaPublicar = lazy(()=>import('../assinatura/ContratarParaPublicar'))
 import PainelDeConteudo, {PropriedadesDoElemento,ConteudoDaSecao,ConteudoGlobal} from './PainelDeConteudo'
 import InspetorVisual from './InspetorVisual'
 import PreviaInterativa, { type AcaoDoElemento, type AlvoDeImagem } from './PreviaInterativa'
 import { importarImagem } from './importar-imagem'
 import { idNovo, type EstiloDoSite } from '../../compartilhado/modelo-site'
 import { obterSiteDoPortfolio } from './modelo-portfolio-profissional'
-import PainelDeAparencia from './PainelDeAparencia'
-import PainelDeGeracaoIA from './PainelDeGeracaoIA'
-import AparenciaDoProduto from './AparenciaDoProduto'
+const PainelDeAparencia = lazy(()=>import('./PainelDeAparencia'))
+const PainelDeGeracaoIA = lazy(()=>import('./PainelDeGeracaoIA'))
+const AparenciaDoProduto = lazy(()=>import('./AparenciaDoProduto'))
 import EnderecoDoSite from './EnderecoDoSite'
 import { EmuladorDeDispositivos, PERFIS, type PerfilDispositivo } from './EmuladorDeDispositivos'
 import type { DestinoDeBusca } from './busca-global'
@@ -1262,7 +1262,7 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             </button>
           ))}
         </nav>
-        {aba==='ia'&&<details className="editor-ferramenta-geracao"><summary>Ferramenta de criação de sites (experimental)</summary><p>Separada do Assistente de atendimento e seus fluxos.</p><PainelDeGeracaoIA edicao={edicao} aoInserir={()=>setAba('conteudo')}/></details>}
+        {aba==='ia'&&<details className="editor-ferramenta-geracao"><summary>Ferramenta de criação de sites (experimental)</summary><p>Separada do Assistente de atendimento e seus fluxos.</p><Suspense fallback={<p role="status">Carregando opcoes...</p>}><PainelDeGeracaoIA edicao={edicao} aoInserir={()=>setAba('conteudo')}/></Suspense></details>}
         {aba==='aparencia'&&<button type="button" className="editor-busca-global" aria-label="Buscar ou criar recurso" onClick={()=>{setCamada(null);setAba('conteudo');requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('busca-universal-editor')?.focus()))}}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Buscar ou criar</button>}
 
         {aba!=='ia'&&!previsualizandoPublicacao&&<>
@@ -1284,15 +1284,15 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
             {aba==='conteudo'&&!camada&&!configurarNoCanvas&&!previsualizandoPublicacao&&!secao&&!componente&&site.paginas.some(p=>p.secoes.length>0)&&<ConteudoGlobal edicao={edicao} regiao={regiaoConteudo} aoSelecionar={setRegiaoConteudo} aoErrar={setErro}/>}
             {aba==='conteudo'&&!camada&&!configurarNoCanvas&&!previsualizandoPublicacao&&secao&&!componente&&<ConteudoDaSecao edicao={edicao}/>}
             {aba==='conteudo'&&!camada&&!configurarNoCanvas&&!previsualizandoPublicacao&&componente&&!elementoBloqueado(site,componente.id)&&<PropriedadesDoElemento key={'conteudo:'+componente.id} compacto edicao={edicao} componente={componente} aoErrar={setErro}/>}
-            {aba === 'aparencia' && !camada && !configurarNoCanvas && !previsualizandoPublicacao && componente?.tipo==='cardapio' && !elementoBloqueado(site,componente.id) && componente.cardapio?.produtos.filter(p=>p.id===edicao.produtoId).map(p=><AparenciaDoProduto key={p.id} edicao={edicao} produto={p}/>)}
-            {aba !== 'ia' && !previsualizandoPublicacao && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && <FluxoComercialDoSite key={paginaId} edicao={edicao}/>}
+            {aba === 'aparencia' && !camada && !configurarNoCanvas && !previsualizandoPublicacao && componente?.tipo==='cardapio' && !elementoBloqueado(site,componente.id) && componente.cardapio?.produtos.filter(p=>p.id===edicao.produtoId).map(p=><Suspense fallback={<p role="status">Carregando opcoes...</p>}><AparenciaDoProduto key={p.id} edicao={edicao} produto={p}/></Suspense>)}
+            {aba !== 'ia' && !previsualizandoPublicacao && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && <Suspense fallback={<p role="status">Carregando opcoes...</p>}><FluxoComercialDoSite key={paginaId} edicao={edicao}/></Suspense>}
             {aba !== 'ia' && componente && ['cardapio','whatsapp'].includes(componente.tipo) && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <div className="editor-produtos-cardapio" aria-label="Produtos do elemento selecionado"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></div>}
             {aba==='conteudo'&&!previsualizandoPublicacao&&componente?.tipo==='missoes'&&!camada&&!configurarNoCanvas&&!elementoBloqueado(site,componente.id)&&<PainelDeRecursos key={'missoes:'+componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/>}
             {aba === 'conteudo' && !previsualizandoPublicacao && componente?.tipo==='fluxo' && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <section aria-label="Composicao do movimento continuo"><PainelDeRecursos key={componente.id} edicao={edicao} componente={componente} aoErrar={setErro}/></section>}
             {aba === 'conteudo' && !previsualizandoPublicacao && componente && !camada && !configurarNoCanvas && !elementoBloqueado(site, componente.id) && <PainelDeItens key={'itens:'+componente.id} edicao={edicao} aoErrar={setErro}/>}
             {aba !== 'ia' && !camada && (secaoId || aba === 'aparencia') && <InspetorVisual somenteVisual={aba==='conteudo'} edicao={edicao} aoReproduzir={reproduzirMovimento} aoReproduzirCena={reproduzirCena} aoDispositivo={d=>setDispositivo(d)} aoAparencia={aba === 'conteudo' ? () => setAba('aparencia') : undefined} aoConteudo={aba === 'aparencia' ? editarNoSite : undefined} />}
             {aba === 'conteudo' && <><div className="editor-paginas-visuais"><select aria-label="Página atual" value={pagina?.id??''} onChange={e=>{edicao.definirPaginaId(e.target.value);edicao.selecionar('','')}}>{site.paginas.map(p=><option key={p.id} value={p.id}>{p.titulo||'Página'}</option>)}</select><button type="button" aria-label="Gerenciar páginas e seções" onClick={()=>{setConfigurarSiteInteiro(true);setConfigurarNoCanvas(v=>!v)}}>☷</button></div>{Boolean(pagina?.secoes.length)&&<div className="editor-navegar-secoes"><TrilhoVisual rotulo="Seções desta página" classe="editor-trilho-secoes">{pagina?.secoes.map(s=><button type="button" key={s.id} aria-pressed={secaoId===s.id} onClick={()=>edicao.localizarNaPrevia?.(s.id,'')} title={s.titulo||'Seção'}>{s.titulo||'Seção'}</button>)}</TrilhoVisual></div>}{!configurarNoCanvas&&site.tipo==='branco'&&site.paginas.every(p=>p.secoes.length===0)&&<PainelDeConteudo somenteModelos edicao={edicao} aoErrar={setErro}/>}<BibliotecaRapida edicao={edicao} aoConteudo={()=>setAba('conteudo')} aoMovimento={abrirMovimento}/></>}
-            {aba === 'aparencia' && <><div className="editor-camadas"><h3>Camadas</h3><TrilhoVisual rotulo="Camadas do site" classe="editor-trilho-secoes"><button type="button" aria-pressed={camada==='fundo'&&!secao} onClick={()=>selecionarCamada('','fundo')}>Fundo do site</button><button type="button" aria-pressed={camada==='particulas'&&!secao} onClick={()=>selecionarCamada('','particulas')}>Partículas do site</button>{secao&&<><button type="button" aria-pressed={camada==='fundo'} onClick={()=>selecionarCamada(secao.id,'fundo')}>Fundo da seção</button><button type="button" aria-pressed={camada==='particulas'} onClick={()=>selecionarCamada(secao.id,'particulas')}>Partículas da seção</button></>}</TrilhoVisual>{camada&&<button type="button" className="inspetor-reset" onClick={()=>setCamada(null)}>Todos os ajustes</button>}</div><PainelDeAparencia edicao={edicao} aoErrar={setErro} camada={camada}/></>}
+            {aba === 'aparencia' && <><div className="editor-camadas"><h3>Camadas</h3><TrilhoVisual rotulo="Camadas do site" classe="editor-trilho-secoes"><button type="button" aria-pressed={camada==='fundo'&&!secao} onClick={()=>selecionarCamada('','fundo')}>Fundo do site</button><button type="button" aria-pressed={camada==='particulas'&&!secao} onClick={()=>selecionarCamada('','particulas')}>Partículas do site</button>{secao&&<><button type="button" aria-pressed={camada==='fundo'} onClick={()=>selecionarCamada(secao.id,'fundo')}>Fundo da seção</button><button type="button" aria-pressed={camada==='particulas'} onClick={()=>selecionarCamada(secao.id,'particulas')}>Partículas da seção</button></>}</TrilhoVisual>{camada&&<button type="button" className="inspetor-reset" onClick={()=>setCamada(null)}>Todos os ajustes</button>}</div><Suspense fallback={<p role="status">Carregando opcoes...</p>}><PainelDeAparencia edicao={edicao} aoErrar={setErro} camada={camada}/></Suspense></>}
             {(aba === 'ia' || iaPreaquecida) && (
               <div className={`site-editor__ia${aba === 'ia' ? '' : ' site-editor__ia--escondida'}${fluxoAberto && aba === 'ia' ? ' site-editor__ia--tela-cheia' : ''}`}>
                 {!iaCarregada && (
@@ -1328,11 +1328,11 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         </footer>
       </aside>
       {contratando && (
-        <ContratarParaPublicar
+        <Suspense fallback={<p role="status">Carregando opcoes...</p>}><ContratarParaPublicar
           publicando={salvando}
           aoFechar={() => setContratando(false)}
           aoTentarPublicarNovamente={() => { setContratando(false); void gravar(true) }}
-        />
+        /></Suspense>
       )}
             {/* Avisos em balão: flutuam sobre o editor (não ocupam espaço no painel); os informativos somem sozinhos. */}
         <div className="site-editor__avisos">

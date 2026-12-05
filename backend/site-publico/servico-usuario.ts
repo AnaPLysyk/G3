@@ -7,6 +7,7 @@ import { criarPortfolioInicialEmBranco } from './banco/semente-portfolio.js'
 import modeloStudio from './banco/modelo-studio.json' with { type: 'json' }
 import { criarFluxosPrumoG3, criarIdentidadePrumoG3 } from './banco/assistente-prumo-g3.js'
 import { publicarAssistente } from '../assistente/servico-assistente.js'
+import { textoEstavel } from './resumo-de-site.js'
 import { sanitizarEstadoVisual } from './sanitizar-estado-visual.js'
 import { normalizarEndereco, problemaDoEndereco } from './endereco-publico.js'
 import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
@@ -24,15 +25,6 @@ function comEstadoVisualSeguro<T extends { conteudo: PortfolioDocument }>(portfo
 }
 
 // Compara dois conteúdos sem depender da ordem das chaves (o PostgreSQL pode reordená-las).
-function textoEstavel(valor: unknown): string {
-  if (Array.isArray(valor)) return `[${valor.map(textoEstavel).join(',')}]`
-  if (valor && typeof valor === 'object') {
-    const registro = valor as Record<string, unknown>
-    return `{${Object.keys(registro).sort().map((chave) => `${JSON.stringify(chave)}:${textoEstavel(registro[chave])}`).join(',')}}`
-  }
-  return JSON.stringify(valor) ?? 'null'
-}
-
 // A dona recebe o rascunho e a informação de que ele já está (ou não) no ar; a versão publicada
 // em si não precisa ir junto.
 function paraADona(portfolio: PortfolioUsuario) {
@@ -226,27 +218,9 @@ export class PortfolioUsuarioService {
 
   // Resumo de cada site da conta para o seletor "Meus sites": sem o conteúdo completo.
   async listarDaConta(usuarioId: string) {
-    const portfolios = await this.repositorio.listarPortfoliosDoUsuario(usuarioId)
-    // Só site publicado pode estar "fora do ar". O motivo volta em texto genérico: a justificativa que a
-    // administradora digitou é anotação interna e não deve aparecer para a dona.
-    const motivos = await Promise.all(portfolios.map(async (portfolio) => (
-      portfolio.publicado && this.assinaturas ? this.assinaturas.motivoDaSuspensao(usuarioId, portfolio.id) : undefined
-    )))
-    return portfolios.map((portfolio, indice) => {
-      const dona = paraADona(portfolio)
-      const { nome } = dadosDoEditor(portfolio.conteudo.prototypeState?.ana_portfolio_editor_v106)
-      const motivo = motivos[indice]
-      return {
-        suspenso: Boolean(motivo),
-        motivoDaSuspensao: motivo ? motivoParaADona(motivo) : undefined,
-        endereco: dona.endereco,
-        nome: (dona.conteudo.website?.nome?.trim() || nome?.trim() || dona.conteudo.profile?.name?.trim() || '').slice(0, 80),
-        publicado: dona.publicado,
-        alteracoesNaoPublicadas: dona.alteracoesNaoPublicadas,
-        emExemplos: dona.emExemplos,
-        atualizadoEm: dona.atualizadoEm,
-      }
-    })
+    const portfolios = await this.repositorio.listarResumosDoUsuario(usuarioId)
+    const motivos = await this.assinaturas?.motivosDaSuspensaoDosSites(usuarioId,portfolios.filter(p=>p.publicado).map(p=>p.id))
+    return portfolios.map(({id,...site})=>{const motivo=motivos?.get(id);return {...site,suspenso:Boolean(motivo),motivoDaSuspensao:motivo?motivoParaADona(motivo):undefined}})
   }
 
   // Todo site novo nasce em branco e como rascunho; o dono escolhe o tipo e o nome no editor.

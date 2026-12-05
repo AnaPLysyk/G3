@@ -10,7 +10,9 @@ const Desempenho = lazy(() => import('../telas/comercial/Desempenho'))
 
 // O editor só entra em cena quando a pessoa abre o próprio site. Carregado sob demanda,
 // ele não pesa no login, nos exemplos nem nos sites publicados.
-const EditorDeSite = lazy(() => import('../telas/editor/EditorDeSite'))
+const carregarEditor = () => import('../telas/editor/EditorDeSite')
+const EditorDeSite = lazy(carregarEditor)
+const carregandoEditor = <main className="prototype-shell" role="status" aria-live="polite"><p style={{margin:'auto',padding:'24px',color:'var(--ds-texto)'}}>Carregando seu site...</p></main>
 import {
   buscarMeuPortfolio,
   criarMeuSite,
@@ -274,6 +276,8 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   // a tela avisa que o serviço está indisponível e tenta de novo com espera crescente.
   useEffect(() => {
     let ativo = true
+    // Inicia o bundle em paralelo a leitura autenticada; nao busca dados sem sessao.
+    void carregarEditor().catch(()=>{})
     const ultimoSite = sessionStorage.getItem('prumo_site_atual') ?? undefined
     buscarMeuPortfolio(ultimoSite).then((portfolio) => portfolio ?? (ultimoSite ? buscarMeuPortfolio() : null)).then((portfolio) => {
       if (!ativo) return
@@ -526,11 +530,11 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       </main>
     )
   }
-  if (!meu) return <main className="prototype-shell" />
+  if (!meu) return carregandoEditor
 
   return (
     <>
-      <Suspense fallback={<main className="prototype-shell" />}><EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} /></Suspense>
+      <Suspense fallback={carregandoEditor}><EditorDeSite key={meu.endereco} portfolio={meu} aoSalvar={setMeu} aoMudarAlteracoes={(alterado) => { editorComAlteracoes.current = alterado }} /></Suspense>
       <nav className="barra-conta" aria-label="Seu portfólio">
         <button type="button" onClick={() => { setPainelSites(!painelSites); setPainelSeguranca(false) }} aria-expanded={painelSites}>
           Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
