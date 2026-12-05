@@ -373,20 +373,14 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
     return () => window.removeEventListener('message', receber)
   }, [portfolio, aoSalvar])
 
-  useEffect(() => {
-    const espera = window.setTimeout(() => {
-      // O pré-aquecimento nunca deve remontar um quadro que a pessoa já está usando.
-      if (iaRevisao.current === null) iaRevisao.current = revisaoAtual.current
-      setIaPreaquecida(true)
-    }, 2500)
-    return () => window.clearTimeout(espera)
-  }, [])
+  // O quadro legado da IA é pesado. Só carregá-lo na primeira abertura da aba,
+  // mantendo-o montado depois disso para preservar o estado de trabalho.
 
   // Ao abrir a aba, o quadro é recarregado só se o site foi salvo depois que ele carregou (senão estaria com a revisão antiga
   // e geraria conflito ao salvar). Salvamentos feitos pelo próprio quadro não contam.
   useEffect(() => {
     if (aba !== 'ia') return
-    // Só compara a revisão quando se entra na aba, não quando o timer de pré-aquecimento dispara.
+    // Só compara a revisão quando se entra na aba.
     setIaPreaquecida(true)
     if (iaRevisao.current === null) iaRevisao.current = revisaoAtual.current
     else if (iaRevisao.current !== revisaoAtual.current) {

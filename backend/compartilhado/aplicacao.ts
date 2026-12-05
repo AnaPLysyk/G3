@@ -84,14 +84,19 @@ export const buildApp = async (options: {
     trustProxy: process.env.RENDER === 'true',
   })
 
-  // Cabeçalhos de segurança básicos. Não há CSP ainda: o protótipo usa scripts e estilos
-  // inline e uma CSP rígida precisa ser medida antes (primeiro em modo de relatório).
+  // CSP mínima aplicada a documentos; política de scripts mais restritiva em modo
+  // de relatório, pois o protótipo legado ainda usa scripts inline.
   app.addHook('onSend', async (request, reply) => {
     reply.header('X-Request-Id', request.id)
     // Respostas privadas, inclusive erros e emissão de sessão, nunca devem ficar em caches.
     const caminho = caminhoDecodificado(request.url)
     if (caminho.startsWith('/api/v1/') && (request.headers.authorization || /^\/api\/v1\/(auth|me|admin)(\/|$)/.test(caminho))) {
       reply.header('Cache-Control', 'no-store')
+    }
+    if (String(reply.getHeader('content-type') ?? '').includes('text/html')) {
+      reply.header('Content-Security-Policy', "object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+      // Apenas diagnóstico local do navegador, sem coletar URLs ou conteúdo de clientes.
+      reply.header('Content-Security-Policy-Report-Only', "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
     }
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')

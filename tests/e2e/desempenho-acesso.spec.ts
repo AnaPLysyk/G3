@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+
+test('acesso local, CSP e carregamento da IA somente quando necessário', async ({ page, request }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente descartável local')
+  test.setTimeout(90000)
+  const email = 'desempenho.' + Date.now() + '@teste.local'
+  const senha = 'senha-segura-123'
+  expect((await request.post('/api/v1/auth/register', { data: { nome: 'QA Desempenho', email, password: senha } })).ok()).toBeTruthy()
+  expect((await request.post('/api/v1/auth/register/verify', { data: { email, codigo: '123456' } })).ok()).toBeTruthy()
+  for (const caminho of ['/', '/prototipo.html', '/site-generico.html']) {
+    const resposta = await request.get(caminho)
+    expect(resposta.ok()).toBeTruthy()
+    expect(resposta.headers()['content-security-policy']).toContain("object-src 'none'")
+    expect(resposta.headers()['content-security-policy']).toContain("frame-ancestors 'self'")
+    expect(resposta.headers()['content-security-policy-report-only']).toContain("script-src 'self'")
+  }
+  const pedidos: string[] = []
+  page.on('request', r => pedidos.push(new URL(r.url()).pathname))
+  const inicio = Date.now()
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
+  const telaLogin = Date.now() - inicio
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill(senha)
+  const antesLogin = Date.now()
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20000 })
+  const editor = Date.now() - antesLogin
+  const quadro = page.locator('iframe[title="Configurações do Assistente do site"]')
+  // Aguarda além dos 2,5 s do antigo pré-carregamento.
+  await page.waitForTimeout(3500)
+  await expect(quadro).toHaveCount(0)
+  expect(pedidos.filter(p => p === '/prototipo.html')).toHaveLength(0)
+  expect(pedidos.filter(p => /\/assets\/Comercial-/.test(p))).toHaveLength(0)
+  const antesIA = Date.now()
+  await page.getByRole('button', { name: 'Assistente', exact: true }).click()
+  await expect(quadro).toHaveCount(1)
+  await expect(quadro).toHaveClass(/pronto/, { timeout: 30000 })
+  const ia = Date.now() - antesIA
+  console.log('MEDICAO_LOCAL_MS', JSON.stringify({ telaLogin, editor, ia }))
+  await page.getByRole('button', { name: 'Conteúdo', exact: true }).click()
+  await expect(quadro).toHaveCount(1)
+})
