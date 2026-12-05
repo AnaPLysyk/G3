@@ -44,7 +44,7 @@ async function criarConta(page: Page, nome: string) {
 }
 
 // Quantidade de modelos oferecidos no editor (todos menos o site em branco): cada um vira um teste próprio.
-const QUANTIDADE_DE_MODELOS = Number(process.env.FIDELIDADE_MODELOS ?? 9)
+const QUANTIDADE_DE_MODELOS = Number(process.env.FIDELIDADE_MODELOS ?? 10)
 
 for (let posicao = 0; posicao < QUANTIDADE_DE_MODELOS; posicao += 1) {
   test(`prévia da publicação e site publicado são iguais — modelo ${posicao + 1}`, async ({ browser }) => {
@@ -52,7 +52,7 @@ for (let posicao = 0; posicao < QUANTIDADE_DE_MODELOS; posicao += 1) {
     const pagina = await dono.newPage()
     await criarConta(pagina, `Fidelidade ${posicao}`)
     const botoes = pagina.getByRole('region', { name: 'Modelos prontos' }).locator('.modelos-trilho > li > button')
-    await expect(botoes).toHaveCount(9)
+    await expect(botoes).toHaveCount(10)
     const modelo = ((await botoes.nth(posicao).innerText()).split('\n')[0] ?? `modelo-${posicao}`).trim()
     await botoes.nth(posicao).click()
     // Texto de exemplo não editado não vai para o site publicado. Para comparar o site inteiro, a pessoa
