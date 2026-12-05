@@ -54,7 +54,7 @@ test('usuário novo publica um site de açaí a partir de um modelo pronto e o v
 
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   const link = ((await page.locator('.barra-aviso').innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
-  expect(new URL(link).pathname).toMatch(/\/p\/acai-do-porto-/)
+  expect(new URL(link).pathname).toMatch(/\/acai-do-porto-/)
 
   const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
   const publicado = visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')

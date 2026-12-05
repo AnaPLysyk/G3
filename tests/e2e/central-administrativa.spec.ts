@@ -392,7 +392,7 @@ test('sites administrativos mantêm colunas alinhadas e filtros compactos',async
  const painel=central.getByRole('region',{name:'Gestão de sites'})
  const lista=painel.getByRole('list',{name:'Sites da plataforma'})
  await expect(lista.locator('summary')).toHaveCount(3)
- await expect(lista.getByRole('link',{name:'Visitar site público: Site publicado QA'})).toHaveAttribute('href','/p/publicado-qa')
+ await expect(lista.getByRole('link',{name:'Visitar site público: Site publicado QA'})).toHaveAttribute('href','/publicado-qa')
  await expect(lista.getByRole('link')).toHaveCount(1)
  const medidas=await painel.evaluate(el=>{
   const linhas=[...el.querySelectorAll('.sites-admin__linha>summary')]

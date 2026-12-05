@@ -4,8 +4,8 @@ import { prepararCompartilhamento } from '../../frontend/compartilhado/compartil
 
 test('cardapio copia titulo clicavel e fallback com URL', () => {
   const dados = prepararCompartilhamento('https://g3.example', 'mvp-acai', 'MVP Açaí', 'cardapio')
-  assert.equal(dados.html, '<a href="https://g3.example/p/mvp-acai">MVP Açaí | Cardápio digital</a>')
-  assert.equal(dados.texto, 'MVP Açaí | Cardápio digital\nhttps://g3.example/p/mvp-acai')
+  assert.equal(dados.html, '<a href="https://g3.example/mvp-acai">MVP Açaí | Cardápio digital</a>')
+  assert.equal(dados.texto, 'MVP Açaí | Cardápio digital\nhttps://g3.example/mvp-acai')
 })
 test('titulo e endereco nao injetam HTML', () => {
   const dados = prepararCompartilhamento('https://g3.example', 'a/b', '<img src=x> & "loja"')

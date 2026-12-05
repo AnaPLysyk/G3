@@ -1,3 +1,4 @@
+import { caminhoPublico } from '../../../backend/site-publico/endereco-publico'
 import DesempenhoComponentes from './DesempenhoComponentes'
 import type {ComponenteMonitorado,MedicaoComponente} from '../../../backend/site-publico/contrato-monitoramento'
 import {useEffect,useState} from 'react'
@@ -45,7 +46,7 @@ export default function Desempenho({sites=[],enderecoInicial='',admin=false,aoFe
    <div className="des-inicio-principal">
     <div className="des-inicio-icone" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 4v24h24M8 21l6-7 5 4 8-10" strokeLinecap="round" strokeLinejoin="round"/><circle cx="27" cy="8" r="2"/></svg></div>
     <div><h2>Nenhuma atividade no período</h2><p>{!admin&&!dados.publicado?'Publique o site para começar a acompanhar as visitas.':'Não há eventos registrados para os filtros selecionados.'}</p>
-    <div className="comercial__acoes des-inicio-acoes">{!admin&&dados.publicado&&site&&!('suspenso' in site&&site.suspenso)&&<a className="comercial__link" href={'/p/'+encodeURIComponent(endereco)} target="_blank" rel="noopener noreferrer">Visitar site público <span aria-hidden="true">↗</span></a>}{dias!==30&&<button onClick={()=>setDias(30)}>Consultar últimos 30 dias</button>}</div></div>
+    <div className="comercial__acoes des-inicio-acoes">{!admin&&dados.publicado&&site&&!('suspenso' in site&&site.suspenso)&&<a className="comercial__link" href={caminhoPublico(endereco)} target="_blank" rel="noopener noreferrer">Visitar site público <span aria-hidden="true">↗</span></a>}{dias!==30&&<button onClick={()=>setDias(30)}>Consultar últimos 30 dias</button>}</div></div>
    </div>
    <div className="des-inicio-lista">{admin&&<div><span>Sites publicados</span><strong>{nf(dados.publicados??0)} / {nf(dados.totalSites??0)}</strong></div>}<div><span>Evolução de visitantes</span><small>Sem registros</small></div><div><span>Origem dos visitantes</span><small>Sem registros</small></div>{(admin||dados.temInteracoes)&&<div><span>Interações</span><small>Sem registros</small></div>}{(admin||dados.temWhatsapp)&&<div><span>WhatsApp</span><small>Sem registros</small></div>}{(admin||dados.temPedidos)&&<div><span>Pedidos</span><small>Sem registros</small></div>}</div>
  </section>:<div className="des-analytics">

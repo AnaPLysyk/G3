@@ -3,7 +3,8 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import Fastify from 'fastify'
+import Fastify, { type FastifyRequest, type FastifyReply } from 'fastify'
+import { enderecoNaRaiz, caminhoPublico } from '../site-publico/endereco-publico.js'
 import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
 import fastifyStatic from '@fastify/static'
@@ -451,6 +452,41 @@ export const buildApp = async (options: {
     // Cache apenas do HTML publico; nunca guarda decisoes de acesso.
     const htmlPublico = new Map<string, { versao: string; html: string }>()
     const versaoHtml = (p: { id: string; usuarioId: string; endereco: string; revisao: number; atualizadoEm: string }, origem: string) => JSON.stringify([p.id,p.usuarioId,p.endereco,p.revisao,p.atualizadoEm,origem])
+    async function servirSitePublicado(request: FastifyRequest<{ Params: { endereco: string } }>, reply: FastifyReply) {
+      const endereco = request.params.endereco
+      const legado = request.url.startsWith('/p/')
+      if (!legado && !enderecoNaRaiz(endereco)) return reply.sendFile('index.html')
+      if (endereco === 'ana') return reply.type('text/html; charset=utf-8').send(htmlBase)
+      const meta = await repositorioPlataforma.buscarMetadadosPortfolioPublicado(endereco)
+      const origem = origemPublica(`${request.protocol}://${request.hostname}`)
+      const neutro = () => reply.type('text/html; charset=utf-8').send(aplicarMetadadosNoHtml(htmlBase, metadadosDoSite(undefined, endereco, origem)))
+      if (!meta) { htmlPublico.delete(endereco); return neutro() }
+      if (meta.endereco !== endereco) return reply.redirect(legado ? '/p/' + encodeURIComponent(meta.endereco) : caminhoPublico(meta.endereco), 301)
+      if (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(meta)) {
+        htmlPublico.delete(endereco)
+        return neutro()
+      }
+      const guardado = htmlPublico.get(endereco)
+      if (guardado?.versao === versaoHtml(meta, origem)) {
+        htmlPublico.delete(endereco)
+        htmlPublico.set(endereco, guardado)
+        return reply.type('text/html; charset=utf-8').send(guardado.html)
+      }
+      const portfolio = await repositorioPlataforma.buscarPortfolioPublicado(endereco)
+      if (!portfolio) { htmlPublico.delete(endereco); return neutro() }
+      if (portfolio.endereco !== endereco) return reply.redirect(legado ? '/p/' + encodeURIComponent(portfolio.endereco) : caminhoPublico(portfolio.endereco), 301)
+      if (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(portfolio)) {
+        htmlPublico.delete(endereco)
+        return neutro()
+      }
+      const html = aplicarMetadadosNoHtml(htmlBase, metadadosDoSite(portfolio.conteudo, endereco, origem))
+      htmlPublico.delete(endereco)
+      if (Buffer.byteLength(html) <= 32768) {
+        if (htmlPublico.size >= 200) htmlPublico.delete(htmlPublico.keys().next().value!)
+        htmlPublico.set(endereco, { versao: versaoHtml(portfolio, origem), html })
+      }
+      return reply.type('text/html; charset=utf-8').send(html)
+    }
     app.get<{ Params: { endereco: string } }>('/p/:endereco', {
       schema: {
         tags: ['Portfolio'],
@@ -464,39 +500,8 @@ export const buildApp = async (options: {
         },
         response: { 200: { description: 'Página HTML.', type: 'string' }, 301: { description: 'Alias: redireciona para o endereço atual do site.', type: 'null' } },
       },
-    }, async (request, reply) => {
-      const endereco = request.params.endereco
-      if (endereco === 'ana') return reply.type('text/html; charset=utf-8').send(htmlBase)
-      const meta = await repositorioPlataforma.buscarMetadadosPortfolioPublicado(endereco)
-      const origem = origemPublica(`${request.protocol}://${request.hostname}`)
-      const neutro = () => reply.type('text/html; charset=utf-8').send(aplicarMetadadosNoHtml(htmlBase, metadadosDoSite(undefined, endereco, origem)))
-      if (!meta) { htmlPublico.delete(endereco); return neutro() }
-      if (meta.endereco !== endereco) return reply.redirect('/p/' + encodeURIComponent(meta.endereco), 301)
-      if (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(meta)) {
-        htmlPublico.delete(endereco)
-        return neutro()
-      }
-      const guardado = htmlPublico.get(endereco)
-      if (guardado?.versao === versaoHtml(meta, origem)) {
-        htmlPublico.delete(endereco)
-        htmlPublico.set(endereco, guardado)
-        return reply.type('text/html; charset=utf-8').send(guardado.html)
-      }
-      const portfolio = await repositorioPlataforma.buscarPortfolioPublicado(endereco)
-      if (!portfolio) { htmlPublico.delete(endereco); return neutro() }
-      if (portfolio.endereco !== endereco) return reply.redirect('/p/' + encodeURIComponent(portfolio.endereco), 301)
-      if (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(portfolio)) {
-        htmlPublico.delete(endereco)
-        return neutro()
-      }
-      const html = aplicarMetadadosNoHtml(htmlBase, metadadosDoSite(portfolio.conteudo, endereco, origem))
-      htmlPublico.delete(endereco)
-      if (Buffer.byteLength(html) <= 32768) {
-        if (htmlPublico.size >= 200) htmlPublico.delete(htmlPublico.keys().next().value!)
-        htmlPublico.set(endereco, { versao: versaoHtml(portfolio, origem), html })
-      }
-      return reply.type('text/html; charset=utf-8').send(html)
-    })
+    }, servirSitePublicado)
+    app.get<{ Params: { endereco: string } }>('/:endereco', { schema: { hide: true } }, servirSitePublicado)
     app.setNotFoundHandler((request, reply) => {
       if (request.url.startsWith('/api/')) {
         return reply.code(404).send({ code: 'NOT_FOUND', message: 'Endpoint não encontrado.' })

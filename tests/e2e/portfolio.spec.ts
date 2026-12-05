@@ -77,7 +77,7 @@ test('o portfólio da Ana abre pelo link público com o mesmo renderizador dos d
   await expect(page.locator('.exemplo-cartao').first().locator('.exemplo-previa iframe.pronta')).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   // O site da Ana é o primeiro exemplo e abre pelo link público.
-  const navegacao = page.waitForURL(/\/p\/ana$/)
+  const navegacao = page.waitForURL(/\/ana$/)
   await page.locator('.exemplo-cartao').first().click()
   await navegacao
   await expect(quadro(page).locator('.site-renderer')).toBeVisible({ timeout: 20_000 })
@@ -107,7 +107,7 @@ test('a Ana entra, cai no editor com o portfólio publicado, vê Meus sites e co
   // Link de compartilhar: a Ana abre o próprio portfólio por ele.
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   const link = await linkMostrado(page)
-  expect(link).toMatch(/\/p\/ana$/)
+  expect(link).toMatch(/\/ana$/)
   const visitante = await abrirComoVisitante(browser, new URL(link).pathname)
   await expect(quadro(visitante).locator('body')).toContainText('Ana Paula')
 })
@@ -154,7 +154,7 @@ test('conta comum cria, publica e compartilha um website genérico sem herdar da
 
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   const link = await linkMostrado(page)
-  expect(link).toMatch(/\/p\/maria-da-silva-/)
+  expect(link).toMatch(/\/maria-da-silva-/)
 
   // A versão pública usa o mesmo renderizador genérico da prévia.
   const visitante = await abrirComoVisitante(browser, new URL(link).pathname)

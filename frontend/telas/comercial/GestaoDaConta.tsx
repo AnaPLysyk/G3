@@ -1,3 +1,4 @@
+import { caminhoPublico } from '../../../backend/site-publico/endereco-publico'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   alterarPlanoDaConta, alterarStatusDaConta, definirPapelDaConta, detalharUsuario, formatarData, listarPlanosComerciais, removerConta, revogarSessoesDaConta,
@@ -120,10 +121,10 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
         <ul>
           {detalhe.sites.map((site) => (
             <li key={site.id}>
-              <span><strong>{site.nome}</strong> <small>/p/{site.endereco}</small></span>
+              <span><strong>{site.nome}</strong> <small>{caminhoPublico(site.endereco)}</small></span>
               <span className={`comercial__selo comercial__selo--${site.disponibilidade}`}>{site.disponibilidade === 'no_ar' ? 'No ar' : site.publicado ? 'Fora do ar' : 'Rascunho'}</span>
               {site.motivoDaSuspensao && <small>{site.motivoDaSuspensao}</small>}
-              {site.publicado && <a href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noreferrer">Visitar</a>}
+              {site.publicado && <a href={caminhoPublico(site.endereco)} target="_blank" rel="noreferrer">Visitar</a>}
             </li>
           ))}
         </ul>

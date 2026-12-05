@@ -1,3 +1,4 @@
+import { caminhoPublico, enderecoNaRaiz } from '../../backend/site-publico/endereco-publico'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
 import { prepararCompartilhamento, copiarCompartilhamento } from './compartilhar-site'
@@ -582,7 +583,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
                   <div className="barra-site-acoes">
                     <button type="button" onClick={()=>{setPainelSites(false);setPainelComercial(false);setSiteDesempenho(site.endereco)}}>Desempenho</button>
                     {!atual && <button type="button" onClick={() => abrirSite(site.endereco)}>Editar</button>}
-                    {site.publicado && !site.suspenso && <a className="link-visitar-site" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${nome}`}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}
+                    {site.publicado && !site.suspenso && <a className="link-visitar-site" href={caminhoPublico(site.endereco)} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${nome}`}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}
                     {sites.length > 1 && <button type="button" className="barra-site-excluir" onClick={() => excluirSite(site, nome)}>Excluir</button>}
                   </div>
                 </li>
@@ -703,6 +704,8 @@ export default function App() {
   if (caminho === '/termos') return <PaginaDeTermos />
   if (caminho === '/privacidade') return <PaginaDePrivacidade />
   if (endereco) return <PortfolioPublico endereco={decodeURIComponent(endereco)} />
+  const slug = caminho.slice(1)
+  if (enderecoNaRaiz(slug)) return <PortfolioPublico endereco={slug} />
   if (!logada) return <TelaInicial aoEntrar={() => setLogada(true)} />
   return <AreaDoUsuario aoSair={() => setLogada(false)} />
 }

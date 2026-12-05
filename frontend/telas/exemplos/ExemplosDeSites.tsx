@@ -1,3 +1,4 @@
+import { caminhoPublico } from '../../../backend/site-publico/endereco-publico'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buscarExemplos, type ExemploDeSite } from '../login/sessao'
 
@@ -90,7 +91,7 @@ function PreviaDoSite({
       </div>
       {ativada && visivel && (
         <iframe
-          src={`/p/${encodeURIComponent(exemplo.endereco)}`}
+          src={caminhoPublico(exemplo.endereco)}
           title={`Prévia do site ${exemplo.titulo}`}
           tabIndex={-1}
           aria-hidden="true"
@@ -129,7 +130,7 @@ function CartaoDeExemplo({ exemplo, carregarAutomaticamente }: { exemplo: Exempl
   return (
     <a
       className="exemplo-cartao"
-      href={`/p/${encodeURIComponent(exemplo.endereco)}`}
+      href={caminhoPublico(exemplo.endereco)}
       style={comCor(cor)}
       aria-label={`Abrir o site ${exemplo.titulo}`}
     >
@@ -138,7 +139,7 @@ function CartaoDeExemplo({ exemplo, carregarAutomaticamente }: { exemplo: Exempl
           <span />
           <span />
           <span />
-          <em>{`${window.location.host}/p/${exemplo.endereco}`}</em>
+          <em>{`${window.location.host}${caminhoPublico(exemplo.endereco)}`}</em>
         </div>
         <PreviaDoSite exemplo={exemplo} carregarAutomaticamente={carregarAutomaticamente} cor={cor} />
         <span className="exemplo-abrir" aria-hidden="true">

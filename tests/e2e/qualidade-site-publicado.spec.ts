@@ -22,7 +22,7 @@ test('o HTML de cada site traz a própria identidade, sem metadados do portfóli
   for (const item of semeados) {
     const html = await (await request.get(`/p/${item.endereco}`)).text()
     expect(html, item.chave).not.toMatch(/ana-portifolio-0ie8|portfolio-social|Ana Paula Lysyk/)
-    expect(html, item.chave).toContain(`/p/${item.endereco}"`)
+    expect(html, item.chave).toContain(`/${item.endereco}"`)
     const titulo = html.match(/<title>([^<]+)<\/title>/)?.[1]
     expect(titulo, item.chave).toBeTruthy()
     titulos.add(titulo!)

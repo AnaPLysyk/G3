@@ -1,3 +1,4 @@
+import { caminhoPublico } from './endereco-publico.js'
 import type { ComponenteDoSite, PortfolioDocument } from '../compartilhado/tipos.js'
 
 // O HTML de /p/:endereco nasce com a identidade do portfólio da Ana (título, Open Graph,
@@ -44,7 +45,7 @@ export function metadadosDoSite(
   endereco: string,
   origem: string,
 ) {
-  const url = `${origem}/p/${encodeURIComponent(endereco)}`
+  const url = `${origem}${caminhoPublico(endereco)}`
   const site = conteudo?.website
   const nome = resumir(site?.nome || conteudo?.profile?.name || 'Site', 70)
   const descricao = conteudo ? descricaoDoSite(conteudo, nome) : `Site ${nome}.`

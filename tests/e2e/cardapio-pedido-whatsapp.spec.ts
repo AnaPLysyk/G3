@@ -254,7 +254,7 @@ test('proprietário monta cardápio e WhatsApp no editor: número obrigatório, 
   // O visitante vê o produto criado e, ao pedir, o WhatsApp aponta para o número novo.
   await page.getByRole('button', { name: 'Compartilhar' }).click()
   const link = ((await page.locator('.barra-aviso').innerText()).match(/https?:\/\/\S+/) ?? [''])[0]
-  const visitante = await abrirSite(browser, new URL(link).pathname.replace('/p/', ''))
+  const visitante = await abrirSite(browser, new URL(link).pathname.replace(/^\/(?:p\/)?/, ''))
   await visitante.site.locator('[data-adicionar]').first().click()
   const href = (await visitante.site.locator('a.site-whatsapp').getAttribute('href')) ?? ''
   expect(href.startsWith('https://wa.me/5521988880004?text=')).toBe(true)

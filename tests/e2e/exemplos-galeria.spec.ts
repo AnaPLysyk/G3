@@ -31,7 +31,7 @@ test('a galeria mostra os nove cartões', async ({ page }) => {
   await page.goto('/exemplos')
   await expect(page.locator('.exemplo-cartao').first()).toBeVisible()
   for (const item of semeados) {
-    await expect(page.locator(`.exemplo-cartao[href="/p/${item.endereco}"]`)).toHaveCount(1)
+    await expect(page.locator(`.exemplo-cartao[href="/${item.endereco}"]`)).toHaveCount(1)
   }
 })
 

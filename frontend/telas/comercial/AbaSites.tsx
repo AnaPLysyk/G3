@@ -1,3 +1,4 @@
+import { caminhoPublico } from '../../../backend/site-publico/endereco-publico'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   formatarData, listarPlanosComerciais, listarSitesAdministrativos, reativarSite, suspenderSite,
@@ -89,10 +90,10 @@ function LinhaDoSite({ site, nomeDoPlano, aoMudar }: { site: SiteAdministrativo;
     <li>
       <details className="comercial__cliente sites-admin__linha">
         <summary>
-          <span className="comercial__cliente-nome"><strong>{site.nome}</strong><small>/p/{site.endereco}</small></span>
+          <span className="comercial__cliente-nome"><strong>{site.nome}</strong><small>{caminhoPublico(site.endereco)}</small></span>
           <span className="comercial__estado">{site.proprietario?.nome ?? '—'}<small>{site.proprietario?.email}</small></span>
           <span className="comercial__estado"><span className={`comercial__selo comercial__selo--${site.disponibilidade}`}>{situacao}</span><small>{site.motivoDaSuspensao ?? ''}</small></span>
-          <span className="sites-admin__acao">{site.disponibilidade === 'no_ar' && <a className="comercial__visitar link-visitar-site" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${site.nome}`} onClick={e => e.stopPropagation()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}</span>
+          <span className="sites-admin__acao">{site.disponibilidade === 'no_ar' && <a className="comercial__visitar link-visitar-site" href={caminhoPublico(site.endereco)} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${site.nome}`} onClick={e => e.stopPropagation()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}</span>
         </summary>
         <div className="comercial__detalhe">
           <p>Plano {nomeDoPlano} · tipo {site.tipo} · criado em {formatarData(site.criadoEm)} · atualizado em {formatarData(site.atualizadoEm)}.</p>

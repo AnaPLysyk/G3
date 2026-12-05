@@ -144,7 +144,7 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   const olho=gestor.pagina.getByRole('region',{name:'Meus sites'}).getByRole('link',{name:/Visitar site público:/})
   await expect(olho).toBeVisible()
   const caminho=await olho.getAttribute('href')
-  expect(caminho).toMatch(/^\/p\//)
+  expect(caminho).toMatch(/^\/[a-z0-9-]+$/)
   const abriu=gestor.contexto.waitForEvent('page')
   await olho.click()
   const visitante=await abriu

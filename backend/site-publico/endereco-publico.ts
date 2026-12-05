@@ -35,3 +35,12 @@ export function problemaDoEndereco(endereco: string): string | null {
   if (PALAVRAS_RESERVADAS.has(endereco)) return 'Este endereço é reservado pela plataforma. Escolha outro.'
   return null
 }
+
+// Rotas do produto nunca podem ser interpretadas como sites de clientes.
+const ROTAS_DA_PLATAFORMA = new Set(['exemplos','documentacao','planos','termos','privacidade','api','assets','docs','auth','admin','administracao','app','editor','login','logout','conta','me','p','prototipo','site-generico','sitemap'])
+export function enderecoNaRaiz(endereco: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(endereco) && endereco.length <= 80 && !ROTAS_DA_PLATAFORMA.has(endereco)
+}
+export function caminhoPublico(endereco: string): string {
+  return (enderecoNaRaiz(endereco) ? '/' : '/p/') + encodeURIComponent(endereco)
+}

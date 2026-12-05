@@ -155,7 +155,7 @@ test('documento de site genérico é validado, salvo e publicado sem alterar o s
   const html = await app.inject({ method: 'GET', url: `/p/${inicial.json().endereco}` })
   assert.equal(html.statusCode, 200)
   assert.match(html.body, /<title>Loja demonstrativa<\/title>/)
-  assert.match(html.body, new RegExp(`<link rel="canonical" href="[^"]+/p/${inicial.json().endereco}"`))
+  assert.match(html.body, new RegExp(`<link rel="canonical" href="[^"]+/${inicial.json().endereco}"`))
   assert.doesNotMatch(html.body, /Ana Paula|ana-portifolio-0ie8|portfolio-social/)
 
   const restaurado = await app.inject({

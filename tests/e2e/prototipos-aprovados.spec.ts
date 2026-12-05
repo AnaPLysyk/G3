@@ -133,7 +133,7 @@ test('conta nova monta G3 e Açaí da Thaís do zero e os dois aparecem na galer
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })
 
   // O endereço do site aberto vem do cabeçalho do editor ("ENDEREÇO DO SITE /p/..."), que vale publicado ou não.
-  const enderecoAtual = async () => (await page.locator('.site-editor__endereco-atual').innerText()).trim().replace('/p/', '')
+  const enderecoAtual = async () => (await page.locator('.site-editor__endereco-atual').innerText()).trim().replace(/^\/(?:p\/)?/, '')
 
   await page.getByRole('region', { name: 'Modelos completos' }).getByRole('button', { name: 'G3 Institucional' }).click()
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
@@ -156,8 +156,8 @@ test('conta nova monta G3 e Açaí da Thaís do zero e os dois aparecem na galer
   // Cada site tem o próprio quadrado: basta ler o endereço de todos os cartões.
   const vistos = new Set<string>()
   for (const href of await galeria.locator('a.exemplo-cartao').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))) vistos.add(href)
-  expect(vistos, 'G3 e Açaí da Thaís aparecem em Exemplos').toContain(`/p/${enderecoG3}`)
-  expect(vistos).toContain(`/p/${enderecoAcai}`)
+  expect(vistos, 'G3 e Açaí da Thaís aparecem em Exemplos').toContain(`/${enderecoG3}`)
+  expect(vistos).toContain(`/${enderecoAcai}`)
 
   const erros: string[] = []
   for (const [endereco, texto] of [[enderecoG3, 'Desenvolvemos'], [enderecoAcai, 'Chuva de sabor']] as const) {

@@ -1,3 +1,4 @@
+import { caminhoPublico } from '../../../backend/site-publico/endereco-publico'
 import { useEffect, useRef, useState } from 'react'
 import { alterarEnderecoPublico, consultarEnderecoPublico, type MeuPortfolio } from '../login/sessao'
 
@@ -52,7 +53,7 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
     return () => window.clearTimeout(temporizador.current)
   }, [texto, portfolio.endereco])
 
-  const previa = `${window.location.origin}/p/${consulta?.endereco || texto || portfolio.endereco}`
+  const previa = `${window.location.origin}${caminhoPublico(consulta?.endereco || texto || portfolio.endereco)}`
   const podeAplicar = Boolean(consulta?.disponivel) && consulta?.endereco !== portfolio.endereco && !aplicando && !temAlteracoesNaoSalvas
 
   async function aplicar() {
@@ -78,9 +79,9 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
     <div className={`site-editor__endereco${editando ? ' site-editor__endereco--aberto' : ''}`}>
       <div className="site-editor__endereco-topo">
         <span className="site-editor__endereco-rotulo">ENDEREÇO DO SITE</span>
-        <span className="site-editor__endereco-atual">/p/{portfolio.endereco}</span>
+        <span className="site-editor__endereco-atual">{caminhoPublico(portfolio.endereco)}</span>
         {portfolio.publicado && <button type="button" className="site-editor__endereco-alterar" onClick={async () => {
-          try { await navigator.clipboard.writeText(new URL('/p/' + encodeURIComponent(portfolio.endereco), window.location.origin).href); setMensagem('Endereço copiado.') }
+          try { await navigator.clipboard.writeText(new URL(caminhoPublico(portfolio.endereco), window.location.origin).href); setMensagem('Endereço copiado.') }
           catch { setMensagem('Não foi possível copiar. Selecione o endereço na prévia.'); setEditando(true) }
         }}>Copiar URL</button>}
         <button type="button" className="site-editor__endereco-alterar" aria-expanded={editando} aria-controls="endereco-do-site-corpo" onClick={() => setEditando(!editando)}>
@@ -91,7 +92,7 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
       {editando && <div className="site-editor__endereco-corpo" id="endereco-do-site-corpo">
         <label htmlFor="endereco-do-site">Endereço público</label>
         <div className="site-editor__endereco-linha">
-          <span aria-hidden="true">/p/</span>
+          <span aria-hidden="true">/</span>
           <input
             id="endereco-do-site"
             value={texto}
@@ -120,7 +121,7 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
           <div className="site-editor__endereco-antigos">
             <small>Links anteriores que continuam funcionando</small>
             <ul>
-              {portfolio.enderecosAnteriores?.map((antigo) => <li key={antigo}>/p/{antigo}</li>)}
+              {portfolio.enderecosAnteriores?.map((antigo) => <li key={antigo}>{caminhoPublico(antigo)}</li>)}
             </ul>
           </div>
         )}
