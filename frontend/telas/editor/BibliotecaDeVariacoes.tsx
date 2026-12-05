@@ -1,6 +1,6 @@
 import { useEffect,useMemo,useRef,useState } from 'react'
 import type {Edicao} from './EditorDeSite'
-import {acompanharFundo,type AparenciaDoSite,type ComponenteDoSite,type SecaoDoSite,type EstiloDoSite,type FormatoDeLista} from '../../compartilhado/modelo-site'
+import {acompanharFundo,estruturaDoSite,type AparenciaDoSite,type ComponenteDoSite,type SecaoDoSite,type EstiloDoSite,type FormatoDeLista} from '../../compartilhado/modelo-site'
 import {listarMeusSites,buscarMeuPortfolio} from '../login/sessao'
 import {obterSiteDoPortfolio} from './modelo-portfolio-profissional'
 import {inventariarFontes,receitaDeAparencia,estiloReutilizavel,type FonteDeBiblioteca} from './inventario-da-biblioteca'
@@ -37,6 +37,7 @@ export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExter
  const [filtro,setFiltro]=useState('')
  const [selecionados,setSelecionados]=useState<Record<string,{item:Conteudo;q:number}>>({})
  const [fontes,setFontes]=useState<FonteDeBiblioteca[]>([])
+ const [origemVisual,setOrigemVisual]=useState('')
  const [carregando,setCarregando]=useState(false)
  const [mensagem,setMensagem]=useState('')
  const [aberta,setAberta]=useState(false)
@@ -121,6 +122,11 @@ export default function BibliotecaDeVariacoes({edicao,modo='conteudo',buscaExter
   <select aria-label="Categoria dos modelos" value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todas as categorias</option>{categorias.map(c=><option key={c}>{c}</option>)}</select></div>
   <button type="button" onClick={carregar} disabled={carregando}>{carregando?'Carregando...':'Buscar nos meus sites salvos'}</button></details>
   <small>{filtrados.length} opções · {modo==='conteudo'?'Escolha vários itens e quantidades.':'Cada escolha aplica propriedades ao '+(escopo==='elemento'?'elemento':escopo==='secao'?'seção':'site')+'.'}</small>
+  {modo==='aparencia'&&escopo==='site'&&fontes.length>0&&<details className="conteudo-ajuste"><summary>Reutilizar aparência completa de um projeto próprio</summary>
+    <small>Inclui fundos, imagens de partículas e efeitos do site de origem. Não copia páginas, textos, contatos nem dados da conta. Altera apenas o rascunho atual.</small>
+    <label className="campo">Projeto de origem<select aria-label="Projeto para aparência completa" value={origemVisual} onChange={e=>setOrigemVisual(e.target.value)}><option value="">Escolha um projeto</option>{fontes.map(f=><option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
+    <button type="button" disabled={!fontes.some(f=>f.id===origemVisual)} onClick={()=>{const f=fontes.find(x=>x.id===origemVisual);if(!f)return;const aparencia={...structuredClone(f.site.aparencia),estruturaDoSite:estruturaDoSite(f.site.aparencia,f.site.paginas.flatMap(p=>p.secoes))};edicao.atualizarSite(s=>({...s,aparencia}));if(ampliada)fecharGaleria();setMensagem('Aparência completa aplicada. Conteúdo preservado.')}}>Aplicar aparência completa</button>
+  </details>}
   {modo==='conteudo'&&<div className="bv-lote">
    <select aria-label="Destino dos modelos" value={destino} onChange={e=>setDestino(e.target.value)}><option value="">Seção selecionada / nova seção</option>{edicao.pagina?.secoes.map(s=><option key={s.id} value={s.id}>{s.titulo||'Seção'}</option>)}</select>
    <button type="button" disabled={!quantidade||!edicao.pagina} onClick={()=>inserir()}>Inserir selecionados ({quantidade})</button>

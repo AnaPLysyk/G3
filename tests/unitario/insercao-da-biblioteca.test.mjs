@@ -48,3 +48,29 @@ test('inventário de projetos próprios distingue origens e componentes aninhado
  assert.equal(itens.length,6);assert.equal(new Set(itens.map(i=>i.chave)).size,6)
  assert.equal(filtrarInventario(itens,'título','b','titulo').length,1)
 })
+
+
+test('reutilização de seções antigas preserva configurações efetivas e links entre cópias',async()=>{
+ const {inventariarFontes}=await import('../../frontend/telas/editor/inventario-da-biblioteca.ts')
+ const site={nome:'Loja QA',colecoes:[{id:'fonte',nome:'Produtos',itens:['Atualizado']}],paginas:[{id:'origem',titulo:'Início',secoes:[
+ {id:'acai-da-thais-inicio',titulo:'Abertura',visivel:true,componentes:[{...criarComponente('titulo'),id:'acai-da-thais-titulo',titulo:'Chuva de sabor\nem cada copo.'}]},
+ {id:'cardapio',titulo:'Menu',visivel:true,componentes:[{...criarComponente('lista'),colecaoId:'fonte',itens:['Antigo']}]},
+ {id:'g3-abertura',titulo:'Marca',visivel:true,componentes:[{...criarComponente('marca-animada'),marca:{malha:[0,0,100,0,0,100],malhaLargura:100}}]}
+ ]}]}
+ const antes=JSON.stringify(site)
+ const blocos=inventariarFontes([{id:'proprio',nome:'Site próprio',site}]).filter(x=>x.bloco)
+ const r=inserirReceitasEmLote({id:'novo',secoes:[]},undefined,blocos.map(b=>({item:{tipo:'secao',receita:b.bloco},quantidade:1})))
+ assert.ok(!r.erro)
+ const [abertura,menu,marca]=r.pagina.secoes
+ assert.notEqual(abertura.id,'acai-da-thais-inicio')
+ assert.equal(abertura.estilo.apresentacao,'abertura-de-loja')
+ assert.equal(abertura.sobretitulo,'Loja QA')
+ assert.equal(abertura.chamadaDeRolagem.link,'#'+menu.id)
+ assert.equal(abertura.componentes[0].estilo.destacarUltimaLinha,true)
+ assert.deepEqual(menu.componentes[0].itens,['Atualizado'])
+ assert.equal(menu.componentes[0].colecaoId,undefined)
+ assert.equal(marca.estilo.apresentacao,'abertura-com-marca')
+ assert.equal(marca.componentes[0].marca.rupturaNaRolagem,true)
+ assert.equal(marca.componentes[0].marca.controlesFora,true)
+ assert.equal(JSON.stringify(site),antes)
+})

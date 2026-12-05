@@ -1,6 +1,8 @@
-import { criarComponente, copiaDoComponenteComIdsNovos, idNovo, todosOsComponentes, type ComponenteDoSite, type EstiloDoSite, type SecaoDoSite, type WebsiteDocument, type AparenciaDoSite } from '../../compartilhado/modelo-site'
+import { criarComponente, copiaDoComponenteComIdsNovos, idNovo, todosOsComponentes, estiloDaSecaoComAcabamento, destacaUltimaLinha, type ComponenteDoSite, type EstiloDoSite, type SecaoDoSite, type WebsiteDocument, type AparenciaDoSite } from '../../compartilhado/modelo-site'
 import { correspondeBusca, APELIDOS } from './busca-do-editor'
 import { ROTULO_COMPONENTE } from './catalogo-de-componentes'
+import { marcaComPadraoDaG3 } from '../../compartilhado/marca-fragmentavel'
+import { resolverColecao } from '../../compartilhado/colecoes-do-site'
 
 export interface FonteDeBiblioteca {id:string;nome:string;site:WebsiteDocument}
 export interface ItemDoInventario {
@@ -8,10 +10,24 @@ export interface ItemDoInventario {
   tipo:'secao'|'elemento'; elemento?:ComponenteDoSite; bloco?:SecaoDoSite
 }
 export function inventariarFontes(fontes:readonly FonteDeBiblioteca[]):ItemDoInventario[] {
-  return fontes.flatMap(f=>f.site.paginas.flatMap(p=>p.secoes.flatMap(s=>[
-    {chave:JSON.stringify([f.id,p.id,s.id]),fonte:f.nome,fonteId:f.id,pagina:p.titulo,secao:s.titulo,nome:s.titulo||'Seção',tipo:'secao' as const,bloco:s},
-    ...todosOsComponentes(s.componentes).map(c=>({chave:JSON.stringify([f.id,p.id,s.id,c.id]),fonte:f.nome,fonteId:f.id,pagina:p.titulo,secao:s.titulo,nome:c.titulo||c.texto?.slice(0,65)||ROTULO_COMPONENTE[c.tipo],tipo:'elemento' as const,elemento:c}))
-  ])))
+  return fontes.flatMap(f=>f.site.paginas.flatMap(p=>p.secoes.flatMap(original=>{
+    // Materializa valores legados antes de gerar novos IDs na inserção.
+    // A origem permanece intocada, inclusive coleções e componentes bloqueados.
+    const materializar=(entrada:ComponenteDoSite):ComponenteDoSite=>{
+      const c=resolverColecao(f.site,entrada)
+      return {...c,
+        ...(c.tipo==='marca-animada'?{marca:marcaComPadraoDaG3(c.marca,original.id)}:{}),
+        ...(c.tipo==='titulo'?{estilo:{...c.estilo,destacarUltimaLinha:destacaUltimaLinha(c)}}:{}),
+        ...(c.filhos?.length?{filhos:c.filhos.map(materializar)}:{})
+      }
+    }
+    const s:SecaoDoSite={...original,estilo:estiloDaSecaoComAcabamento(original),componentes:original.componentes.map(materializar),
+      ...(original.id==='acai-da-thais-inicio'?{sobretitulo:original.sobretitulo??f.site.nome,chamadaDeRolagem:original.chamadaDeRolagem??{texto:'Deslize para escolher',link:'#cardapio'}}:{})}
+    return [
+      {chave:JSON.stringify([f.id,p.id,s.id]),fonte:f.nome,fonteId:f.id,pagina:p.titulo,secao:s.titulo,nome:s.titulo||'Seção',tipo:'secao' as const,bloco:s},
+      ...todosOsComponentes(s.componentes).map(c=>({chave:JSON.stringify([f.id,p.id,s.id,c.id]),fonte:f.nome,fonteId:f.id,pagina:p.titulo,secao:s.titulo,nome:c.titulo||c.texto?.slice(0,65)||ROTULO_COMPONENTE[c.tipo],tipo:'elemento' as const,elemento:c}))
+    ]
+  })))
 }
 export function filtrarInventario(itens:readonly ItemDoInventario[],busca:string,fonte='',tipo='') {
   return itens.filter(i=>(!fonte||i.fonteId===fonte)&&(!tipo||i.tipo===tipo||i.elemento?.tipo===tipo)&&correspondeBusca(busca,i.nome,i.fonte,i.pagina,i.secao,i.tipo,i.elemento?ROTULO_COMPONENTE[i.elemento.tipo]:'',i.elemento?APELIDOS[i.elemento.tipo]??'':'',i.elemento?.texto??'',...(i.elemento?.itens??[]).map(v=>v.startsWith('data:')?'':v.slice(0,500))))

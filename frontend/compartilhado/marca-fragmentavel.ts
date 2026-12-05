@@ -24,8 +24,10 @@ export const MARCA_PADRAO: Omit<ConfigDaMarca, 'malha' | 'malhaLargura'> = { abe
 // (sem pulsar na abertura; rompe ao rolar). Quem escolher no painel (campo preenchido) manda.
 // O painel usa a mesma função para mostrar o que o site realmente faz.
 export function marcaComPadraoDaG3<T extends Partial<ConfigDaMarca>>(marca: T | undefined, secaoId: string | undefined) {
-  if (secaoId !== 'g3-abertura' || marca?.rupturaNaRolagem !== undefined) return marca
-  return { ...marca, abertura: false, ruptura: false, rupturaNaRolagem: true }
+  if (secaoId !== 'g3-abertura') return marca
+  const controlesFora=marca?.controlesFora??true
+  if(marca?.rupturaNaRolagem!==undefined)return {...marca,controlesFora}
+  return { ...marca, abertura: false, ruptura: false, rupturaNaRolagem: true, controlesFora }
 }
 
 export function normalizarMarca(valor: unknown): ConfigDaMarca {

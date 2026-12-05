@@ -13,9 +13,23 @@ export function inserirReceitasEmLote(pagina:PaginaDoSite,secaoId:string|undefin
  if(!pedidos.length)return {erro:'Selecione pelo menos um item.'} as const
  if(total+elementos>LIMITE_DE_ELEMENTOS_POR_PAGINA||(destino?.componentes.length??0)+raizes>100||pagina.secoes.length+secoes+(raizes&&!destino?1:0)>100)return {erro:'A seleção ultrapassa os limites da página ou da seção. Reduza a quantidade ou escolha outra página.'} as const
  const novas:SecaoDoSite[]=[],novos:ComponenteDoSite[]=[]
+ const idsDeSecoes=new Map<string,string[]>()
+ const origens=new Map<string,string>()
  for(const {item,quantidade} of pedidos)for(let i=0;i<quantidade;i++){
   if(item.tipo==='elemento')novos.push(copiaDoComponenteComIdsNovos(item.receita))
-  else {const original=structuredClone(item.receita);novas.push({...original,id:idNovo('secao'),componentes:original.componentes.map(copiaDoComponenteComIdsNovos)})}
+  else {const original=structuredClone(item.receita),id=idNovo('secao');novas.push({...original,id,componentes:original.componentes.map(copiaDoComponenteComIdsNovos)});origens.set(id,original.id);idsDeSecoes.set(original.id,[...(idsDeSecoes.get(original.id)??[]),id])}
+
+ }
+ // Quando a seção de destino também está no lote, o link acompanha a cópia.
+ // Em lotes ambíguos (várias cópias do mesmo destino), só remapeia links para a própria seção.
+ for(const s of novas){
+  const remapear=(link:string)=>{
+   if(!link.startsWith('#'))return link
+   const id=link.slice(1),alvos=idsDeSecoes.get(id)
+   return id===origens.get(s.id)?'#'+s.id:alvos?.length===1?'#'+alvos[0]:link
+  }
+  if(s.chamadaDeRolagem)s.chamadaDeRolagem={...s.chamadaDeRolagem,link:remapear(s.chamadaDeRolagem.link)}
+  for(const c of todosOsComponentes(s.componentes))if(c.link)c.link=remapear(c.link)
  }
  let alvo=destino?.id
  if(novos.length&&!alvo){alvo=idNovo('secao');novas.unshift({id:alvo,titulo:'Nova seção',visivel:true,componentes:novos})}

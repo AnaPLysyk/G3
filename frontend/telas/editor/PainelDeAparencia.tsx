@@ -506,9 +506,29 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           {componente.tipo === 'marca-animada' && (() => {
             const marca = normalizarMarca(marcaComPadraoDaG3(componente.marca, secao?.id))
             const mudarMarca = (alteracao: Partial<ConfigDaMarca>) =>
-              edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, marca: { ...atual.marca, ...alteracao } }))
+              edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, marca: { ...marcaComPadraoDaG3(atual.marca, secao?.id), ...alteracao } }))
+            const importarMalha=async(arquivo:File|undefined)=>{
+              if(!arquivo)return
+              try{
+                if(arquivo.size>500000)throw new Error('Arquivo muito grande.')
+                const dados=JSON.parse(await arquivo.text())
+                if(!Array.isArray(dados.malha)||dados.malha.length<6||dados.malha.length>12000||dados.malha.length%6!==0||!dados.malha.every((n:unknown)=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=16000)||typeof dados.malhaLargura!=='number'||!Number.isFinite(dados.malhaLargura)||dados.malhaLargura<100||dados.malhaLargura>8000)throw new Error('Malha inválida. Use triângulos (seis números cada) e largura entre 100 e 8000.')
+                mudarMarca({malha:dados.malha,malhaLargura:dados.malhaLargura})
+                aoErrar('')
+              }catch(e){aoErrar(e instanceof Error?e.message:'Não foi possível importar a malha.')}
+            }
+            const exportarMalha=()=>{
+              if(!marca.malha)return
+              const url=URL.createObjectURL(new Blob([JSON.stringify({malha:marca.malha,malhaLargura:marca.malhaLargura})],{type:'application/json'}))
+              const link=document.createElement('a');link.href=url;link.download='malha-da-marca.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+            }
             return (
-              <>
+              <section className="editor-composicao" aria-label="Composição da marca animada">
+                <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">◇</span><div><h4>Marca animada</h4><p>Reutilize o efeito em qualquer logotipo.</p></div></header>
+                <fieldset className="conteudo-ajuste"><legend>Fragmentação</legend><p className="dica">{marca.malha?marca.malha.length/6+' triângulos personalizados':'Malha automática a partir da imagem'}</p>
+                  <label className="botao-arquivo">Importar malha JSON<input type="file" aria-label="Importar malha da marca" accept=".json,application/json" onChange={e=>{const arquivo=e.target.files?.[0];e.target.value='';void importarMalha(arquivo)}}/></label>
+                  {marca.malha&&<><button type="button" onClick={exportarMalha}>Exportar malha</button><button type="button" onClick={()=>mudarMarca({malha:undefined,malhaLargura:undefined})}>Usar malha automática</button></>}
+                </fieldset>
                 <label className="marcar"><input type="checkbox" checked={marca.abertura} onChange={(evento) => mudarMarca({ abertura: evento.target.checked })} /> Sequência de formação ao entrar na tela</label>
                 <label className="marcar"><input type="checkbox" checked={marca.ruptura && !marca.rupturaNaRolagem} onChange={(evento) => mudarMarca({ ruptura: evento.target.checked, rupturaNaRolagem: false })} /> Rompe sozinha, de tempos em tempos</label>
                 <label className="marcar"><input type="checkbox" checked={Boolean(marca.rupturaNaRolagem)} onChange={(evento) => mudarMarca({ rupturaNaRolagem: evento.target.checked, ruptura: false })} /> Rompe ao rolar a página e se reconstrói devagar</label>
@@ -520,7 +540,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
                     <Deslizante rotulo="Raio da repulsão" valor={marca.raio} minimo={40} maximo={300} passo={5} formato={(v) => `${v} px`} aoMudar={(v) => mudarMarca({ raio: v })} />
                   </>
                 )}
-              </>
+              </section>
             )
           })()}
           {['imagem', 'gif', 'galeria', 'carrossel', 'produto', 'projeto', 'cartao'].includes(componente.tipo) && (

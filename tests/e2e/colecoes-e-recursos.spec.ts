@@ -1,7 +1,7 @@
 import {chromium,expect,test,type Page} from '@playwright/test'
 const site={versao:1,nome:'Coleções QA',tipo:'institucional',segmento:'',paginas:[{id:'p1',titulo:'Início',slug:'/',secoes:[{id:'s1',titulo:'Abertura',visivel:true,componentes:[]}]}],aparencia:{tipoDeFundo:'solido',corDeFundo:'#fff',corDoTexto:'#111111',corDosTitulos:'#111111',corDeDestaque:'#005862',imagemDeFundo:'',corSobreposta:'#000000',opacidadeSobreposta:0,inicioDoDegrade:'#ffffff',fimDoDegrade:'#eeeeee',fonte:'sans',larguraMaxima:1120,espacamento:32,colunasCelular:1,colunasTablet:2,colunasComputador:3,raioDaBorda:16,movimento:'suave'}}
-async function abrir(page:Page,captura:{corpo?:any}={}){
- await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>{const corpo=r.request().method()==='PUT'?r.request().postDataJSON():null;if(corpo)captura.corpo=corpo;return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'colecoes-qa',publicado:false,revisao:corpo?2:1,conteudo:corpo?.conteudo??{website:site,profile:{name:''}}})})})
+async function abrir(page:Page,captura:{corpo?:any}={},documento:unknown=site){
+ await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>{const corpo=r.request().method()==='PUT'?r.request().postDataJSON():null;if(corpo)captura.corpo=corpo;return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'colecoes-qa',publicado:false,revisao:corpo?2:1,conteudo:corpo?.conteudo??{website:documento,profile:{name:''}}})})})
  await page.route(/\/api\/v1\/me\/portfolios$/,r=>r.request().method()==='GET'?r.fulfill({json:[]}):r.fallback())
  await page.goto('/')
  await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
@@ -272,4 +272,63 @@ test('cena 3D publicada preserva todas as propriedades e isola o rascunho',async
  expect((await buscarCena()).objetos[1].cor).toBe('#abcdef')
  await page.reload()
  await expect(visitante).toHaveAttribute('data-forma-3d','esfera')
+})
+
+
+test('marca animada legada respeita controles e permite reutilizar malha personalizada',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ const {criarComponente}=await import('../../frontend/compartilhado/modelo-site')
+ const doc=structuredClone(site)
+ doc.paginas[0].secoes[0].id='g3-abertura'
+ const c={...criarComponente('marca-animada'),id:'marca-qa',exemplo:false,midia:'/favicon.ico',marca:{malha:[0,0,100,0,0,100],malhaLargura:100}}
+ doc.paginas[0].secoes[0].componentes=[c]
+ const captura:{corpo?:any}={}
+ await abrir(page,captura,doc)
+ const camadas=page.getByRole('region',{name:'Painel de camadas'})
+ await camadas.getByRole('button',{name:/Camadas da página/}).click()
+ await camadas.locator('[data-camada-cid="marca-qa"] > .camadas-linha > .camadas-alvo').click()
+ await page.getByRole('button',{name:'Aparência',exact:true}).click()
+ const painel=page.getByRole('region',{name:'Composição da marca animada'})
+ await expect(painel.getByRole('checkbox',{name:/Sequência de formação/})).not.toBeChecked()
+ await expect(painel.getByRole('checkbox',{name:/Rompe ao rolar/})).toBeChecked()
+ await expect(painel.getByRole('checkbox',{name:/Mostrar os botões/})).toBeChecked()
+ await painel.getByRole('checkbox',{name:/Sequência de formação/}).check()
+ await expect(painel.getByRole('checkbox',{name:/Sequência de formação/})).toBeChecked()
+ await painel.getByRole('checkbox',{name:/Rompe sozinha/}).check()
+ await expect(painel.getByRole('checkbox',{name:/Rompe ao rolar/})).not.toBeChecked()
+ await painel.getByRole('checkbox',{name:/Mostrar os botões/}).uncheck()
+ await painel.getByRole('slider',{name:'Força da repulsão',exact:true}).fill('35')
+ await painel.getByRole('slider',{name:'Raio da repulsão',exact:true}).fill('180')
+ const download=page.waitForEvent('download')
+ await painel.getByRole('button',{name:'Exportar malha',exact:true}).click()
+ expect((await download).suggestedFilename()).toBe('malha-da-marca.json')
+ await painel.getByRole('button',{name:'Usar malha automática',exact:true}).click()
+ await expect(painel.getByText('Malha automática a partir da imagem',{exact:true})).toBeVisible()
+ const malha=[0,0,200,0,0,200,200,0,200,200,0,200]
+ await painel.getByLabel('Importar malha da marca',{exact:true}).setInputFiles({name:'malha.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({malha,malhaLargura:200}))})
+ await expect(painel.getByText('2 triângulos personalizados',{exact:true})).toBeVisible()
+ await painel.getByLabel('Importar malha da marca',{exact:true}).setInputFiles({name:'invalida.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({malha:[1,2],malhaLargura:200}))})
+ await expect(page.getByText(/Malha inválida/)).toBeVisible()
+ await expect(painel.getByText('2 triângulos personalizados',{exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Salvar rascunho'}).click()
+ await expect.poll(()=>captura.corpo?.conteudo.website.paginas[0].secoes[0].componentes[0].marca).toMatchObject({abertura:true,ruptura:true,rupturaNaRolagem:false,controlesFora:false,forca:35,raio:180,malha,malhaLargura:200})
+})
+
+test('cascata genérica aceita sobreposição criada pelo usuário sem foto de modelo',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ const captura:{corpo?:any}={}
+ await abrir(page,captura)
+ const busca=page.getByRole('searchbox',{name:'Buscar ou criar no editor'})
+ await busca.fill('Movimento contínuo')
+ await page.getByRole('button',{name:'Inserir Movimento contínuo',exact:true}).click()
+ const painel=page.getByRole('region',{name:'Composicao do movimento continuo'})
+ await painel.getByRole('combobox').first().selectOption('cascata')
+ await painel.locator('[data-parte-fluxo="origem"]').getByRole('textbox').fill('/favicon.ico?origem')
+ await painel.getByRole('button',{name:'Adicionar camada sobreposta',exact:true}).click()
+ await painel.getByRole('button',{name:'Editar Mão',exact:true}).click()
+ await painel.locator('[data-parte-fluxo="mao"]').getByRole('textbox').fill('/favicon.ico?sobreposta')
+ await painel.getByRole('button',{name:'Editar Textura',exact:true}).click()
+ await painel.locator('[data-parte-fluxo="textura"]').getByRole('textbox').fill('/favicon.ico?textura')
+ await page.getByRole('button',{name:'Salvar rascunho'}).click()
+ await expect.poll(()=>captura.corpo?.conteudo.website.paginas.flatMap(p=>p.secoes.flatMap(s=>s.componentes)).find(c=>c.tipo==='fluxo')).toMatchObject({tipo:'fluxo',midia:'/favicon.ico?origem',fluxo:{modo:'cascata',imagemMao:'/favicon.ico?sobreposta',texturaLiquido:'/favicon.ico?textura'}})
 })
