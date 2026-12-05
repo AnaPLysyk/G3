@@ -1079,6 +1079,8 @@ export function criarComponente(tipo: TipoDeComponente): ComponenteDoSite {
   }
   // Todo elemento novo nasce como exemplo: o editor avisa e o site publicado não o mostra até ser editado.
   const novo: ComponenteDoSite = { id: idNovo('componente'), tipo, titulo: rotulos[tipo], texto: '', link: '', midia: '', itens: [], preco: '', exemplo: true }
+  // Divisor é estrutural: não possui texto de exemplo para substituir antes da publicação.
+  if (tipo === 'divisor') novo.exemplo = false
   if (tipo === 'cena-3d') {novo.cena3d=normalizarCena3D(undefined);novo.exemplo=false;novo.titulo='Cena 3D'}
   if (tipo === 'cardapio') { novo.titulo = 'Cardápio.'; novo.cardapio = cardapioVazio() }
   // WhatsApp não nasce aqui: o editor só o cria depois de um número válido (ver PainelDeRecursos).

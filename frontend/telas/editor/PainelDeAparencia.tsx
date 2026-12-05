@@ -233,7 +233,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
   // Nos níveis seção e elemento só o estilo local muda; no nível do site muda a identidade inteira.
   function mudarEstilo<K extends keyof EstiloDoSite>(campo: K, valor: EstiloDoSite[K]) {
     if (componente) {
-      edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
+      edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, ...(atual.tipo === 'divisor' ? { exemplo: false } : {}), estilo: { ...atual.estilo, [campo]: valor } }))
     } else if (secao) {
       edicao.atualizarSecao(secao.id, (atual) => ({ ...atual, estilo: { ...atual.estilo, [campo]: valor } }))
     } else {

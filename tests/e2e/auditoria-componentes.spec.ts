@@ -37,6 +37,22 @@ for(const tipo of TIPOS_DE_COMPONENTE){
   await expect(camada).toHaveAttribute('aria-pressed','true')
   await page.getByRole('button',{name:'Aparência',exact:true}).click()
   await expect(page.getByRole('region',{name:'Inspetor visual'})).toBeVisible()
+  if(tipo==='divisor'){
+   const painel=page.locator('.aparencia')
+   await painel.getByLabel('Bordas',{exact:true}).fill('#704080')
+   await painel.getByRole('slider',{name:'Opacidade',exact:true}).fill('65')
+   await painel.getByRole('slider',{name:'Espaço interno',exact:true}).fill('12')
+   const divisor=canvas.locator('hr.site-componente--divisor')
+   const conferir=async()=>{
+    await expect(divisor).toHaveCSS('border-top-color','rgb(112, 64, 128)')
+    await expect(divisor).toHaveCSS('opacity','0.65')
+    await expect(divisor).toHaveCSS('padding-top','12px')
+   }
+   await conferir()
+   await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+   await conferir()
+   await page.getByRole('button',{name:'Voltar à edição'}).click()
+  }
   await page.getByRole('button',{name:'Conteúdo',exact:true}).click()
   await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
   const dialogo=page.getByRole('dialog',{name:'Configurações no site'})

@@ -717,7 +717,7 @@ function renderizarComponente({
     if (!modoEdicao || (media && fluxoNormalizado(componente.fluxo).ativo)) return null
     return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Movimento contínuo" onClick={selecionar}>{media ? <img src={media} alt="" style={{ maxHeight: 220 }} /> : null}<p>Movimento contínuo: aparece atrás de toda a página no site publicado.</p></div>
   }
-  if (componente.tipo === 'divisor') return <hr className={classe} onClick={selecionar} />
+  if (componente.tipo === 'divisor') return <hr className={classe} style={estilo} onClick={selecionar} />
   if (componente.tipo === 'titulo') {
     // Uma página tem um único h1: o título de abertura. Os demais títulos são h2.
     const Nivel = tituloPrincipal ? 'h1' : 'h2'

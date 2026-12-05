@@ -181,3 +181,9 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - E2E de edição com API controlada: configuração das 11 propriedades, acesso aos quatro grupos, gravação, prévia com interação desativada e restauração dos padrões; PASS. WebGL estrito com Intel Iris Xe/Direct3D11: PASS. Build: PASS (aviso preexistente de tamanho de chunk).
 - E2E com API local real em memória: publicação das 11 propriedades, leitura pública, visitante sem editor, alteração de anel para esfera somente em rascunho, republicação na mesma URL; PASS. Nenhum dado real modificado.
 - Escopo: geometrias paramétricas, não um modelador de malhas avançado. Ainda faltam auditoria exaustiva das propriedades específicas dos demais componentes e confirmação do CI integral do último commit.
+
+
+### Regressão de fidelidade e propriedades do divisor
+- Na versão consolidada 68bb786, 23/23 cenários E2E locais aprovados: 10 modelos comparados entre prévia e site publicado em quatro resoluções (1440, 1280, 768 e 390 px), recursos de conta comum, coleções, gamificação, 3D, criação assistida e rascunho/publicação.
+- O divisor agora recebe os estilos locais no renderizador compartilhado, nasce como elemento estrutural não marcado como exemplo e a alteração de sua aparência também libera divisores antigos marcados como exemplo. Teste específico 1/1 PASS: cor da borda, opacidade e espaçamento em edição/prévia, além de seleção, movimentação, duplicação e exclusão.
+- Não houve alteração de sites reais. A cobertura individual exaustiva da publicação dos 40 tipos permanece pendente; não confundir a aprovação das operações básicas nem a comparação dos modelos com essa cobertura.
