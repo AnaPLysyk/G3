@@ -558,3 +558,54 @@ test('checkout sem cupom: exige novo aceite quando o preco muda e respeita permi
     await api(page,admin,'PUT','/admin/comercial/planos/essencial',{valorCentavos:original.valorCentavos,designDisponivel:original.designDisponivel??false,servicosInclusos:original.servicosInclusos})
   }
 })
+
+
+test('refinamento comercial: previa, filtros, variaveis e responsividade', async ({page}) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente descartavel.')
+  await entrarComoAdminPelaUi(page)
+  for (const tema of ['escuro','claro'] as const) {
+    await aplicarTema(page,tema)
+    await page.locator('.barra-conta').getByRole('button',{name:'Administrador',exact:true}).click()
+    const central=page.getByRole('region',{name:'Administrador'})
+    for (const largura of [1440,768,390]) {
+      await page.setViewportSize({width:largura,height:900})
+      for(const id of ['desempenho','campanhas','cupons','comunicacoes']){
+        await central.locator('button[role="tab"][data-aba="'+id+'"]').click()
+        const painel=central.getByRole('tabpanel')
+        await expect(painel).toHaveAttribute('data-aba',id)
+        if(id==='desempenho'){
+          await expect(painel.locator('.des-metricas')).toBeVisible()
+          await expect(painel.getByRole('combobox',{name:'Trocar site'})).toBeVisible()
+        }
+        if(id==='campanhas'){
+          const titulo=painel.getByLabel('Título',{exact:true})
+          await titulo.fill('Banner de revisão')
+          await expect(painel.locator('[aria-label="Prévia da campanha"]')).toContainText('Banner de revisão')
+        }
+        if(id==='cupons'){
+          await expect(painel.getByRole('button',{name:'+ Novo cupom'})).toBeEnabled()
+          await painel.getByRole('searchbox',{name:'Buscar cupom'}).fill('NAO-EXISTE')
+          await painel.getByRole('combobox',{name:'Filtrar situação'}).selectOption('Expirado')
+          await painel.getByRole('button',{name:'+ Novo cupom'}).click()
+          await expect(painel.getByRole('button',{name:'Salvar cupom'})).toBeVisible()
+        }
+        if(id==='comunicacoes'){
+          await painel.getByLabel('Mensagem',{exact:true}).fill('Olá')
+          await painel.getByRole('button',{name:'nome',exact:true}).click()
+          await expect(painel.getByLabel('Mensagem',{exact:true})).toHaveValue('Olá {{nome}}')
+          await expect(painel.locator('[aria-label="Prévia da comunicação"]')).toContainText('Olá Cliente G3')
+          await painel.getByRole('button',{name:/Renovação próxima/}).click()
+          await expect(painel.getByLabel(/Dias antes do vencimento/)).toBeVisible()
+        }
+        const dimensoes=await painel.evaluate(el=>({largura:el.clientWidth,conteudo:el.scrollWidth}))
+        expect(dimensoes.conteudo,id+' '+tema+' '+largura).toBeLessThanOrEqual(dimensoes.largura+2)
+        const fora=await painel.locator('input:not([type=checkbox]),select,textarea').evaluateAll(els=>els.filter(el=>{
+          const r=el.getBoundingClientRect();return r.width>0&&(r.left<0||r.right>window.innerWidth+1)
+        }).length)
+        expect(fora,id+' '+tema+' '+largura).toBe(0)
+        await capturar(page,'refinado-'+id+'-'+tema+'-'+largura)
+      }
+    }
+    await page.setViewportSize({width:1440,height:900})
+  }
+})

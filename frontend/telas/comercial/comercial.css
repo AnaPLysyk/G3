@@ -835,3 +835,61 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .comunicacoes-admin__lista small{color:var(--suave);font-size:.72rem}
 .comunicacoes-admin__lista strong{font-size:.82rem}
 .campanhas-admin__campos h4{margin:0}
+
+
+/* Comercial: formularios, previa e listagem compartilham os tokens do sistema. */
+.comercial :is(.campanhas-admin,.cupons-admin,.comunicacoes-admin){min-width:0}
+.comercial :is(.campanhas-admin,.cupons-admin,.comunicacoes-admin) .planos-admin__topo{padding:4px 0 10px;gap:8px 12px}
+.campanhas-admin .planos-admin__link{margin-left:auto}
+.admin-status{display:inline-flex;align-items:center;gap:6px;font-size:var(--ds-fonte-pequena);color:var(--ds-suave)}
+.admin-status::before{content:'';width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.admin-status:is([data-estado="Ativo"],[data-estado="Ativa"]){color:var(--ds-ok)}
+.admin-status:is([data-estado="Agendado"],[data-estado="Agendada"]){color:var(--ds-atencao)}
+.admin-status[data-estado="Período inválido"]{color:var(--ds-erro)}
+.campanhas-admin__editor{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--ds-espaco-grande);padding:14px 0;align-items:start}
+.campanhas-admin__campos{gap:var(--ds-espaco)}
+.campanhas-admin__campos .admin-form-titulo{font-size:.85rem;font-weight:600;color:var(--ds-titulo);padding:7px 0 4px;margin:0;border-bottom:1px solid var(--ds-linha)}
+.campanhas-admin__campos :is(input:not([type=checkbox]),textarea,select){border-radius:var(--ds-raio-campo);background:var(--ds-campo);border:1px solid var(--ds-linha);color:var(--ds-texto);min-height:var(--ds-altura-campo);padding:6px 9px;width:100%;min-width:0}
+.campanhas-admin__campos .admin-cor span{display:flex;gap:8px;align-items:center}
+.campanhas-admin__campos .admin-cor input{width:42px;padding:3px}
+.admin-cor code{font:var(--ds-fonte-pequena) var(--ds-fonte-mono);color:var(--ds-suave)}
+.campanhas-admin__campos fieldset{min-width:0;border-top:1px solid var(--ds-linha);padding:8px 0}
+.campanhas-admin__campos legend{color:var(--ds-suave);font-size:var(--ds-fonte-pequena);padding-right:8px}
+.campanhas-admin__previa{border-left:1px solid var(--ds-linha);padding:0 0 0 var(--ds-espaco-grande);align-self:start}
+.admin-previa-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 0 8px;border-bottom:1px solid var(--ds-linha)}
+.admin-previa-topo h4{margin:0;font-size:.85rem;color:var(--ds-titulo)}
+.admin-previa-canais{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;color:var(--ds-suave);font-size:var(--ds-fonte-pequena)}
+.admin-previa-canais span{display:inline-flex;align-items:center;gap:5px}
+.admin-previa-canais span::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ds-cinza)}
+.admin-previa-canais span[data-ativo=true]{color:var(--ds-texto)}
+.admin-previa-canais span[data-ativo=true]::before{background:var(--ds-ok)}
+.campanhas-admin__previa .aviso-comercial{border-inline-start:4px solid var(--acento);background:var(--ds-campo);padding:14px;margin:8px 0 12px;overflow-wrap:anywhere;border-radius:0 var(--ds-raio-campo) var(--ds-raio-campo) 0}
+.campanhas-admin__previa .aviso-comercial strong{color:var(--ds-titulo)}
+.campanhas-admin__previa .aviso-comercial p{white-space:pre-wrap;margin:5px 0 0}
+.cupons-admin__filtros{display:flex;flex:1 1 250px;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:wrap}
+.cupons-admin__filtros input{flex:1 1 120px;max-width:230px;min-width:0}
+.cupons-admin__filtros select{max-width:100%;min-width:0}
+.cupons-admin__linha{grid-template-columns:minmax(0,1.1fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 65px;padding:7px 4px;min-height:40px}
+.cupons-admin__colunas{min-height:30px;color:var(--ds-suave);font-size:var(--ds-fonte-pequena)}
+.cupons-admin__linha:not(.cupons-admin__colunas):hover{background:var(--ds-hover)}
+.cupons-admin__linha .cupom-desconto{font-variant-numeric:tabular-nums;color:var(--ds-titulo);font-weight:600}
+.cupons-admin__linha button{min-height:28px;padding:0 6px}
+.cupons-admin__form{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0;align-items:start}
+.cupons-admin__form :is(h4,p,.cupons-admin__acoes){grid-column:1/-1}
+.admin-vazio{padding:16px 0;color:var(--ds-suave);font-size:.85rem}
+.comunicacoes-admin__lista{gap:6px 12px;padding:6px 0 0}
+.comercial .comunicacoes-admin__lista button{flex:1 1 130px;padding:8px 5px;min-height:48px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--ds-suave)}
+.comercial .comunicacoes-admin__lista button[aria-pressed=true]{border-bottom-color:var(--acento);color:var(--ds-titulo);background:var(--ds-selecionado)}
+.admin-variaveis{display:grid;gap:4px}
+.admin-variaveis>div{display:flex;gap:5px;flex-wrap:wrap}
+.comercial .admin-variaveis button{font:var(--ds-fonte-pequena) var(--ds-fonte-mono);min-height:26px;padding:3px 7px;color:var(--acento)}
+@media(max-width:720px){
+ .campanhas-admin__editor,.cupons-admin__form{grid-template-columns:minmax(0,1fr)}
+ .campanhas-admin__previa{border-left:0;border-top:1px solid var(--ds-linha);padding:12px 0 0}
+ .cupons-admin__filtros{flex-basis:100%;justify-content:flex-start}
+ .cupons-admin__filtros input{max-width:none}
+ .cupons-admin__linha{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+ .cupons-admin__colunas{display:none}
+ .cupons-admin__linha .admin-status{flex-wrap:wrap}
+ .comercial .comunicacoes-admin__lista button{flex-basis:110px}
+}

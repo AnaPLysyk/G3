@@ -97,3 +97,21 @@ body:has(.des-painel) .barra-conta{visibility:hidden}
 .desempenho .des-kpi[aria-pressed=true]:hover:not(:disabled){border-bottom-color:var(--ds-acento)}
 .des-echarts{height:220px}
 .des-anel .des-echarts-origem{height:100%}
+
+
+/* Painel analitico: filtros e indicadores alinhados ao mesmo sistema visual. */
+.des-admin{--acento:var(--ds-ciano)}
+.des-admin .des-heading{margin-bottom:8px}
+.des-admin .des-navegacao{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid var(--ds-linha)}
+.des-admin .des-tabs{border-bottom:0;flex:1 1 240px;flex-wrap:wrap}
+.des-admin .des-filtros{margin:4px 0;gap:6px;flex-wrap:wrap}
+.des-admin .des-filtros button[aria-pressed=true],.des-admin .des-tabs button[aria-pressed=true]{border-color:var(--acento);color:var(--acento)}
+.des-admin .des-metricas{padding:10px 0;margin-bottom:8px}
+.des-admin .des-kpi[aria-pressed=true],.des-admin .des-kpi[aria-pressed=true]:hover:not(:disabled){border-bottom-color:var(--acento)}
+.des-admin .des-kpi[aria-pressed=true] strong{color:var(--acento)}
+.des-admin .des-kpi span{font-size:var(--ds-fonte-pequena)}
+.des-admin .des-kpi strong{font-size:clamp(1.2rem,2.2vw,1.65rem)}
+.des-admin .des-bloco{padding-top:14px}
+.des-admin .des-bloco>header{margin-bottom:6px}
+.des-admin .des-echarts{height:245px}
+@container(max-width:760px){.des-admin .des-navegacao{align-items:stretch}.des-admin .des-tabs{flex-basis:100%}.des-admin .des-filtros{margin:4px 0 8px}.des-admin .des-echarts{height:220px}}

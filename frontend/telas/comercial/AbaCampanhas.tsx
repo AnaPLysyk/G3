@@ -26,13 +26,16 @@ export default function AbaCampanhas() {
     finally { setSalvando(false) }
   }
   const periodoInvalido = Boolean(dados.inicio && dados.fim && Date.parse(dados.inicio)>=Date.parse(dados.fim))
+  const estado = !dados.ativa ? 'Desativada' : periodoInvalido ? 'Período inválido' : dados.inicio && Date.parse(dados.inicio)>Date.now() ? 'Agendada' : dados.fim && Date.parse(dados.fim)<=Date.now() ? 'Encerrada' : 'Ativa'
   return <section className="campanhas-admin" aria-label="Campanhas e avisos">
-    <header className="planos-admin__topo"><h3>Campanhas e avisos</h3><span className="comercial__nota">Uma campanha por vez</span><a className="planos-admin__link" href="/planos" target="_blank" rel="noopener noreferrer">Ver página pública</a></header>
+    <header className="planos-admin__topo"><h3>Campanhas e avisos</h3><span className="admin-status" data-estado={estado}>{estado}</span><span className="comercial__nota">Uma campanha por vez</span><a className="planos-admin__link" href="/planos" target="_blank" rel="noopener noreferrer">Ver página pública</a></header>
     <form className="campanhas-admin__editor" onSubmit={salvar}>
       <div className="campanhas-admin__campos">
+        <h4 className="admin-form-titulo">Conteúdo do banner</h4>
         <label>Título<input value={dados.titulo} maxLength={100} onChange={e=>atualizar('titulo',e.target.value)} required={dados.ativa}/></label>
         <label>Mensagem<textarea rows={4} value={dados.mensagem} maxLength={500} onChange={e=>atualizar('mensagem',e.target.value)} required={dados.ativa}/></label>
-        <label>Cor de destaque<input type="color" value={dados.cor} onChange={e=>atualizar('cor',e.target.value)}/></label>
+        <label className="admin-cor">Cor de destaque<span><input type="color" value={dados.cor} onChange={e=>atualizar('cor',e.target.value)}/><code>{dados.cor}</code></span></label>
+        <h4 className="admin-form-titulo">Vigência e publicação</h4>
         <div className="campanhas-admin__datas">
           <label>Início (horário local)<input type="datetime-local" value={dataLocal(dados.inicio)} onChange={e=>atualizar('inicio',e.target.value?new Date(e.target.value).toISOString():'')}/></label>
           <label>Fim (horário local)<input type="datetime-local" value={dataLocal(dados.fim)} onChange={e=>atualizar('fim',e.target.value?new Date(e.target.value).toISOString():'')}/></label>
@@ -47,8 +50,8 @@ export default function AbaCampanhas() {
         {erro && <p role="alert">{erro}</p>}{sucesso && <p role="status">{sucesso}</p>}
       </div>
       <div className="campanhas-admin__previa">
-        <p className="comercial__nota">Prévia do banner</p>
-        <div className="aviso-comercial" style={{borderColor:dados.cor}}><strong>{dados.titulo || 'Título da campanha'}</strong><p>{dados.mensagem || 'Sua mensagem será exibida aqui.'}</p></div>
+        <header className="admin-previa-topo"><h4>Prévia do banner</h4><span className="comercial__nota">Ao vivo</span></header><div className="admin-previa-canais"><span data-ativo={dados.exibirPlanos}>Página de planos</span><span data-ativo={dados.exibirConta}>Minha assinatura</span></div>
+        <div className="aviso-comercial" aria-label="Prévia da campanha" style={{borderColor:dados.cor}}><strong>{dados.titulo || 'Título da campanha'}</strong><p>{dados.mensagem || 'Sua mensagem será exibida aqui.'}</p></div>
         <p className="comercial__nota">Somente exibição no sistema. Não envia mensagens externas nem altera valores de pagamento.</p>
       </div>
     </form>
