@@ -216,8 +216,9 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
   const [corBase, definirCorBase] = useState('#3868ec')
   const [harmonia, definirHarmonia] = useState<HarmoniaDeCores>('analogas')
   const [todasAsPaletas, definirTodasAsPaletas] = useState(false)
-  useEffect(()=>{if(!edicao.parteFluxo?.startsWith('3d-'))return;const alvo=document.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');alvo?.scrollIntoView({block:'nearest'});alvo?.focus({preventScroll:true})},[edicao.parteFluxo,componente?.id])
-  const parte3d=(id:string)=>({'data-parte-fluxo':id,tabIndex:-1,'aria-current':edicao.parteFluxo===id?'true' as const:undefined})
+  useEffect(()=>{if(!edicao.parteFluxo?.startsWith('3d-'))return;const alvo=document.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');alvo?.closest('.editor-composicao')?.querySelector('.composicao-cabecalho')?.scrollIntoView({block:'start',inline:'nearest'});alvo?.focus({preventScroll:true})},[edicao.parteFluxo,componente?.id])
+  const selecionada3d=edicao.parteFluxo?.startsWith('3d-')&&(!edicao.parteFluxo.startsWith('3d-objeto-')||Number(edicao.parteFluxo.slice(10))<normalizarCena3D(componente?.cena3d).quantidade)?edicao.parteFluxo:'3d-geometria'
+  const parte3d=(id:string)=>({'data-parte-fluxo':id,tabIndex:-1,hidden:selecionada3d!==id,'aria-current':selecionada3d===id?'true' as const:undefined})
 
   // Ao trocar o fundo (cor, degradê, foto, sobreposição) o texto acompanha se ficar ilegível.
   const CAMPOS_DE_FUNDO: ReadonlyArray<keyof AparenciaDoSite> = ['tipoDeFundo', 'corDeFundo', 'imagemDeFundo', 'inicioDoDegrade', 'fimDoDegrade', 'corSobreposta', 'opacidadeSobreposta']
@@ -465,8 +466,13 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             const c=normalizarCena3D(componente.cena3d)
             const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
             const controles=(itens:ReadonlyArray<readonly [Exclude<keyof ConfigCena3D,'forma'|'cor'|'interativo'|'objetos'>,string,number,number,string]>)=>itens.map(([k,n,min,max,unidade])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} formato={v=>String(v)+unidade} aoMudar={v=>mudar(k,v)}/>)
-            return <section className="estudio-3d" aria-label="Estúdio 3D">
-              <header><h4>Estúdio 3D</h4><p>Configure o objeto e acompanhe a cena na página.</p></header>
+            const escolher=(id:string)=>edicao.selecionarParteFluxo?.(secao?.id??'',componente.id,id)
+            return <section className="estudio-3d editor-composicao" aria-label="Estúdio 3D">
+              <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">⬡</span><div><h4>Estúdio 3D</h4><p>Edite a cena ou selecione um objeto individual.</p></div></header>
+              <div className="composicao-secao-titulo">Cena</div>
+              <div className="composicao-opcoes" role="group" aria-label="Ajustes da cena 3D">{[['3d-geometria','Geometria','◇','Forma e quantidade'],['3d-material','Material','◐','Cor e superfície'],['3d-camera','Câmera e luz','☼','Visão e iluminação'],['3d-movimento','Movimento','↻','Rotação e interação']].map(([id,n,icone,apoio])=><button type="button" key={id} aria-label={'Editar '+n} aria-pressed={selecionada3d===id} onClick={()=>escolher(id)}><span className="composicao-miniatura" aria-hidden="true">{icone}</span><strong>{n}</strong><small>{apoio}</small></button>)}</div>
+              <div className="composicao-secao-titulo">Objetos <span>{c.quantidade}</span></div>
+              <div className="composicao-objetos" role="group" aria-label="Objetos da cena 3D">{Array.from({length:c.quantidade},(_,i)=>{const o=objetoEfetivo3D(c,i),id='3d-objeto-'+i;return <button key={id} type="button" aria-label={'Editar objeto '+(i+1)} aria-pressed={selecionada3d===id} onClick={()=>escolher(id)}><span className="composicao-objeto-forma" style={{color:o.cor}} aria-hidden="true">{({cubo:'⬢',esfera:'●',anel:'◎',octaedro:'◆',cone:'▲',cilindro:'▮',dodecaedro:'⬟'})[o.forma]}</span><strong>{i+1}</strong><small>{o.forma}</small></button>})}</div>
               <fieldset {...parte3d('3d-geometria')}><legend>1. Geometria</legend>
                 <GaleriaDeFormas3D cor={c.cor} valor={c.forma} aoMudar={v=>mudar('forma',v)}/>
                 <label className="campo">Forma 3D<select aria-label="Forma 3D" value={c.forma} onChange={e=>mudar('forma',e.target.value as ConfigCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
@@ -489,8 +495,8 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
                 const alterar=<K extends keyof ObjetoCena3D>(k:K,v:ObjetoCena3D[K])=>mudar('objetos',Array.from({length:c.quantidade},(_,j)=>j===i?{...c.objetos?.[j],[k]:v}:c.objetos?.[j]??{}))
                 return <fieldset key={i} {...parte3d('3d-objeto-'+i)}><legend>Objeto 3D {i+1}</legend>
                   <label className="campo">Forma individual<select aria-label={'Forma do objeto '+(i+1)} value={o.forma} onChange={e=>alterar('forma',e.target.value as ObjetoCena3D['forma'])}>{FORMAS_3D.map(f=><option key={f}>{f}</option>)}</select></label>
-                  <label className="campo">Cor individual<input type="color" aria-label={'Cor do objeto '+(i+1)} value={o.cor} onChange={e=>alterar('cor',e.target.value)}/></label>
-                  {([['metal','Metalização',0,100,1],['rugosidade','Rugosidade',0,100,1],['x','Posição X',-4,4,.1],['y','Posição Y',-4,4,.1],['z','Posição Z',-4,4,.1],['escala','Escala',.2,2,.1],['giro','Giro',-180,180,1]] as const).map(([k,n,min,max,passo])=><Deslizante key={k} rotulo={n+' do objeto '+(i+1)} valor={o[k]} minimo={min} maximo={max} passo={passo} aoMudar={v=>alterar(k,v)}/>)}
+                  <label className="campo estudio-3d__cor">Cor individual<input type="color" aria-label={'Cor do objeto '+(i+1)} value={o.cor} onChange={e=>alterar('cor',e.target.value)}/><output>{o.cor.toUpperCase()}</output></label>
+                  {([['metal','Metalização',0,100,1],['rugosidade','Rugosidade',0,100,1],['x','Posição X',-4,4,.1],['y','Posição Y',-4,4,.1],['z','Posição Z',-4,4,.1],['escala','Escala',.2,2,.1],['giro','Giro',-180,180,1]] as const).map(([k,n,min,max,passo])=><Deslizante key={k} rotulo={n+' do objeto '+(i+1)} valor={o[k]} minimo={min} maximo={max} passo={passo} formato={v=>k==='metal'||k==='rugosidade'?Math.round(v)+'%':k==='giro'?Math.round(v)+'°':Number(v.toFixed(2)).toLocaleString('pt-BR')} aoMudar={v=>alterar(k,v)}/>)}
                   <button type="button" onClick={()=>mudar('objetos',Array.from({length:c.quantidade},(_,j)=>j===i?{}:c.objetos?.[j]??{}))}>Restaurar objeto {i+1}</button>
                 </fieldset>
               })}

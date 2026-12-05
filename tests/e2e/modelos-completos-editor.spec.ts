@@ -42,7 +42,8 @@ test('configured cascade uses the same renderer while editing and previewing', a
   const liquido=(await ponto('textura'))!
   await page.mouse.click(liquido.x,liquido.y)
   await expect(composicao.locator('[data-parte-fluxo="textura"]')).toHaveAttribute('aria-current','true')
-  await expect(composicao.getByText('Imagem de origem (mão e copo)',{exact:true})).toBeVisible()
+  await expect(composicao.getByText('Imagem de origem (mão e copo)',{exact:true})).toBeHidden()
+  await expect(composicao.locator('[data-parte-fluxo]:visible')).toHaveCount(1)
   await expect(composicao.getByText('Textura do líquido',{exact:true})).toBeVisible()
   const camadas=page.getByRole('region',{name:'Painel de camadas'})
   await camadas.getByRole('button',{name:/Camadas da p.gina/}).click()
@@ -56,9 +57,19 @@ test('configured cascade uses the same renderer while editing and previewing', a
   await expect(composicao.getByRole('slider',{name:/Velocidade/})).toHaveValue('150')
   await camadas.getByRole('button',{name:/Gotas e respingos/}).click()
   await composicao.getByLabel('Gotas discretas').uncheck()
+  await composicao.getByRole('button',{name:'Editar Origem',exact:true}).click()
   await composicao.getByRole('button',{name:/Separar mão e copo/}).click()
   await expect(composicao.getByText('Copo e líquido de origem',{exact:true})).toBeVisible()
-  await expect(composicao.getByText('Imagem da mão',{exact:true})).toBeVisible()
+  await expect(composicao.getByRole('button',{name:'Editar Mão',exact:true})).toBeVisible()
+  await expect(composicao.getByText('Imagem da mão',{exact:true})).toBeHidden()
+  await expect(composicao.locator('[data-parte-fluxo]:visible')).toHaveCount(1)
+  await expect(composicao.getByRole('group',{name:'Partes do movimento contínuo'}).getByRole('button')).toHaveCount(7)
+  for(const width of [1440,1024,390]){
+    await page.setViewportSize({width,height:900})
+    await expect.poll(()=>composicao.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  }
+  await page.setViewportSize({width:1440,height:900})
+  await composicao.screenshot({path:'test-results/evidencias/fluxo-organizado.png'})
   await camadas.getByRole('button',{name:/Mão independente/}).click()
   await expect(composicao.locator('[data-parte-fluxo="mao"]')).toHaveAttribute('aria-current','true')
   const pontoDaFoto=(x:number,y:number)=>canvas.evaluate((el,p)=>{

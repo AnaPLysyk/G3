@@ -91,17 +91,29 @@ test('estúdio 3D permite escolher forma e persistir configuração na prévia',
    await expect(alvo).toHaveAttribute('aria-pressed','true')
    await expect(estudio.locator('[data-parte-fluxo="'+parte+'"]')).toHaveAttribute('aria-current','true')
  }
- for(const nome of ['1. Geometria','2. Material','3. Iluminação e câmera','4. Movimento e interação'])await expect(estudio.getByRole('group',{name:nome,exact:true})).toBeVisible()
+ await expect(estudio.locator('[data-parte-fluxo]:visible')).toHaveCount(1)
  const controles=[['Quantidade de objetos',3],['Metalização',70],['Rugosidade',25],['Velocidade 3D',0],['Inclinação 3D',45],['Giro 3D',-35],['Intensidade da luz',80],['Distância da câmera',8]] as const
- for(const [nome,valor] of controles)await estudio.getByRole('slider',{name:nome,exact:true}).fill(String(valor))
+ for(const [nome,valor] of controles){await estudio.getByRole('button',{name:'Editar '+(nome==='Quantidade de objetos'?'Geometria':nome==='Metalização'||nome==='Rugosidade'?'Material':nome==='Velocidade 3D'?'Movimento':'Câmera e luz'),exact:true}).click();await estudio.getByRole('slider',{name:nome,exact:true}).fill(String(valor))}
+ await estudio.getByRole('button',{name:'Editar Material',exact:true}).click()
  await estudio.getByLabel('Cor do objeto 3D',{exact:true}).fill('#704080')
+ await estudio.getByRole('button',{name:'Editar Movimento',exact:true}).click()
  await estudio.getByRole('checkbox',{name:'Permitir visitante girar objeto'}).uncheck()
  const objeto=camadas.getByRole('button',{name:/^Objeto 3D 2 Parte/})
  await objeto.click()
  await expect(objeto).toHaveAttribute('aria-pressed','true')
  await estudio.getByLabel('Forma do objeto 2',{exact:true}).selectOption('esfera')
  await estudio.getByLabel('Cor do objeto 2',{exact:true}).fill('#123456')
+ await expect(estudio.locator('[data-parte-fluxo]:visible')).toHaveCount(1)
+ await expect(estudio.getByRole('group',{name:'Objetos da cena 3D'}).getByRole('button')).toHaveCount(3)
+ for(const width of [1440,1024,390]){
+   await page.setViewportSize({width,height:900})
+   await expect.poll(()=>estudio.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+   await expect(estudio.locator('[data-parte-fluxo]:visible')).toHaveCount(1)
+ }
+ await page.setViewportSize({width:1440,height:900})
+ await estudio.screenshot({path:'test-results/evidencias/estudio-3d-organizado.png'})
  await estudio.getByRole('slider',{name:'Posição X do objeto 2',exact:true}).fill('2')
+ await estudio.getByRole('button',{name:'Editar objeto 1',exact:true}).click()
  await expect(estudio.getByLabel('Forma do objeto 1',{exact:true})).toHaveValue('anel')
  await expect(cena).toHaveAttribute('data-forma-3d','anel')
  await page.getByRole('button',{name:'Salvar rascunho'}).click()
@@ -113,9 +125,11 @@ test('estúdio 3D permite escolher forma e persistir configuração na prévia',
  await expect(cena).not.toHaveAttribute('tabindex','0')
  await page.getByRole('button',{name:'Voltar à edição'}).click()
  await estudio.getByRole('button',{name:'Restaurar cena 3D'}).click()
+ await estudio.getByRole('button',{name:'Editar Geometria',exact:true}).click()
  await expect(estudio.getByRole('slider',{name:'Quantidade de objetos'})).toHaveValue('1')
- await expect(estudio.getByRole('checkbox',{name:'Permitir visitante girar objeto'})).toBeChecked()
  await expect(estudio.getByLabel('Forma 3D',{exact:true})).toHaveValue('cubo')
+ await estudio.getByRole('button',{name:'Editar Movimento',exact:true}).click()
+ await expect(estudio.getByRole('checkbox',{name:'Permitir visitante girar objeto'})).toBeChecked()
 })
 
 test('IA apresenta proposta revisável e insere apenas após confirmação',async({page})=>{
@@ -187,6 +201,7 @@ test('WebGL renderiza as sete miniaturas e a cena interativa; perda do contexto 
   expect(new Set(imagens).size).toBe(7)
   expect(imagens.every(src=>src.startsWith('data:image/png;base64,')&&src.length>1000)).toBe(true)
   await galeria.getByRole('button',{name:'Cubo',exact:true}).click()
+  await page.getByRole('region',{name:'Estúdio 3D'}).getByRole('button',{name:'Editar Movimento',exact:true}).click()
   await page.getByRole('slider',{name:'Velocidade 3D',exact:true}).fill('0')
   await expect(cena).toHaveAttribute('data-motor-3d','3d',{timeout:25000})
   await cena.scrollIntoViewIfNeeded()

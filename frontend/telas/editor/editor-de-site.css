@@ -1539,3 +1539,43 @@
 .site-editor .estudio-3d__cor input{width:42px;height:32px;padding:2px}
 .site-editor .estudio-3d__cor output{font-variant-numeric:tabular-nums;font-size:.75rem}
 .site-editor .estudio-3d__restaurar{min-height:40px;border:1px solid var(--linha-suave);border-radius:7px;background:transparent;color:var(--texto)}
+
+/* Composições: mesmo vocabulário visual da biblioteca e do inspetor. */
+.site-editor .editor-composicao{display:grid;gap:10px;min-width:0;margin:10px 0;padding:10px;border:1px solid var(--linha-suave);border-radius:10px;background:var(--campo)}
+.site-editor .composicao-cabecalho{display:flex;align-items:center;gap:9px;min-width:0}
+.site-editor .composicao-cabecalho>div{flex:1;min-width:0}
+.site-editor .composicao-cabecalho h4{font-size:.86rem;margin:0 0 3px;color:var(--texto)}
+.site-editor .composicao-cabecalho p{font-size:.71rem;line-height:1.4;color:var(--texto-suave);margin:0}
+.site-editor .composicao-marca{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:7px;background:var(--selecionado);color:var(--acento);font-size:20px}
+.site-editor .composicao-estado{font-size:.63rem;padding:3px 5px;border:1px solid var(--linha-suave);border-radius:5px;color:var(--texto-suave)}
+.site-editor .composicao-estado[data-ativo=true]{color:var(--acento);border-color:var(--acento)}
+.site-editor .composicao-opcoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.site-editor .composicao-opcoes button,.site-editor .composicao-objetos button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:76px;text-align:left;padding:7px;border:1px solid var(--linha-suave);border-radius:7px;background:transparent;color:var(--texto);overflow:hidden}
+.site-editor .composicao-opcoes button:hover,.site-editor .composicao-objetos button:hover{border-color:var(--acento)}
+.site-editor .composicao-opcoes button[aria-pressed=true],.site-editor .composicao-objetos button[aria-pressed=true]{background:var(--selecionado);border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
+.site-editor .composicao-opcoes strong,.site-editor .composicao-objetos strong{font-size:.73rem;font-weight:600;overflow-wrap:anywhere}
+.site-editor .composicao-opcoes small,.site-editor .composicao-objetos small{font-size:.63rem;line-height:1.3;color:var(--texto-suave);overflow-wrap:anywhere}
+.site-editor .composicao-miniatura{width:100%;height:35px;display:grid;place-items:center;overflow:hidden;border-radius:4px;background:var(--selecionado);color:var(--acento);font-size:21px}
+.site-editor .composicao-miniatura img{width:100%;height:100%;object-fit:contain}
+.site-editor .composicao-secao-titulo{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--texto-suave);display:flex;justify-content:space-between}
+.site-editor .composicao-objetos{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px}
+.site-editor .composicao-objetos button{align-items:center;min-height:66px;text-align:center;padding:5px}
+.site-editor .composicao-objeto-forma{font-size:25px;line-height:1.2;text-shadow:0 1px 3px #0003}
+.site-editor .editor-composicao [data-parte-fluxo]{display:grid;gap:10px;min-width:0;margin:0;padding:10px;border:1px solid var(--linha-suave);border-radius:7px;background:transparent}
+.site-editor .editor-composicao [data-parte-fluxo][hidden]{display:none!important}
+.site-editor .editor-composicao [data-parte-fluxo][aria-current=true]{border-color:var(--acento)}
+.site-editor .editor-composicao [data-parte-fluxo] legend{font-size:.73rem;color:var(--texto);font-weight:600}
+.site-editor .composicao-acao{font-size:.72rem;line-height:1.4;min-height:36px;white-space:normal}
+.site-editor .composicao-ajuda{color:var(--texto-suave);font-size:.7rem}
+.site-editor .camadas-arvore .camadas-subparte .camadas-alvo{min-height:29px;padding:3px 5px;gap:5px}
+.site-editor .camadas-subparte .camadas-icone{width:22px;min-width:22px;height:22px;font-size:12px}
+.site-editor .camadas-subparte .camadas-texto small{display:none}
+.site-editor .camadas-grupo-titulo{padding:6px 5px 3px;font-size:.64rem;letter-spacing:.04em;text-transform:uppercase;color:var(--texto-suave);font-weight:700}
+
+.site-editor .editor-composicao .composicao-cabecalho{scroll-margin-top:8px}
+.site-editor .camadas-arvore{max-height:min(250px,27dvh)}
+.site-editor .composicao-opcoes button{min-height:65px;gap:3px;padding:6px}
+.site-editor .composicao-miniatura{height:28px}
+.site-editor .composicao-objetos button{min-height:52px}
+.site-editor .composicao-objeto-forma{font-size:22px}
+.site-editor .camadas-subparte .mini-preview--compacta{width:22px;height:22px}

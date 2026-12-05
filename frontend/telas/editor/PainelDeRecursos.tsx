@@ -409,10 +409,13 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
   }
   const linhasDoContorno = Math.floor(config.limites.length / 2)
   const painel = useRef<HTMLDivElement>(null)
-  useEffect(()=>{if(edicao.parteFluxo){const alvo=painel.current?.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');alvo?.scrollIntoView({block:'nearest'});alvo?.focus({preventScroll:true})}},[edicao.parteFluxo])
-  const parte=(id:string)=>({'data-parte-fluxo':id,tabIndex:-1,'aria-current':edicao.parteFluxo===id?'true' as const:undefined})
+  useEffect(()=>{if(edicao.parteFluxo){const alvo=painel.current?.querySelector<HTMLElement>('[data-parte-fluxo="'+edicao.parteFluxo+'"]');painel.current?.querySelector('.composicao-cabecalho')?.scrollIntoView({block:'start',inline:'nearest'});alvo?.focus({preventScroll:true})}},[edicao.parteFluxo])
+  const opcoes=[{id:'origem',nome:'Origem',icone:'▧',imagem:componente.midia,apoio:'Foto ou mídia'},...(config.modo==='cascata'?[...(config.imagemMao!==undefined?[{id:'mao',nome:'Mão',icone:'✋',imagem:config.imagemMao,apoio:'Camada separada'}]:[]),{id:'textura',nome:'Textura',icone:'≋',imagem:config.texturaLiquido,apoio:'Material do líquido'},{id:'contorno',nome:'Contorno',icone:'◇',apoio:'Forma da queda'},{id:'interno',nome:'Movimento',icone:'↝',apoio:'Dentro da foto'},{id:'gotas',nome:'Gotas',icone:'♧',apoio:'Respingos'}]:[{id:'midia',nome:'Posição',icone:'⌖',apoio:'Aparência e rolagem'}]),{id:'velocidade',nome:'Velocidade',icone:'◷',apoio:'Ritmo da animação'}]
+  const ativa=opcoes.some(o=>o.id===edicao.parteFluxo)?edicao.parteFluxo:'origem'
+  const parte=(id:string)=>({'data-parte-fluxo':id,tabIndex:-1,hidden:ativa!==id,'aria-current':ativa===id?'true' as const:undefined})
   return (
-    <div ref={painel}>
+    <div ref={painel} className="editor-composicao editor-composicao--fluxo">
+      <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">≋</span><div><h4>Movimento contínuo</h4><p>Escolha uma camada para ajustar sua composição.</p></div><span className="composicao-estado" data-ativo={config.ativo}>{config.ativo?'Ativo':'Inativo'}</span></header>
       <label className="campo">Tipo de movimento
         <select value={config.modo} onChange={(e) => mudar({ modo: e.target.value as ConfigDoFluxo['modo'] })}>
           <option value="midia">Mídia animada (GIF, imagem ou vídeo)</option>
@@ -420,9 +423,10 @@ function EditorDoFluxo({ edicao, componente, aoErrar }: PropsDoPainel) {
         </select>
       </label>
       <label className="marcar"><input type="checkbox" checked={config.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} /> Ativo no site</label>
-      <p className="dica">Composição: imagem de origem, textura, contorno e animação. A separação da foto original recorta apenas pixels visíveis; áreas encobertas não são reconstruídas.</p>
-      <fieldset {...parte('origem')}><legend>Origem visual</legend><CampoDeImagem rotulo={config.modo==='cascata'?(config.imagemMao===undefined?'Imagem de origem (mão e copo)':'Copo e líquido de origem'):'Mídia de origem'} valor={componente.midia} aoMudar={(midia) => edicao.atualizarComponente(componente.id, atual => ({ ...atual, midia, exemplo: false }))} aoErrar={aoErrar} /></fieldset>
-      {config.modo==='cascata'&&config.imagemMao===undefined&&<button type="button" onClick={()=>void separarOrigem()}>Separar mão e copo (foto do modelo)</button>}
+      <div className="composicao-opcoes" role="group" aria-label="Partes do movimento contínuo">{opcoes.map(o=><button type="button" key={o.id} aria-label={'Editar '+o.nome} aria-pressed={ativa===o.id} onClick={()=>edicao.selecionarParteFluxo?.(edicao.secao?.id??'',componente.id,o.id)}><span className="composicao-miniatura" aria-hidden="true">{'imagem' in o&&o.imagem&&/^(data:image\/|https?:\/\/|\/[^/])/.test(o.imagem)?<img src={o.imagem} alt=""/>:o.icone}</span><strong>{o.nome}</strong><small>{o.apoio}</small></button>)}</div>
+      <fieldset {...parte('origem')}><legend>Origem visual</legend><CampoDeImagem rotulo={config.modo==='cascata'?(config.imagemMao===undefined?'Imagem de origem (mão e copo)':'Copo e líquido de origem'):'Mídia de origem'} valor={componente.midia} aoMudar={(midia) => edicao.atualizarComponente(componente.id, atual => ({ ...atual, midia, exemplo: false }))} aoErrar={aoErrar} />
+      {config.modo==='cascata'&&config.imagemMao===undefined&&<><button className="composicao-acao" type="button" onClick={()=>void separarOrigem()}>Separar mão e copo (foto do modelo)</button><small className="dica">Recorta os pixels visíveis da foto original, sem reconstruir regiões encobertas.</small></>}
+      </fieldset>
       {config.modo==='cascata'&&config.imagemMao!==undefined&&<fieldset {...parte('mao')}><legend>Mão independente</legend><CampoDeImagem rotulo="Imagem da mão" valor={config.imagemMao} aoMudar={imagemMao=>mudar({imagemMao})} aoErrar={aoErrar}/><p className="dica">Use uma imagem transparente alinhada ao mesmo quadro da foto de origem.</p></fieldset>}
       <fieldset {...parte('velocidade')}><legend>Velocidade da animação</legend>{numero('velocidade', 'Velocidade (%)', 0, 300)}</fieldset>
       {config.modo === 'cascata' ? (
