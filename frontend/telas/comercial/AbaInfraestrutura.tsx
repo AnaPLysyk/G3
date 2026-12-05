@@ -132,26 +132,66 @@ function Inventario({ configuracao, aoSalvar }: { configuracao: ConfiguracaoInfr
 }
 
 function DocumentacaoTecnica() {
-  const grupos = [
-    ['Frontend', 'React 19 e TypeScript formam as telas. Vite compila e entrega os arquivos. O editor preserva módulos JavaScript e CSS do protótipo aprovado enquanto a migração para React avança.'],
-    ['Backend', 'Node.js, TypeScript e Fastify expõem a API REST, servem o frontend e aplicam autenticação, validação e regras de negócio.'],
-    ['Persistência', 'PostgreSQL no Neon guarda contas, sessões, sites, planos, pagamentos e auditoria. Migrations SQL versionadas evoluem o esquema. Testes podem usar o mesmo contrato com repositório em memória.'],
-    ['Autenticação', 'Sessões JWT revogáveis, senha protegida, códigos por e-mail e login Google. Cada requisição privada confere a identidade e o papel novamente no servidor.'],
-    ['Comunicação', 'Brevo envia confirmações, códigos e avisos. Falhas de envio não expõem a chave do provedor e são tratadas pela API.'],
-    ['Qualidade', 'TypeScript valida compilação; Node Test cobre regras e API; Playwright cobre fluxos reais de interface. O GitHub Actions executa a validação contínua.'],
-    ['Operação', 'Render executa o Web Service de homologação. Liveness verifica o processo; readiness verifica o banco. Métricas locais registram latência, erros e incidentes desde a inicialização.'],
-    ['Documentação da API', 'Fastify Swagger gera o contrato OpenAPI a partir das próprias rotas. A aba Swagger permite consultar endpoints, exemplos, autenticação e respostas.'],
+  const ambientes = [
+    ['Navegador', 'React + TypeScript', 'Exibe login, editor, Comercial e sites. Mantém somente a sessão e caches locais; a fonte oficial dos dados é a API.'],
+    ['Render', 'Node.js + Fastify', 'Executa a API, serve o frontend compilado, valida requisições e aplica autenticação e regras de negócio.'],
+    ['Neon', 'PostgreSQL', 'Persiste contas, sessões, sites, revisões, planos, pagamentos, configurações e auditoria.'],
+    ['Serviços externos', 'Brevo + Google', 'Brevo envia e-mails; Google participa do OAuth. As chaves ficam no servidor e nunca são enviadas ao navegador.'],
+  ]
+  const fluxos = [
+    { titulo: 'Entrar na conta', passos: ['O navegador envia e-mail e senha por HTTPS.', 'A route valida o formato e chama o serviço de autenticação.', 'O serviço confere senha, situação da conta e regras de acesso.', 'O repository registra uma sessão revogável no PostgreSQL.', 'A API devolve o JWT; cada chamada privada confere token e sessão novamente.'] },
+    { titulo: 'Salvar e publicar um site', passos: ['O editor envia o documento do site e a revisão que carregou.', 'A route autentica a pessoa e valida o contrato HTTP.', 'O service confirma propriedade, plano, limites e conflito de revisão.', 'O repository grava o rascunho; publicar cria a versão pública validada.', 'Outro navegador lê a versão publicada da API, nunca o cache local do editor.'] },
+    { titulo: 'Abrir um site público', passos: ['A visita chega em /p/endereco sem exigir login.', 'O servidor resolve o endereço e entrega HTML com título, descrição e metadados.', 'O frontend consulta o portfólio publicado pelo endereço.', 'O repository verifica site, conta, suspensão e disponibilidade no PostgreSQL.', 'Somente o documento publicado é renderizado; rascunhos permanecem privados.'] },
+  ]
+  const responsabilidades = [
+    ['Route / controlador', 'Contrato HTTP', 'Autenticação, parâmetros, body, status, resposta e Swagger. Não concentra regra de negócio.'],
+    ['Service / serviço', 'Decisão de negócio', 'Isolamento por conta, permissões, revisão, publicação, planos e demais regras.'],
+    ['Repository / repositório', 'Persistência', 'Lê e grava em PostgreSQL ou memória nos testes. SQL fica aqui, não nas routes.'],
+    ['Domain / contratos', 'Forma dos dados', 'Tipos de usuária, sessão, site, assinatura e documentos compartilhados pelo fluxo.'],
+  ]
+  const diagnosticos = [
+    ['A página inteira não abre', 'Liveness e Render', 'Confirme se o processo responde. Em plano Free, a primeira visita pode aguardar a partida a frio.'],
+    ['Login funciona, mas dados não carregam', 'Readiness e banco', 'Readiness testa o PostgreSQL. Falha indica que a API está viva, mas não consegue usar o banco.'],
+    ['Site abre fora do ar', 'Site, conta e assinatura', 'Confira publicação, suspensão administrativa, situação da conta e validade de acesso.'],
+    ['E-mail não chegou', 'Brevo e eventos de envio', 'Configuração confirma apenas que existe uma chave. Entrega real precisa ser verificada no provedor.'],
+    ['Erro ao salvar', 'Resposta da API e revisão', '401 indica sessão; 400 contrato; 403 permissão; 409 conflito porque os dados mudaram.'],
+    ['Lentidão', 'Latência média e p95', 'Compare API, banco e leitura pública. O p95 mostra o limite abaixo do qual ficaram 95% das chamadas.'],
   ]
   return <section className="comercial__infra-secao comercial__tecnica" aria-labelledby="infra-tecnica">
-    <h3 id="infra-tecnica">Como o sistema é construído</h3><p className="comercial__nota">Visão técnica da aplicação sem credenciais, segredos ou dados pessoais.</p>
-    <div className="comercial__arquitetura" aria-label="Fluxo de uma requisição"><span>Navegador</span><b>HTTP/JSON</b><span>Fastify</span><b>serviços</b><span>repositório</span><b>SQL</b><span>PostgreSQL</span></div>
-    <div className="comercial__tecnica-grid">{grupos.map(([titulo, texto]) => <article key={titulo}><h4>{titulo}</h4><p>{texto}</p></article>)}</div>
-    <h3>Organização por responsabilidade</h3>
-    <dl className="comercial__modulos">
-      <div><dt>Autenticação</dt><dd>cadastro, login, sessões, senha, códigos e Google.</dd></div><div><dt>Editor</dt><dd>conteúdo, aparência, perfil, projetos e experiência.</dd></div>
-      <div><dt>Site público</dt><dd>publicação, endereços, exemplos, contato e leitura dos visitantes.</dd></div><div><dt>Assistente</dt><dd>fluxos configuráveis, publicação e respostas do chat.</dd></div>
-      <div><dt>Comercial</dt><dd>planos, Pix, assinaturas, serviços, administração e auditoria.</dd></div><div><dt>Compartilhado</dt><dd>servidor, contratos, banco, migrations, monitoramento e OpenAPI.</dd></div>
-    </dl>
+    <header className="comercial__doc-cabecalho"><span className="comercial__sobretitulo">MAPA TÉCNICO</span><h3 id="infra-tecnica">Como o sistema é construído</h3><p>Como ele funciona de verdade: da ação no navegador até a regra de negócio e o dado salvo. Esta documentação descreve responsabilidades e operação sem expor credenciais ou dados pessoais.</p></header>
+
+    <section className="comercial__doc-secao" aria-labelledby="doc-onde-roda"><div className="comercial__infra-titulo"><div><h4 id="doc-onde-roda">Onde cada parte roda</h4><p>Os quatro limites principais da plataforma.</p></div><span>visão geral</span></div>
+      <div className="comercial__doc-ambientes">{ambientes.map(([titulo, tecnologia, texto], indice) => <article key={titulo}><b>{String(indice + 1).padStart(2, '0')}</b><div><h5>{titulo}</h5><code>{tecnologia}</code><p>{texto}</p></div></article>)}</div>
+    </section>
+
+    <section className="comercial__doc-secao" aria-labelledby="doc-fluxos"><div className="comercial__infra-titulo"><div><h4 id="doc-fluxos">O caminho das operações principais</h4><p>Cada etapa mostra quem recebe, decide e persiste.</p></div><span>ponta a ponta</span></div>
+      <div className="comercial__doc-fluxos">{fluxos.map((fluxo, indice) => <article key={fluxo.titulo}><header><b>{indice + 1}</b><h5>{fluxo.titulo}</h5></header><ol>{fluxo.passos.map((passo) => <li key={passo}>{passo}</li>)}</ol></article>)}</div>
+    </section>
+
+    <section className="comercial__doc-secao" aria-labelledby="doc-camadas"><div className="comercial__infra-titulo"><div><h4 id="doc-camadas">Como o backend separa responsabilidades</h4><p>Uma chamada percorre estas camadas na ordem; cada uma responde por uma coisa.</p></div><span>arquitetura</span></div>
+      <div className="comercial__arquitetura comercial__arquitetura--explicada" aria-label="Fluxo de uma requisição"><span>Navegador</span><b>HTTP / JSON →</b><span>Route</span><b>chama →</b><span>Service</span><b>decide →</b><span>Repository</span><b>SQL →</b><span>PostgreSQL</span></div>
+      <div className="comercial__doc-tabela" role="table" aria-label="Responsabilidades das camadas"><div className="comercial__doc-tabela-cabecalho" role="row"><span role="columnheader">Camada</span><span role="columnheader">Responsabilidade</span><span role="columnheader">O que faz</span></div>{responsabilidades.map(([camada, responsabilidade, descricao]) => <div role="row" key={camada}><strong role="cell">{camada}</strong><span role="cell">{responsabilidade}</span><p role="cell">{descricao}</p></div>)}</div>
+    </section>
+
+    <div className="comercial__doc-duas-colunas">
+      <section className="comercial__doc-secao" aria-labelledby="doc-deploy"><div className="comercial__infra-titulo"><div><h4 id="doc-deploy">Do código ao ambiente</h4><p>Como uma alteração chega à homologação.</p></div><span>CI/CD</span></div>
+        <ol className="comercial__doc-pipeline"><li><b>GitHub</b><span>O código é enviado para a branch <code>dev</code>.</span></li><li><b>Build</b><span>TypeScript e Vite compilam frontend e API.</span></li><li><b>Migrations</b><span>O start executa migrations SQL aditivas usando a conexão sem pool.</span></li><li><b>Render</b><span>O Web Service inicia o Fastify e serve API e arquivos do frontend.</span></li><li><b>Health check</b><span>O Render usa liveness; readiness confirma separadamente a conexão com o banco.</span></li></ol>
+        <p className="comercial__infra-aviso"><strong>Rollback:</strong> a aplicação pode voltar ao deploy anterior no Render. O banco não volta junto; por isso migrations devem ser aditivas e compatíveis.</p>
+      </section>
+      <section className="comercial__doc-secao" aria-labelledby="doc-dados"><div className="comercial__infra-titulo"><div><h4 id="doc-dados">Onde os dados ficam</h4><p>Persistência oficial e dados temporários.</p></div><span>dados</span></div>
+        <dl className="comercial__doc-dados"><div><dt>PostgreSQL / Neon</dt><dd>Fonte oficial: contas, sessões, sites, rascunhos, publicações, cobranças e auditoria.</dd></div><div><dt>localStorage</dt><dd>Cache de prévia e preferências do navegador. Não substitui o salvamento na API.</dd></div><div><dt>Memória do processo</dt><dd>Métricas recentes e incidentes. Reiniciar o serviço zera esses dados operacionais.</dd></div><div><dt>Segredos do ambiente</dt><dd>URLs, senhas e chaves ficam nas variáveis privadas do servidor, nunca no frontend ou nesta tela.</dd></div></dl>
+      </section>
+    </div>
+
+    <section className="comercial__doc-secao" aria-labelledby="doc-diagnostico"><div className="comercial__infra-titulo"><div><h4 id="doc-diagnostico">Guia rápido de diagnóstico</h4><p>Comece pelo sintoma e confira o ponto indicado antes de alterar o código.</p></div><span>operação</span></div>
+      <div className="comercial__doc-diagnostico">{diagnosticos.map(([sintoma, verificar, explicacao]) => <article key={sintoma}><h5>{sintoma}</h5><b>Verificar: {verificar}</b><p>{explicacao}</p></article>)}</div>
+    </section>
+
+    <section className="comercial__doc-secao" aria-labelledby="doc-modulos"><div className="comercial__infra-titulo"><div><h4 id="doc-modulos">Mapa dos módulos no código</h4><p>Onde procurar cada responsabilidade.</p></div><span>pastas</span></div>
+      <dl className="comercial__modulos comercial__modulos--documentacao">
+        <div><dt><code>backend/autenticacao/</code></dt><dd>cadastro, login, sessões, senha, códigos e Google.</dd></div><div><dt><code>backend/editor/</code></dt><dd>salvamento do conteúdo editável e controle de revisão.</dd></div><div><dt><code>backend/site-publico/</code></dt><dd>sites, publicação, endereços, exemplos e leitura pública.</dd></div><div><dt><code>backend/assistente/</code></dt><dd>rascunho, publicação e execução dos fluxos do chat.</dd></div><div><dt><code>backend/assinaturas/</code></dt><dd>planos, Pix, assinatura, pagamentos, serviços e auditoria comercial.</dd></div><div><dt><code>backend/compartilhado/</code></dt><dd>servidor, contratos, banco, migrations, monitoramento e OpenAPI.</dd></div>
+      </dl>
+    </section>
   </section>
 }
 
