@@ -233,3 +233,21 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Regressão local de recursos, modelos, construção do zero e fidelidade: 32/32 PASS (201,43 s). CI nº 224 do commit 52ac859: SUCCESS; Render: LIVE.
 - Remontagem pela biblioteca de três modelos completos em sites locais descartáveis: seleção das seções e aplicação da aparência pela interface, sem gravação direta do documento de destino por API. Portfólio e institucional PASS na primeira execução; cardápio PASS no reteste após restringir o seletor às seções da página. Comparação dos dados dos componentes recursivos, estilos, links remapeados, publicação e preservação da fonte. Não inclui identidade global completa nem comparação pixel a pixel com sites reais.
 - Permanecem pendentes a validação exaustiva de cada controle especializado, a reconstrução visual idêntica dos três sites originais (incluindo cabeçalho, rodapé e efeitos) e a regressão integral e confirmação do deploy do novo commit. Os documentos reais não foram modificados.
+
+## Passarela com video humano
+Modo adicional no Estudio 3D: link HTTPS MP4/WebM com CORS, inicio/fim, chroma key verde/azul ou transparencia nativa, escala e posicao, movimento automatico ou por rolagem. Editor e publicacao usam o mesmo renderizador. O recorte e feito em canvas no navegador, sem upload, sem IA de segmentacao e sem conversao para geometria 3D. Usar midia autorizada; a hospedagem precisa permanecer disponivel.
+Linha do tempo com cinco quadros de referencia, duracao real (ate 600 s), marcadores de entrada/saida, intensidade e suavidade de chroma key e opcao de usar o fundo da secao. O processamento pula quadros repetidos e fica pausado quando fora da viewport.
+
+Importacao local inicial: MP4/WebM de ate 512 KiB, com verificacao de assinatura do recipiente; clips maiores continuam via HTTPS. O arquivo pequeno e persistido no documento, sem servico externo. Para videos longos ou fotorrealismo em alta resolucao, utilizar armazenamento de objetos dedicado em etapa posterior.
+
+Secao pronta Vitrine humana imersiva: movimento por rolagem, parallax opcional pelo cursor, fundo da secao e escala ajustavel. Respeita a reducao de movimento e nao inclui video de terceiros. Trata-se de composicao 2.5D, nao geometria humana reconstruida.
+
+Composicao da vitrine: titulo e legenda podem ficar abaixo, na frente ou atras do video; sombra ajustavel aplicada a transparencia. A camada de fundo e separada da silhueta para preservar o texto atras. Fixture WebM original de 96x96, 2 s, fundo verde e retangulo vermelho para teste visual deterministico.
+
+Recorte humano experimental: MediaPipe Tasks Vision 0.10.32 e modelo oficial selfie_segmenter float16/1 (SHA256 191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b). Licenca Apache-2.0. WASM e modelo locais, carregamento sob demanda; CPU, maximo aproximado de 10 inferencias/s, sem envio da midia para servico de IA. Sem garantia de recorte perfeito de corpo inteiro; chroma key e transparencia permanecem alternativas.
+
+Dupla editorial: duas camadas de video independentes, seis pontos comerciais por modelo, URLs HTTPS e coordenadas relativas fixas, sem rastreamento corporal. A camada secundaria compartilha palco e ritmo, preservando recorte e posicao proprios. Ajustes visuais nao reinicializam mais a inferencia.
+
+Ajustes de qualidade: economica (384px), equilibrada (640px), alta (960px para recorte por cor ou original; IA limitada a 640px). Enquadramento contain/cover, altura opcional 100svh, sem ampliar artificialmente a resolucao do arquivo original.
+
+Importacao de arquivos de ate 100 MiB: selecao de trecho de 0,2 a 8 s e compactacao local WebM (480px, 20 fps, sem audio), com limite persistido de 512 KiB; metadados de duracao corrigidos com fix-webm-duration 1.0.6 (MIT). Navegadores sem MediaRecorder WebM podem utilizar URL HTTPS.

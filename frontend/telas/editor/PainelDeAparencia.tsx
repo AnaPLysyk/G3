@@ -1,4 +1,7 @@
-import {normalizarPassarela,urlModelo3D} from '../../compartilhado/passarela-3d'
+import PontosDeVitrine from './PontosDeVitrine'
+import ImportarVideo from './ImportarVideo'
+import LinhaDoTempoVideo from './LinhaDoTempoVideo'
+import {normalizarPassarela,urlModelo3D,normalizarVideoPassarela,urlVideoPassarela,videoLocalValido} from '../../compartilhado/passarela-3d'
 import {FORMAS_3D,normalizarCena3D,objetoEfetivo3D,type ObjetoCena3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
 import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
@@ -208,6 +211,7 @@ function Deslizante({ rotulo, valor, minimo, maximo, passo = 1, formato, desabil
 }
 
 export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { edicao: Edicao; aoErrar: (mensagem: string) => void; camada?: "fundo"|"particulas"|null }) {
+  const [editarSegundaCamada,setEditarSegundaCamada]=useState(false)
   const { site, secao, componente } = edicao
   const a = site.aparencia
   const estruturaAtual = estruturaDoSite(a, site.paginas.flatMap((pagina) => pagina.secoes))
@@ -473,12 +477,39 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
               <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">⬡</span><div><h4>Estúdio 3D</h4><p>Edite a cena ou selecione um objeto individual.</p></div></header>
               <label className="campo">Tipo de cena<select aria-label="Tipo de cena 3D" value={passarela?'passarela':'formas'} onChange={e=>mudar('passarela',e.target.value==='passarela'?normalizarPassarela(undefined):undefined)}><option value="formas">Objetos geométricos</option><option value="passarela">Passarela animada</option></select></label>
               {passarela?<fieldset><legend>Passarela em tempo real</legend>
+                <label className="campo">Fonte visual<select aria-label="Fonte visual da passarela" value={passarela.video?'video':'glb'} onChange={e=>mudar('passarela',{...passarela,video:e.target.value==='video'?normalizarVideoPassarela():undefined})}><option value="glb">Modelos 3D</option><option value="video">Modelo humano em video</option></select></label>
+                {passarela.video?(()=>{
+                  const segunda=editarSegundaCamada&&!!passarela.videoSecundario
+                  const v=segunda?passarela.videoSecundario!:passarela.video
+                  const alterar=(dados:Partial<typeof v>)=>mudar('passarela',{...passarela,[segunda?'videoSecundario':'video']:normalizarVideoPassarela({...v,...dados})})
+                  return <><div className="video-timeline__cabecalho"><label>Modelo ativo <select aria-label="Camada de video" value={segunda?'secundaria':'principal'} onChange={e=>setEditarSegundaCamada(e.target.value==='secundaria')}><option value="principal">Principal</option>{passarela.videoSecundario&&<option value="secundaria">Segundo modelo</option>}</select></label>{passarela.videoSecundario?<button type="button" onClick={()=>{setEditarSegundaCamada(false);mudar('passarela',{...passarela,videoSecundario:undefined})}}>Remover segundo</button>:<button type="button" onClick={()=>{mudar('passarela',{...passarela,videoSecundario:normalizarVideoPassarela({x:25,escala:85,fundoTransparente:true})});setEditarSegundaCamada(true)}}>Adicionar segundo modelo</button>}</div><label className="campo">Video MP4 ou WebM (HTTPS)<input aria-label="Video da passarela" type="url" defaultValue={videoLocalValido(v.url)?'':v.url} key={(segunda?'2':'1')+(videoLocalValido(v.url)?'arquivo':v.url)} onChange={e=>e.target.setCustomValidity('')} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}} onBlur={e=>{const s=e.target.value.trim();if(!s&&videoLocalValido(v.url))return;if(s&&(!s.startsWith('https://')||!urlVideoPassarela(s))){e.target.setCustomValidity('Use um link HTTPS direto para MP4 ou WebM.');e.target.reportValidity();return}alterar({url:s})}}/></label>
+                  <ImportarVideo identidade={segunda?'2':'1'} arquivoAtivo={videoLocalValido(v.url)} aoImportar={url=>alterar({url,inicio:0,fim:10})} aoRemover={()=>alterar({url:''})}/>
+                  <LinhaDoTempoVideo video={v} aoMudar={alterar}/>
+                  <PontosDeVitrine key={segunda?'2':'1'} pontos={v.pontos??[]} aoMudar={pontos=>alterar({pontos})}/>
+                  <small className="dica">Use um video hospedado com permissao CORS e fundo verde, azul ou transparencia WebM. A remocao por cor nao funciona em qualquer fundo.</small>
+                  <label className="campo">Inicio do trecho (s)<input aria-label="Inicio do video" type="number" min={0} max={599} step={.1} value={v.inicio} onChange={e=>alterar({inicio:Number(e.target.value),fim:Math.max(v.fim,Number(e.target.value)+.1)})}/></label>
+                  <label className="campo">Fim do trecho (s)<input aria-label="Fim do video" type="number" min={v.inicio+.1} max={600} step={.1} value={v.fim} onChange={e=>alterar({fim:Number(e.target.value)})}/></label>
+                  <label className="campo">Remover fundo<select aria-label="Remover fundo do video" value={v.recorte} onChange={e=>alterar({recorte:e.target.value as typeof v.recorte})}><option value="nenhum">Original / transparente</option><option value="verde">Chroma key verde</option><option value="azul">Chroma key azul</option><option value="ia">IA - recortar pessoa (experimental)</option></select></label>
+                  {v.recorte==='ia'&&<small className="dica">Processamento no navegador. Funciona melhor com pessoa bem visivel; pode perder detalhes finos.</small>}
+                  {v.recorte!=='nenhum'&&<><Deslizante rotulo="Intensidade do recorte" valor={v.intensidade??50} minimo={0} maximo={100} formato={n=>n+'%'} aoMudar={intensidade=>alterar({intensidade})}/><Deslizante rotulo="Suavidade das bordas" valor={v.suavidade??50} minimo={0} maximo={100} formato={n=>n+'%'} aoMudar={suavidade=>alterar({suavidade})}/></>}
+                  <label className="marcar"><input type="checkbox" checked={v.fundoTransparente===true} onChange={e=>alterar({fundoTransparente:e.target.checked})}/> Usar fundo da seção</label>
+                  {!segunda&&<label className="campo">Camada do texto<select aria-label="Camada do texto da vitrine" value={v.textoCamada??'fora'} onChange={e=>alterar({textoCamada:e.target.value as typeof v.textoCamada})}><option value="fora">Abaixo do video</option><option value="frente">Na frente do modelo</option><option value="atras">Atras do modelo</option></select></label>}
+                  <Deslizante rotulo="Sombra do modelo" valor={v.sombra??0} minimo={0} maximo={100} formato={n=>n+'%'} aoMudar={sombra=>alterar({sombra})}/>
+                  <Deslizante rotulo="Profundidade ao mover o cursor" valor={v.profundidade??0} minimo={0} maximo={100} formato={n=>n+'%'} aoMudar={profundidade=>alterar({profundidade})}/>
+                  <label className="campo">Qualidade do video<select aria-label="Qualidade do video" value={v.qualidade??'equilibrada'} onChange={e=>alterar({qualidade:e.target.value as typeof v.qualidade})}><option value="economica">Economica</option><option value="equilibrada">Equilibrada</option><option value="alta">Alta</option></select></label>
+                  <label className="campo">Enquadramento<select aria-label="Enquadramento do video" value={v.ajuste??'contain'} onChange={e=>alterar({ajuste:e.target.value as typeof v.ajuste})}><option value="contain">Exibir modelo inteiro</option><option value="cover">Preencher a cena</option></select></label>
+                  <label className="marcar"><input type="checkbox" checked={passarela.telaCheia===true} onChange={e=>mudar('passarela',{...passarela,telaCheia:e.target.checked})}/> Ocupar a altura da tela</label>
+                  <Deslizante rotulo="Escala do modelo" valor={v.escala} minimo={50} maximo={200} formato={n=>n+'%'} aoMudar={escala=>alterar({escala})}/>
+                  <Deslizante rotulo="Posicao horizontal" valor={v.x} minimo={-50} maximo={50} formato={n=>n+'%'} aoMudar={x=>alterar({x})}/>
+                  <Deslizante rotulo="Posicao vertical" valor={v.y} minimo={-50} maximo={50} formato={n=>n+'%'} aoMudar={y=>alterar({y})}/></>
+                })():<>
                 <button type="button" onClick={()=>mudar('passarela',{...passarela,modelos:['/compartilhado/recursos-3d/vestido-editorial.glb','/compartilhado/recursos-3d/alfaiataria-masculina.glb',passarela.modelos[2]??'']})}>Usar acervo de moda 3D</button>
                 <small className="dica">Vestido e alfaiataria com caminhada animada (Microsoft Rocketbox, MIT). Modelo infantil permanece demonstrativo até importar um GLB.</small>
                 <small className="dica">Três manequins demonstrativos. Substitua cada um por um GLB 2.0 com texturas incorporadas e animação de caminhada (até 12 MB por modelo).</small>
                 {['Feminino','Masculino','Infantil'].map((nome,i)=><label className="campo" key={i}>{nome} — modelo GLB
                   <input aria-label={nome+' modelo GLB'} type="text" inputMode="url" defaultValue={passarela.modelos[i]??''} key={passarela.modelos[i]??''} placeholder="https://.../modelo.glb" onChange={e=>e.target.setCustomValidity('')} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}} onBlur={e=>{const valor=e.target.value.trim(),url=urlModelo3D(valor);if(valor&&!url){e.target.setCustomValidity('Use uma URL HTTPS de arquivo .glb.');e.target.reportValidity();return}e.target.setCustomValidity('');if(url===(passarela.modelos[i]??''))return;const modelos=Array.from({length:3},(_,j)=>j===i?url:passarela.modelos[j]??'');mudar('passarela',{...passarela,modelos})}}/>
                 </label>)}
+                </>}
                 <label className="campo">Movimento<select aria-label="Movimento da passarela" value={passarela.movimento} onChange={e=>mudar('passarela',{...passarela,movimento:e.target.value as 'automatico'|'rolagem'})}><option value="automatico">Desfile contínuo</option><option value="rolagem">Câmera e caminhada pela rolagem</option></select></label>
                 <Deslizante rotulo="Ritmo do desfile" valor={passarela.velocidade} minimo={20} maximo={160} formato={v=>v+'%'} aoMudar={velocidade=>mudar('passarela',{...passarela,velocidade})}/>
                 <Deslizante rotulo="Altura da passarela" valor={passarela.altura} minimo={320} maximo={1000} formato={v=>v+'px'} aoMudar={altura=>mudar('passarela',{...passarela,altura})}/>

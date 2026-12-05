@@ -111,7 +111,7 @@ export const buildApp = async (options: {
     if (String(reply.getHeader('content-type') ?? '').includes('text/html')) {
       const politicaBase = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
       // React, protótipo e Swagger carregam scripts externos da mesma origem.
-      reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'; script-src-attr 'none'")
+      reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'" + (/^\/(?:site-generico\.html|index\.html)?$/.test(caminho) ? " 'wasm-unsafe-eval'" : '') + "; script-src-attr 'none'")
     }
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -431,7 +431,7 @@ export const buildApp = async (options: {
   })
 
   if (options.distParaTeste && process.env.NODE_ENV !== 'test') throw new Error('distParaTeste exige NODE_ENV=test')
-  const distPath = options.distParaTeste ?? fileURLToPath(new URL('../../dist', import.meta.url))
+  const distPath = options.distParaTeste ?? (process.env.NODE_ENV === 'test' ? process.env.G3_DIST_TESTE || undefined : undefined) ?? fileURLToPath(new URL('../../dist', import.meta.url))
   if (existsSync(join(distPath, 'index.html'))) {
     await app.register(fastifyStatic, {
       root: distPath,

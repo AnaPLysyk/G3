@@ -1459,6 +1459,208 @@ components:
               type: object
               additionalProperties: false
               properties:
+                video:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    url:
+                      type: string
+                      anyOf:
+                        - maxLength: 2048
+                          pattern: ^(?:$|https://[^\s]+\.(?:mp4|webm)(?:\?[^\s]*)?)$
+                        - maxLength: 699075
+                          pattern: ^data:video/(?:webm;base64,GkXfo[w-z0-9+/]|mp4;base64,[A-Za-z0-9+/]{5}[GWm2]Z0eX[A-D])[A-Za-z0-9+/]*={0,2}$
+                    inicio:
+                      type: number
+                      minimum: 0
+                      maximum: 599
+                    fim:
+                      type: number
+                      minimum: 0.1
+                      maximum: 600
+                    recorte:
+                      type: string
+                      enum:
+                        - nenhum
+                        - verde
+                        - azul
+                        - ia
+                    intensidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    suavidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    fundoTransparente:
+                      type: boolean
+                    profundidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    textoCamada:
+                      type: string
+                      enum:
+                        - fora
+                        - frente
+                        - atras
+                    sombra:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    qualidade:
+                      type: string
+                      enum:
+                        - economica
+                        - equilibrada
+                        - alta
+                    ajuste:
+                      type: string
+                      enum:
+                        - contain
+                        - cover
+                    pontos:
+                      type: array
+                      maxItems: 6
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required:
+                          - titulo
+                          - link
+                          - x
+                          - y
+                        properties:
+                          titulo:
+                            type: string
+                            maxLength: 80
+                          link:
+                            type: string
+                            maxLength: 512
+                            pattern: ^(?:$|https://[^\s]+)$
+                          x:
+                            type: number
+                            minimum: 5
+                            maximum: 95
+                          y:
+                            type: number
+                            minimum: 5
+                            maximum: 95
+                    escala:
+                      type: number
+                      minimum: 50
+                      maximum: 200
+                    x:
+                      type: number
+                      minimum: -50
+                      maximum: 50
+                    y:
+                      type: number
+                      minimum: -50
+                      maximum: 50
+                videoSecundario:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    url:
+                      type: string
+                      anyOf:
+                        - maxLength: 2048
+                          pattern: ^(?:$|https://[^\s]+\.(?:mp4|webm)(?:\?[^\s]*)?)$
+                        - maxLength: 699075
+                          pattern: ^data:video/(?:webm;base64,GkXfo[w-z0-9+/]|mp4;base64,[A-Za-z0-9+/]{5}[GWm2]Z0eX[A-D])[A-Za-z0-9+/]*={0,2}$
+                    inicio:
+                      type: number
+                      minimum: 0
+                      maximum: 599
+                    fim:
+                      type: number
+                      minimum: 0.1
+                      maximum: 600
+                    recorte:
+                      type: string
+                      enum:
+                        - nenhum
+                        - verde
+                        - azul
+                        - ia
+                    intensidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    suavidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    fundoTransparente:
+                      type: boolean
+                    profundidade:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    textoCamada:
+                      type: string
+                      enum:
+                        - fora
+                        - frente
+                        - atras
+                    sombra:
+                      type: number
+                      minimum: 0
+                      maximum: 100
+                    qualidade:
+                      type: string
+                      enum:
+                        - economica
+                        - equilibrada
+                        - alta
+                    ajuste:
+                      type: string
+                      enum:
+                        - contain
+                        - cover
+                    pontos:
+                      type: array
+                      maxItems: 6
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required:
+                          - titulo
+                          - link
+                          - x
+                          - y
+                        properties:
+                          titulo:
+                            type: string
+                            maxLength: 80
+                          link:
+                            type: string
+                            maxLength: 512
+                            pattern: ^(?:$|https://[^\s]+)$
+                          x:
+                            type: number
+                            minimum: 5
+                            maximum: 95
+                          y:
+                            type: number
+                            minimum: 5
+                            maximum: 95
+                    escala:
+                      type: number
+                      minimum: 50
+                      maximum: 200
+                    x:
+                      type: number
+                      minimum: -50
+                      maximum: 50
+                    y:
+                      type: number
+                      minimum: -50
+                      maximum: 50
+                telaCheia:
+                  type: boolean
                 modelos:
                   type: array
                   maxItems: 3

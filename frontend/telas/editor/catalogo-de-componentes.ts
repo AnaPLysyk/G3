@@ -158,6 +158,8 @@ export function montarSecaoPronta(pronta: SecaoPronta): SecaoDoSite {
 }
 
 export const SECOES_PRONTAS: ReadonlyArray<SecaoPronta> = [
+  {chave:'duo-editorial',rotulo:'Dupla editorial imersiva',descricao:'Dois modelos independentes, pontos de produtos e fundo compartilhado',titulo:'Colecao em dupla',estilo:{disposicao:'empilhado'},componentes:[{tipo:'cena-3d',titulo:'NOVA COLECAO',texto:'',cena3d:{passarela:normalizarPassarela({altura:850,telaCheia:true,video:{url:'',inicio:0,fim:10,recorte:'nenhum',escala:90,x:-24,y:0,textoCamada:'atras',fundoTransparente:true},videoSecundario:{url:'',inicio:0,fim:10,recorte:'nenhum',escala:90,x:24,y:0,fundoTransparente:true}})},exemplo:false}]},
+  {chave:'vitrine-humana',rotulo:'Vitrine humana imersiva',descricao:'Video recortado, movimento e profundidade; importe sua propria midia',titulo:'Colecao em movimento',estilo:{disposicao:'empilhado'},componentes:[{tipo:'cena-3d',titulo:'',texto:'',cena3d:{passarela:normalizarPassarela({movimento:'rolagem',altura:850,telaCheia:true,video:{url:'',inicio:0,fim:10,recorte:'nenhum',escala:115,x:0,y:0,profundidade:35,fundoTransparente:true,textoCamada:'atras',sombra:20}})},exemplo:false}]},
   {chave:'passarela-editorial',rotulo:'Passarela editorial 3D',descricao:'Desfile tridimensional com luz e movimento',titulo:'Passarela',estilo:{disposicao:'empilhado'},componentes:[{tipo:'cena-3d',titulo:'Moda em movimento',texto:'Explore os looks da coleção.',cena3d:{passarela:normalizarPassarela(undefined)},exemplo:false}]},
   { chave:'bento-studio',rotulo:'Bento editorial',descricao:'Grade assimétrica e blocos livres',titulo:'Possibilidades',estilo:{disposicao:'empilhado'},componentes:[
     {tipo:'titulo',titulo:'Explore as possibilidades'},

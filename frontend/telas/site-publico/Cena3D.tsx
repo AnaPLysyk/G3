@@ -41,8 +41,10 @@ export async function miniaturasCena3D(doc:Document,cor:string):Promise<Partial<
   return imagens
  }finally{material?.dispose();renderer?.dispose();renderer?.forceContextLoss()}
 }
+const PassarelaVideo=lazy(()=>import('./PassarelaVideo'))
 const Passarela3D=lazy(()=>import('./Passarela3D'))
 export default function Cena3D(props:Parameters<typeof CenaGeometrica>[0]){
+ if(props.config?.passarela?.video){const c=props.config.passarela;return <Suspense fallback={<div role="status">Carregando video...</div>}>{c.videoSecundario?<div className="site-vitrine-modelos" style={{background:c.video!.fundoTransparente?'transparent':c.fundo}}><PassarelaVideo config={{...c,video:{...c.video!,fundoTransparente:true}}} semMovimento={props.semMovimento} modoEdicao={props.modoEdicao}/><PassarelaVideo secundario config={{...c,video:{...c.videoSecundario,fundoTransparente:true}}} semMovimento={props.semMovimento} modoEdicao={props.modoEdicao}/></div>:<PassarelaVideo config={c} semMovimento={props.semMovimento} modoEdicao={props.modoEdicao}/>}</Suspense>}
  if(props.config?.passarela)return <Suspense fallback={<div className="site-passarela-estado" role="status">Carregando passarela 3D...</div>}><Passarela3D config={props.config.passarela} modoEdicao={props.modoEdicao} semMovimento={props.semMovimento}/></Suspense>
  return <CenaGeometrica {...props}/>
 }

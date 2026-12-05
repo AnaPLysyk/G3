@@ -1,0 +1,75 @@
+import {useEffect,useRef,useState} from 'react'
+import {normalizarPassarela,recortarCorVideo,type ConfigPassarela3D} from '../../compartilhado/passarela-3d'
+
+export default function PassarelaVideo({config,semMovimento=false,modoEdicao,secundario=false}:{config:Partial<ConfigPassarela3D>;semMovimento?:boolean;modoEdicao:boolean;secundario?:boolean}){
+ const c=normalizarPassarela(config),v=c.video!,chave=JSON.stringify([v.url,v.inicio,v.fim,v.recorte,v.intensidade,v.suavidade,v.qualidade,c.movimento,c.velocidade])
+ const profundidade=useRef(v.profundidade);profundidade.current=v.profundidade
+ const palco=useRef<HTMLDivElement>(null),video=useRef<HTMLVideoElement>(null),canvas=useRef<HTMLCanvasElement>(null)
+ const [ia,setIa]=useState('inativa'),[erro,setErro]=useState(''),[pausa,setPausa]=useState(false),[reduzido,setReduzido]=useState(false)
+ useEffect(()=>{
+  const el=palco.current,m=video.current,tela=canvas.current,win=el?.ownerDocument.defaultView
+  if(!el||!m||!tela||!win||!v.url)return
+  let frame=0,visivel=false,vivo=true,pronto=false
+  let segmentador:Awaited<ReturnType<typeof import('../../compartilhado/segmentacao-humana').criarSegmentadorHumano>>|undefined,carregandoIA=false,ultimoIA=-Infinity
+  const fonteIA=el.ownerDocument.createElement('canvas'),ctxIA=fonteIA.getContext('2d')
+  setIa(v.recorte==='ia'?'aguardando':'inativa')
+  const reduzir=semMovimento||win.matchMedia('(prefers-reduced-motion: reduce)').matches
+  setReduzido(reduzir)
+  const ctx=tela.getContext('2d',{willReadFrequently:v.recorte!=='nenhum'})
+  setErro('')
+  const parar=()=>{m.pause();if(frame)win.cancelAnimationFrame(frame);frame=0}
+  const limites=()=>[Math.min(v.inicio,Math.max(0,m.duration-.1)),Math.min(v.fim,m.duration)] as const
+  const desenho=()=>{
+   if(!vivo||!ctx||m.readyState<2)return
+   if(v.recorte==='ia'&&segmentador){const agora=win.performance.now();if(agora-ultimoIA<100)return;ultimoIA=agora}
+   if(!m.videoWidth||!m.videoHeight)return
+   const limite=v.qualidade==='economica'?384:v.qualidade==='alta'&&v.recorte!=='ia'?960:640
+   const escala=Math.min(1,limite/Math.max(m.videoWidth,m.videoHeight)),w=Math.max(1,Math.round(m.videoWidth*escala)),h=Math.max(1,Math.round(m.videoHeight*escala))
+   if(tela.width!==w||tela.height!==h){tela.width=w;tela.height=h}
+   try{
+    ctx.clearRect(0,0,w,h);ctx.drawImage(m,0,0,w,h)
+    if(v.recorte==='ia'){
+     if(!segmentador||!ctxIA){ctx.clearRect(0,0,w,h);return}
+     if(fonteIA.width!==w||fonteIA.height!==h){fonteIA.width=w;fonteIA.height=h}ctxIA.drawImage(m,0,0,w,h)
+     segmentador.aplicar(fonteIA,ctx,v.intensidade,v.suavidade)
+     setIa('pronta')
+    }else if(v.recorte!=='nenhum'){
+     const img=ctx.getImageData(0,0,w,h)
+     recortarCorVideo(img.data,v.recorte,v.intensidade,v.suavidade)
+     ctx.putImageData(img,0,0)
+    }
+   }catch{setErro('Nao foi possivel processar o video. Verifique o CORS da hospedagem.');parar();vivo=false}
+  }
+  const scroll=()=>{if(!pronto||!visivel||pausa||reduzir||c.movimento!=='rolagem')return
+   const r=el.getBoundingClientRect(),p=Math.min(1,Math.max(0,(win.innerHeight-r.top)/(win.innerHeight+r.height))),[a,b]=limites()
+   if(Math.abs(m.currentTime-(a+p*Math.max(0,b-a-.03)))>.06)m.currentTime=a+p*Math.max(0,b-a-.03)
+  }
+  let ultimoQuadro=-1
+  const tick=()=>{frame=0;if(!vivo||!visivel||pausa||reduzir||el.ownerDocument.hidden)return
+   const [a,b]=limites();if(m.currentTime>=b||m.currentTime<a)m.currentTime=a
+   if(m.currentTime!==ultimoQuadro){ultimoQuadro=m.currentTime;desenho()}if(vivo)frame=win.requestAnimationFrame(tick)
+  }
+  const iniciar=()=>{if(!vivo||!pronto||!visivel||pausa||reduzir||el.ownerDocument.hidden){parar();return}
+   if(c.movimento==='rolagem'){m.pause();scroll();desenho()}else{m.playbackRate=c.velocidade/100;void m.play().catch(()=>{if(vivo){setErro('Reproducao automatica indisponivel.');parar();}});if(!frame)frame=win.requestAnimationFrame(tick)}
+  }
+  const metadata=()=>{if(!Number.isFinite(m.duration)||m.duration<=0){setErro('Video sem duracao valida.');return}pronto=true;const [a,b]=limites();if(m.currentTime<a||m.currentTime>=b)m.currentTime=a;iniciar()}
+  const reiniciar=()=>{if(vivo&&pronto&&!pausa&&!reduzir&&visivel&&c.movimento==='automatico'){m.currentTime=limites()[0];iniciar()}}
+  const falha=()=>{if(vivo){setErro('Video indisponivel. Confira o link e a permissao CORS.');parar()}}
+  const limparProfundidade=()=>{el.style.setProperty('--video-x','0px');el.style.setProperty('--video-y','0px')}
+  const mover=(e:PointerEvent)=>{if(reduzir||pausa||!visivel||!profundidade.current||e.pointerType==='touch')return;const r=el.getBoundingClientRect(),forca=profundidade.current*.28;el.style.setProperty('--video-x',((e.clientX-r.left)/Math.max(1,r.width)-.5)*forca+'px');el.style.setProperty('--video-y',((e.clientY-r.top)/Math.max(1,r.height)-.5)*forca+'px')}
+  limparProfundidade();el.addEventListener('pointermove',mover);el.addEventListener('pointerleave',limparProfundidade)
+  const carregarIA=()=>{if(v.recorte!=='ia'||segmentador||carregandoIA||!vivo)return;carregandoIA=true;setIa('carregando');void import('../../compartilhado/segmentacao-humana').then(mod=>mod.criarSegmentadorHumano(el.ownerDocument)).then(s=>{if(!vivo){s.close();return}segmentador=s;ultimoIA=-Infinity;desenho()}).catch(()=>{if(vivo){setIa('falha');setErro('Recorte por IA indisponivel neste navegador. Use chroma key ou video transparente.');parar()}})}
+  const observer=new IntersectionObserver(([e])=>{visivel=e.isIntersecting;if(visivel)carregarIA();iniciar()});observer.observe(el)
+  m.addEventListener('loadedmetadata',metadata);m.addEventListener('loadeddata',desenho);m.addEventListener('seeked',desenho);m.addEventListener('error',falha);m.addEventListener('ended',reiniciar)
+  win.addEventListener('scroll',scroll,{passive:true});el.ownerDocument.addEventListener('visibilitychange',iniciar)
+  if(m.error)falha();else if(m.readyState>=1)metadata()
+  return()=>{vivo=false;parar();segmentador?.close();observer.disconnect();limparProfundidade();el.removeEventListener('pointermove',mover);el.removeEventListener('pointerleave',limparProfundidade);win.removeEventListener('scroll',scroll);el.ownerDocument.removeEventListener('visibilitychange',iniciar);m.removeEventListener('loadedmetadata',metadata);m.removeEventListener('loadeddata',desenho);m.removeEventListener('seeked',desenho);m.removeEventListener('error',falha);m.removeEventListener('ended',reiniciar)}
+ },[chave,semMovimento,pausa])
+ return <div ref={palco} className={'site-passarela'+(secundario?' site-passarela--secundaria':'')} data-motor-video="true" data-segmentacao-ia={ia} style={{background:v.fundoTransparente?'transparent':c.fundo,height:c.telaCheia?'100svh':'clamp(320px, 70vw, '+c.altura+'px)'}}>
+  {v.url?<><video ref={video} key={v.url} src={v.url} crossOrigin="anonymous" muted playsInline preload="metadata" style={{position:'absolute',width:1,height:1,opacity:0}} aria-hidden="true"/><canvas ref={canvas} role="img" aria-label="Modelo humano em video" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:v.ajuste??'contain',transform:'translate(calc('+v.x+'% + var(--video-x, 0px)), calc('+v.y+'% + var(--video-y, 0px))) scale('+v.escala/100+')',transition:'transform 100ms linear',filter:v.sombra?'drop-shadow(0 '+(v.sombra*.14)+'px '+(v.sombra*.25)+'px rgba(0,0,0,'+(v.sombra*.006)+'))':undefined}}/></>:<div className={'site-passarela-estado'+(secundario?' site-passarela-aviso':'')} role="status">Adicione um video de moda no Estudio 3D.</div>}
+  {v.recorte==='ia'&&(ia==='aguardando'||ia==='carregando')&&v.url&&<div className="site-passarela-estado site-passarela-aviso" role="status">Preparando recorte por IA...</div>}
+  {erro&&<div className="site-passarela-estado site-passarela-aviso" role="status">{erro}</div>}
+  {v.url&&v.pontos?.map((p,i)=>p.titulo&&(modoEdicao||p.link)&&<span key={i} className="site-vitrine-ponto" style={{left:p.x+'%',top:p.y+'%'}}>{modoEdicao?<span title={p.titulo} aria-label={p.titulo}>{i+1}</span>:<a href={p.link} target="_blank" rel="noopener noreferrer" aria-label={p.titulo} title={p.titulo}>{i+1}<span>{p.titulo}</span></a>}</span>)}
+  {v.url&&!semMovimento&&!reduzido&&!modoEdicao&&<button className="site-passarela-pausa" type="button" aria-pressed={pausa} onClick={()=>setPausa(p=>!p)}>{pausa?'Retomar video':'Pausar video'}</button>}
+ </div>
+}

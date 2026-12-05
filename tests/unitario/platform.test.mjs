@@ -124,6 +124,13 @@ test('documento de site genérico é validado, salvo e publicado sem alterar o s
     }],
   }]
 
+  // Fixture de assinatura de container: verifica contrato e persistencia, nao decodificacao.
+  const videoLocal = 'data:video/webm;base64,' + Buffer.from([0x1a,0x45,0xdf,0xa3,1,2,3,4]).toString('base64')
+  website.paginas[0].secoes[0].componentes.push({
+    id: 'vitrine-video', tipo: 'cena-3d', titulo: '', texto: '', link: '', midia: '', itens: [], preco: '',
+    cena3d: {passarela:{movimento:'rolagem',video:{url:videoLocal,inicio:0,fim:5,recorte:'verde',escala:115,x:0,y:0,profundidade:35,fundoTransparente:true}}}
+  })
+
   const salvo = await app.inject({
     method: 'PUT',
     url: '/api/v1/me/portfolio',
