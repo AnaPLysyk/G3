@@ -1,10 +1,18 @@
-import {useEffect,useRef} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {AparenciaDoSite} from '../../compartilhado/modelo-site'
 export default function EfeitoDoCursor({efeito,cor,semMovimento=false}:{efeito:AparenciaDoSite['efeitoDoCursor'];cor:string;semMovimento?:boolean}){
  const ref=useRef<HTMLDivElement>(null)
+ const [movimentoReduzido,setMovimentoReduzido]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+ useEffect(()=>{
+  if(typeof window==='undefined')return
+  const preferencia=window.matchMedia('(prefers-reduced-motion: reduce)')
+  const atualizar=()=>setMovimentoReduzido(preferencia.matches)
+  atualizar();preferencia.addEventListener('change',atualizar)
+  return()=>preferencia.removeEventListener('change',atualizar)
+ },[])
  useEffect(()=>{
   const el=ref.current,raiz=el?.parentElement,janela=el?.ownerDocument.defaultView
-  if(!el||!raiz||!janela||semMovimento||!efeito||efeito==='nenhum')return
+  if(!el||!raiz||!janela||semMovimento||movimentoReduzido||!efeito||efeito==='nenhum')return
   const reduzir=janela.matchMedia('(prefers-reduced-motion: reduce)'),ponteiro=janela.matchMedia('(any-pointer: fine)')
   const pontos=Array.from(el.querySelectorAll<HTMLElement>('i'))
   let frame=0,ativo=false,x=0,y=0,ultimo=0
@@ -34,7 +42,7 @@ export default function EfeitoDoCursor({efeito,cor,semMovimento=false}:{efeito:A
   janela.addEventListener('blur',parar);janela.addEventListener('scroll',parar,true)
   reduzir.addEventListener('change',parar);ponteiro.addEventListener('change',parar)
   return()=>{parar();raiz.removeEventListener('pointermove',mover);raiz.removeEventListener('pointerleave',parar);janela.removeEventListener('blur',parar);janela.removeEventListener('scroll',parar,true);reduzir.removeEventListener('change',parar);ponteiro.removeEventListener('change',parar)}
- },[efeito,semMovimento])
- if(!efeito||efeito==='nenhum'||semMovimento)return null
+ },[efeito,semMovimento,movimentoReduzido])
+ if(!efeito||efeito==='nenhum'||semMovimento||movimentoReduzido)return null
  return <div ref={ref} className="site-efeito-cursor" data-efeito={efeito} data-ativo="false" aria-hidden="true" style={{color:cor}}>{Array.from({length:efeito==='rastro'?7:1},(_,i)=><i key={i} style={{opacity:1-i*.12,width:Math.max(4,14-i*1.6),height:Math.max(4,14-i*1.6)}}/>)}</div>
 }
