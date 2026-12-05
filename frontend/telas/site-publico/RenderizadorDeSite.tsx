@@ -1797,12 +1797,12 @@ export default function RenderizadorDeSite({
                     {itensDoCorpo.filter(c=>['suporte-c1','suporte-c2'].includes(c.id)).map(c=>desenharComponente(secao,c))}
                     <div className="docs-suporte-grade">
                       <div className="docs-suporte-coluna">
-                        {itensDoCorpo.filter(c=>['suporte-c3','suporte-c4'].includes(c.id)).map(c=>desenharComponente(secao,c.id==='suporte-c3'&&!modoEdicao?{...c,titulo:c.titulo.replace(/^1\\s*/,'')}:c))}
+                        {itensDoCorpo.filter(c=>['suporte-c3','suporte-c4'].includes(c.id)).map(c=>desenharComponente(secao,c.id==='suporte-c3'&&!modoEdicao?{...c,titulo:c.titulo.replace(/^1\s*/,'')}:c))}
                         <FormularioSuporteQa edicao={modoEdicao}/>
                         {itensDoCorpo.filter(c=>c.id==='suporte-c5').map(c=>desenharComponente(secao,c))}
                       </div>
                       <aside className="docs-suporte-ajuda">
-                        {itensDoCorpo.filter(c=>['suporte-c6','suporte-c7'].includes(c.id)).map(c=>desenharComponente(secao,c.id==='suporte-c6'&&!modoEdicao?{...c,titulo:c.titulo.replace(/^2\\s*/,'')}:c))}
+                        {itensDoCorpo.filter(c=>['suporte-c6','suporte-c7'].includes(c.id)).map(c=>desenharComponente(secao,c.id==='suporte-c6'&&!modoEdicao?{...c,titulo:c.titulo.replace(/^2\s*/,'')}:c))}
                         <div className="docs-suporte-links">{itensDoCorpo.filter(c=>['suporte-c9','suporte-c11','suporte-c13','suporte-c15','suporte-c17'].includes(c.id)).map(c=>{
                           const titulo=['Problemas comuns','Perguntas frequentes','Como instalar','Passo a passo','Segurança e limitações'].find(t=>c.titulo.startsWith(t))
                           return modoEdicao||!titulo?desenharComponente(secao,c):<div key={c.id}>{desenharComponente(secao,{...c,titulo})}<span>{c.titulo.slice(titulo.length)}</span></div>

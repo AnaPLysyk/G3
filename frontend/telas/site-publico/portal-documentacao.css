@@ -220,3 +220,12 @@
 .docs-demo__carregamento{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;text-align:center;background:color-mix(in srgb,var(--site-card) 92%,transparent);z-index:2}
 .docs-demo__carregamento button,.docs-demo__carregamento a{border:1px solid var(--site-accent);background:var(--site-card);color:var(--site-texto);border-radius:8px;padding:8px 14px;font:inherit;text-decoration:none;cursor:pointer}
 @media(max-width:640px){.site-renderer[data-documentacao="1"] .docs-demo iframe{height:520px}}
+
+/* O cartão do hero é aplicado ao contêiner interno pelo tema genérico.
+   A documentação original usa a superfície espacial contínua, não cartões. */
+.site-renderer[data-documentacao="1"] .site-renderer__secao:not(#a)>.site-renderer__componentes:not(#a){background:transparent;box-shadow:none;border:0;border-radius:0}
+.site-renderer[data-documentacao="1"] .docs-suporte-links .site-componente--link:not(#a){display:block;min-height:0;height:auto;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0;margin:0;line-height:1.5;transform:none}
+.site-renderer[data-documentacao="1"] .docs-suporte-links>div:hover{border-left-color:var(--site-accent);background:color-mix(in srgb,var(--site-accent) 7%,transparent)}
+.site-renderer[data-documentacao="1"] #suporte-s0>.site-renderer__componentes>h1.site-componente--titulo{margin-bottom:19px}
+.site-renderer[data-documentacao="1"] .docs-suporte-grade h2.site-componente--titulo{margin-bottom:20px}
+.site-renderer[data-documentacao="1"] .docs-suporte-formulario input:not([type="checkbox"]),.docs-suporte-formulario select,.docs-suporte-formulario textarea{font-weight:400}
