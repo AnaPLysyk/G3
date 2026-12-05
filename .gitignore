@@ -6,4 +6,5 @@ dist
 dist-server
 tsconfig.tsbuildinfo
 test-results
+test-results-*
 playwright-report
