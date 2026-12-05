@@ -36,7 +36,52 @@ for(const tipo of TIPOS_DE_COMPONENTE){
   const camada=camadas.locator('[data-camada-cid="'+id+'"] > .camadas-linha > .camadas-alvo')
   await camada.click()
   await expect(camada).toHaveAttribute('aria-pressed','true')
-  await expect(page.getByRole('region',{name:'Conteúdo do elemento selecionado'})).toHaveAttribute('data-tipo-conteudo',tipo)
+  const conteudo=page.getByRole('region',{name:'Conteúdo do elemento selecionado'})
+  await expect(conteudo).toHaveAttribute('data-tipo-conteudo',tipo)
+  // Edita cada campo do catálogo pelo painel de conteúdo, inclusive listas e imagens.
+  for(const campo of camposDoComponente(tipo,'branco')){
+   if(campo.forma==='itens'||campo.forma==='imagens'){
+    const painel=page.getByRole('region',{name:'Itens do elemento selecionado'})
+    if(campo.forma==='imagens'){
+     await painel.getByRole('button',{name:'+ Adicionar imagem',exact:true}).click()
+     await painel.getByRole('textbox',{name:/Nova imagem.*endere/}).fill('/favicon.ico?qa=1')
+     await painel.getByRole('button',{name:'Incluir imagem',exact:true}).click()
+     await expect(painel.locator('[data-item-editor]').getByRole('textbox')).toHaveValue('/favicon.ico?qa=1')
+    }else{
+     await painel.getByRole('button',{name:'Adicionar item',exact:true}).click()
+     const editor=painel.locator('[data-item-editor]').getByLabel('Conteúdo do item')
+     await editor.fill('QA item | 25 | Detalhe')
+     await expect(editor).toHaveValue('QA item | 25 | Detalhe')
+    }
+    continue
+   }
+   if(tipo==='fluxo'&&campo.chave==='midia'){
+    const painel=page.getByRole('region',{name:'Composicao do movimento continuo'})
+    await painel.getByRole('button',{name:'Editar Origem',exact:true}).click()
+    const endereco=painel.locator('[data-parte-fluxo="origem"]').getByRole('textbox')
+    await endereco.fill('/favicon.ico?qa=1')
+    await expect(endereco).toHaveValue('/favicon.ico?qa=1')
+    continue
+   }
+   const botao=conteudo.getByRole('button',{name:'Editar '+campo.rotulo,exact:true})
+   await botao.click()
+   const ajuste=conteudo.locator('.conteudo-ajuste')
+   const valor=campo.forma==='imagem'?'/favicon.ico?qa=1':campo.forma==='url'?(tipo==='formulario'?'mailto:qa@example.invalid':tipo==='video'?'/qa.mp4':'https://example.invalid/qa'):campo.chave==='preco'?'R$ 29,90':'Auditoria '+campo.chave
+   if(campo.forma==='nota'){
+    await ajuste.getByRole('combobox').selectOption('4')
+    await expect(ajuste.getByRole('combobox')).toHaveValue('4')
+   }else{
+    const editor=ajuste.getByRole('textbox')
+    await editor.fill(valor)
+    await expect(editor).toHaveValue(valor)
+   }
+   await botao.click()
+   await expect(ajuste).toHaveCount(0)
+   await botao.click()
+   if(campo.forma==='nota')await expect(ajuste.getByRole('combobox')).toHaveValue('4')
+   else await expect(ajuste.getByRole('textbox')).toHaveValue(valor)
+   await botao.click()
+  }
   await page.getByRole('button',{name:'Aparência',exact:true}).click()
   await expect(page.getByRole('region',{name:'Inspetor visual'})).toBeVisible()
   const aparencia=page.locator('.aparencia')
@@ -70,17 +115,19 @@ for(const tipo of TIPOS_DE_COMPONENTE){
   const linha=dialogo.locator('[data-cid-editor="'+id+'"]')
   await expect(linha).toBeVisible()
   await linha.getByRole('button',{name:/Mover elemento para cima/}).click()
-  await expect.poll(()=>canvas.locator('section[data-sid="s1"] [data-cid]').evaluateAll(els=>els.map(e=>e.getAttribute('data-cid')))).toEqual([id,'ancora'])
+  if(tipo==='fluxo')await expect.poll(()=>dialogo.locator('[data-cid-editor]').evaluateAll(els=>els.map(e=>e.getAttribute('data-cid-editor')))).toEqual([id,'ancora'])
+  else await expect.poll(()=>canvas.locator('section[data-sid="s1"] [data-cid]').evaluateAll(els=>els.map(e=>e.getAttribute('data-cid')))).toEqual([id,'ancora'])
   await linha.getByRole('button',{name:/Duplicar /}).click()
-  await expect(novos).toHaveCount(2)
-  const ids=await novos.evaluateAll(els=>els.map(e=>e.getAttribute('data-cid')))
+  const instancias=tipo==='fluxo'?canvas.locator('[data-fluxo-edicao]'):novos
+  await expect(instancias).toHaveCount(2)
+  const ids=await instancias.evaluateAll(els=>els.map(e=>e.getAttribute('data-cid')??e.getAttribute('data-fluxo-edicao')))
   expect(new Set(ids).size).toBe(2)
   // Duplicar seleciona a cópia e abre suas propriedades; retornar à estrutura.
   await dialogo.getByRole('button',{name:'Fechar configurações'}).click()
   await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
   await linha.getByRole('button',{name:/Excluir /}).click()
-  await expect(canvas.locator('[data-cid="'+id+'"]')).toHaveCount(0)
-  await expect(novos).toHaveCount(1)
+  await expect(canvas.locator(tipo==='fluxo'?'[data-fluxo-edicao="'+id+'"]':'[data-cid="'+id+'"]')).toHaveCount(0)
+  await expect(instancias).toHaveCount(1)
  })
 }
 

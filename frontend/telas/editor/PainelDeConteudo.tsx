@@ -424,7 +424,7 @@ export function ConteudoGlobal({edicao,regiao,aoSelecionar,aoErrar}:{edicao:Edic
  <label className="campo">Texto do botão<input maxLength={60} value={site.chamada?.texto??''} onChange={e=>edicao.atualizarSite(s=>({...s,chamada:e.target.value?{texto:e.target.value,link:s.chamada?.link??''}:undefined}))}/></label>
  <label className="campo">Link do botão<input type="url" maxLength={2048} disabled={!site.chamada} value={site.chamada?.link??''} onChange={e=>edicao.atualizarSite(s=>s.chamada?{...s,chamada:{...s.chamada,link:e.target.value}}:s)}/></label>
  <div className="composicao-secao-titulo">Menu desta página</div>
- {edicao.pagina?.secoes.map(s=><label key={s.id} className="marcar"><input type="checkbox" checked={s.visivel&&!s.noMenu} disabled={!s.visivel} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,noMenu:!e.target.checked}))}/>{s.titulo||'Seção'}</label>)}
+ {edicao.pagina?.secoes.map(s=><label key={s.id} className="marcar"><input type="checkbox" checked={s.visivel&&s.noMenu!==false} disabled={!s.visivel} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,noMenu:e.target.checked?undefined:false}))}/>{s.titulo||'Seção'}</label>)}
  <button type="button" onClick={()=>edicao.abrirAjusteVisual?.('','','Cabeçalho')}>Aparência do cabeçalho</button></fieldset>}
  {regiao==='rodape'&&<fieldset className="conteudo-ajuste"><legend>Rodapé</legend>
  <label className="campo">Texto esquerdo<input maxLength={80} value={site.rodape?.esquerda??''} onChange={e=>rodape('esquerda',e.target.value)}/></label>
@@ -437,7 +437,27 @@ export function ConteudoGlobal({edicao,regiao,aoSelecionar,aoErrar}:{edicao:Edic
 export function ConteudoDaSecao({edicao}:{edicao:Edicao}){
  const s=edicao.secao
  if(!s)return null
+ const acabamento=estiloDaSecaoComAcabamento(s)
+ const chamada=s.chamadaDeRolagem??(s.id==='acai-da-thais-inicio'?{texto:'Deslize para escolher',link:'#cardapio'}:undefined)
+ const alterarAcabamento=(parcial:Partial<EstiloDoSite>)=>edicao.atualizarSecao(s.id,a=>({...a,estilo:{...a.estilo,...parcial}}))
  return <section className="editor-composicao" aria-label="Conteúdo da seção selecionada" data-conteudo-sid={s.id}><header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">▤</span><div><h4>{s.titulo||'Seção'}</h4><p>{s.componentes.length} elementos · escolha o que editar</p></div></header>
+ <details className="conteudo-ajuste"><summary>Identificação e navegação da seção</summary>
+ <label className="campo">Nome da seção<input maxLength={80} value={s.titulo} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,titulo:e.target.value}))}/></label>
+ <label className="campo">Texto acima da seção<input maxLength={80} value={s.sobretitulo??(s.id==='acai-da-thais-inicio'?edicao.site.nome:'')} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,sobretitulo:e.target.value}))}/></label>
+ <label className="campo">Nome no menu<input maxLength={40} value={s.rotuloDoMenu??''} placeholder={s.titulo} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,rotuloDoMenu:e.target.value||undefined}))}/></label>
+ <label className="marcar"><input type="checkbox" checked={s.visivel} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,visivel:e.target.checked}))}/> Mostrar seção no site</label>
+ <label className="marcar"><input type="checkbox" checked={s.noMenu!==false} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,noMenu:e.target.checked?undefined:false}))}/> Mostrar no cabeçalho</label>
+ <label className="marcar"><input type="checkbox" checked={s.noRodape!==false} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,noRodape:e.target.checked?undefined:false}))}/> Mostrar no rodapé</label>
+ <label className="campo">Texto do link de rolagem<input maxLength={80} value={chamada?.texto??''} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,chamadaDeRolagem:{texto:e.target.value,link:e.target.value?(a.chamadaDeRolagem?.link??chamada?.link??''):''}}))}/></label>
+ <label className="campo">Destino do link de rolagem<select aria-label="Destino do link de rolagem" disabled={!chamada?.texto} value={chamada?.link??''} onChange={e=>edicao.atualizarSecao(s.id,a=>({...a,chamadaDeRolagem:{texto:a.chamadaDeRolagem?.texto??chamada?.texto??'',link:e.target.value}}))}><option value="">Escolher seção</option>{edicao.pagina?.secoes.filter(a=>a.id!==s.id).map(a=><option key={a.id} value={'#'+a.id}>{a.titulo||'Seção'}</option>)}</select></label>
+ </details>
+ <details className="conteudo-ajuste"><summary>Textos do acabamento visual</summary>
+ <label className="campo">Faixa inferior<input maxLength={80} value={acabamento?.barraInferior??''} onChange={e=>alterarAcabamento({barraInferior:e.target.value})}/></label>
+ <label className="campo">Rótulo numerado<input maxLength={40} value={acabamento?.rotuloNumerado??''} onChange={e=>alterarAcabamento({rotuloNumerado:e.target.value})}/></label>
+ {acabamento?.apresentacao==='abertura-com-marca'&&<label className="campo">Rótulo superior<input maxLength={60} value={acabamento.rotuloSuperior??''} onChange={e=>alterarAcabamento({rotuloSuperior:e.target.value})}/></label>}
+ {acabamento?.apresentacao==='fechamento-em-faixa'&&<><label className="campo">Crédito à esquerda<input maxLength={60} value={acabamento.faixaEsquerda??''} onChange={e=>alterarAcabamento({faixaEsquerda:e.target.value})}/></label><label className="campo">Crédito à direita<input maxLength={60} value={acabamento.faixaDireita??''} onChange={e=>alterarAcabamento({faixaDireita:e.target.value})}/></label></>}
+ </details>
+ <button type="button" className="composicao-acao" onClick={()=>edicao.abrirAjusteVisual?.(s.id,'','Esta seção')}>Ajustar aparência da seção</button>
  <div className="composicao-opcoes" role="group" aria-label="Elementos da seção">{s.componentes.map(c=><button type="button" key={c.id} data-conteudo-filho={c.id} aria-label={'Selecionar '+nomeDoComponente(c)} onClick={()=>edicao.localizarNaPrevia?.(s.id,c.id)}><MiniaturaDeComponente c={c}/><strong>{c.titulo||ROTULO_COMPONENTE[c.tipo]}</strong><small>{ROTULO_COMPONENTE[c.tipo]}</small></button>)}</div>
  </section>
 }
