@@ -195,3 +195,5 @@ Biblioteca Wikimedia Commons em Conteúdo e na importação de partículas: pesq
 - Campos de entrega e observações têm identificadores HTML únicos. O primeiro resumo mantém o endereço #meu-pedido para compatibilidade; os demais têm âncoras próprias.
 - Regressão local do arquivo cardapio-pedido-whatsapp.spec.ts: 8/8 PASS, incluindo dois cardápios na mesma página com produtos de mesmo ID e preços diferentes, retirada e entrega independentes, links de WhatsApp distintos e remoção isolada. O contador de itens também evita repetir IDs se a página for remontada; a navegação de ida e volta entre páginas não foi exercitada especificamente nesta rodada.
 - Build aprovado. Sem mudanças em clientes, banco real, produção ou números comerciais. A auditoria exaustiva da publicação dos 40 tipos continua pendente.
+
+- Complemento da validação: cenário publicado de dois cardápios ampliado com navegação para outra página e retorno, preservação do pedido e retirada, adição de novo item com identificador único e ausência de itens no segundo cardápio. Reteste local 1/1 PASS. Deploy 5dfd1a8 confirmado em homologação.

@@ -477,6 +477,8 @@ test('dois cardápios duplicados na mesma página mantêm pedidos e campos indep
  secao.componentes.push(copia)
  const whatsapp=site.paginas[0].secoes.flatMap(s=>s.componentes).find(c=>c.tipo==='whatsapp')!
  whatsapp.whatsapp!.perguntarEntrega=true
+ site.paginas[0].titulo='Vitrines QA'
+ site.paginas.push({id:'pagina-auxiliar-qa',titulo:'Sobre a loja QA',slug:'/sobre-qa',secoes:[{id:'secao-auxiliar-qa',titulo:'Sobre a loja',visivel:true,componentes:[{id:'texto-auxiliar-qa',tipo:'texto',titulo:'',texto:'Informações da loja QA',link:'',midia:'',itens:[],preco:'',exemplo:false}]}]})
  const publicado=await publicar(request,token,primeiro,site)
  expect(publicado.status(),await publicado.text()).toBe(200)
  const visita=await abrirSite(browser,primeiro)
@@ -505,5 +507,16 @@ test('dois cardápios duplicados na mesma página mantêm pedidos e campos indep
   await b.getByRole('button',{name:/Remover .* do pedido/}).click()
   await expect(b.locator('[data-item]')).toHaveCount(0)
   await expect(a.locator('[data-item]')).toHaveCount(1)
+  const nav=visita.site.getByRole('navigation',{name:'Navegação do site'})
+  await nav.getByRole('link',{name:'Sobre a loja QA',exact:true}).click()
+  await expect(menus).toHaveCount(0)
+  await nav.getByRole('link',{name:'Vitrines QA',exact:true}).click()
+  await expect(a.locator('[data-item]')).toHaveCount(1)
+  await expect(a.getByRole('radio',{name:'Retirada na loja'})).toBeChecked()
+  await a.locator('[data-adicionar="acai-300"]').click()
+  await expect(a.locator('[data-item]')).toHaveCount(2)
+  const itens=await a.locator('[data-item]').evaluateAll(es=>es.map(e=>e.getAttribute('data-item')))
+  expect(new Set(itens).size).toBe(2)
+  await expect(b.locator('[data-item]')).toHaveCount(0)
  }finally{await visita.pagina.context().close()}
 })
