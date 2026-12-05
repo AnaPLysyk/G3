@@ -1420,19 +1420,19 @@ h1.site-componente--titulo { margin-block: 0; }
   font-size: 24px;
   text-align: right;
 }
-.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca .site-editavel {
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel {
   display: block;
   width: 79px;
   min-width: 0;
   font-size: 0;
   white-space: nowrap;
 }
-.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca .site-editavel::before {
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel::before {
   content: var(--site-marca-linha-1);
   display: block;
   font-size: 34px;
 }
-.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca .site-editavel::after {
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel::after {
   content: var(--site-marca-linha-2);
   display: block;
   font-size: 24px;
@@ -1453,11 +1453,19 @@ h1.site-componente--titulo { margin-block: 0; }
   white-space: pre-line;
   text-wrap: normal;
 }
-.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > span,
-.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > em {
+.site-renderer .site-componente--titulo[data-destaque-ultima-linha] { position: relative; }
+.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > .site-titulo-formatado { display: block; }
+.site-renderer--edicao .site-componente--titulo[data-destaque-ultima-linha] > .site-editavel { position: absolute; inset: 0; opacity: 0; }
+.site-renderer--edicao .site-componente--titulo[data-destaque-ultima-linha]:focus-within > .site-titulo-formatado { visibility: hidden; }
+.site-renderer--edicao .site-componente--titulo[data-destaque-ultima-linha] > .site-editavel:focus { opacity: 1; }
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel:focus { font-size: 24px; white-space: normal; }
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel:focus::before,
+.site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel:focus::after { content: none; }
+.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > .site-titulo-formatado > span,
+.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > .site-titulo-formatado > em {
   display: block;
 }
-.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > em {
+.site-renderer .site-componente--titulo[data-destaque-ultima-linha] > .site-titulo-formatado > em {
   color: var(--site-accent);
   font-weight: inherit;
 }
@@ -1512,9 +1520,9 @@ h1.site-componente--titulo { margin-block: 0; }
   .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca { width: 63px; }
   .site-renderer[data-estrutura='loja-de-cardapio'] .acai-thais__marca { width: 63px; font-size: 28px; }
   .site-renderer[data-estrutura='loja-de-cardapio'] .acai-thais__marca small { font-size: 20px; }
-  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca .site-editavel { width: 63px; }
-  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca .site-editavel::before { font-size: 28px; }
-  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca .site-editavel::after { font-size: 20px; }
+  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel { width: 63px; }
+  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel::before { font-size: 28px; }
+  .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__marca > .site-editavel::after { font-size: 20px; }
   .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__topo nav { justify-content: flex-end; gap: 14px; font-size: 12px; }
   .site-renderer[data-estrutura='loja-de-cardapio'] .site-renderer__topo nav a[data-link-pedido] { display: none; }
   .site-renderer[data-estrutura='loja-de-cardapio'][data-cabecalho='transparente'] [data-apresentacao='abertura-de-loja']:not(#a) { padding-top: 0; padding-bottom: 100px; justify-content: flex-end; }

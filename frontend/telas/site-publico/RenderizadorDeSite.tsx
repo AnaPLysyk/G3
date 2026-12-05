@@ -727,8 +727,8 @@ function renderizarComponente({
     // Uma página tem um único h1: o título de abertura. Os demais títulos são h2.
     const Nivel = tituloPrincipal ? 'h1' : 'h2'
     const linhasDoTitulo = componente.titulo.split('\n')
-    if (!modoEdicao && destacaUltimaLinha(componente) && linhasDoTitulo.length > 1) {
-      return <Nivel className={classe} style={estilo} data-destaque-ultima-linha="1" onClick={selecionar}>{linhasDoTitulo.slice(0, -1).map((linha, posicao) => <span key={posicao}>{linha}</span>)}<em>{linhasDoTitulo[linhasDoTitulo.length - 1]}</em></Nivel>
+    if (destacaUltimaLinha(componente) && linhasDoTitulo.length > 1) {
+      return <Nivel className={classe} style={estilo} data-destaque-ultima-linha="1" onClick={selecionar}><span className="site-titulo-formatado" aria-hidden={modoEdicao ? true : undefined}>{linhasDoTitulo.slice(0, -1).map((linha, posicao) => <span key={posicao}>{linha}</span>)}<em>{linhasDoTitulo[linhasDoTitulo.length - 1]}</em></span>{modoEdicao && <Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco multilinha />}</Nivel>
     }
     return <Nivel className={classe} style={estilo} onClick={selecionar}><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Escreva o título" bloco /></Nivel>
   }
@@ -1627,7 +1627,7 @@ export default function RenderizadorDeSite({
                 {lojaDeCardapio && !modoEdicao
                   ? <span className="acai-thais__marca">{marcaLinha1}<small>{marcaLinha2}</small></span>
                   : <Editavel valor={site.nome} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: '', componenteId: null, campo: 'nomeDoSite' }, valor) : undefined} placeholder="Nome do seu site" />}
-                {(site.legenda||modoEdicao) && <small className="site-renderer__legenda"><Editavel valor={site.legenda??''} aoConfirmar={editarGlobal('legendaDoSite')} placeholder="Legenda da marca" /></small>}
+                {(site.legenda?.trim() || (modoEdicao && !lojaDeCardapio)) && <small className="site-renderer__legenda"><Editavel valor={site.legenda??''} aoConfirmar={editarGlobal('legendaDoSite')} placeholder="Legenda da marca" /></small>}
               </a>
             )}
             <nav aria-label="Navegação do site">

@@ -567,3 +567,46 @@ test('links de contato do cardapio abrem WhatsApp fora do iframe', async ({ requ
     await expect(site.locator('.cardapio__produto').first()).toBeVisible()
   } finally { await pagina.context().close() }
 })
+
+test('MVP Acai: editor e publicado exibem uma marca e o mesmo titulo formatado', async ({ request, page, browser }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente local.')
+  const { token } = await contaDoArquivo(request)
+  const { primeiro } = await enderecosDaConta(request, token)
+  const documento = criarSiteMvpAcai(NUMERO_A)
+  documento.logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR0YAAAAASUVORK5CYII='
+  documento.legenda = ''
+  expect((await publicar(request, token, primeiro, documento)).status()).toBe(200)
+  await page.goto('/')
+  await page.evaluate(t => sessionStorage.setItem('portfolio_access_token', t), token)
+  await page.reload()
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toBeVisible({timeout: 20000})
+  await expect(page.locator('.site-renderer__marca > img')).toHaveCount(1)
+  await expect(page.locator('.site-renderer__marca .site-editavel')).toHaveCount(1)
+  await expect(page.locator('.site-renderer__legenda')).toHaveCount(0)
+  const marca = page.locator('.site-renderer__marca > .site-editavel')
+  expect(await marca.evaluate(e => getComputedStyle(e, '::before').content)).toBe('"MVP"')
+  const titulo = page.locator('[data-apresentacao="abertura-de-loja"] .site-componente--titulo')
+  await expect(titulo.locator('.site-titulo-formatado')).toBeVisible()
+  const editavel = titulo.locator('.site-editavel')
+  await expect(editavel).toHaveCSS('opacity', '0')
+  await editavel.focus()
+  await expect(editavel).toHaveCSS('opacity', '1')
+  await editavel.blur()
+  await expect(editavel).toHaveCSS('opacity', '0')
+  // Igual viewport real: o emulador usa iframe de 1440x900, como o visitante.
+  await page.getByRole('button', {name:'Computador', exact:true}).hover()
+  await page.getByRole('button', {name:/Notebook amplo/}).click()
+  const quadro = page.frameLocator('iframe[title="Prévia responsiva do site"]')
+  const editado = quadro.locator('.site-titulo-formatado')
+  await expect(editado).toBeVisible()
+  const visitante = await abrirSite(browser, primeiro)
+  try {
+    const publicado = visitante.site.locator('.site-titulo-formatado')
+    await expect(publicado).toBeVisible()
+    await expect(visitante.site.locator('.site-renderer__marca > img')).toHaveCount(1)
+    await expect(visitante.site.locator('.acai-thais__marca')).toHaveText(/MVP\s*Açaí/)
+    await expect(visitante.site.locator('.site-renderer__legenda')).toHaveCount(0)
+    const medir = (el: Element) => ({texto:(el as HTMLElement).innerText, cor:getComputedStyle(el.querySelector('em')!).color, tamanho:getComputedStyle(el).fontSize})
+    expect(await editado.evaluate(medir)).toEqual(await publicado.evaluate(medir))
+  } finally { await visitante.pagina.context().close() }
+})
