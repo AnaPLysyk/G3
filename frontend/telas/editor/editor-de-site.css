@@ -1590,3 +1590,6 @@
 
 .site-editor .conteudo-voltar{justify-self:start;font-size:.7rem;padding:3px 5px;background:transparent;border:0;color:var(--texto-suave);min-height:26px}
 .site-editor .conteudo-voltar:hover{color:var(--acento)}
+
+.site-editor .conteudo-caminho{display:flex;flex-wrap:wrap;gap:2px 5px;min-width:0}
+.site-editor .conteudo-caminho .conteudo-voltar{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

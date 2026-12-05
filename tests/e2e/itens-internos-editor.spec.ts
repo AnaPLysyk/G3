@@ -76,10 +76,15 @@ test('carrossel identificado no conteúdo: editar título, adicionar e seleciona
 })
 
 
-for(const modelo of ['portfolio','cardapio','institucional'] as const){
- test('conteúdo contextual das seções e elementos do modelo '+modelo,async({page})=>{
-  test.setTimeout(180000)
-  const website=modelo==='portfolio'?(await import('../../frontend/telas/editor/modelo-portfolio-profissional')).criarSitePortfolioProfissional():modelo==='cardapio'?(await import('../../frontend/telas/editor/modelo-acai-da-thais')).criarSiteAcaiDaThais():(await import('../../frontend/telas/editor/modelo-g3-institucional')).criarSiteG3Institucional()
+const documentosAuditados=['portfolio','cardapio','institucional',...(process.env.E2E_AUDITORIA_PUBLICA==='1'?['ana','acai-mvp-4bd0b63f','prumo-g3-ce54e884']:[])]
+for(const modelo of documentosAuditados){
+ test('conteúdo contextual das seções e elementos do modelo '+modelo,async({page,request})=>{
+  test.setTimeout(300000)
+  test.skip(!!process.env.BASE_URL,'Auditoria somente no editor local isolado')
+  const real=!['portfolio','cardapio','institucional'].includes(modelo)
+  const documentoPublico=real?await request.get('https://g3-api-hml.onrender.com/api/v1/portfolios/'+modelo):undefined
+  if(documentoPublico)expect(documentoPublico.status()).toBe(200)
+  const website:ReturnType<typeof criarSite>=documentoPublico?(await documentoPublico.json()).conteudo.website:modelo==='portfolio'?(await import('../../frontend/telas/editor/modelo-portfolio-profissional')).criarSitePortfolioProfissional():modelo==='cardapio'?(await import('../../frontend/telas/editor/modelo-acai-da-thais')).criarSiteAcaiDaThais():(await import('../../frontend/telas/editor/modelo-g3-institucional')).criarSiteG3Institucional()
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>r.fulfill({json:{endereco:'qa-contexto-'+modelo,publicado:false,revisao:1,conteudo:{website,profile:{name:''}}}}))
   await page.goto('/')
@@ -99,6 +104,20 @@ for(const modelo of ['portfolio','cardapio','institucional'] as const){
      await secao.locator('[data-conteudo-filho="'+c.id+'"]').click()
      await expect(contexto).toHaveAttribute('data-conteudo-cid',c.id)
      await expect(contexto).toHaveAttribute('data-tipo-conteudo',c.tipo)
+     const visitarFilhos=async(pai:ReturnType<typeof criarComponente>,caminho:string[])=>{
+      await expect(contexto.locator('[data-conteudo-filho]')).toHaveCount(pai.filhos?.length??0)
+      for(const filho of pai.filhos??[]){
+       if(filho.bloqueadoEdicao)continue
+       await contexto.locator('[data-conteudo-filho="'+filho.id+'"]').click()
+       await expect(contexto).toHaveAttribute('data-conteudo-cid',filho.id)
+       await expect(contexto).toHaveAttribute('data-tipo-conteudo',filho.tipo)
+       await visitarFilhos(filho,[...caminho,filho.id])
+       await contexto.getByRole('button',{name:'Voltar ao elemento pai',exact:true}).click()
+       // Retorna ao pai sem remontar o caminho desde a seção.
+       await expect(contexto).toHaveAttribute('data-conteudo-cid',pai.id)
+      }
+     }
+     await visitarFilhos(c,[c.id])
      await contexto.getByRole('button',{name:'Voltar à seção',exact:false}).click()
      await expect(secao).toHaveAttribute('data-conteudo-sid',s.id)
     }

@@ -141,3 +141,108 @@ test('prévia da publicação e site publicado são iguais — G3 Institucional'
   await visitante.close()
   expect(divergencias, divergencias.join('\n')).toEqual([])
 })
+
+
+// Construção pela interface, sem importar modelo pronto nem gravar o documento por API.
+for(const tipo of ['portfolio','cardapio','institucional'] as const){
+ test('construcao do zero pela interface: '+tipo,async({page,browser})=>{
+  test.skip(!!process.env.BASE_URL,'Somente ambiente local descartável')
+  await page.setViewportSize({width:1440,height:900})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const nome='Estúdio QA '+tipo
+  await criarConta(page,nome)
+  const canvas=page.locator('.site-editor__moldura .site-renderer')
+  const biblioteca=page.getByRole('region',{name:'Inserção rápida'})
+  const busca=biblioteca.getByRole('searchbox',{name:'Buscar ou criar no editor'})
+  const contexto=page.getByRole('region',{name:'Conteúdo do elemento selecionado'})
+  const secao=page.getByRole('region',{name:'Conteúdo da seção selecionada'})
+  await expect(canvas.locator('[data-cid]')).toHaveCount(0)
+  const inserir=async(rotulo:string,tipo:string)=>{
+   await busca.fill(rotulo)
+   await biblioteca.getByRole('button',{name:'Inserir '+rotulo,exact:true}).click()
+   await expect(contexto).toHaveAttribute('data-tipo-conteudo',tipo)
+  }
+  const editar=async(rotulo:string,valor:string)=>{
+   await contexto.getByRole('button',{name:'Editar '+rotulo,exact:true}).click()
+   await contexto.getByRole('textbox',{name:rotulo,exact:true}).fill(valor)
+  }
+  const voltar=async()=>{await contexto.getByRole('button',{name:/Voltar à seção/}).click();await expect(secao).toBeVisible()}
+  const novaSecao=async()=>{await busca.fill('');await biblioteca.getByRole('button',{name:'Inserir seção vazia',exact:true}).click();await expect(secao).toBeVisible()}
+  await novaSecao()
+  await inserir('Título','titulo')
+  await editar('Texto do título',nome)
+  await voltar()
+  await inserir('Texto','texto')
+  await editar('Texto','Criado inteiramente no editor visual')
+  await voltar()
+  await novaSecao()
+  if(tipo==='portfolio'){
+   await inserir('Card','cartao')
+   await editar('Título','Projetos de qualidade')
+   await inserir('Container','container')
+   await editar('Título','Projeto independente')
+   await inserir('Texto','texto')
+   await editar('Texto','Automação e testes de API')
+   await voltar()
+   await inserir('Carrossel','carrossel')
+   await editar('Título','Demonstrações')
+   const itens=page.getByRole('region',{name:'Itens do elemento selecionado'})
+   await itens.getByRole('button',{name:'+ Adicionar imagem',exact:true}).click()
+   await itens.getByRole('textbox',{name:/Nova imagem.*endere/}).fill('/favicon.ico')
+   await itens.getByRole('button',{name:'Incluir imagem',exact:true}).click()
+  }else if(tipo==='cardapio'){
+   await inserir('Cardápio com pedido','cardapio')
+   await editar('Título do cardápio','Cardápio artesanal')
+   const menu=page.getByLabel('Produtos do elemento selecionado')
+   await menu.getByRole('button',{name:'+ Categoria',exact:true}).click()
+   await menu.getByLabel(/Nome da categoria/).last().fill('Copos')
+   await menu.getByRole('button',{name:'Criar produto +',exact:true}).click()
+   const produto=menu.locator('[data-produto-editor]').last()
+   await expect(produto).toHaveAttribute('open','')
+   await produto.getByLabel('Nome',{exact:true}).fill('Açaí especial')
+   await produto.getByLabel('Tamanho',{exact:true}).fill('500 ml')
+   await produto.getByLabel('Preço (R$)',{exact:true}).fill('19,90')
+   await voltar()
+   await busca.fill('WhatsApp')
+   await biblioteca.getByRole('button',{name:'Inserir WhatsApp',exact:true}).click()
+   const modal=page.getByRole('dialog',{name:'Configurar WhatsApp'})
+   await modal.getByRole('textbox',{name:/Número comercial/}).fill('5511999998888')
+   await modal.getByRole('button',{name:'Adicionar componente',exact:true}).click()
+  }else{
+   await inserir('Card','cartao')
+   await editar('Título','Soluções digitais')
+   await inserir('Cena 3D','cena-3d')
+   await editar('Título da cena','Tecnologia em movimento')
+   await page.getByRole('button',{name:'Aparência',exact:true}).click()
+   const estudio=page.getByRole('region',{name:'Estúdio 3D'})
+   await estudio.getByRole('slider',{name:'Quantidade de objetos',exact:true}).fill('2')
+   await estudio.getByRole('button',{name:'Editar objeto 2',exact:true}).click()
+   await estudio.getByLabel('Forma do objeto 2',{exact:true}).selectOption('esfera')
+   await estudio.getByLabel('Cor do objeto 2',{exact:true}).fill('#005862')
+  }
+  await page.getByRole('button',{name:'Aparência',exact:true}).click()
+  await page.locator('.aparencia').getByRole('slider',{name:'Opacidade',exact:true}).fill('88')
+  await page.getByRole('button',{name:'Salvar rascunho'}).click()
+  await expect(page.getByRole('status').filter({hasText:'Rascunho salvo'})).toBeVisible()
+  await page.reload()
+  await expect(canvas).toContainText(nome)
+  await page.getByRole('button',{name:'Publicar',exact:true}).click()
+  await expect(page.getByRole('status').filter({hasText:'salvas e publicadas'})).toBeVisible({timeout:20000})
+  const endereco=await page.evaluate(async()=>{const r=await fetch('/api/v1/me/portfolio',{headers:{Authorization:'Bearer '+sessionStorage.getItem('portfolio_access_token')}});return (await r.json()).endereco})
+  await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+  const visitante=await browser.newContext({baseURL:test.info().project.use.baseURL,viewport:{width:1440,height:900},reducedMotion:'reduce'})
+  try{
+   const publico=await visitante.newPage()
+   await publico.goto('/p/'+endereco)
+   const site=publico.frameLocator('iframe.prototype-frame').locator('.site-renderer')
+   const respostaPublica=await publico.request.get('/api/v1/portfolios/'+encodeURIComponent(endereco))
+   expect(respostaPublica.status()).toBe(200)
+   await expect(site).toContainText(nome,{timeout:20000})
+   await expect(site).toContainText(tipo==='portfolio'?'Automação e testes de API':tipo==='cardapio'?'Açaí especial':'Tecnologia em movimento')
+   for(const tela of [TELAS[0],TELAS[3]]){
+    await page.setViewportSize(tela);await publico.setViewportSize(tela)
+    await expect.poll(async()=>JSON.stringify(await fotografar(canvas))===JSON.stringify(await fotografar(site)),{timeout:10000}).toBe(true)
+   }
+  }finally{await visitante.close()}
+ })
+}
