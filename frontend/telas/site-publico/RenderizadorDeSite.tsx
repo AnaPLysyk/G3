@@ -997,7 +997,7 @@ function renderizarComponente({
   }
   if(componente.tipo==='cena-3d'&&['frente','atras'].includes(componente.cena3d?.passarela?.video?.textoCamada??'')){
     const v=componente.cena3d!.passarela!.video!,fundo=componente.cena3d!.passarela!.fundo
-    return <figure className={classe+' site-vitrine-camadas'} data-texto-camada={v.textoCamada} data-vitrine-edicao={modoEdicao?'sim':undefined} style={{...estilo,background:v.fundoTransparente?'transparent':fundo}} onClick={selecionar}>
+    return <figure className={classe+' site-vitrine-camadas'} data-texto-camada={v.textoCamada} data-revelar-marca={v.revelarMarcaNoFim&&v.reproduzirUmaVez?'sim':undefined} data-vitrine-edicao={modoEdicao?'sim':undefined} style={{...estilo,background:v.fundoTransparente?'transparent':fundo}} onClick={selecionar}>
       <div className="site-vitrine-camadas__video"><Cena3D config={componente.cena3d} modoEdicao={modoEdicao} semMovimento={aparencia.movimento==='nenhum'} aoSelecionarObjeto={aoSelecionarObjeto3D}/></div>
       <div className="site-vitrine-camadas__texto">{(titulo||modoEdicao)&&<figcaption><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Titulo da vitrine"/></figcaption>}{(texto||modoEdicao)&&<p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Legenda da vitrine"/></p>}</div>
     </figure>

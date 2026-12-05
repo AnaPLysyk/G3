@@ -1520,6 +1520,10 @@ components:
                       enum:
                         - contain
                         - cover
+                    reproduzirUmaVez:
+                      type: boolean
+                    revelarMarcaNoFim:
+                      type: boolean
                     pontos:
                       type: array
                       maxItems: 6
@@ -1620,6 +1624,10 @@ components:
                       enum:
                         - contain
                         - cover
+                    reproduzirUmaVez:
+                      type: boolean
+                    revelarMarcaNoFim:
+                      type: boolean
                     pontos:
                       type: array
                       maxItems: 6

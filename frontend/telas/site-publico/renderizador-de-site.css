@@ -4037,3 +4037,15 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 
 /* G3: a largura configurada pertence à marca visível, não à camada que ocupa a seção. */
 .site-renderer[data-estrutura='institucional-em-colunas']:not(#a) [data-apresentacao='abertura-com-marca']:not(#a) > .site-renderer__componentes > .site-componente--marca-animada.site-largura { width: 100%; justify-self: stretch; margin: 0; }
+
+/* Entrada breve: manter a marca editável e revelá-la somente ao final no site público. */
+.site-vitrine-camadas[data-revelar-marca=sim]:not([data-vitrine-edicao]) .site-vitrine-camadas__texto{transition:opacity .35s ease,transform .35s ease}
+.site-vitrine-camadas[data-revelar-marca=sim]:not([data-vitrine-edicao]):not(:has([data-intro-estado=final],[data-intro-estado=erro])) .site-vitrine-camadas__texto{opacity:0;transform:translateY(8px)}
+@media(prefers-reduced-motion:reduce){.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto{transition:none!important;opacity:1!important;transform:none!important}}
+
+/* Marca e chamada da introdu??o cinematogr?fica: n?o disputar o rosto nem a pose. */
+.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto{align-self:start;padding-top:clamp(14px,3vw,42px);padding-bottom:0}
+.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto figcaption{font-size:clamp(24px,5.2vw,72px);font-weight:800;letter-spacing:-.035em;text-shadow:0 3px 25px #000}
+.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto p{color:var(--site-accent,#c7f342);font-weight:700;letter-spacing:.16em;font-size:clamp(10px,1.2vw,16px);text-shadow:0 2px 12px #000}
+.site-renderer__secao:has(.site-vitrine-camadas[data-revelar-marca=sim]) .site-componente--botao{color:var(--site-local-text,var(--bt-ink,#101315))!important;background:var(--bt-fill,var(--site-button,#c7f342))!important;border:1px solid var(--bt-fill,var(--site-button,#c7f342))!important;font-weight:800;text-shadow:none!important}
+@media(max-width:600px){.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto{padding-top:12px}.site-vitrine-camadas[data-revelar-marca=sim] .site-vitrine-camadas__texto figcaption{font-size:clamp(24px,7vw,40px)}}

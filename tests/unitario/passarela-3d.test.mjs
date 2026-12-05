@@ -96,3 +96,12 @@ test('qualidade, enquadramento e tela cheia preservam somente valores suportados
  assert.equal(normalizarPassarela({telaCheia:true}).telaCheia,true)
  assert.equal(normalizarPassarela({telaCheia:false}).telaCheia,undefined)
 })
+
+test('intro cinematografica preserva somente flags booleanas e a revelacao depende da entrada unica',()=>{
+ const c=normalizarVideoPassarela({inicio:0,fim:3.4,reproduzirUmaVez:true,revelarMarcaNoFim:true})
+ assert.equal(c.reproduzirUmaVez,true)
+ assert.equal(c.revelarMarcaNoFim,true)
+ assert.equal(normalizarPassarela({video:c}).video.revelarMarcaNoFim,true)
+ assert.equal(normalizarVideoPassarela({revelarMarcaNoFim:true}).revelarMarcaNoFim,undefined)
+ assert.equal(normalizarVideoPassarela({reproduzirUmaVez:'true'}).reproduzirUmaVez,undefined)
+})

@@ -2,14 +2,16 @@ import {useEffect,useRef,useState} from 'react'
 import {normalizarPassarela,recortarCorVideo,type ConfigPassarela3D} from '../../compartilhado/passarela-3d'
 
 export default function PassarelaVideo({config,semMovimento=false,modoEdicao,secundario=false}:{config:Partial<ConfigPassarela3D>;semMovimento?:boolean;modoEdicao:boolean;secundario?:boolean}){
- const c=normalizarPassarela(config),v=c.video!,chave=JSON.stringify([v.url,v.inicio,v.fim,v.recorte,v.intensidade,v.suavidade,v.qualidade,c.movimento,c.velocidade])
+ const c=normalizarPassarela(config),v=c.video!,chave=JSON.stringify([v.url,v.inicio,v.fim,v.recorte,v.intensidade,v.suavidade,v.qualidade,c.movimento,c.velocidade,v.reproduzirUmaVez,v.revelarMarcaNoFim])
  const profundidade=useRef(v.profundidade);profundidade.current=v.profundidade
  const palco=useRef<HTMLDivElement>(null),video=useRef<HTMLVideoElement>(null),canvas=useRef<HTMLCanvasElement>(null)
  const [ia,setIa]=useState('inativa'),[erro,setErro]=useState(''),[pausa,setPausa]=useState(false),[reduzido,setReduzido]=useState(false)
  useEffect(()=>{
   const el=palco.current,m=video.current,tela=canvas.current,win=el?.ownerDocument.defaultView
   if(!el||!m||!tela||!win||!v.url)return
-  let frame=0,visivel=false,vivo=true,pronto=false
+  let frame=0,visivel=false,vivo=true,pronto=false,concluido=false
+  const umaVez=v.reproduzirUmaVez===true&&c.movimento==='automatico'
+  el.dataset.introEstado=umaVez?'aguardando':'continua'
   let segmentador:Awaited<ReturnType<typeof import('../../compartilhado/segmentacao-humana').criarSegmentadorHumano>>|undefined,carregandoIA=false,ultimoIA=-Infinity
   const fonteIA=el.ownerDocument.createElement('canvas'),ctxIA=fonteIA.getContext('2d')
   setIa(v.recorte==='ia'?'aguardando':'inativa')
@@ -38,7 +40,7 @@ export default function PassarelaVideo({config,semMovimento=false,modoEdicao,sec
      recortarCorVideo(img.data,v.recorte,v.intensidade,v.suavidade)
      ctx.putImageData(img,0,0)
     }
-   }catch{setErro('Nao foi possivel processar o video. Verifique o CORS da hospedagem.');parar();vivo=false}
+   }catch{el.dataset.introEstado='erro';setErro('Nao foi possivel processar o video. Verifique o CORS da hospedagem.');parar();vivo=false}
   }
   const scroll=()=>{if(!pronto||!visivel||pausa||reduzir||c.movimento!=='rolagem')return
    const r=el.getBoundingClientRect(),p=Math.min(1,Math.max(0,(win.innerHeight-r.top)/(win.innerHeight+r.height))),[a,b]=limites()
@@ -46,15 +48,16 @@ export default function PassarelaVideo({config,semMovimento=false,modoEdicao,sec
   }
   let ultimoQuadro=-1
   const tick=()=>{frame=0;if(!vivo||!visivel||pausa||reduzir||el.ownerDocument.hidden)return
-   const [a,b]=limites();if(m.currentTime>=b||m.currentTime<a)m.currentTime=a
+   const [a,b]=limites();if(umaVez&&m.currentTime>=Math.max(a,b-.045)){concluir();return}if(m.currentTime>=b||m.currentTime<a)m.currentTime=a
    if(m.currentTime!==ultimoQuadro){ultimoQuadro=m.currentTime;desenho()}if(vivo)frame=win.requestAnimationFrame(tick)
   }
-  const iniciar=()=>{if(!vivo||!pronto||!visivel||pausa||reduzir||el.ownerDocument.hidden){parar();return}
-   if(c.movimento==='rolagem'){m.pause();scroll();desenho()}else{m.playbackRate=c.velocidade/100;void m.play().catch(()=>{if(vivo){setErro('Reproducao automatica indisponivel.');parar();}});if(!frame)frame=win.requestAnimationFrame(tick)}
+  const concluir=()=>{if(!vivo||concluido)return;concluido=true;parar();const [a,b]=limites();const fim=Math.max(a,b-.05);if(Math.abs(m.currentTime-fim)>.015)m.currentTime=fim;else desenho();el.dataset.introEstado='final'}
+  const iniciar=()=>{if(concluido||!vivo||!pronto||!visivel||pausa||reduzir||el.ownerDocument.hidden){parar();return}if(umaVez)el.dataset.introEstado='reproduzindo'
+   if(c.movimento==='rolagem'){m.pause();scroll();desenho()}else{m.playbackRate=c.velocidade/100;void m.play().catch(()=>{if(vivo){el.dataset.introEstado='erro';setErro('Reproducao automatica indisponivel.');parar();}});if(!frame)frame=win.requestAnimationFrame(tick)}
   }
-  const metadata=()=>{if(!Number.isFinite(m.duration)||m.duration<=0){setErro('Video sem duracao valida.');return}pronto=true;const [a,b]=limites();if(m.currentTime<a||m.currentTime>=b)m.currentTime=a;iniciar()}
-  const reiniciar=()=>{if(vivo&&pronto&&!pausa&&!reduzir&&visivel&&c.movimento==='automatico'){m.currentTime=limites()[0];iniciar()}}
-  const falha=()=>{if(vivo){setErro('Video indisponivel. Confira o link e a permissao CORS.');parar()}}
+  const metadata=()=>{if(!Number.isFinite(m.duration)||m.duration<=0){el.dataset.introEstado='erro';setErro('Video sem duracao valida.');return}pronto=true;const [a,b]=limites();if(umaVez&&reduzir){concluir();return}if(m.currentTime<a||m.currentTime>=b)m.currentTime=a;iniciar()}
+  const reiniciar=()=>{if(umaVez){concluir();return}if(vivo&&pronto&&!pausa&&!reduzir&&visivel&&c.movimento==='automatico'){m.currentTime=limites()[0];iniciar()}}
+  const falha=()=>{if(vivo){el.dataset.introEstado='erro';setErro('Video indisponivel. Confira o link e a permissao CORS.');parar()}}
   const limparProfundidade=()=>{el.style.setProperty('--video-x','0px');el.style.setProperty('--video-y','0px')}
   const mover=(e:PointerEvent)=>{if(reduzir||pausa||!visivel||!profundidade.current||e.pointerType==='touch')return;const r=el.getBoundingClientRect(),forca=profundidade.current*.28;el.style.setProperty('--video-x',((e.clientX-r.left)/Math.max(1,r.width)-.5)*forca+'px');el.style.setProperty('--video-y',((e.clientY-r.top)/Math.max(1,r.height)-.5)*forca+'px')}
   limparProfundidade();el.addEventListener('pointermove',mover);el.addEventListener('pointerleave',limparProfundidade)
@@ -70,6 +73,6 @@ export default function PassarelaVideo({config,semMovimento=false,modoEdicao,sec
   {v.recorte==='ia'&&(ia==='aguardando'||ia==='carregando')&&v.url&&<div className="site-passarela-estado site-passarela-aviso" role="status">Preparando recorte por IA...</div>}
   {erro&&<div className="site-passarela-estado site-passarela-aviso" role="status">{erro}</div>}
   {v.url&&v.pontos?.map((p,i)=>p.titulo&&(modoEdicao||p.link)&&<span key={i} className="site-vitrine-ponto" style={{left:p.x+'%',top:p.y+'%'}}>{modoEdicao?<span title={p.titulo} aria-label={p.titulo}>{i+1}</span>:<a href={p.link} target="_blank" rel="noopener noreferrer" aria-label={p.titulo} title={p.titulo}>{i+1}<span>{p.titulo}</span></a>}</span>)}
-  {v.url&&!semMovimento&&!reduzido&&!modoEdicao&&<button className="site-passarela-pausa" type="button" aria-pressed={pausa} onClick={()=>setPausa(p=>!p)}>{pausa?'Retomar video':'Pausar video'}</button>}
+  {v.url&&!semMovimento&&!reduzido&&!modoEdicao&&(!v.reproduzirUmaVez||c.movimento!=='automatico'||(v.fim-v.inicio)/(c.velocidade/100)>5)&&<button className="site-passarela-pausa" type="button" aria-pressed={pausa} onClick={()=>setPausa(p=>!p)}>{pausa?'Retomar video':'Pausar video'}</button>}
  </div>
 }
