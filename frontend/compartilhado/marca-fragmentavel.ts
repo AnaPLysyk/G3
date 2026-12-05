@@ -121,6 +121,8 @@ export interface ControleDaMarca {
 // `area` (opcional): elemento que o canvas passa a cobrir (por exemplo a seção da abertura). Assim os pedaços
 // podem voar por toda a seção, e não só dentro da caixa da imagem; a imagem continua desenhada no lugar dela.
 export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement, config: ConfigDaMarca, semMovimento: boolean, area?: HTMLElement | null): ControleDaMarca | null {
+  const documento = canvas.ownerDocument
+  const janela = documento.defaultView ?? window
   const g = canvas.getContext('2d')
   if (!g || !imagem.naturalWidth) return null
   let malha: Triangulo[]
@@ -153,7 +155,7 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     const posicao = imagem.getBoundingClientRect(), tela = canvas.getBoundingClientRect()
     caixaDaImagem = { x: posicao.left - tela.left, y: posicao.top - tela.top, w: posicao.width || canvas.clientWidth, h: posicao.height || canvas.clientHeight }
     // Até 2x: em telas de alta densidade (notebooks e celulares) as bordas da marca ficam nítidas, sem serrilhado.
-    const d = Math.min(window.devicePixelRatio || 1, medidor.nivel >= 1 ? 1 : 2)
+    const d = Math.min(janela.devicePixelRatio || 1, medidor.nivel >= 1 ? 1 : 2)
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * d))
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * d))
     desenhar(0)
@@ -220,7 +222,7 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
 
   const passo = (agora: number) => {
     quadro = 0
-    if (pausado || document.hidden || !visivel) return
+    if (pausado || documento.hidden || !visivel) return
     if (ultimo && medidor.registrar(agora - ultimo)) {
       if (medidor.nivel >= 3) {
         // Aparelho sem fôlego: a marca volta inteira e fica parada (o botão "Reconstruir" ainda a anima).
@@ -236,9 +238,9 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     ultimo = agora; tempo += dt
     energiaDaRolagem = energiaDaRolagem < 0.002 ? 0 : energiaDaRolagem * Math.exp(-dt / 2.5)
     desenhar(dt)
-    quadro = requestAnimationFrame(passo)
+    quadro = janela.requestAnimationFrame(passo)
   }
-  const rodar = () => { if (!quadro && !pausado && visivel && !document.hidden) quadro = requestAnimationFrame(passo) }
+  const rodar = () => { if (!quadro && !pausado && visivel && !documento.hidden) quadro = janela.requestAnimationFrame(passo) }
 
   // Em captura porque 'scroll' não sobe até a janela quando a rolagem acontece dentro de um elemento (rolagem lateral).
   const aoRolar = () => { if (config.rupturaNaRolagem && !semMovimento) { energiaDaRolagem = Math.min(1, energiaDaRolagem + 0.07); rodar() } }
@@ -254,10 +256,10 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
   redimensionamento.observe(area ?? canvas)
   redimensionamento.observe(imagem)
   visibilidade.observe(canvas)
-  window.addEventListener('pointermove', aoMover, { passive: true })
-  window.addEventListener('scroll', aoRolar, { passive: true, capture: true })
-  window.addEventListener('blur', aoSair)
-  document.addEventListener('visibilitychange', aoMudarVisibilidade)
+  janela.addEventListener('pointermove', aoMover, { passive: true })
+  janela.addEventListener('scroll', aoRolar, { passive: true, capture: true })
+  janela.addEventListener('blur', aoSair)
+  documento.addEventListener('visibilitychange', aoMudarVisibilidade)
   medir()
 
   return {
@@ -269,16 +271,16 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     },
     alternarPausa() {
       pausado = !pausado
-      if (pausado) { cancelAnimationFrame(quadro); quadro = 0 } else { ultimo = 0; rodar() }
+      if (pausado) { janela.cancelAnimationFrame(quadro); quadro = 0 } else { ultimo = 0; rodar() }
       return pausado
     },
     parar() {
-      if (quadro) cancelAnimationFrame(quadro)
+      if (quadro) janela.cancelAnimationFrame(quadro)
       redimensionamento.disconnect(); visibilidade.disconnect()
-      window.removeEventListener('pointermove', aoMover)
-      window.removeEventListener('scroll', aoRolar, { capture: true })
-      window.removeEventListener('blur', aoSair)
-      document.removeEventListener('visibilitychange', aoMudarVisibilidade)
+      janela.removeEventListener('pointermove', aoMover)
+      janela.removeEventListener('scroll', aoRolar, { capture: true })
+      janela.removeEventListener('blur', aoSair)
+      documento.removeEventListener('visibilitychange', aoMudarVisibilidade)
     },
   }
 }

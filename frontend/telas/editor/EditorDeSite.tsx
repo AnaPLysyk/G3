@@ -787,6 +787,9 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
         ...itemPagina,
         secoes: itemPagina.secoes.map((itemSecao) => {
           if (itemSecao.id !== alvo.secaoId) return itemSecao
+          const camposAcabamento = { rotuloNumerado: 40, rotuloSuperior: 60, barraInferior: 80, faixaEsquerda: 60, faixaDireita: 60 } as const
+          const campoAcabamento = alvo.campo as keyof typeof camposAcabamento
+          if (Object.prototype.hasOwnProperty.call(camposAcabamento, campoAcabamento)) return { ...itemSecao, estilo: { ...itemSecao.estilo, [campoAcabamento]: valor.slice(0, camposAcabamento[campoAcabamento]) } }
           if (alvo.campo === 'tituloDaSecao') return { ...itemSecao, titulo: valor.slice(0, 120) }
           if (alvo.campo === 'rotuloDoMenu') return {...itemSecao,rotuloDoMenu:valor.slice(0,40)}
            if (alvo.campo === 'sobretituloDaSecao') return { ...itemSecao, sobretitulo: valor.slice(0, 80) }

@@ -101,6 +101,9 @@ function estiloLocal(estilo: EstiloDoSite | undefined, aparencia: AparenciaDoSit
     ['--site-anim-intensidade' as string]: estilo?.intensidadeLocal === undefined ? undefined : String(limitar(estilo.intensidadeLocal,0,100)),
     ['--site-anim-atraso' as string]: `${limitar(estilo?.atrasoLocalMs ?? 0,0,1500)}ms`,
     ['--site-anim-curva' as string]: estilo?.curvaLocal === 'linear' ? 'linear' : estilo?.curvaLocal === 'suave' ? 'ease-in-out' : 'cubic-bezier(.2,.7,.2,1)',
+    ['--site-local-text' as string]: estilo?.corDoTexto ? corSegura(estilo.corDoTexto, aparencia.corDoTexto) : undefined,
+    ['--site-local-link' as string]: estilo?.corDoLink ? corSegura(estilo.corDoLink, aparencia.corDoLink) : undefined,
+    ['--site-local-bg' as string]: estilo?.corDeFundo ? corSegura(estilo.corDeFundo, aparencia.corDeFundo) : undefined,
     ['--site-heading' as string]: estilo?.corDosTitulos ? corSegura(estilo.corDosTitulos, aparencia.corDosTitulos) : undefined,
     ['--site-accent' as string]: estilo?.corDeDestaque ? corSegura(estilo.corDeDestaque, aparencia.corDeDestaque) : undefined,
     ['--site-button' as string]: estilo?.corDoBotao ? corSegura(estilo.corDoBotao, aparencia.corDoBotao) : undefined,
@@ -275,8 +278,8 @@ function MarcaAnimada({ url, nome, config, semMovimento, controlesFora }: { url:
   }, [url, chave, reduzido])
   const controles = animada && !reduzido ? (
     <div className="site-marca__controles">
-      <button type="button" onClick={() => controle.current?.reconstruir()}>↻ Reconstruir marca</button>
-      <button type="button" aria-pressed={pausada} onClick={() => setPausada(Boolean(controle.current?.alternarPausa()))}>{pausada ? '▷ Continuar' : 'Ⅱ Pausar'}</button>
+      <button type="button" onClick={(evento) => { evento.stopPropagation(); controle.current?.reconstruir(); setPausada(false) }}>↻ Reconstruir marca</button>
+      <button type="button" aria-pressed={pausada} onClick={(evento) => { evento.stopPropagation(); setPausada(Boolean(controle.current?.alternarPausa())) }}>{pausada ? '▷ Continuar' : 'Ⅱ Pausar'}</button>
     </div>
   ) : null
   // No G3 os controles vivem na faixa inferior do hero (irmãos da marca), não sob o logotipo.
@@ -366,7 +369,7 @@ function estiloDaPagina(aparencia: AparenciaDoSite): CSSProperties {
   }
 }
 
-export type CampoEditavel = 'legendaDoSite' | 'chamadaDoSite' | 'rodapeEsquerda' | 'rodapeDireita' | 'rodapeLema' | 'rodapeComplemento' | 'rodapeAviso' | 'rotuloDoMenu' | 'nomeDoSite' | 'tituloDaSecao' | 'sobretituloDaSecao' | 'chamadaDeRolagem' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
+export type CampoEditavel = 'legendaDoSite' | 'chamadaDoSite' | 'rodapeEsquerda' | 'rodapeDireita' | 'rodapeLema' | 'rodapeComplemento' | 'rodapeAviso' | 'rotuloDoMenu' | 'nomeDoSite' | 'tituloDaSecao' | 'sobretituloDaSecao' | 'chamadaDeRolagem' | 'rotuloNumerado' | 'rotuloSuperior' | 'barraInferior' | 'faixaEsquerda' | 'faixaDireita' | 'titulo' | 'texto' | 'preco' | 'item' | 'subtitulo'
 export interface AlvoDeTexto {
   secaoId: string
   componenteId: string | null
@@ -743,10 +746,8 @@ function renderizarComponente({
   if (componente.tipo === 'marca-animada') {
     if (!media && !modoEdicao) return null
     if (!media) return <div className={`${classe} site-midia-vazia`} role="img" aria-label="Logotipo ainda não configurado" data-vazio-imagem="1" onClick={selecionar}>Clique para adicionar o logotipo</div>
-    // No modo edição a imagem fica estática: clicar nela troca o arquivo, como nas outras imagens.
-    // Mesma estrutura do site publicado (.site-marca), só que parada: assim a posição e o tamanho coincidem.
-    if (modoEdicao) return <figure className={classe} style={estilo} onClick={selecionar}><div className="site-marca"><img className="site-marca__imagem" src={media} alt={textoAlternativo(componente)} /></div></figure>
-    return <div className={classe} style={estilo}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={marcaComPadraoDaG3(componente.marca, secaoId)} semMovimento={aparencia.movimento === 'nenhum'} controlesFora={componente.marca?.controlesFora ?? secaoId === 'g3-abertura'} /></div>
+    // Editor e publicação compartilham a mesma animação; apenas a seleção é exclusiva da edição.
+    return <div className={classe} style={estilo} onClick={selecionar}><MarcaAnimada url={media} nome={titulo || 'Logotipo'} config={marcaComPadraoDaG3(componente.marca, secaoId)} semMovimento={aparencia.movimento === 'nenhum'} controlesFora={componente.marca?.controlesFora ?? secaoId === 'g3-abertura'} /></div>
   }
   if (componente.tipo === 'galeria' || componente.tipo === 'carrossel') {
     // Cada foto lembra de onde veio (mídia principal ou item da lista) para trocar ou remover a certa.
@@ -1156,7 +1157,7 @@ function renderizarComponente({
     <article className={classe} style={estilo} onClick={selecionar}>
       {media
         ? componente.subtitulo?.trim()
-          ? <figure className="site-produto__midia"><img src={media} alt={textoAlternativo(componente)} loading="lazy" /><figcaption>{componente.subtitulo}</figcaption></figure>
+          ? <figure className="site-produto__midia"><img src={media} alt={textoAlternativo(componente)} loading="lazy" /><figcaption><Editavel valor={componente.subtitulo} aoConfirmar={editar('subtitulo')} placeholder="Legenda da imagem" /></figcaption></figure>
           : <img src={media} alt={textoAlternativo(componente)} loading="lazy" />
         : (componente.tipo === 'produto' || componente.tipo === 'projeto') && <div className="site-foto" aria-hidden={modoEdicao ? undefined : 'true'} data-vazio-imagem={modoEdicao ? '1' : undefined} title={modoEdicao ? 'Clique para adicionar imagem' : undefined}><span>{emoji}</span>{modoEdicao && <em>Clique para adicionar imagem</em>}</div>}
       {emVitrine ? <div className="site-produto__texto">{conteudoDoCartao}</div> : conteudoDoCartao}
@@ -1207,6 +1208,7 @@ function Componente(props: PropsDoComponente) {
     'data-card-formato': ['cartao','produto','projeto'].includes(props.componente.tipo) ? props.componente.formato : undefined,
     'data-botao-local': props.componente.estilo?.estiloDosBotoes,
   }
+  if (props.componente.tipo === 'titulo') extra.id = 'titulo-' + props.componente.id
   if (!props.modoEdicao && props.enderecoPublico) {extra['data-desempenho-componente']=props.componente.id;const acoes=acoesDoComponente(props.componente,props.linkPadrao);if(acoes.length)extra['data-desempenho-acoes']=acoes.join(' ')}
   if (props.modoEdicao) {
     extra['data-cid'] = props.componente.id
@@ -1259,6 +1261,7 @@ export default function RenderizadorDeSite({
   // "Em qualquer nível" e "na ordem da página": o elemento vem antes dos filhos, como no HTML.
   const componentesComFilhos = (secao: SecaoDoSite) => todosOsComponentes(secao.componentes, modoEdicao)
   const idDoTituloPrincipal = secoes.flatMap(componentesComFilhos).find((componente) => componente.tipo === 'titulo')?.id
+  const titulosDoCapitulo = documentacao && pagina?.slug.startsWith('documentacao-') ? secoes.flatMap(componentesComFilhos).filter(c => c.tipo === 'titulo' && c.id !== idDoTituloPrincipal && c.titulo.trim()) : []
   const temCtaFixo = !modoEdicao && secoes.some((secao) => componentesComFilhos(secao).some((componente) => componente.tipo === 'cta-fixo' && componente.titulo.trim()))
   const digitos = (site.whatsapp ?? '').replace(/\D/g, '')
   const numeroDoWhatsapp = digitos.length >= 10 && digitos.length <= 15 ? (digitos.length <= 11 ? `55${digitos}` : digitos) : ''
@@ -1675,7 +1678,7 @@ export default function RenderizadorDeSite({
           </header>
         )}
         {pagina && <main id="site-inicio" className="site-renderer__pagina" ref={trilho}>
-          {documentacao && !modoEdicao && (pagina.slug === 'manual' || pagina.slug.startsWith('documentacao-')) && <aside className="docs-navegacao" aria-label="Navegação do manual">
+          {documentacao && !modoEdicao && (pagina.slug === 'manual' || pagina.slug.startsWith('documentacao-')) && <aside className="docs-navegacao" style={{gridRow: "1 / span " + Math.max(1, secoes.length)}} aria-label="Navegação do manual">
             <label>Buscar no manual<input type="search" value={buscaDocs} onChange={e => setBuscaDocs(e.target.value)} placeholder="Buscar assunto" /></label>
             {(() => {
               const manual = site.paginas.find(p => p.slug === 'manual');
@@ -1687,6 +1690,9 @@ export default function RenderizadorDeSite({
                 return destinos.length > 0 && <details key={grupo.id} open={Boolean(termos) || pagina.slug === 'manual' || destinos.some(p => p.id === pagina.id)}><summary>{grupo.titulo}</summary>{destinos.map(p => <a key={p.id} href={'#pagina-' + p.slug} aria-current={p.id === pagina.id ? 'page' : undefined}>{p.titulo}</a>)}</details>
               });
             })()}
+          </aside>}
+          {documentacao && !modoEdicao && titulosDoCapitulo.length > 0 && <aside className="docs-sumario" aria-label="Sumário do capítulo" style={{gridRow: "1 / span " + Math.max(1, secoes.length)}}>
+            <details open><summary>Neste capítulo</summary><nav aria-label="Tópicos do capítulo">{titulosDoCapitulo.map(c => <a key={c.id} href={"#titulo-" + c.id} onClick={evento => { evento.preventDefault(); raiz.current?.ownerDocument.getElementById("titulo-" + c.id)?.scrollIntoView({block:"start",behavior:"auto"}) }}>{c.titulo}</a>)}</nav></details>
           </aside>}
           {secoes.map((secao) => {
             const itensDaSecao = componentesDaSecao(secao)
@@ -1750,8 +1756,9 @@ export default function RenderizadorDeSite({
                     </div>
                   )}
                 </div>
-              ) : (secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))) && <h2><Editavel valor={secao.titulo} aoConfirmar={modoEdicao && aoEditarTexto ? (valor) => aoEditarTexto({ secaoId: secao.id, componenteId: null, campo: 'tituloDaSecao' }, valor) : undefined} placeholder="Título da seção" bloco /></h2>}
+              ) : (acabamento?.rotuloNumerado || ((secao.titulo || modoEdicao) && (itensDaSecao[0]?.tipo !== 'cardapio' && (itensDaSecao[0]?.tipo !== 'titulo' || (secao.estilo?.disposicao && secao.estilo.disposicao !== 'a-direita'))))) && <h2><Editavel valor={acabamento?.rotuloNumerado || secao.titulo} aoConfirmar={editarGlobal(acabamento?.rotuloNumerado ? 'rotuloNumerado' : 'tituloDaSecao', secao.id)} placeholder="Título da seção" bloco /></h2>}
               <div className="site-renderer__componentes">
+                {acabamento?.apresentacao === 'abertura-com-marca' && acabamento.rotuloSuperior && <span className="site-rotulo-superior"><Editavel valor={acabamento.rotuloSuperior} aoConfirmar={editarGlobal('rotuloSuperior', secao.id)} placeholder="Rótulo superior" /></span>}
                 {!cabecaDoPortfolio && (secao.sobretitulo ?? (secao.id === 'acai-da-thais-inicio' ? site.nome : '')) && <span className="site-renderer__sobretitulo"><Editavel valor={secao.sobretitulo ?? site.nome} aoConfirmar={modoEdicao&&aoEditarTexto?(valor)=>aoEditarTexto({secaoId:secao.id,componenteId:null,campo:'sobretituloDaSecao'},valor):undefined} placeholder="Texto acima da seção" /></span>}
                 {apresentacaoDoPortfolio === 'trajetoria-profissional' ? (
                   <>
@@ -1765,8 +1772,12 @@ export default function RenderizadorDeSite({
               </div>
               {(() => {
                 const barra = acabamento?.barraInferior ?? ''
-                return barra && <span className="site-renderer__barra-inferior">{barra}</span>
+                return barra && <span className="site-renderer__barra-inferior"><Editavel valor={barra} aoConfirmar={editarGlobal('barraInferior', secao.id)} placeholder="Faixa inferior" /></span>
               })()}
+              {acabamento?.apresentacao === 'fechamento-em-faixa' && <>
+                {acabamento.faixaEsquerda && <span className="site-faixa-esquerda"><Editavel valor={acabamento.faixaEsquerda} aoConfirmar={editarGlobal('faixaEsquerda', secao.id)} placeholder="Crédito à esquerda" /></span>}
+                {acabamento.faixaDireita && <span className="site-faixa-direita"><Editavel valor={acabamento.faixaDireita} aoConfirmar={editarGlobal('faixaDireita', secao.id)} placeholder="Crédito à direita" /></span>}
+              </>}
               {(() => {
                 const chamada = secao.chamadaDeRolagem ?? (secao.id === 'acai-da-thais-inicio' ? { texto: 'Deslize para escolher', link: '#cardapio' } : null)
                 return chamada && chamada.link && <a className="site-renderer__rolar" href={chamada.link} onClick={e=>{if(modoEdicao)e.preventDefault()}}><Editavel valor={chamada.texto} aoConfirmar={modoEdicao&&aoEditarTexto?(valor)=>aoEditarTexto({secaoId:secao.id,componenteId:null,campo:'chamadaDeRolagem'},valor):undefined} placeholder="Texto do link de rolagem" /> <b aria-hidden="true">↓</b></a>

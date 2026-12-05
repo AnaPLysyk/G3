@@ -88,7 +88,8 @@ export default function PreviaInterativa(props: Props) {
     const raiz = moldura.current
     if (!raiz || arrastando.current) return
     const elemento = elementoSelecionado()
-    const novoAlvo = elemento ? caixaDe(elemento) : null
+    const visual = elemento?.querySelector<HTMLElement>(':scope > .site-marca') ?? elemento
+    const novoAlvo = visual ? caixaDe(visual) : null
     const novosLimites = caixaDe(raiz)
     definirAlvo((atual) => igual(atual, novoAlvo) ? atual : novoAlvo)
     definirLimites((atual) => igual(atual, novosLimites) ? atual : novosLimites)
@@ -430,8 +431,9 @@ export default function PreviaInterativa(props: Props) {
     arrastando.current = true
     const inicioX = evento.clientX
     const inicioY = evento.clientY
-    const medidas = elemento.getBoundingClientRect()
-    const larguraDaLinha = elemento.parentElement?.clientWidth || medidas.width
+    const marca = componente.tipo === 'marca-animada' ? elemento.querySelector<HTMLElement>(':scope > .site-marca') : null
+    const medidas = (marca ?? elemento).getBoundingClientRect()
+    const larguraDaLinha = marca ? (elemento.closest('section')?.clientWidth || elemento.clientWidth || medidas.width) : (elemento.parentElement?.clientWidth || medidas.width)
     let largura = componente.estilo?.larguraPercentual ?? 0
     let altura = componente.estilo?.altura ?? 0
     const cid = componente.id
@@ -444,12 +446,17 @@ export default function PreviaInterativa(props: Props) {
         elemento.classList.add('site-largura')
         elemento.style.setProperty('--w', String(largura))
       }
-      if (eixo !== 'largura') {
+      if (marca && eixo === 'altura') {
+        largura = Math.round(Math.max(10, Math.min(100, ((medidas.height + e.clientY - inicioY) * medidas.width / Math.max(1, medidas.height) / larguraDaLinha) * 100)))
+        elemento.classList.add('site-largura')
+        elemento.style.setProperty('--w', String(largura))
+      }
+      if (!marca && eixo !== 'largura') {
         altura = Math.round(Math.max(24, Math.min(900, medidas.height + (e.clientY - inicioY))))
         elemento.classList.add('site-altura')
         elemento.style.setProperty('--h', `${altura}px`)
       }
-      definirAlvo(caixaDe(elemento))
+      definirAlvo(caixaDe(marca ?? elemento))
     }
     const soltar = () => {
       alca.removeEventListener('pointermove', mover as EventListener)
@@ -457,8 +464,8 @@ export default function PreviaInterativa(props: Props) {
       alca.removeEventListener('pointercancel', soltar)
       arrastando.current = false
       const parcial: Partial<EstiloDoSite> = {}
-      if (eixo !== 'altura' && largura) parcial.larguraPercentual = largura
-      if (eixo !== 'largura' && altura) parcial.altura = altura
+      if ((marca || eixo !== 'altura') && largura) parcial.larguraPercentual = largura
+      if (!marca && eixo !== 'largura' && altura) parcial.altura = altura
       propriedades.current.aoAjustarEstilo(sid, cid, parcial)
       avisarSobreposicao(cid)
       window.setTimeout(medir, 60)
