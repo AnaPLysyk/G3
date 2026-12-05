@@ -69,7 +69,7 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
         {detalhe ? ` · ${detalhe.sessoesAtivas} ${detalhe.sessoesAtivas === 1 ? 'sessão ativa' : 'sessões ativas'}` : ''} · {cliente.cortesiasConcedidas} {cliente.cortesiasConcedidas === 1 ? 'cortesia concedida' : 'cortesias concedidas'}.
       </p>
 
-      {!removida && (
+      {!removida&&<div className="usuarios-admin__gestao-acoes">
         <form onSubmit={alterarBloqueio} className="comercial__acao-conta">
           <label>Justificativa (aparece no histórico)
             <input type="text" minLength={5} maxLength={300} value={justificativa} onChange={(evento) => setJustificativa(evento.target.value)} placeholder="Ex.: pedido da própria pessoa" />
@@ -81,9 +81,7 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
           </div>
           <small>Bloquear encerra as sessões, impede entrar, editar e publicar e tira os sites do ar. O conteúdo é preservado e o desbloqueio não libera assinatura vencida.</small>
         </form>
-      )}
-
-      {!removida && planos.length > 0 && (
+      {planos.length > 0 && (
         <div className="comercial__acao-conta">
           <label>Alterar plano (só para quem já contratou; não cria pagamento)
             <select value={planoEscolhido} onChange={(evento) => setPlanoEscolhido(evento.target.value)}>
@@ -95,18 +93,16 @@ export default function GestaoDaConta({ cliente, aoMudar }: { cliente: ClienteCo
         </div>
       )}
 
-      {!removida && (
         <div className="comercial__acao-conta comercial__administracao">
           <p>
-            <strong>Administração.</strong> Quem é administrador acessa o Comercial e <em>não</em> recebe assinatura, plano nem pagamento.
-            Ao marcar, a conta é desconectada e entra de novo já com o novo papel. Se não houver justificativa acima, ela será solicitada ao clicar. A ação fica no histórico com o seu nome.
+            <strong>Administração.</strong> Acesso ao Comercial, sem assinatura, plano ou pagamento. A promoção encerra as sessões e exige justificativa.
           </p>
           <button type="button" disabled={ocupado || bloqueada} onClick={promoverAdministradora}>
             Tornar administrador(a)
           </button>
           {bloqueada && <small>Desbloqueie a conta antes: só conta ativa pode ser administradora.</small>}
         </div>
-      )}
+      </div>}
 
       {confirmandoRemocao && !removida && (
         <form className="comercial__acao-conta comercial__remocao" onSubmit={(evento) => { evento.preventDefault(); void executar(() => removerConta(cliente.id, justificativa, emailDeConfirmacao), 'Conta removida. Os registros ficam guardados por 90 dias.') }}>

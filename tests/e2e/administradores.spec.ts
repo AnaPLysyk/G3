@@ -152,7 +152,10 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await centralDoGestor.getByRole('tab', { name: 'Histórico' }).click()
   const historico = centralDoGestor.getByRole('list', { name: 'Histórico administrativo' })
   await expect(historico.locator('li').filter({ hasText: 'Plano configurado' }).first()).toContainText('Gestor da Silva')
-  await expect(historico.locator('li').filter({ hasText: 'Virou administrador(a)' }).first()).toContainText('por')
+  const promocao=historico.locator('li').filter({ hasText: 'Virou administrador(a)' }).first()
+  await expect(promocao.getByText('Responsável',{exact:true})).toBeVisible()
+  await promocao.locator('summary').click()
+  await expect(promocao.getByText(EMAIL_ADMIN,{exact:true})).toBeVisible()
   await gestor.pagina.screenshot({ path: `${pasta}/historico-quem-fez.png` })
 
   // 5) A principal desmarca. O acesso do gestor cai na hora e a assinatura volta.

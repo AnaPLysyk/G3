@@ -52,10 +52,9 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
   const mudar = (campo: keyof FiltroDeUsuarios, valor: string) => setFiltro((atual) => ({ ...atual, [campo]: valor || undefined, pagina: 1 }))
 
   return (
-    <div className="comercial__usuarios">
+    <section className="comercial__usuarios usuarios-admin" aria-label="Gestão de usuários">
       <section className="comercial__administradoras" aria-label="Administradores">
-        <h3>Administradores</h3>
-        <p className="comercial__nota">Veem e configuram o Comercial, e cada ajuste fica no Histórico com o nome de quem fez. Não recebem assinatura, plano nem pagamento. Para incluir alguém, abra a conta na lista abaixo e use "Tornar administrador(a)".</p>
+        <header className="usuarios-admin__titulo"><h3>Administradores</h3><span className="comercial__nota">{administradoras.length} · Acesso ao Comercial, sem assinatura</span></header>
         <ul>
           {administradoras.map((conta) => (
             <li key={conta.id}>
@@ -67,20 +66,17 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
         {avisoDasAdministradoras && <p role="status" className="comercial__nota">{avisoDasAdministradoras}</p>}
       </section>
 
-      <form className="comercial__filtros" role="search" aria-label="Filtrar usuários" onSubmit={(evento) => evento.preventDefault()}>
-        <label>Buscar por nome ou e-mail<input type="search" value={busca} onChange={(evento) => setBusca(evento.target.value)} maxLength={120} /></label>
-        <label>Plano
-          <select value={filtro.plano ?? ''} onChange={(evento) => mudar('plano', evento.target.value)}>
-            <option value="">Todos</option>
+      <header className="usuarios-admin__topo"><div className="usuarios-admin__titulo"><h3>Usuários</h3><span className="comercial__nota" aria-live="polite">{resultado ? `${resultado.total} contas` : 'Carregando…'}</span></div>
+      <form className="usuarios-admin__filtros" role="search" aria-label="Filtrar usuários" onSubmit={(evento) => evento.preventDefault()}>
+        <input type="search" aria-label="Buscar por nome ou e-mail" placeholder="Buscar nome ou e-mail" value={busca} onChange={(evento) => setBusca(evento.target.value)} maxLength={120} />
+          <select aria-label="Plano" value={filtro.plano ?? ''} onChange={(evento) => mudar('plano', evento.target.value)}>
+            <option value="">Todos os planos</option>
             {planos.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome}{resultado?.contagemPorPlano[plano.id] ? ` (${resultado.contagemPorPlano[plano.id]})` : ''}</option>)}
           </select>
-        </label>
-        <label>Conta
-          <select value={filtro.statusDaConta ?? ''} onChange={(evento) => mudar('statusDaConta', evento.target.value)}>
+          <select aria-label="Conta" value={filtro.statusDaConta ?? ''} onChange={(evento) => mudar('statusDaConta', evento.target.value)}>
             <option value="">Ativas e bloqueadas</option>
             {Object.entries(STATUS_DA_CONTA).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
           </select>
-        </label>
         <details className="comercial__mais-filtros">
           <summary>Mais filtros</summary>
           <div className="comercial__filtros">
@@ -99,17 +95,18 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
         </label>
           </div>
         </details>
-      </form>
+        <button type="button" aria-label="Limpar filtros de usuários" onClick={()=>{setBusca('');setFiltro({pagina:1})}}>Limpar</button>
+      </form></header>
 
       {erro && <p className="comercial__erro" role="alert">{erro} <button type="button" onClick={carregar}>Tentar de novo</button></p>}
       {!resultado && !erro && <p>Carregando…</p>}
       {resultado && (
         <>
-          <p className="comercial__nota" aria-live="polite">{resultado.total} {resultado.total === 1 ? 'conta' : 'contas'}{filtro.plano ? ` no plano ${planos.find((plano) => plano.id === filtro.plano)?.nome ?? filtro.plano}` : ''}.</p>
+
           {resultado.itens.length === 0 ? <p>Nenhuma conta encontrada com esses filtros.</p> : (
-            <ul className="comercial__clientes" aria-label="Usuários">
+            <><div className="usuarios-admin__colunas" aria-hidden="true"><span>Nome / e-mail</span><span>Plano</span><span>Situação</span><span/></div><ul className="comercial__clientes" aria-label="Usuários">
               {resultado.itens.map((cliente) => <LinhaDoCliente key={cliente.id} cliente={cliente} aoMudar={aposMudanca} />)}
-            </ul>
+            </ul></>
           )}
           <nav className="comercial__paginacao" aria-label="Paginação">
             <button type="button" disabled={resultado.pagina <= 1} onClick={() => setFiltro((atual) => ({ ...atual, pagina: resultado.pagina - 1 }))}>Anterior</button>
@@ -118,6 +115,6 @@ export default function AbaUsuarios({ planoInicial }: { planoInicial?: string })
           </nav>
         </>
       )}
-    </div>
+    </section>
   )
 }

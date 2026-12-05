@@ -81,7 +81,7 @@ export default function LinhaDoCliente({ cliente, aoMudar }: { cliente: ClienteC
 
   return (
     <li>
-      <details className="comercial__cliente" onToggle={(evento) => setAberto(evento.currentTarget.open)}>
+      <details className="comercial__cliente usuarios-admin__linha" onToggle={(evento) => setAberto(evento.currentTarget.open)}>
         <summary>
           <span className="comercial__cliente-nome"><strong>{cliente.nome}</strong><small>{cliente.email}</small></span>
           <span className="comercial__estado">{cliente.plano.nome}<small>{formatarReais(cliente.valorCentavos)}</small></span>

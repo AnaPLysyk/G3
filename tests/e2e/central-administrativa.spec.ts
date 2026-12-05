@@ -59,7 +59,22 @@ test('a administradora encontra, bloqueia, desbloqueia e remove uma conta pela c
   await linha.locator('summary').click()
   await expect(linha.getByText(/Cadastro em/)).toBeVisible()
   await expect(linha.getByRole('heading', { name: 'Sites da conta' })).toBeVisible()
+  await page.setViewportSize({width:1360,height:636})
+  const usuarios=central.getByRole('region',{name:'Gestão de usuários'})
+  const medidas=await usuarios.evaluate(el=>{
+    const topo=el.querySelector('.usuarios-admin__topo')!,campo=el.querySelector('input[type=search]')!,acoes=el.querySelector('.usuarios-admin__gestao-acoes')!
+    const selo=el.querySelector('.comercial__selo--conta-ativo')!
+    return {topo:topo.getBoundingClientRect().height,campo:campo.getBoundingClientRect().height,colunas:getComputedStyle(acoes).gridTemplateColumns.split(' ').length,fundo:getComputedStyle(selo).backgroundColor}
+  })
+  expect(medidas.topo).toBeLessThanOrEqual(55)
+  expect(medidas.campo).toBeLessThanOrEqual(32)
+  expect(medidas.colunas).toBe(3)
+  expect(medidas.fundo).toBe('rgba(0, 0, 0, 0)')
   await page.screenshot({ path: `${pasta}/usuarios-escuro.png`, fullPage: true })
+  await page.setViewportSize({width:390,height:844})
+  expect(await central.locator('.comercial__corpo').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  await expect(linha.getByRole('button',{name:'Bloquear conta'})).toBeVisible()
+  await page.setViewportSize({width:1360,height:636})
 
   // Bloquear exige justificativa; sem ela o botão fica desabilitado.
   const bloquear = linha.getByRole('button', { name: 'Bloquear conta' })
