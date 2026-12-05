@@ -65,7 +65,9 @@ function montarLoader(fetchFalso, aplicados, token = null) {
     __portfolioApiEndpoint: (caminho) => caminho,
     __portfolioApplyServerState: (estado) => aplicados.push(estado),
   }
-  const load = new Function('window', 'location', 'sessionStorage', 'fetch', `${codigo};return window.__portfolioLoadFromServer`)(
+  // Executa os auxiliares reais de autenticação junto do loader extraído.
+  const auxiliares = ponteApi.slice(ponteApi.indexOf('window.__portfolioSessionRef ='), ponteApi.indexOf('window.__portfolioApiEndpoint ='))
+  const load = new Function('window', 'location', 'sessionStorage', 'fetch', `${auxiliares};${codigo};return window.__portfolioLoadFromServer`)(
     janela,
     { search: '?portfolio=ana', pathname: '/prototipo.html' },
     { getItem: () => token },
@@ -115,4 +117,17 @@ test('leitura autenticada do editor continua no-store e com token', async () => 
   assert.equal(pedidos[0].url, '/me/portfolio')
   assert.equal(pedidos[0].opcoes?.cache, 'no-store', 'rascunho do editor nunca pode vir de cache')
   assert.equal(pedidos[0].opcoes?.headers?.Authorization, 'Bearer token-de-teste')
+})
+
+test('leitura autenticada via cookie preserva no-store e não envia Bearer', async () => {
+  const pedidos = []
+  const { load } = montarLoader(async (url, opcoes) => {
+    pedidos.push({url,opcoes})
+    return {ok:true,json:async()=>({endereco:'ana',conteudo:{}})}
+  }, [], 'http:12345678-1234-1234-1234-123456789abc:1800000000000')
+  assert.equal(await load(true),true)
+  assert.equal(pedidos[0].opcoes.cache,'no-store')
+  assert.equal(pedidos[0].opcoes.headers['X-Prumo-Session'],'cookie')
+  assert.equal(pedidos[0].opcoes.headers['X-Prumo-Session-Id'],'12345678-1234-1234-1234-123456789abc')
+  assert.equal(pedidos[0].opcoes.headers.Authorization,undefined)
 })

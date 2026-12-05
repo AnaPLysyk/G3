@@ -96,8 +96,7 @@ export const buildApp = async (options: {
     if (token) request.headers.authorization = 'Bearer ' + token
   })
 
-  // CSP mínima aplicada a documentos; política de scripts mais restritiva em modo
-  // de relatório, pois o protótipo legado ainda usa scripts inline.
+  // CSP bloqueante nos documentos da plataforma; Swagger mantém diagnóstico.
   app.addHook('onSend', async (request, reply) => {
     reply.header('X-Request-Id', request.id)
     // Respostas privadas, inclusive erros e emissão de sessão, nunca devem ficar em caches.
@@ -107,12 +106,12 @@ export const buildApp = async (options: {
     }
     if (String(reply.getHeader('content-type') ?? '').includes('text/html')) {
       const politicaBase = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
-      // As entradas React compiladas não precisam de scripts inline. O protótipo
-      // legado e Swagger ainda precisam de inventário antes de restringir scripts.
+      // React e o protótipo legado usam scripts externos da mesma origem.
+      // Somente a interface Swagger mantém o diagnóstico até revisar seus scripts.
       const rotaHtml = caminho.replace(/\/$/, '') || '/'
       // O fallback da SPA também entrega index.html em rotas desconhecidas.
       // Restringir por padrão evita que uma URL alternativa enfraqueça a política.
-      const entradaReact = rotaHtml !== '/prototipo.html' && rotaHtml !== '/docs' && !rotaHtml.startsWith('/docs/')
+      const entradaReact = rotaHtml !== '/docs' && !rotaHtml.startsWith('/docs/')
       if (entradaReact) {
         reply.header('Content-Security-Policy', politicaBase + "; script-src 'self'; script-src-attr 'none'")
       } else {

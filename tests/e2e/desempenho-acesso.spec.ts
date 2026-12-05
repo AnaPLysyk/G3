@@ -12,12 +12,8 @@ test('acesso local, CSP e carregamento da IA somente quando necessário', async 
     expect(resposta.ok()).toBeTruthy()
     expect(resposta.headers()['content-security-policy']).toContain("object-src 'none'")
     expect(resposta.headers()['content-security-policy']).toContain("frame-ancestors 'self'")
-    if (caminho === '/prototipo.html') {
-      expect(resposta.headers()['content-security-policy-report-only']).toContain("script-src 'self'")
-    } else {
-      expect(resposta.headers()['content-security-policy']).toContain("script-src 'self'")
-      expect(resposta.headers()['content-security-policy']).toContain("script-src-attr 'none'")
-    }
+    expect(resposta.headers()['content-security-policy']).toContain("script-src 'self'")
+    expect(resposta.headers()['content-security-policy']).toContain("script-src-attr 'none'")
   }
   const pedidos: string[] = []
   page.on('request', r => pedidos.push(new URL(r.url()).pathname))

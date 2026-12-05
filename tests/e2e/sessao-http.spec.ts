@@ -75,3 +75,58 @@ test('piloto HTTP entra pela interface, abre editor e assistente e encerra outra
   await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeVisible({timeout:5000})
   expect((await context.cookies()).some(c=>c.name==='prumo_sessao_dev'||c.name==='__Host-prumo_sessao')).toBe(false)
 })
+
+
+test('piloto HTTP entra por código de e-mail pela interface', async ({page,request})=>{
+  test.skip(Boolean(process.env.BASE_URL)||process.env.VITE_PRUMO_SESSAO_HTTP!=='true','Exige build local piloto HTTP')
+  const email='codigo-http.'+Date.now()+'@teste.local'
+  expect((await request.post('/api/v1/auth/register',{data:{nome:'QA Código',email,password:'senha-segura-123'}})).status()).toBe(202)
+  expect((await request.post('/api/v1/auth/register/verify',{data:{email,codigo:'123456'}})).status()).toBe(200)
+  await page.goto('/')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByRole('button',{name:'Entrar com código por e-mail'}).click()
+  await page.getByLabel('Código recebido por e-mail').fill('123456')
+  await page.getByRole('button',{name:'Confirmar e entrar'}).click()
+  await expect(page.locator('.site-editor')).toBeVisible({timeout:20000})
+  expect(await page.evaluate(()=>sessionStorage.getItem('portfolio_access_token'))).toBeNull()
+  expect(await page.evaluate(()=>sessionStorage.getItem('portfolio_session_ref'))).toMatch(/^http:/)
+})
+
+test('carga autenticada local mantém isolamento e revogação de duas contas',async({request})=>{
+  test.skip(Boolean(process.env.BASE_URL),'Apenas ambiente local descartável')
+  test.setTimeout(90000)
+  async function criar(n:number){
+    const email='carga-http.'+n+'.'+Date.now()+'@teste.local'
+    expect((await request.post('/api/v1/auth/register',{data:{nome:'QA Carga '+n,email,password:'senha-segura-123'}})).status()).toBe(202)
+    const sessao=await request.post('/api/v1/auth/register/verify',{data:{email,codigo:'123456'},headers:{'x-prumo-session':'cookie'}})
+    expect(sessao.status()).toBe(200)
+    const dados=await sessao.json()
+    return {email,headers:{'x-prumo-session':'cookie','x-prumo-session-id':dados.sessionId,cookie:sessao.headers()['set-cookie'].split(';')[0]}}
+  }
+  // Contextos HTTP independentes evitam compartilhar o cookie de duas contas.
+  const {request:apiRequest}=await import('@playwright/test')
+  const contextos=await Promise.all([apiRequest.newContext(),apiRequest.newContext()])
+  try{
+    const contas=await Promise.all([criar(1),criar(2)])
+    const base=(await request.get('/api/v1/health')).url()
+    const url=(p:string)=>new URL(p,base).href
+    for(const concorrencia of [10,30,50]){
+      const tempos:number[]=[]
+      for(let rodada=0;rodada<3;rodada++){
+        await Promise.all(Array.from({length:concorrencia},async(_,i)=>{
+          const idx=i%2,c=contas[idx],inicio=performance.now()
+          const r=await contextos[idx].get(url('/api/v1/auth/me'),{headers:c.headers})
+          expect(r.status()).toBe(200)
+          expect((await r.json()).email).toBe(c.email)
+          expect(r.headers()['cache-control']).toBe('no-store')
+          tempos.push(performance.now()-inicio)
+        }))
+      }
+      tempos.sort((a,b)=>a-b)
+      console.log('CARGA_HTTP_LOCAL',JSON.stringify({concorrencia,amostras:tempos.length,p95:Math.round(tempos[Math.ceil(tempos.length*.95)-1]),max:Math.round(tempos.at(-1)??0),erros:0}))
+    }
+    expect((await contextos[0].post(url('/api/v1/auth/logout'),{headers:contas[0].headers})).status()).toBe(204)
+    expect((await contextos[0].get(url('/api/v1/auth/me'),{headers:contas[0].headers})).status()).toBe(401)
+    expect((await contextos[1].get(url('/api/v1/auth/me'),{headers:contas[1].headers})).status()).toBe(200)
+  }finally{await Promise.all(contextos.map(c=>c.dispose()))}
+})

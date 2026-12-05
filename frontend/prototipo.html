@@ -4,16 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Ana Paula Lysyk | Analista de Testes Pleno</title>
-<script>
-  if (new URLSearchParams(location.search).get('modo') === 'ia') {
-    document.documentElement.classList.add('ia-isolada');
-    // Mesmo tema do editor (escolhido na tela inicial), para usar os tokens do sistema de design.
-    var salvo = null;
-    try { salvo = localStorage.getItem('prumo-tema'); } catch (e) {}
-    var claro = salvo ? salvo === 'claro' : matchMedia('(prefers-color-scheme: light)').matches;
-    if (claro) document.documentElement.setAttribute('data-tema', 'claro');
-  }
-</script>
+<script src="/compartilhado/tema-inicial-prototipo.js"></script>
 <meta name="description" content="Ana Paula Lysyk, Analista de Testes Pleno. Experiência em testes web, APIs, integrações, SQL e automação com Playwright e TypeScript. Projetos e evidências de QA." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1306,25 +1297,6 @@
 <script id="portfolio-robos-3d-prumo-js" src="/compartilhado/assistente/robos-3d-prumo.js"></script>
 <script src="/compartilhado/assistente/chat-conversacional.js"></script>
 <script src="/compartilhado/assistente/gerenciador-ia.js"></script>
-<script>
-  if (new URLSearchParams(location.search).get('modo') === 'ia') {
-    window.__portfolioLoadFromServer(true).then(ok => {
-      if (!ok) throw new Error('Não foi possível carregar as configurações do Assistente desta conta.');
-      const ownerLabel = document.getElementById('editorOwnerLabelV86');
-      const ownerName = document.getElementById('editorOwnerNameV86');
-      const ownerDescription = document.querySelector('.editor-owner-v85 p');
-      if (ownerLabel) ownerLabel.textContent = 'CONFIGURAÇÃO DO ASSISTENTE';
-      if (ownerName) ownerName.textContent = window.__portfolioCurrent?.conteudo?.website?.nome || 'Seu site';
-      if (ownerDescription) ownerDescription.textContent = 'Configure como o assistente responde às pessoas.';
-      window.__portfolioAbrirEditor?.();
-      document.querySelector('[data-editor-tab="ai"]')?.click();
-    }).catch(error => {
-      const mensagem = document.createElement('p');
-      mensagem.setAttribute('role', 'alert');
-      mensagem.textContent = error instanceof Error ? error.message : 'Não foi possível abrir as configurações do Assistente.';
-      document.body.appendChild(mensagem);
-    });
-  }
-</script>
+<script src="/compartilhado/iniciar-quadro-assistente.js"></script>
 </body>
 </html>

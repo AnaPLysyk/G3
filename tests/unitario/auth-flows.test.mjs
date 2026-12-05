@@ -439,3 +439,39 @@ test('sessão HTTP opcional não expõe o token no JSON e exige origem compatív
   assert.equal(typeof legado.json().accessToken, 'string')
   assert.equal(legado.headers['set-cookie'], undefined)
 })
+
+
+test('Google e código por e-mail emitem sessão HttpOnly sem JWT no JSON', async () => {
+  const email = 'cookie-codigo@teste.local'
+  await solicitarCadastro('QA Código', email, 'senha-segura-123')
+  assert.equal((await confirmarCadastro(email)).statusCode, 200)
+  assert.equal((await enviar('POST','/api/v1/auth/login/code',{email})).statusCode,202)
+  const modo = {'x-prumo-session':'cookie'}
+  const validar = async (r, esperado) => {
+    assert.equal(r.statusCode,200,r.body)
+    const dados = r.json()
+    assert.equal(dados.tokenType,'Cookie')
+    assert.equal(dados.accessToken,undefined)
+    assert.equal(dados.usuario.email,esperado)
+    const headers = {...modo,'x-prumo-session-id':dados.sessionId,cookie:r.headers['set-cookie'].split(';')[0]}
+    assert.equal((await enviar('GET','/api/v1/auth/me',undefined,headers)).json().email,esperado)
+    return headers
+  }
+  const codigo = await enviar('POST','/api/v1/auth/login/code/verify',{email,codigo:'123456'},modo)
+  const headers = await validar(codigo,email)
+  assert.equal((await enviar('POST','/api/v1/auth/login/code/verify',{email,codigo:'123456'},modo)).statusCode,401)
+  const anterior = perfilGoogle
+  try {
+    perfilGoogle = {subject:'google-cookie-qa',nome:'Google Cookie QA',email:'google-cookie-qa@teste.local'}
+    const {state} = await iniciarGoogle()
+    const callback = await concluirGoogle(state)
+    const ticket = new URL(callback.headers.location).searchParams.get('google_ticket')
+    assert.ok(ticket)
+    const google = await enviar('POST','/api/v1/auth/google/session',{ticket},modo)
+    const googleHeaders = await validar(google,perfilGoogle.email)
+    assert.equal((await enviar('POST','/api/v1/auth/google/session',{ticket},modo)).statusCode,401)
+    assert.equal((await enviar('GET','/api/v1/auth/me',undefined,{...googleHeaders,'x-prumo-session-id':headers['x-prumo-session-id']})).statusCode,401)
+    assert.equal((await enviar('POST','/api/v1/auth/logout',undefined,googleHeaders)).statusCode,204)
+    assert.equal((await enviar('GET','/api/v1/auth/me',undefined,headers)).statusCode,200)
+  } finally { perfilGoogle = anterior }
+})
