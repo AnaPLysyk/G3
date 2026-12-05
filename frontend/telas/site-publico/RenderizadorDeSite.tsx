@@ -1822,6 +1822,17 @@ export default function RenderizadorDeSite({
                 ) : (contatoDoPortfolio ? [] : itensDoCorpo).map((componente, indice) => {
                     if(documentacao && !modoEdicao && pagina?.slug==='demonstracao' && componente.id==='qa-demo-img')return <DemonstracaoPrumoQa key={componente.id} tema={temaDocs}/>
                     if(palco.length && idsDoPalco.has(componente.id))return componente.id===palco[0].id?<PalcoDeRolagem key="palco-docs" passos={palco}/>:null
+                    if(downloads.length && secao.id==='downloads-s0' && /^downloads-c\d+$/.test(componente.id)){
+                      const obter=(id:string)=>itensDaSecao.find(c=>c.id===id)
+                      const mostrar=(id:string)=>{const c=obter(id);return c?desenharComponente(secao,c,itensDaSecao.indexOf(c)):null}
+                      const release=obter('downloads-c3')?.texto??''
+                      if(componente.id==='downloads-c1')return <SeletorDeDownloads key="downloads-docs" opcoes={downloads}
+                        versao={release.match(/v\d+(?:\.\d+)+/)?.[0]} data={release.match(/\d+ de \p{L}+ de \d{4}/u)?.[0]}
+                        titulo={mostrar('downloads-c1')} atalhos={<>{mostrar('downloads-c4')}{mostrar('downloads-c5')}</>}
+                        seguranca={<>{mostrar('downloads-c30')}{mostrar('downloads-c32')}</>}
+                        historico={<>{mostrar('downloads-c34')}{mostrar('downloads-c35')}{mostrar('downloads-c36')}{mostrar('downloads-c37')}{mostrar('downloads-c38')}{mostrar('downloads-c39')}</>}/>
+                      if(idsDosDownloads.has(componente.id)||['downloads-c2','downloads-c3','downloads-c4','downloads-c5','downloads-c6','downloads-c30','downloads-c31','downloads-c32','downloads-c33','downloads-c34','downloads-c35','downloads-c36','downloads-c37','downloads-c38','downloads-c39'].includes(componente.id))return null
+                    }
                     if(downloads.length && idsDosDownloads.has(componente.id))return componente.id===itensDaSecao.find(c=>idsDosDownloads.has(c.id))?.id?<SeletorDeDownloads key="downloads-docs" opcoes={downloads}/>:null
                     return desenharComponente(secao, componente, indice)
                   })}

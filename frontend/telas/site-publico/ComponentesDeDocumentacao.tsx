@@ -48,30 +48,45 @@ export function PalcoDeRolagem({ passos }: { passos: PassoVisual[] }) {
 }
 
 export type OpcaoDownload = { id: string; sistema: string; rotulo: string; arquivo: string; formato: string; link: ReactNode; instrucao: ReactNode; hash: string }
-export function SeletorDeDownloads({ opcoes }: { opcoes: OpcaoDownload[] }) {
+function IconeSistema({ sistema }: { sistema:string }) {
+  return <svg width="36" height="36" viewBox="0 0 32 32" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    {sistema==='Windows'?<path d="M3 5l12-2v12H3zm15-2 11-2v14H18zM3 18h12v12L3 28zm15 0h11v14l-11-2z" fill="currentColor" stroke="none"/>:sistema==='macOS'?<><rect x="5" y="5" width="22" height="17" rx="2"/><path d="M2 26h28l-3-4H5zM13 25h6"/></>:<><rect x="3" y="5" width="26" height="22" rx="3"/><path d="m8 12 5 5-5 5m9 0h7"/></>}
+  </svg>
+}
+export function SeletorDeDownloads({ opcoes, versao, data, titulo, atalhos, seguranca, historico }: { opcoes: OpcaoDownload[]; versao?:string; data?:string; titulo?:ReactNode; atalhos?:ReactNode; seguranca?:ReactNode; historico?:ReactNode }) {
   const [id, setId] = useState(opcoes[0]?.id)
   const [aviso, setAviso] = useState('')
   const atual = opcoes.find(o => o.id === id) ?? opcoes[0]
   if (!atual) return null
   const copiar = async (el: HTMLButtonElement) => {
     try {
-      await el.ownerDocument.defaultView?.navigator.clipboard.writeText(atual.hash)
+      const clipboard=el.ownerDocument.defaultView?.navigator.clipboard
+      if(!clipboard)throw Error('Clipboard indisponivel')
+      await clipboard.writeText(atual.hash)
       setAviso('SHA-256 copiado.')
     } catch { setAviso('Selecione e copie o código manualmente.') }
   }
   return <div className="docs-download">
+    <div className="docs-download__cabeca">
+      <div><span className="docs-download__rotulo">PRUMO QA · DOWNLOAD</span>{titulo || <h1>Baixar Prumo QA</h1>}<p>Escolha seu sistema e baixe o instalador.</p></div>
+      <div className="docs-download__versao"><strong>{versao}</strong><span>{data}</span></div>
+    </div>
     <div className="docs-download__opcoes" role="group" aria-label="Escolha seu sistema">
-      {[...new Set(opcoes.map(o => o.sistema))].map(sistema => <div key={sistema} className="docs-download__sistema">
-        <span>{sistema}</span>{opcoes.filter(o => o.sistema === sistema).map(o =>
+      {[...new Set(opcoes.map(o => o.sistema))].map(sistema => <div key={sistema} className={'docs-download__sistema'+(atual.sistema===sistema?' is-ativo':'')}>
+        <IconeSistema sistema={sistema}/><strong>{sistema}</strong>
+        <div className="docs-download__variantes">{opcoes.filter(o => o.sistema === sistema).map(o =>
           <button key={o.id} type="button" aria-pressed={o.id === atual.id} onClick={() => { setId(o.id); setAviso('') }}>{o.rotulo}<small>{o.formato}</small></button>
-        )}
+        )}</div>
       </div>)}
     </div>
     <div className="docs-download__painel">
       <div className="docs-download__alvo"><div><strong>{atual.sistema} · {atual.rotulo}</strong><code>{atual.arquivo}</code></div>{atual.link}</div>
-      {atual.instrucao}
+      <p className="docs-download__alerta">Instalador sem assinatura digital. Confira o SHA-256 antes de abrir e não desative as proteções do sistema.</p>
+      <div className="docs-download__acoes">{atalhos}</div>
       {atual.hash && <details key={atual.id}><summary>Verificar SHA-256</summary><code className="docs-download__hash">{atual.hash}</code><button type="button" onClick={e=>void copiar(e.currentTarget)}>Copiar SHA-256</button><p role="status">{aviso}</p></details>}
+      <details className="docs-download__detalhes"><summary>Instalação e segurança</summary>{atual.instrucao}{seguranca}</details>
     </div>
+    {historico&&<details className="docs-download__historico"><summary>Histórico de versões</summary>{historico}</details>}
   </div>
 }
 

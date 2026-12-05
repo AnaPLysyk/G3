@@ -78,6 +78,23 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   await page.setViewportSize({width:1440,height:900})
   await site.locator('header').getByRole('link',{name:'Download',exact:true}).click()
   const downloads=site.locator('.docs-download')
+  await expect(downloads.locator('.docs-download__versao strong')).toHaveText('v2.23.3')
+  await expect(downloads.locator('.docs-download__sistema')).toHaveCount(3)
+  await expect(downloads.locator('.docs-download__variantes button')).toHaveCount(5)
+  await expect(downloads.locator('.docs-download__alvo a')).toHaveCount(1)
+  await expect(downloads.locator('.docs-download__historico')).not.toHaveAttribute('open','')
+  await expect(downloads.locator('.docs-download__alerta')).toBeVisible()
+  await expect(downloads.locator('.docs-download__detalhes')).not.toHaveAttribute('open','')
+  for(const w of [390,820,1440,1920]){
+    await page.setViewportSize({width:w,height:900})
+    await expect.poll(()=>site.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
+    await expect.poll(()=>downloads.locator('.docs-download__opcoes').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(w<=700?1:3)
+  }
+  await page.setViewportSize({width:1440,height:900})
+  await downloads.locator('.docs-download__historico summary').click()
+  await expect(downloads.locator('.docs-download__historico table')).toBeVisible()
+  await downloads.locator('.docs-download__historico summary').click()
+
   await expect(downloads.getByRole('button',{name:/Windows 10/})).toHaveAttribute('aria-pressed','true')
   await expect(downloads.getByRole('button',{name:/Apple Silicon/})).toBeVisible()
   await downloads.getByRole('button',{name:/Apple Silicon/}).click()
