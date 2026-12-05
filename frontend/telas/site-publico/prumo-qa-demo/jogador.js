@@ -13,7 +13,7 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
   const ritmo = semMovimento ? { mover: 0, antes: 70, depois: 220 } : { mover: 300, antes: 140, depois: 420 };
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const guardado = memoria?.ler().jogador || null;
-  const estado = { ativo: false, pausado: false, indice: guardado?.indice ?? 0, concluido: !!guardado?.concluido, falhas: [], cliques: guardado?.cliques ?? 0, execucao: 0, livre: !!guardado?.livre, buscando: Number.isInteger(guardado?.buscando) ? guardado.buscando : null, retomarAposBusca: !!guardado?.retomarAposBusca, total: ROTEIRO.length, pronto: false };
+  const estado = { ativo: false, pausado: false, indice: guardado?.indice ?? 0, concluido: !!guardado?.concluido, falhas: [], cliques: guardado?.cliques ?? 0, execucao: 0, livre: guardado ? !!guardado.livre : true, buscando: Number.isInteger(guardado?.buscando) ? guardado.buscando : null, retomarAposBusca: !!guardado?.retomarAposBusca, total: ROTEIRO.length, pronto: false };
   let cursor = null, legendaAtual = '', falaAtual = '', textoAtual = '', chaveAtual = '', idioma = 'pt', somLigado = false, leituraRapida = false, fimDaFala = -1, velocidade = 1;
 
   // ---- conversa com a página: o estado sai, os comandos entram ----
@@ -171,12 +171,93 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
     memoria?.gravar({ jogador: { indice: 0, cliques: 0, livre: false, concluido: false, ativo: true, buscando: destino, retomarAposBusca: retomar } });
     location.reload();
   }
-  function assumir() { estado.buscando=null; estado.retomarAposBusca=false; estado.livre = true; if (!estado.ativo) { persistir(false); anunciar(); return; } interromper(); persistir(false); anunciar(); }
+  function assumir() { if(direto){if(!estado.livre)modoDireto(true);return;} estado.buscando=null; estado.retomarAposBusca=false; estado.livre = true; if (!estado.ativo) { persistir(false); anunciar(); return; } interromper(); persistir(false); anunciar(); }
   function alternar() {
     if (estado.concluido) { reiniciar(); return; }
     if (!estado.ativo) { if (estado.indice > 0 || estado.livre) { saltar(estado.indice, true); return; } tocar(); return; }
     estado.pausado = !estado.pausado; anunciar();
   }
+
+  // Direct navigation, without replaying all previous actions.
+  const bases = ['inicio','inicio','projetos','ide','agentes','conversas','testes','runs','agenda','metricas','logs','inicio','conversas','inicio','agenda','tickets'];
+  let direto = false, sequenciaDireta = 0, pendente = null, timerDireto = 0;
+  const limparDireto = () => { sequenciaDireta++; clearTimeout(timerDireto); pendente=null; };
+  const telaEntrada = () => !!document.querySelector('#entrada[open]');
+  const preencherFicticio=(el,valor)=>{if(!el||valor===undefined)return;const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value')?.set?.call(el,valor);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
+  const esperaCurta = async (fn, token, max=700) => {for(let t=0;t<max;t+=50){if(token!==sequenciaDireta)return null;const el=fn();if(el)return el;await espera(50)}return null};
+  function rotaDaEtapa(i) {
+    const p=ROTEIRO[i];let rota=bases[p.cap]||'inicio';
+    for(let j=i;j>=0&&ROTEIRO[j].cap===p.cap;j--){
+      const alvo=ROTEIRO[j].alvo||'',m=alvo.match(/data-aba="([^"]+)"/);
+      if(m){rota=m[1];break}
+    }
+    return p.cap===7?'runs':rota;
+  }
+  function alvoVisivel(p){if(!p.alvo)return null;let itens=[...document.querySelectorAll(p.alvo)];if(p.dentroDe)itens=itens.filter(x=>x.closest(p.dentroDe));if(p.contem)itens=itens.filter(x=>x.textContent.includes(p.contem));if(p.dentro)itens=itens.map(x=>[...x.querySelectorAll(p.dentro)].find(y=>!p.dentroContem||y.textContent.includes(p.dentroContem))).filter(Boolean);return itens.find(visivel)||null}
+  function persistirDireto(acao){memoria?.gravar({direto:acao,jogador:{indice:estado.indice,cliques:0,livre:estado.livre,concluido:false,ativo:false,buscando:null}})}
+  async function abrirContexto(i,token,mesmaRota=false){
+    const entrada=i<9||(i>=12&&i<=14);
+    if(entrada!==telaEntrada()){
+      const login=entrada?null:document.querySelector('#entrada-enviar');
+      persistirDireto({indice:i,livre:estado.livre,tocar:estado.ativo&&!estado.pausado});
+      if(entrada){window.name='';persistirDireto({indice:i,livre:estado.livre,tocar:estado.ativo&&!estado.pausado});location.reload();return false}
+      if(login&&document.querySelector('#entrada-login,#entrada-email-remoto')){login.click();return false}
+      await api.contaEntrar('conta-demo@prumo.test','Demonstracao-2026','pt');if(token===sequenciaDireta)location.reload();return false
+    }
+    if(entrada){
+      if(i>=1&&i<=8&&!document.querySelector('#primeiro-nome,#confirmar-codigo'))document.querySelector('#entrada-ir-cadastro')?.click();
+      if(i>=7&&i<=8&&!document.querySelector('#confirmar-codigo')){for(const j of [2,3,4,5])preencherFicticio(document.querySelector(ROTEIRO[j].alvo),ROTEIRO[j].digitar);document.querySelector('#entrada-enviar')?.click();await esperaCurta(()=>document.querySelector('#confirmar-codigo'),token,1500)}
+      return token===sequenciaDireta;
+    }
+    const rota=rotaDaEtapa(i);
+    if(!mesmaRota){fecharCamada();window.PrumoGuardaDeSaida=null;await Promise.race([Promise.resolve(mostrar(rota)),espera(3500)]);}
+    if(token!==sequenciaDireta)return false;
+    const abrir=async(sel)=>{const el=await esperaCurta(()=>[...document.querySelectorAll(sel)].find(visivel),token);if(el&&token===sequenciaDireta){el.click();await espera(70)}};
+    // Prepare the relevant panel without saving, publishing or replaying the preceding chapters.
+    if(!mesmaRota){
+      if(i===20)await abrir('.ds-proj-modulo-emblema[aria-label*="Qase"]');
+      if(i>=47&&i<=48)await abrir('#v36-orquestrador-sempre');
+      if(i===53)await abrir('#agentes-contextos');
+      if(i>=98&&i<=106){await abrir('#btn-qualidade-lateral');if(i>=102)await abrir('#drawer-engrenagem')}
+      if(i>=116&&i<=118)await abrir('[aria-label*="Personalidade"]');
+      if(i>=121&&i<=153)await abrir('#v36-agent-new');
+      if(i>=128&&i<=148)alvoVisivel(ROTEIRO[128])?.click();
+      if(i>=149&&i<=152)alvoVisivel(ROTEIRO[149])?.click();
+      if(i>=160&&i<=168){await abrir('#conv-abas-aba-forum');if(i<=164)await abrir('#forum-expandir')}
+      if(i>=169&&i<=188){await abrir('#ajustes');await abrir('#ajustes-conta');if(i>=173&&i<=177)alvoVisivel(ROTEIRO[173])?.click();if(i>=178&&i<=184)alvoVisivel(ROTEIRO[178])?.click()}
+      if(i===89||(i>=191&&i<=199))await abrir('#agenda-novo');
+      if(i>=192&&i<=199)alvoVisivel(ROTEIRO[192])?.click();
+      if(i>=83&&i<=85)await abrir('#runs-lista [data-run]');
+      if(i>=34&&i<=42)await abrir('#ide-painel-terminal');
+      if(i>=76&&i<=78)await abrir('[data-sub="repositorio"]');
+      if(i>=55&&i<=56)await abrir(i===55?'[data-agent-tab="policies"]':'[data-agent-tab="activity"]');
+      if(i>=204&&i<=216){const filtro=document.querySelector('#tk-origem');const etapaFiltro=ROTEIRO[i>=213?213:i>=210?210:i>=207?207:204];if(filtro&&etapaFiltro.selecionar!==undefined){filtro.value=etapaFiltro.selecionar;filtro.dispatchEvent(new Event('change',{bubbles:true}));await espera(100)}if([205,208,211,214,215,216].includes(i))await abrir('#tk-tabela [data-origem="'+etapaFiltro.selecionar+'"]')}
+    }
+    return token===sequenciaDireta;
+  }
+  function agendarDireto(token,ms){clearTimeout(timerDireto);timerDireto=setTimeout(()=>{if(token!==sequenciaDireta||!estado.ativo||estado.pausado||estado.livre)return;if(estado.indice>=ROTEIRO.length-1){estado.ativo=false;estado.concluido=true;anunciar();return}void irDireto(estado.indice+1,false,true,true)},ms)}
+  async function irDireto(indice,livre,tocar,continuo=false){
+    const i=Math.max(0,Math.min(ROTEIRO.length-1,Math.round(Number(indice)||0)));
+    const anterior=Math.min(estado.indice,ROTEIRO.length-1),mesmaRota=continuo&&rotaDaEtapa(anterior)===rotaDaEtapa(i)&&ROTEIRO[anterior].cap===ROTEIRO[i].cap;
+    limparDireto();interromper();direto=true;const token=sequenciaDireta;
+    estado.indice=i;estado.livre=!!livre;estado.ativo=!livre&&!!tocar;estado.pausado=!livre&&!tocar;estado.concluido=false;estado.buscando=i;estado.falhas=[];
+    legenda('', '', '');persistirDireto(null);
+    try{
+      if(!await abrirContexto(i,token,mesmaRota)||token!==sequenciaDireta)return;
+      const p=ROTEIRO[i];estado.buscando=null;
+      if(estado.livre){legenda('');return}
+      const el=alvoVisivel(p);
+      if(el){el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});el.classList.add('prumo-destaque');setTimeout(()=>el.classList.remove('prumo-destaque'),1000)}
+      // In continuous guided playback, execute the selected simulated action only.
+      if(continuo&&mesmaRota&&!p.recarrega){if(p.fechar)fecharCamada();else if(p.rolar)document.scrollingElement.scrollBy({top:p.rolar,behavior:'auto'});else if(el&&p.digitar!==undefined)preencherFicticio(el,p.digitar);else if(el&&p.selecionar!==undefined){el.value=p.selecionar;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}else if(el&&!p.alvo.includes('data-aba='))el.click();}
+      const complemento=i===57?'Abra Métricas para visualizar os indicadores do projeto.':i===58?'Abra o chat do Orchestrator pelo botão de conversa.':i===96?'Role a tela para visualizar os gráficos abaixo.':p.contem?'Nesta etapa, a opção '+p.contem+' é apresentada.':p.fechar?'Feche o painel atual para voltar à tela de '+CAPITULOS[p.cap]+'.':'';
+      const texto=(idioma==='en'&&p.texto_en)||p.texto||p.legenda||complemento;
+      legenda(p.legenda||texto,texto,p.texto||'');
+      if(estado.ativo){if(somLigado&&texto){pendente={token,indice:i};agendarDireto(token,Math.min(45000,Math.max(8000,texto.length*140/velocidade)))}else agendarDireto(token,Math.max(500,Math.min(9500,900+texto.length*35)/velocidade))}
+    }catch(e){if(token===sequenciaDireta){estado.ativo=false;estado.pausado=!estado.livre;estado.buscando=null;falhar('Não foi possível abrir esta etapa. Escolha outra etapa ou use o modo livre.');}}
+  }
+  function modoDireto(livre){limparDireto();interromper();direto=true;estado.livre=livre;estado.buscando=null;estado.falhas=[];estado.pausado=!livre;legenda('');persistirDireto(null)}
+
   window.addEventListener('message', (ev) => {
     if (ev.source !== pai || !ev.data || ev.data.prumoDemo !== 1) return;
     const m = ev.data;
@@ -184,7 +265,10 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
     if (m.tipo === 'idioma') { idioma = m.valor === 'en' ? 'en' : 'pt'; return; }
     if (m.tipo === 'rapido') { leituraRapida = true; return; } // só nas verificações automáticas: não espera o tempo de leitura
     if (m.tipo === 'som') { somLigado = !!m.ligado; return; }
-    if (m.tipo === 'fala-fim') { fimDaFala = m.indice; return; }
+    if (m.tipo === 'fala-fim') { fimDaFala = m.indice; if(direto&&pendente?.indice===m.indice){const t=pendente.token;pendente=null;agendarDireto(t,200)} return; }
+    if(m.tipo==='ir-direto'){if(estado.pronto)void irDireto(m.indice,m.livre===true,m.tocar===true);return}
+    if(m.tipo==='modo-direto'){modoDireto(m.livre===true);return}
+    if(m.tipo==='pausar-direto'){limparDireto();interromper();direto=true;estado.livre=false;estado.pausado=true;estado.buscando=null;anunciar();persistirDireto(null);return}
     if (m.tipo === 'velocidade') { const v=Number(m.valor); if([.75,1,1.25,1.5,2].includes(v))velocidade=v; return; }
     if (m.tipo === 'saltar') { if(estado.pronto) saltar(m.indice, m.retomar===true); return; }
     ({ alternar, reiniciar, assumir, tocar: () => { if (!estado.ativo || estado.pausado) alternar(); } })[m.tipo]?.();
@@ -205,7 +289,10 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
     document.addEventListener('keydown', (ev) => { if (ev.isTrusted) assumir(); }, true);
     anunciar();
     if (!(await janelaPronta())) { falhar('O aplicativo da demonstração não abriu. Recarregue a página.'); return; }
+    const saltoDireto=memoria?.ler().direto;
+    if(saltoDireto&&Number.isInteger(saltoDireto.indice))estado.buscando=saltoDireto.indice;
     estado.pronto=true; anunciar();
+    if(saltoDireto&&Number.isInteger(saltoDireto.indice)){memoria?.gravar({direto:null});void irDireto(saltoDireto.indice,saltoDireto.livre,saltoDireto.tocar);return;}
     // Ao saltar para dentro do aplicativo, a sessão fictícia pode ser aberta
     // diretamente. Não repetir cadastro/saída/login durante a busca.
     if (estado.buscando !== null && estado.buscando >= 15 && estado.indice === 0) {
