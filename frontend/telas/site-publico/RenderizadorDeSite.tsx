@@ -22,6 +22,7 @@ import { PEDIDO_VAZIO, pedidoValido, validarNumeroWhatsapp, type ConfigDoCardapi
 import { CamadaDeMidia, CascataContinua, atingiuMaoDaCascata } from './FluxoContinuo'
 import { BotaoWhatsapp, CardapioInterativo, focarDadosEntrega, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
+import './portal-documentacao.css'
 
 interface Props {
   site: WebsiteDocument
@@ -1237,6 +1238,10 @@ export default function RenderizadorDeSite({
 }: Props) {
   const aparencia = site.aparencia
   const [paginaEscolhida, setPaginaEscolhida] = useState('')
+  const documentacao = site.tipo === 'institucional' && site.segmento === 'documentacao'
+  const [buscaDocs, setBuscaDocs] = useState('')
+  const [temaDocs, setTemaDocs] = useState<'original' | 'claro'>('original')
+  const abrirPagina = (id: string) => { setPaginaEscolhida(id); raiz.current?.ownerDocument.defaultView?.scrollTo(0,0) }
   const paginasVisiveis = site.paginas.filter((item) => item.visivel !== false)
   const idDaPagina = modoEdicao ? paginaId : paginaEscolhida
   const pagina = site.paginas.find((item) => item.id === idDaPagina)
@@ -1511,6 +1516,16 @@ export default function RenderizadorDeSite({
   return (
     <div
       ref={raiz}
+      data-documentacao={documentacao ? '1' : undefined}
+      data-tema-docs={documentacao ? temaDocs : undefined}
+      data-pagina-docs={documentacao ? pagina?.slug : undefined}
+      onClick={!modoEdicao ? evento => {
+        const alvo = evento.target as HTMLElement
+        const link = alvo.closest?.('a')?.getAttribute('href')
+        if (!link?.startsWith('#pagina-')) return
+        const destino = paginasVisiveis.find(p => p.slug === link.slice(8))
+        if (destino) { evento.preventDefault(); abrirPagina(destino.id) }
+      } : undefined}
       data-desempenho-site={!modoEdicao?enderecoPublico:undefined}
       data-desempenho-pagina={!modoEdicao?pagina?.id:undefined}
       onClickCapture={modoEdicao&&aoSelecionarCamada ? (evento)=>{
@@ -1646,19 +1661,33 @@ export default function RenderizadorDeSite({
                     aria-current={item.id === pagina?.id ? 'page' : undefined}
                     onClick={(evento) => {
                       evento.preventDefault()
-                      if (!modoEdicao) setPaginaEscolhida(item.id)
+                      if (!modoEdicao) abrirPagina(item.id)
                     }}
                   >{item.titulo}</a>
                 ))
                 : secoes.filter((secao) => secao.noMenu !== false).map((secao) => <a key={secao.id} href={`#${secao.id}`} onClick={(evento) => irParaSecaoDoMenu(evento, secao.id)}><Editavel valor={secao.rotuloDoMenu || secao.titulo} aoConfirmar={editarGlobal('rotuloDoMenu',secao.id)} placeholder="Nome do menu" /></a>)}
               {lojaDeCardapio && cardapioDaPagina && <a data-link-pedido href={`#${idDoResumo(cardapioAtivo?.id)}`} onClick={(evento) => irParaSecaoDoMenu(evento, idDoResumo(cardapioAtivo?.id))}>{rotuloDoPedido}</a>}
             </nav>
+            {documentacao && <button className="docs-tema" type="button" aria-label="Alternar tema do manual" onClick={() => setTemaDocs(t => t === 'original' ? 'claro' : 'original')}>{temaDocs === 'original' ? '☀' : '☾'}</button>}
             {site.chamada?.texto && urlSegura(site.chamada.link) && (
               <a className="site-renderer__chamada" href={modoEdicao ? undefined : urlSegura(site.chamada.link)} target={/^https?:/i.test(urlSegura(site.chamada.link)) ? "_blank" : undefined} rel="noopener noreferrer" onClick={(evento) => { if (modoEdicao) evento.preventDefault() }}><Editavel valor={site.chamada.texto} aoConfirmar={editarGlobal('chamadaDoSite')} placeholder="Texto do botão" /></a>
             )}
           </header>
         )}
         {pagina && <main id="site-inicio" className="site-renderer__pagina" ref={trilho}>
+          {documentacao && !modoEdicao && (pagina.slug === 'manual' || pagina.slug.startsWith('documentacao-')) && <aside className="docs-navegacao" aria-label="Navegação do manual">
+            <label>Buscar no manual<input type="search" value={buscaDocs} onChange={e => setBuscaDocs(e.target.value)} placeholder="Buscar assunto" /></label>
+            {(() => {
+              const manual = site.paginas.find(p => p.slug === 'manual');
+              const termos = buscaDocs.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'');
+              const normal = (v: string) => v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'');
+              const grupos = manual?.secoes.filter(s => s.componentes.some(c => c.link.startsWith('#pagina-documentacao-'))) ?? [];
+              return grupos.map(grupo => {
+                const destinos = grupo.componentes.filter(c => c.link.startsWith('#pagina-documentacao-')).map(c => paginasVisiveis.find(p => p.slug === c.link.slice(8))).filter((p): p is NonNullable<typeof p> => Boolean(p)).filter(p => !termos || normal(p.titulo + ' ' + p.secoes.flatMap(s => s.componentes).map(c => c.titulo + ' ' + c.texto + ' ' + c.itens.join(' ')).join(' ')).includes(termos));
+                return destinos.length > 0 && <details key={grupo.id} open={Boolean(termos) || pagina.slug === 'manual' || destinos.some(p => p.id === pagina.id)}><summary>{grupo.titulo}</summary>{destinos.map(p => <a key={p.id} href={'#pagina-' + p.slug} aria-current={p.id === pagina.id ? 'page' : undefined}>{p.titulo}</a>)}</details>
+              });
+            })()}
+          </aside>}
           {secoes.map((secao) => {
             const itensDaSecao = componentesDaSecao(secao)
             const fundoProprio = fundoDaSecao(secao.estilo, aparencia)
