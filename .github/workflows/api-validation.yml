@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Security dependency audit
+        run: npm audit --audit-level=high
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
@@ -39,6 +42,9 @@ jobs:
 
       - name: Validate OpenAPI contract
         run: npm run docs:openapi:check
+
+      - name: Security regression gate
+        run: npm run test:security
 
       - name: Run unit tests
         run: npm run test:unit

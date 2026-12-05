@@ -136,9 +136,10 @@ export const buildApp = async (options: {
       return Boolean(
         usuarioId &&
           sessaoId &&
+          (token.papel === 'usuario' || token.papel === 'administradora') &&
           (!mfaAdminObrigatoria() || token.papel !== 'administradora' || (token.mfaConfirmada === true && typeof token.mfaVersao === 'string' && token.mfaVersao === versaoMfaAdmin(usuarioId))) &&
           (!solicitaCookie(request) || request.headers['x-prumo-session-id'] === sessaoId) &&
-          (await repositorioPlataforma.sessaoAtiva(sessaoId, usuarioId)),
+          (await repositorioPlataforma.sessaoAtiva(sessaoId, usuarioId, token.papel)),
       )
     },
   })

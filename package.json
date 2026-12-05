@@ -27,7 +27,8 @@
     "prebuild:api": "npm run docs:codigo",
     "predev:api": "npm run docs:codigo",
     "pretest:unit": "npm run docs:codigo",
-    "docs:codigo:check": "node gerar-documentacao-tecnica.mjs --check"
+    "docs:codigo:check": "node gerar-documentacao-tecnica.mjs --check",
+    "test:security": "node --import tsx --test tests/unitario/seguranca-adversarial.test.mjs tests/unitario/auth-login-invalido.test.mjs tests/unitario/auth-flows.test.mjs tests/unitario/alterar-senha-recuperacao.test.mjs tests/unitario/mfa-administrativa.test.mjs tests/unitario/administracao-de-contas.test.mjs tests/unitario/papel-de-administrador.test.mjs tests/unitario/autorizacao-edicao.test.mjs tests/unitario/platform.test.mjs tests/unitario/sanitizar-estado-visual.test.mjs tests/unitario/estabilidade-da-api.test.mjs tests/unitario/pix-semiautomatico.test.mjs tests/unitario/planos.test.mjs tests/unitario/geracao-ia.test.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",

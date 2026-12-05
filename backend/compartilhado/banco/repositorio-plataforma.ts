@@ -99,7 +99,7 @@ export interface RepositorioPlataforma {
   /** Endereços antigos que continuam apontando para o site, do mais antigo para o mais novo. */
   listarAliases(portfolioId: string): Promise<string[]>
   criarSessao(sessao: SessaoUsuario): Promise<void>
-  sessaoAtiva(sessaoId: string, usuarioId: string): Promise<boolean>
+  sessaoAtiva(sessaoId: string, usuarioId: string, papel: PapelUsuario): Promise<boolean>
   listarSessoes(usuarioId: string): Promise<SessaoUsuario[]>
   encerrarSessao(sessaoId: string, usuarioId: string): Promise<void>
   encerrarSessoesDoUsuario(usuarioId: string): Promise<void>
@@ -556,10 +556,12 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
     this.sessoes.set(sessao.id, copiar({ ...sessao, criadoEm: sessao.criadoEm ?? new Date().toISOString() }))
   }
 
-  async sessaoAtiva(sessaoId: string, usuarioId: string) {
+  async sessaoAtiva(sessaoId: string, usuarioId: string, papel: PapelUsuario) {
+    const usuario = this.usuarios.get(usuarioId)
     const sessao = this.sessoes.get(sessaoId)
     return Boolean(
-      sessao &&
+      usuario?.status === 'ativo' && usuario.papel === papel &&
+        sessao &&
         sessao.usuarioId === usuarioId &&
         !sessao.encerradaEm &&
         new Date(sessao.expiraEm).getTime() > Date.now(),
@@ -1663,11 +1665,12 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
     }))
   }
 
-  async sessaoAtiva(sessaoId: string, usuarioId: string) {
+  async sessaoAtiva(sessaoId: string, usuarioId: string, papel: PapelUsuario) {
     const result = await this.pool.query(
-      `SELECT 1 FROM sessoes
-       WHERE id = $1 AND usuario_id = $2 AND encerrada_em IS NULL AND expiracao > NOW()`,
-      [sessaoId, usuarioId],
+      `SELECT 1 FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+       WHERE s.id = $1 AND s.usuario_id = $2 AND s.encerrada_em IS NULL AND s.expiracao > NOW()
+         AND u.status = 'ativo' AND u.papel = $3`,
+      [sessaoId, usuarioId, papel],
     )
     return result.rowCount === 1
   }
