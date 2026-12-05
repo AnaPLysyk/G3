@@ -43,6 +43,8 @@ test('passarela nativa: editor, GLB animado, publicação, movimento, mobile e t
   await expect.poll(async()=>{const a=await (await request.get(url,{headers})).json();return a.conteudo.website.paginas[0].secoes.flatMap(s=>s.componentes).find(c=>c.tipo==='cena-3d')?.cena3d?.passarela?.modelos?.[0]}).toBe('/compartilhado/recursos-3d/vestido-editorial.glb')
   await page.getByRole('button',{name:'Publicar',exact:true}).click()
   await expect.poll(async()=> (await request.get('/api/v1/portfolios/'+endereco)).status()).toBe(200)
+  // O editor já foi validado: liberar sua cena WebGL antes de abrir a publicação.
+  await page.close()
   const publico=await navegador.newPage({baseURL,viewport:{width:1366,height:900}})
   await publico.route('**/qa-modelo.glb',r=>r.fulfill({status:200,contentType:'model/gltf-binary',body:modelo()}))
   await publico.goto('/p/'+endereco)
@@ -54,6 +56,9 @@ test('passarela nativa: editor, GLB animado, publicação, movimento, mobile e t
   await expect.poll(async()=>{const r=await request.get('/api/v1/me/desempenho?endereco='+endereco,{headers});return (await r.json()).medicoes.some(m=>m.acao==='cena_interacao')}).toBe(true)
   await publico.setViewportSize({width:390,height:844});await expect(p).toBeVisible();expect(await publico.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
   await publico.emulateMedia({reducedMotion:'reduce'});await publico.reload();await expect(p).toHaveAttribute('data-motor-3d','3d',{timeout:25000});await expect(p.getByRole('button',{name:/desfile/})).toHaveCount(0)
-  await publico.screenshot({path:'test-results/evidencias/passarela-mobile.png'})
+  await expect(p).toHaveAttribute('data-modelos-carregados','2',{timeout:30000})
+  await expect(p.locator('canvas')).toBeVisible()
+  // SwiftShader no CI pode demorar na composição da imagem, mesmo com a cena pronta.
+  await publico.screenshot({path:'test-results/evidencias/passarela-mobile.png',timeout:30000})
  }finally{await navegador.close()}
 })
