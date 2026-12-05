@@ -78,6 +78,9 @@ export function SeletorDeDownloads({ opcoes }: { opcoes: OpcaoDownload[] }) {
 type EstadoDemo = { ativo: boolean; pausado: boolean; livre: boolean; concluido: boolean; indice: number; total: number }
 const estadoInicial: EstadoDemo = {ativo:false,pausado:false,livre:false,concluido:false,indice:0,total:0}
 const origemDemo = 'https://prumo-qa-docs.onrender.com/demo-app/index.html'
+const vozesGravadas = ['dora','cronista','rainha','alex','santa'] as const
+type VozGravada = typeof vozesGravadas[number]
+function hashDaNarracao(texto: string) { let h=0x811c9dc5; for(let i=0;i<texto.length;i++){h^=texto.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0') }
 
 export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const quadro = useRef<HTMLIFrameElement>(null)
@@ -87,8 +90,24 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
   const [aviso, setAviso] = useState('')
   const falaAtual = useRef('')
   const voz = useRef(false)
+  const audio = useRef<HTMLAudioElement>(null)
+  const [vozEscolhida,setVozEscolhida]=useState<VozGravada>('dora')
+  const [volume,setVolume]=useState(100)
+  const [velocidade,setVelocidade]=useState(1)
+  const preferencias=useRef({voz:vozEscolhida,volume,velocidade})
+  const ultimaFala=useRef<{texto:string;chave:string;indice:number}|null>(null)
+  const geracao=useRef(0)
+  const estadoAtual=useRef(estadoInicial)
   const enviar = (tipo: string, extra: Record<string, unknown> = {}) => {
     quadro.current?.contentWindow?.postMessage({prumoDemo:1,tipo,...extra},'*')
+  }
+  const calar=()=>{geracao.current++;falaAtual.current='';const a=audio.current;if(a){a.onended=a.onerror=null;a.pause();a.removeAttribute('src');a.load()}quadro.current?.ownerDocument.defaultView?.speechSynthesis?.cancel()}
+  const narrar=(f:{texto:string;chave:string;indice:number})=>{
+    calar();const seq=geracao.current;falaAtual.current=f.indice+':'+f.texto;const win=quadro.current?.ownerDocument.defaultView;const a=audio.current;if(!win||!a)return
+    const fim=()=>{if(seq===geracao.current)enviar('fala-fim',{indice:f.indice})}
+    let alternativa=false
+    const fallback=()=>{if(seq!==geracao.current||alternativa)return;alternativa=true;a.onended=a.onerror=null;a.pause();const synth=win.speechSynthesis;const Voz=win.SpeechSynthesisUtterance;const v=synth?.getVoices().find(v=>/^pt-BR/i.test(v.lang))??synth?.getVoices().find(v=>/^pt/i.test(v.lang));if(!synth||!Voz||!v){setAviso('Narração indisponível neste navegador. A apresentação continua com legendas.');fim();return}setAviso('Áudio original indisponível; usando a voz do navegador.');const u=new Voz(f.texto);u.voice=v;u.lang=v.lang;u.volume=preferencias.current.volume/100;u.rate=preferencias.current.velocidade;u.onend=u.onerror=fim;synth.speak(u)}
+    a.volume=preferencias.current.volume/100;a.playbackRate=preferencias.current.velocidade;a.onended=fim;a.onerror=fallback;a.src='https://prumo-qa-docs.onrender.com/narracao/'+preferencias.current.voz+'/'+hashDaNarracao(f.chave)+'.mp3';a.play().catch(fallback)
   }
   useEffect(() => {
     const win = quadro.current?.ownerDocument.defaultView
@@ -98,40 +117,27 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
       if(ev.source !== quadro.current?.contentWindow || ev.origin !== 'null' || ev.data?.prumoDemo !== 1 || ev.data?.tipo !== 'estado') return
       const m = ev.data, e = m.estado
       if(!e || !Number.isInteger(e.indice) || !Number.isInteger(e.total) || e.total < 1 || e.total > 10000 || e.indice < 0 || e.indice > e.total) return
-      setEstado({ativo:e.ativo===true,pausado:e.pausado===true,livre:e.livre===true,concluido:e.concluido===true,indice:e.indice,total:e.total})
+      const novo={ativo:e.ativo===true,pausado:e.pausado===true,livre:e.livre===true,concluido:e.concluido===true,indice:e.indice,total:e.total}
+      estadoAtual.current=novo;setEstado(novo)
       setLegenda(typeof m.texto==='string' ? m.texto.slice(0,2500) : typeof m.legenda==='string' ? m.legenda.slice(0,2500) : '')
-      const texto = typeof m.fala==='string' ? m.fala.slice(0,2500) : ''
-      if(!voz.current || !e.ativo || e.pausado || !texto) return
-      const chave = e.indice + ':' + texto
-      if(falaAtual.current===chave) return
-      falaAtual.current=chave
-      const synth=win.speechSynthesis
-      const Voz=win.SpeechSynthesisUtterance
-      if(!synth || !Voz || !synth.getVoices().some(v=>/^pt/i.test(v.lang))) {
-        setAviso('Não há voz em português disponível neste navegador.')
-        enviar('fala-fim',{indice:e.indice})
-        return
-      }
-      synth.cancel()
-      const fala=new Voz(texto)
-      fala.lang='pt-BR'
-      fala.voice=synth.getVoices().find(v=>/^pt-BR/i.test(v.lang)) ?? synth.getVoices().find(v=>/^pt/i.test(v.lang)) ?? null
-      fala.onend=fala.onerror=()=>{if(falaAtual.current===chave)enviar('fala-fim',{indice:e.indice})}
-      synth.speak(fala)
+      const texto=typeof m.fala==='string'?m.fala.slice(0,2500):''
+      if(texto)ultimaFala.current={texto,chave:typeof m.chave==='string'?m.chave.slice(0,4000):texto,indice:e.indice}
+      if(!novo.ativo||novo.pausado){if(falaAtual.current)calar();return}
+      const f=ultimaFala.current
+      if(voz.current&&f&&f.indice===e.indice&&falaAtual.current!==f.indice+':'+f.texto)narrar(f)
     }
     win.addEventListener('message',receber)
-    return ()=>{win.removeEventListener('message',receber);if(voz.current)win.speechSynthesis?.cancel();voz.current=false}
+    return ()=>{win.removeEventListener('message',receber);calar();win.speechSynthesis?.cancel();voz.current=false}
   },[])
   useEffect(()=>{enviar('tema',{valor:tema==='claro'?'claro':'escuro'})},[tema])
-  const pararVoz=()=>{
-    falaAtual.current=''
-    quadro.current?.ownerDocument.defaultView?.speechSynthesis?.cancel()
-  }
+  const pararVoz=calar
+  const atualizarAudio=(novaVoz:VozGravada,novoVolume:number,novaVelocidade:number)=>{preferencias.current={voz:novaVoz,volume:novoVolume,velocidade:novaVelocidade};setVozEscolhida(novaVoz);setVolume(novoVolume);setVelocidade(novaVelocidade);if(audio.current){audio.current.volume=novoVolume/100;audio.current.playbackRate=novaVelocidade}}
   const alternarVoz=()=>{
     const ativa=!narra
     voz.current=ativa;setNarra(ativa);setAviso('')
     if(!ativa)pararVoz()
     enviar('som',{ligado:ativa})
+    if(ativa&&estadoAtual.current.ativo&&!estadoAtual.current.pausado&&ultimaFala.current?.indice===estadoAtual.current.indice)narrar(ultimaFala.current)
   }
   const pronto=estado.total>0
   const tocando=estado.ativo&&!estado.pausado
@@ -140,6 +146,7 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
     <iframe ref={quadro} title="Demonstração interativa do Prumo QA" src={origemDemo}
       sandbox="allow-scripts allow-forms" allow="microphone 'none'; camera 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"
       referrerPolicy="no-referrer" onLoad={()=>{enviar('tema',{valor:tema==='claro'?'claro':'escuro'});enviar('som',{ligado:voz.current})}} />
+    <audio ref={audio} preload="none" aria-hidden="true" />
     <div className="docs-demo__controles" role="group" aria-label="Controles da demonstração">
       <button type="button" disabled={!pronto} aria-pressed={tocando} onClick={()=>enviar('tocar')}>Robô guia</button>
       <button type="button" disabled={!pronto} aria-pressed={estado.livre} onClick={()=>{pararVoz();enviar('assumir')}}>Eu mexo</button>
@@ -149,6 +156,7 @@ export function DemonstracaoPrumoQa({ tema }: { tema: 'original' | 'claro' }) {
       <progress aria-label="Progresso da apresentação" max={estado.total||1} value={estado.indice}/>
       <span>{pronto?`Etapa ${Math.min(estado.indice+1,estado.total)} de ${estado.total}`:'Carregando demonstração…'}</span>
     </div>
+    <div className="docs-demo__audio"><label>Voz da narração<select aria-label="Voz da narração" value={vozEscolhida} onChange={e=>{atualizarAudio(e.target.value as VozGravada,volume,velocidade);if(narra&&estado.ativo&&!estado.pausado&&ultimaFala.current?.indice===estado.indice)narrar(ultimaFala.current)}}>{vozesGravadas.map(v=><option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}</select></label><label>Volume da voz <input aria-label="Volume da voz" type="range" min={0} max={100} value={volume} onChange={e=>atualizarAudio(vozEscolhida,Number(e.target.value),velocidade)}/><span>{volume}%</span></label><label>Velocidade<select aria-label="Velocidade da voz" value={velocidade} onChange={e=>atualizarAudio(vozEscolhida,volume,Number(e.target.value))}>{[.75,1,1.25,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></label></div>
     <p role="status" className="docs-demo__legenda">{aviso || legenda || 'Explore a interface livremente ou inicie a apresentação guiada. Nenhum teste real é executado.'}</p>
     <p className="docs-demo__aviso">Não informe senhas, chaves de API ou dados pessoais. A demonstração usa somente dados fictícios.</p>
   </div>
