@@ -913,8 +913,9 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
     formato: { type: 'string', enum: ['grade', 'lista', 'destaque', 'carrossel', 'bento'] },
     marca: {
       type: 'object',
-      description: 'Só para marca-animada: sequência de abertura, ruptura e repulsão do logotipo fragmentado.',
+      description: 'Só para marca-animada: efeito visual, abertura, ruptura e repulsão.',
       properties: {
+        efeitoVisual: { type: 'string', enum: ['fragmentacao', 'flutuacao', 'pulsacao', 'revelacao'] },
         abertura: { type: 'boolean' },
         repulsao: { type: 'boolean' },
         ruptura: { type: 'boolean' },

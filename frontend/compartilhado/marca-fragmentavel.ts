@@ -5,6 +5,7 @@
 import { criarMedidorDeQuadros } from './fragmentos-metalicos'
 
 export interface ConfigDaMarca {
+  efeitoVisual?: 'fragmentacao' | 'flutuacao' | 'pulsacao' | 'revelacao'
   abertura: boolean // toca a sequência de formação ao entrar na tela
   repulsao: boolean // fragmentos fogem do cursor
   forca: number // 0 a 100
@@ -34,6 +35,7 @@ export function normalizarMarca(valor: unknown): ConfigDaMarca {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Record<keyof ConfigDaMarca, unknown>>
   const num = (x: unknown, a: number, b: number, p: number) => Math.max(a, Math.min(b, typeof x === 'number' && Number.isFinite(x) ? x : p))
   return {
+    efeitoVisual: v.efeitoVisual === 'flutuacao' || v.efeitoVisual === 'pulsacao' || v.efeitoVisual === 'revelacao' ? v.efeitoVisual : 'fragmentacao',
     abertura: v.abertura !== false,
     repulsao: v.repulsao !== false,
     forca: num(v.forca, 0, 100, MARCA_PADRAO.forca),
@@ -174,6 +176,22 @@ export function iniciarMarca(canvas: HTMLCanvasElement, imagem: HTMLImageElement
     const px = cursor.x - caixa.left, py = cursor.y - caixa.top
     const { x: ox, y: oy, w: iw, h: ih } = caixaDaImagem
     const cx = ox + iw / 2, cy = oy + ih / 2
+    if (config.efeitoVisual && config.efeitoVisual !== 'fragmentacao') {
+      const fase = semMovimento ? 0 : tempo
+      const flutuar = config.efeitoVisual === 'flutuacao' && !semMovimento ? Math.sin(fase * 1.8) * Math.min(14, ih * .06) : 0
+      const pulso = config.efeitoVisual === 'pulsacao' && !semMovimento ? 1 + Math.sin(fase * 2) * .035 : 1
+      g!.save()
+      if (config.efeitoVisual === 'revelacao' && !semMovimento) {
+        g!.beginPath()
+        g!.rect(ox, oy, iw * suave(fase / 1.8), ih)
+        g!.clip()
+      }
+      g!.translate(cx, cy + flutuar)
+      g!.scale(pulso, pulso)
+      g!.drawImage(imagem, -iw / 2, -ih / 2, iw, ih)
+      g!.restore()
+      return
+    }
     const abertura = config.abertura && !semMovimento ? 1 - suave(tempo / 1.38) + Math.sin(Math.PI * suave((tempo - 1.35) / 1.5)) * 0.8 : 0
     const periodo = (((tempo - 4.2) % 10) + 10) % 10
     const podeRomper = !semMovimento && medidor.nivel < 2

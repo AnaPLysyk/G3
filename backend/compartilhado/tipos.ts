@@ -305,7 +305,7 @@ export interface ComponenteDoSite {
   exemplo?: boolean
   formato?: 'grade' | 'lista' | 'destaque' | 'carrossel' | 'bento'
   estilo?: EstiloDoSite
-  marca?: { abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean; rupturaNaRolagem?: boolean; controlesFora?: boolean; malha?: number[]; malhaLargura?: number }
+  marca?: { efeitoVisual?: 'fragmentacao' | 'flutuacao' | 'pulsacao' | 'revelacao'; abertura?: boolean; repulsao?: boolean; forca?: number; raio?: number; ruptura?: boolean; rupturaNaRolagem?: boolean; controlesFora?: boolean; malha?: number[]; malhaLargura?: number }
   cardapio?: ConfigDoCardapio
   whatsapp?: ConfigDoWhatsapp
   fluxo?: ConfigDoFluxo

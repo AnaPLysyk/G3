@@ -4036,4 +4036,4 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 #prumo-emulador-conteudo .site-renderer--edicao[data-estrutura="loja-de-cardapio"]{--site-altura-tela:100svh}
 
 /* G3: a largura configurada pertence à marca visível, não à camada que ocupa a seção. */
-.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) [data-apresentacao='abertura-com-marca']:not(#a) > .site-renderer__componentes > .site-componente--marca-animada.site-largura { width: auto; }
+.site-renderer[data-estrutura='institucional-em-colunas']:not(#a) [data-apresentacao='abertura-com-marca']:not(#a) > .site-renderer__componentes > .site-componente--marca-animada.site-largura { width: 100%; justify-self: stretch; margin: 0; }

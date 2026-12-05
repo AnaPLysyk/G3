@@ -55,6 +55,7 @@ import { importarParticula } from './importar-particula'
 import { FORMAS_DE_PARTICULA,normalizarMistura,type FormaDeParticula } from '../../compartilhado/catalogo-de-particulas'
 import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
+import { CampoDeImagem } from './PainelDeConteudo'
 import type { Edicao } from './EditorDeSite'
 import {SeletorDeCursor,ReacaoDasParticulas,SeletorDeEfeitoDoCursor} from './SeletorDeCursor'
 import GaleriaDeFormas3D from './GaleriaDeFormas3D'
@@ -386,6 +387,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
       {secao&&<button type="button" className="inspetor-reset" onClick={()=>mudarFundoDaCamada({tipoDeFundo:undefined,corDeFundo:undefined,opacidadeSobreposta:undefined})}>Herdar fundo do site</button>}
     </Grupo></div>
   if(camada==='particulas')return <div className="aparencia camada-direta" aria-label="Ajustes das partículas"><Grupo titulo={secao?'Partículas da seção':'Partículas do site'}>
+    <small className="dica">{secao ? 'Editando partículas de: '+secao.titulo : 'Editando partículas globais. As partículas próprias de cada seção são independentes; escolha a seção no seletor acima.'}</small>
     <label className="marcar"><input type="checkbox" checked={fragmentos.ativo} onChange={e=>mudarFragmentos({ativo:e.target.checked})}/> Ativar partículas</label>
     <h4>Forma</h4>{formasVisuais}{controlesDaParticula}<h4>Distribuição</h4>{distribuicaoVisual}
     <Cor rotulo="Cor" valor={fragmentos.cor} aoMudar={v=>mudarFragmentos({cor:v})}/>
@@ -555,6 +557,18 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             const marca = normalizarMarca(marcaComPadraoDaG3(componente.marca, secao?.id))
             const mudarMarca = (alteracao: Partial<ConfigDaMarca>) =>
               edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, marca: { ...marcaComPadraoDaG3(atual.marca, secao?.id), ...alteracao } }))
+            const presets: {nome:string;icone:string;apoio:string;config:Partial<ConfigDaMarca>}[] = [
+              {nome:'Estática',icone:'▣',apoio:'Sem movimento',config:{efeitoVisual:'fragmentacao',abertura:false,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
+              {nome:'Formação',icone:'◈',apoio:'Monta ao entrar',config:{efeitoVisual:'fragmentacao',abertura:true,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
+              {nome:'Interativa',icone:'⌖',apoio:'Reage ao cursor',config:{efeitoVisual:'fragmentacao',abertura:false,repulsao:true,ruptura:false,rupturaNaRolagem:false,forca:70,raio:125}},
+              {nome:'Explosão',icone:'✳',apoio:'Ruptura periódica',config:{efeitoVisual:'fragmentacao',abertura:true,repulsao:false,ruptura:true,rupturaNaRolagem:false}},
+              {nome:'Rolagem',icone:'↕',apoio:'Reage ao scroll',config:{efeitoVisual:'fragmentacao',abertura:false,repulsao:false,ruptura:false,rupturaNaRolagem:true}},
+              {nome:'Imersiva',icone:'✦',apoio:'Formação e interação',config:{efeitoVisual:'fragmentacao',abertura:true,repulsao:true,ruptura:false,rupturaNaRolagem:true,forca:85,raio:180}},
+              {nome:'Flutuação',icone:'↑',apoio:'Movimento suave',config:{efeitoVisual:'flutuacao',abertura:false,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
+              {nome:'Pulsação',icone:'◎',apoio:'Expande e contrai',config:{efeitoVisual:'pulsacao',abertura:false,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
+              {nome:'Revelação',icone:'▥',apoio:'Revela da esquerda',config:{efeitoVisual:'revelacao',abertura:true,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
+            ]
+            const trocarMarca = (midia:string) => edicao.atualizarComponente(componente.id, atual=>({...atual,midia,exemplo:false,marca:{...marcaComPadraoDaG3(atual.marca,secao?.id),malha:undefined,malhaLargura:undefined}}))
             const importarMalha=async(arquivo:File|undefined)=>{
               if(!arquivo)return
               try{
@@ -573,7 +587,16 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             return (
               <section className="editor-composicao" aria-label="Composição da marca animada">
                 <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">◇</span><div><h4>Marca animada</h4><p>Reutilize o efeito em qualquer logotipo.</p></div></header>
-                <fieldset className="conteudo-ajuste"><legend>Fragmentação</legend><p className="dica">{marca.malha?marca.malha.length/6+' triângulos personalizados':'Malha automática a partir da imagem'}</p>
+                <fieldset className="conteudo-ajuste"><legend>Estilo da animação</legend>
+                  <TrilhoVisual grade rotulo="Estilos da marca animada" classe="composicao-opcoes">{presets.map(p=><button key={p.nome} type="button" aria-label={'Efeito '+p.nome} aria-pressed={Object.entries(p.config).every(([k,v])=> (marca[k as keyof ConfigDaMarca]??false)===v)} onClick={()=>mudarMarca(p.config)}><span className="composicao-miniatura" aria-hidden="true">{p.icone}</span><strong>{p.nome}</strong><small>{p.apoio}</small></button>)}</TrilhoVisual>
+                  <small className="dica">Escolha um efeito ou combine os controles abaixo. A alteração aparece no próprio site.</small>
+                </fieldset>
+                <fieldset className="conteudo-ajuste"><legend>Trocar logotipo</legend>
+                  <CampoDeImagem perfil="logotipo" rotulo="Imagem da marca" valor={componente.midia} aoMudar={trocarMarca} aoErrar={aoErrar}/>
+                  <BibliotecaExterna aoImportar={async arquivo=>trocarMarca(await importarImagem(arquivo,'logotipo'))}/>
+                  <Deslizante rotulo="Largura da marca" valor={componente.estilo?.larguraPercentual??72} minimo={10} maximo={100} formato={v=>v+'%'} aoMudar={v=>mudarEstilo('larguraPercentual',v)}/>
+                </fieldset>
+                {marca.efeitoVisual === 'fragmentacao' && <><fieldset className="conteudo-ajuste"><legend>Fragmentação</legend><p className="dica">{marca.malha?marca.malha.length/6+' triângulos personalizados':'Malha automática a partir da imagem'}</p>
                   <label className="botao-arquivo">Importar malha JSON<input type="file" aria-label="Importar malha da marca" accept=".json,application/json" onChange={e=>{const arquivo=e.target.files?.[0];e.target.value='';void importarMalha(arquivo)}}/></label>
                   {marca.malha&&<><button type="button" onClick={exportarMalha}>Exportar malha</button><button type="button" onClick={()=>mudarMarca({malha:undefined,malhaLargura:undefined})}>Usar malha automática</button></>}
                 </fieldset>
@@ -587,7 +610,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
                     <Deslizante rotulo="Força da repulsão" valor={marca.forca} minimo={0} maximo={100} formato={(v) => `${v}%`} aoMudar={(v) => mudarMarca({ forca: v })} />
                     <Deslizante rotulo="Raio da repulsão" valor={marca.raio} minimo={40} maximo={300} passo={5} formato={(v) => `${v} px`} aoMudar={(v) => mudarMarca({ raio: v })} />
                   </>
-                )}
+                )}</>}
               </section>
             )
           })()}
