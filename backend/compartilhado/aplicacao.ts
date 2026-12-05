@@ -88,6 +88,11 @@ export const buildApp = async (options: {
   // inline e uma CSP rígida precisa ser medida antes (primeiro em modo de relatório).
   app.addHook('onSend', async (request, reply) => {
     reply.header('X-Request-Id', request.id)
+    // Respostas privadas, inclusive erros e emissão de sessão, nunca devem ficar em caches.
+    const caminho = caminhoDecodificado(request.url)
+    if (caminho.startsWith('/api/v1/') && (request.headers.authorization || /^\/api\/v1\/(auth|me|admin)(\/|$)/.test(caminho))) {
+      reply.header('Cache-Control', 'no-store')
+    }
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')

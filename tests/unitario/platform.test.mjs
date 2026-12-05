@@ -671,6 +671,14 @@ test('corpo grande demais devolve 413 com mensagem clara e cabeçalhos de segura
   assert.equal(saude.headers['x-content-type-options'], 'nosniff')
   assert.equal(saude.headers['x-frame-options'], 'SAMEORIGIN')
   assert.equal(saude.headers['referrer-policy'], 'strict-origin-when-cross-origin')
+  for (const url of ['/api/v1/auth/me', '/api/v1/me/portfolio', '/api/v1/admin/documentacao-codigo']) {
+    const privada = await app.inject({ method: 'GET', url })
+    assert.equal(privada.statusCode, 401)
+    assert.equal(privada.headers['cache-control'], 'no-store')
+  }
+  const propria = await app.inject({ method: 'GET', url: '/api/v1/me/portfolio', headers: auth(tokenB) })
+  assert.equal(propria.statusCode, 200)
+  assert.equal(propria.headers['cache-control'], 'no-store')
 })
 
 test('exemplos de sites: publicados aparecem por padrão e cada dona pode ocultar o próprio site', async () => {

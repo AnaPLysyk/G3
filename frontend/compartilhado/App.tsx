@@ -5,7 +5,7 @@ import { PaginaDeDocumentacao, PaginaDePlanos, PaginaDePrivacidade, PaginaDeTerm
 import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
 import SolicitacoesDeServico from '../telas/assinatura/SolicitacoesDeServico'
 import AutorizacoesDeEdicao from '../telas/assinatura/AutorizacoesDeEdicao'
-import Comercial from '../telas/comercial/Comercial'
+const Comercial = lazy(() => import('../telas/comercial/Comercial'))
 
 // O editor só entra em cena quando a pessoa abre o próprio site. Carregado sob demanda,
 // ele não pesa no login, nos exemplos nem nos sites publicados.
@@ -553,7 +553,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         {sessaoRevogada && ocultarAvisoSessao && <button type="button" onClick={entrarNovamente} title="Sua sessão expirou">Entrar novamente</button>}
       </nav>
       {sessaoRevogada && !ocultarAvisoSessao && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button><button type="button" aria-label="Fechar aviso de sessão" onClick={()=>setOcultarAvisoSessao(true)}>×</button></div>}
-      {painelComercial && ehAdministradora && <Comercial aoFechar={() => setPainelComercial(false)} />}
+      {painelComercial && ehAdministradora && <Suspense fallback={<div className="comercial" role="status">Carregando Comercial…</div>}><Comercial aoFechar={() => setPainelComercial(false)} /></Suspense>}
       {painelSites && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
           <div className="barra-seguranca-cabecalho">
