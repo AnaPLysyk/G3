@@ -67,6 +67,8 @@ export const buildApp = async (options: {
   publicacaoSemAssinatura?: boolean
   // Relógio controlável para testes de vencimento; em produção é a hora real.
   relogio?: () => Date
+  // Snapshot isolado do build para testes de carga, sem interferencia de rebuilds.
+  distParaTeste?: string
 } = {}) => {
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const monitoramento = new Monitoramento()
@@ -428,7 +430,8 @@ export const buildApp = async (options: {
     })
   })
 
-  const distPath = fileURLToPath(new URL('../../dist', import.meta.url))
+  if (options.distParaTeste && process.env.NODE_ENV !== 'test') throw new Error('distParaTeste exige NODE_ENV=test')
+  const distPath = options.distParaTeste ?? fileURLToPath(new URL('../../dist', import.meta.url))
   if (existsSync(join(distPath, 'index.html'))) {
     await app.register(fastifyStatic, {
       root: distPath,
