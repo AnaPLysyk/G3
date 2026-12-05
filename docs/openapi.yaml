@@ -1455,6 +1455,36 @@ components:
           type: object
           additionalProperties: false
           properties:
+            passarela:
+              type: object
+              additionalProperties: false
+              properties:
+                modelos:
+                  type: array
+                  maxItems: 3
+                  items:
+                    type: string
+                    maxLength: 2048
+                    pattern: ^(?:$|https://[^\s]+\.glb(?:\?[^\s]*)?|/(?!/)[^\s?#]+\.glb)$
+                movimento:
+                  type: string
+                  enum:
+                    - automatico
+                    - rolagem
+                velocidade:
+                  type: number
+                  minimum: 20
+                  maximum: 160
+                altura:
+                  type: number
+                  minimum: 320
+                  maximum: 1000
+                fundo:
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
+                luz:
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
             objetos:
               type: array
               maxItems: 5
