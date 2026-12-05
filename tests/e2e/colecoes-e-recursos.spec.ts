@@ -132,7 +132,8 @@ test('IA sem cota não permite disparar geração pelo painel',async({page})=>{
 
 test('WebGL renderiza as sete miniaturas e a cena interativa; perda do contexto usa alternativa',async()=>{
  test.setTimeout(120000)
- const navegador=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+ const hardware=process.env.E2E_GPU_3D==='1'
+ const navegador=await chromium.launch({args:hardware?['--use-angle=d3d11','--disable-software-rasterizer','--enable-gpu']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  try{
   const page=await navegador.newPage({baseURL:test.info().project.use.baseURL,viewport:{width:1440,height:900},reducedMotion:'reduce'})
   await abrir(page)
@@ -140,6 +141,17 @@ test('WebGL renderiza as sete miniaturas e a cena interativa; perda do contexto 
   await page.getByRole('button',{name:'Inserir Cena 3D',exact:true}).click()
   const cena=page.locator('.site-editor__moldura .site-cena-3d')
   await expect(cena).toHaveAttribute('data-motor-3d','3d',{timeout:25000})
+  if(hardware){
+   const motor=await cena.locator('canvas').evaluate(el=>{
+    const gl=(el as HTMLCanvasElement).getContext('webgl2')
+    if(!gl)return ''
+    const ext=gl.getExtension('WEBGL_debug_renderer_info')
+    return ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):''
+   })
+   expect(motor,'renderizador WebGL deve identificar a GPU física').toMatch(/Intel|NVIDIA|AMD|Radeon/i)
+   expect(motor).not.toMatch(/SwiftShader|llvmpipe|software|Microsoft Basic Render/i)
+   console.log('GPU 3D verificada:',motor)
+  }
   await page.getByRole('button',{name:/Aparência/}).first().click()
   const galeria=page.getByRole('group',{name:'Galeria de formas 3D'})
   await expect(galeria).toHaveAttribute('data-miniaturas-3d','3d',{timeout:25000})
