@@ -23,7 +23,7 @@ import { CamadaDeMidia, CascataContinua, atingiuMaoDaCascata } from './FluxoCont
 import { BotaoWhatsapp, CardapioInterativo, focarDadosEntrega, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
 import './portal-documentacao.css'
-import { PalcoDeRolagem, SeletorDeDownloads, type PassoVisual, type OpcaoDownload } from './ComponentesDeDocumentacao'
+import { DemonstracaoPrumoQa, PalcoDeRolagem, SeletorDeDownloads, type PassoVisual, type OpcaoDownload } from './ComponentesDeDocumentacao'
 
 interface Props {
   site: WebsiteDocument
@@ -1797,6 +1797,7 @@ export default function RenderizadorDeSite({
                     {itensDoCorpo.filter((componente) => componente.tipo !== 'experiencia').map((componente, indice) => desenharComponente(secao, componente, indice))}
                   </>
                 ) : (contatoDoPortfolio ? [] : itensDoCorpo).map((componente, indice) => {
+                    if(documentacao && !modoEdicao && pagina?.slug==='demonstracao' && componente.id==='qa-demo-img')return <DemonstracaoPrumoQa key={componente.id} tema={temaDocs}/>
                     if(palco.length && idsDoPalco.has(componente.id))return componente.id===palco[0].id?<PalcoDeRolagem key="palco-docs" passos={palco}/>:null
                     if(downloads.length && idsDosDownloads.has(componente.id))return componente.id===itensDaSecao.find(c=>idsDosDownloads.has(c.id))?.id?<SeletorDeDownloads key="downloads-docs" opcoes={downloads}/>:null
                     return desenharComponente(secao, componente, indice)
