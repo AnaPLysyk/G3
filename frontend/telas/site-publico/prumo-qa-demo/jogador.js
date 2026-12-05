@@ -53,7 +53,7 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
   }
   // Espera que respeita pausa e parada. Devolve false se a execução foi interrompida (parar, reiniciar, assumir o controle).
   async function aguardar(ms, token) {
-    if (estado.buscando !== null) ms = Math.min(ms, 70);
+    if (estado.buscando !== null) ms = Math.min(ms, 25);
     else if (leituraRapida) ms = Math.min(ms, 140);
     else if (somLigado && falaAtual) ms = Math.min(ms, 480);
     if (estado.buscando === null) ms /= velocidade; // a voz, não uma pausa fixa, determina a duração
@@ -137,7 +137,7 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
         fecharCamada(); pai.postMessage({ prumoDemo: 1, tipo: 'clique' }, '*');
         if (!(await aguardar(passo.ms || 700, token))) return;
       } else if (passo.rolar) {
-        document.scrollingElement.scrollBy({ top: passo.rolar, behavior: semMovimento ? 'auto' : 'smooth' });
+        document.scrollingElement.scrollBy({ top: passo.rolar, behavior: semMovimento || estado.buscando !== null ? 'auto' : 'smooth' });
         if (!(await aguardar(passo.depois || passo.ms || 1400, token))) return;
       } else if (passo.aviso) {
         window.avisar?.(passo.aviso);
@@ -164,7 +164,7 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
   function saltar(indice, retomar = false) {
     const destino = Math.max(0, Math.min(ROTEIRO.length - 1, Math.round(Number(indice) || 0)));
     if (estado.buscando !== null) return;
-    if (estado.ativo && !estado.livre && !estado.concluido && destino > estado.indice) {
+    if (estado.ativo && !estado.livre && !estado.concluido && destino > estado.indice && (estado.indice >= 15 || destino < 15)) {
       estado.buscando = destino; estado.retomarAposBusca = retomar; estado.pausado = false; persistir(true); anunciar(); return;
     }
     interromper(); window.name = '';
@@ -206,7 +206,22 @@ window.PRUMO_ROTEIRO_REAL=[{"cap":0,"texto":"Oi, eu sou a Ana, criadora do Prumo
     anunciar();
     if (!(await janelaPronta())) { falhar('O aplicativo da demonstração não abriu. Recarregue a página.'); return; }
     estado.pronto=true; anunciar();
-    await espera(guardado ? 400 : 900);
+    // Ao saltar para dentro do aplicativo, a sessão fictícia pode ser aberta
+    // diretamente. Não repetir cadastro/saída/login durante a busca.
+    if (estado.buscando !== null && estado.buscando >= 15 && estado.indice === 0) {
+      const entrada = document.querySelector('#entrada[open] #entrada-enviar');
+      if (entrada && document.querySelector('#entrada-login, #entrada-email-remoto')) {
+        estado.indice = 15;
+        persistir(true);
+        anunciar();
+        entrada.click();
+        return;
+      }
+      if (document.querySelector('#conteudo[data-tela-renderizada] *')) {
+        estado.indice = 15; persistir(true); anunciar();
+      }
+    }
+    await espera(guardado ? 100 : 900);
     // Recarregou no meio da apresentação: continua de onde parou. Primeira visita: modo livre. O robô só começa quando a pessoa chama (Robô guia ou ▶).
     if (!estado.ativo && !estado.livre && !estado.concluido && (guardado ? guardado.ativo : false)) tocar(); else anunciar();
   }

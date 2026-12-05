@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('player real isolado: login opcional e busca bidirecional por etapa', async ({page,request}) => {
-  test.setTimeout(90000)
+  test.setTimeout(120000)
   const url='/telas/site-publico/prumo-qa-demo/index.html'
   const r=await request.get(url)
   expect(r.status()).toBe(200)
@@ -27,6 +27,11 @@ test('player real isolado: login opcional e busca bidirecional por etapa', async
   await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===3&&e.buscando===null&&e.pausado},null,{timeout:30000})
   await enviar('saltar',{indice:1,retomar:false})
   await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===1&&e.buscando===null&&e.pausado},null,{timeout:30000})
+  // A regressão de produção ocorria ao arrastar para a etapa 48.
+  await enviar('saltar',{indice:47,retomar:false})
+  await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===47&&e.buscando===null&&e.pausado},null,{timeout:40000})
+  await enviar('saltar',{indice:19,retomar:false})
+  await page.waitForFunction(()=>{const e=(window as any).last;return e?.pronto&&e.indice===19&&e.buscando===null&&e.pausado},null,{timeout:30000})
   await enviar('assumir')
   await page.waitForFunction(()=>Boolean((window as any).last?.livre))
   // Nova janela, também aceita campos fictícios preenchidos.

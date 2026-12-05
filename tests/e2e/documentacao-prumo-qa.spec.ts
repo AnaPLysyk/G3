@@ -114,6 +114,10 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
     await page.setViewportSize({width:w,height:w===3036?1730:900})
     await expect.poll(()=>demo.evaluate(e=>e.getBoundingClientRect().width/e.ownerDocument.defaultView!.innerWidth)).toBeGreaterThan(.92)
     await expect.poll(()=>demo.locator('iframe').evaluate(e=>e.getBoundingClientRect().height/e.ownerDocument.defaultView!.innerHeight)).toBeGreaterThan(.52)
+    await expect.poll(()=>site.evaluate(e=>{const d=e.ownerDocument;return Math.max(d.documentElement.scrollHeight-d.documentElement.clientHeight,d.body.scrollHeight-d.body.clientHeight)})).toBeLessThanOrEqual(1)
+    await expect.poll(()=>demo.locator('.docs-demo__player').evaluate(e=>e.getBoundingClientRect().bottom-e.ownerDocument.defaultView!.innerHeight)).toBeLessThanOrEqual(1)
+    await expect(demo.getByRole('button',{name:'Reiniciar'})).toBeInViewport()
+
     await expect.poll(()=>site.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
   }
   await page.setViewportSize({width:1440,height:900})
@@ -162,6 +166,7 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   await expect(demo.getByRole('slider',{name:'Progresso da apresentação'})).toHaveAttribute('max','4')
   await site.locator('header').getByRole('link',{name:'Manual',exact:true}).click()
   await instalar.click()
+  await expect.poll(()=>site.evaluate(e=>e.ownerDocument.documentElement.scrollHeight-e.ownerDocument.documentElement.clientHeight)).toBeGreaterThan(0)
   for(const w of [390,820,1440]){
     await page.setViewportSize({width:w,height:844})
     await expect.poll(()=>site.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
