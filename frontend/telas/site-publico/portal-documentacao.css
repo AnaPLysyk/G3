@@ -229,3 +229,40 @@
 .site-renderer[data-documentacao="1"] #suporte-s0>.site-renderer__componentes>h1.site-componente--titulo{margin-bottom:19px}
 .site-renderer[data-documentacao="1"] .docs-suporte-grade h2.site-componente--titulo{margin-bottom:20px}
 .site-renderer[data-documentacao="1"] .docs-suporte-formulario input:not([type="checkbox"]),.docs-suporte-formulario select,.docs-suporte-formulario textarea{font-weight:400}
+
+/* Demonstração em formato de estação de trabalho: aproveita a janela,
+   inclusive em monitores ultrawide e quando o navegador está com zoom reduzido.
+   O manual mantém a largura de leitura original. */
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"]{
+  --site-content-width:100%;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .site-renderer__conteudo{
+  width:100%;max-width:none;margin-inline:0;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .site-renderer__pagina{
+  width:100%;max-width:none;box-sizing:border-box;padding:18px clamp(12px,2vw,36px) 20px;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .site-renderer__topo,
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .site-renderer__rodape{
+  padding-inline:clamp(12px,2vw,36px);
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] #qa-demo{
+  width:100%;max-width:none;padding:0;margin:0;min-width:0;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] #qa-demo>.site-renderer__componentes{
+  width:100%;max-width:none;gap:8px;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] #qa-demo h1.site-componente--titulo{
+  font-size:clamp(1.65rem,2.4vw,2.5rem);margin:0 0 4px;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] #qa-demo>.site-renderer__componentes>.site-componente--texto{
+  width:100%;max-width:none;margin:0;font-size:15px;
+}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .docs-demo{margin:8px 0 12px}
+.site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .docs-demo iframe{
+  height:max(480px,calc(100dvh - 260px));max-height:none;
+}
+@media(max-width:640px){
+ .site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .site-renderer__pagina{padding:12px 8px 16px}
+ .site-renderer[data-documentacao="1"][data-pagina-docs="demonstracao"] .docs-demo iframe{height:max(480px,calc(100dvh - 240px))}
+}

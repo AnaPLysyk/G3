@@ -109,6 +109,14 @@ test('documentacao nativa do Prumo QA: salva, publica, busca e navega em 26 pagi
   const demo=site.locator('.docs-demo')
   await expect(demo).toHaveAttribute('data-pronto','sim')
   await expect(demo.locator('.docs-demo__carregamento')).toHaveCount(0)
+  // A largura acompanha o viewport, inclusive a área CSS ampliada pelo zoom de 50%.
+  for(const w of [390,820,1440,1920,3036]){
+    await page.setViewportSize({width:w,height:w===3036?1730:900})
+    await expect.poll(()=>demo.evaluate(e=>e.getBoundingClientRect().width/e.ownerDocument.defaultView!.innerWidth)).toBeGreaterThan(.92)
+    await expect.poll(()=>demo.locator('iframe').evaluate(e=>e.getBoundingClientRect().height/e.ownerDocument.defaultView!.innerHeight)).toBeGreaterThan(.52)
+    await expect.poll(()=>site.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
+  }
+  await page.setViewportSize({width:1440,height:900})
   await expect.poll(()=>demo.evaluate(e=>e.clientWidth/e.parentElement!.clientWidth)).toBeGreaterThan(.97)
   await expect(site.locator('.docs-ceu')).toHaveCSS('position','fixed')
   await expect.poll(()=>site.locator('.docs-ceu canvas').evaluate((c:HTMLCanvasElement)=>{const r=c.getBoundingClientRect();return r.width/c.ownerDocument.defaultView!.innerWidth})).toBeGreaterThan(.98)
