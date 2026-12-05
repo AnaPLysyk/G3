@@ -52,15 +52,15 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
 
   // 1) Conta comum: vê a assinatura e NÃO vê o botão Comercial.
   let gestor = await entrarPelaTela(browser, email, SENHA)
-  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toHaveCount(0)
+  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true })).toHaveCount(0)
   let painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toBeVisible()
   // Mantém a sessão antiga aberta para verificar a revogação real.
 
   // 2) A administradora principal abre Usuários, encontra a conta e marca como administrador(a).
   const principal = await entrarPelaTela(browser, EMAIL_ADMIN, SENHA_ADMIN)
-  await principal.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
-  const central = principal.pagina.getByRole('region', { name: 'Comercial' })
+  await principal.pagina.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true }).click()
+  const central = principal.pagina.getByRole('region', { name: 'Administrador' })
   const pix = await principal.pagina.evaluate(async () => (await fetch('/api/v1/admin/comercial/pix', {method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('portfolio_access_token')},body:JSON.stringify({chave:'pix-e2e@teste.local',nomeRecebedor:'Prumo G3',cidade:'Sao Paulo'})})).status)
   expect(pix).toBe(200)
   const pedido = await gestor.pagina.evaluate(async () => {
@@ -100,7 +100,7 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await gestor.pagina.getByLabel('Senha').fill(SENHA)
   await gestor.pagina.getByRole('button',{name:'Entrar',exact:true}).click()
   await expect(gestor.pagina.getByRole('button',{name:'Minha conta'})).toBeVisible({timeout:30000})
-  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toBeVisible()
+  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true })).toBeVisible()
   painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toHaveCount(0)
   await painel.getByText('Acesso administrativo e cobranças anteriores', { exact: true }).click()
@@ -147,8 +147,8 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   const token = await gestor.pagina.evaluate(() => sessionStorage.getItem('portfolio_access_token'))
   const alteracao = await gestor.pagina.evaluate(async (t) => (await fetch('/api/v1/admin/comercial/planos/essencial', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ descricao: 'Plano ajustado pelo novo administrador.' }) })).status, token)
   expect(alteracao).toBe(200)
-  await gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
-  const centralDoGestor = gestor.pagina.getByRole('region', { name: 'Comercial' })
+  await gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true }).click()
+  const centralDoGestor = gestor.pagina.getByRole('region', { name: 'Administrador' })
   await centralDoGestor.getByRole('tab', { name: 'Histórico' }).click()
   const historico = centralDoGestor.getByRole('list', { name: 'Histórico administrativo' })
   await expect(historico.locator('li').filter({ hasText: 'Plano configurado' }).first()).toContainText('Gestor da Silva')
@@ -168,7 +168,7 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await gestor.contexto.close()
 
   gestor = await entrarPelaTela(browser, email, SENHA)
-  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toHaveCount(0)
+  await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true })).toHaveCount(0)
   painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toBeVisible()
   await gestor.contexto.close()

@@ -25,8 +25,8 @@ test('segundo fator administrativo protege Comercial e não grava JWT no navegad
   expect(await page.evaluate(()=>sessionStorage.getItem('portfolio_access_token'))).toBeNull()
   const cookie=(await context.cookies()).find(c=>c.name.includes('prumo_sessao'))
   expect(cookie?.httpOnly).toBe(true)
-  await page.getByRole('button',{name:'Comercial',exact:true}).click()
-  await expect(page.getByRole('region',{name:'Comercial'})).toBeVisible()
+  await page.getByRole('button',{name:'Administrador',exact:true}).click()
+  await expect(page.getByRole('region',{name:'Administrador'})).toBeVisible()
 })
 
 

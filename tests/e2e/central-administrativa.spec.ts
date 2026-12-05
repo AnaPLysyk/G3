@@ -40,9 +40,9 @@ async function entrarComoAdmin(page: Page) {
   await page.getByLabel('E-mail').fill(EMAIL_ADMIN)
   await page.getByLabel('Senha').fill(SENHA_ADMIN)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toBeVisible({ timeout: 20_000 })
-  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
-  return page.getByRole('region', { name: 'Comercial' })
+  await expect(page.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true })).toBeVisible({ timeout: 20_000 })
+  await page.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true }).click()
+  return page.getByRole('region', { name: 'Administrador' })
 }
 
 test('a administradora encontra, bloqueia, desbloqueia e remove uma conta pela central', async ({ page }) => {
@@ -197,8 +197,8 @@ test('planos mostram quantos usuários têm, sites listam o proprietário e infr
 
   await page.evaluate(() => localStorage.setItem('prumo-tema', 'claro'))
   await page.reload()
-  await page.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
-  const claro = page.getByRole('region', { name: 'Comercial' })
+  await page.locator('.barra-conta').getByRole('button', { name: 'Administrador', exact: true }).click()
+  const claro = page.getByRole('region', { name: 'Administrador' })
   await claro.getByRole('tab', { name: 'Usuários' }).click()
   await expect(claro.getByRole('search', { name: 'Filtrar usuários' })).toBeVisible()
   await page.screenshot({ path: `${pasta}/usuarios-claro.png`, fullPage: true })

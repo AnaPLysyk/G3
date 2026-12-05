@@ -5,7 +5,7 @@ type Serie={acessos:number;dias:{dia:string;acessos:number}[];horas:{hora:number
 type Ponto={rotulo:string;valor:number}
 const nf=(v:number)=>v.toLocaleString('pt-BR')
 const hora=(h:number)=>String(h).padStart(2,'0')+'h'
-const cores=['#5299ee','#24a6af','#8b7cdb','#c18d45','#8293ab']
+const cores=['var(--ds-azul)','var(--ds-ciano)','var(--ds-roxo)','var(--ds-amarelo)','var(--ds-cinza)']
 
 export function Vazio({texto}:{texto:string}){
  return <div className="des-vazio"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8v-6" strokeLinecap="round"/></svg><strong>Sem dados no período</strong><span>{texto}</span></div>

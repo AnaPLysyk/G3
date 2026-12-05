@@ -219,7 +219,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     limparSessaoLocal()
     aoSair()
   }
-  // O botão "Comercial" só aparece para a administradora; a API confere o papel de novo em cada chamada.
+  // O botão "Administrador" só aparece para a administradora; a API confere o papel de novo em cada chamada.
   const [ehAdministradora, setEhAdministradora] = useState(false)
   const [painelComercial, setPainelComercial] = useState(false)
   const [siteDesempenho,setSiteDesempenho]=useState<string|null>(null)
@@ -550,7 +550,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         </label>
         {ehAdministradora && (
           <button type="button" onClick={() => { setPainelSites(false); setPainelSeguranca(false); setPainelComercial(!painelComercial) }} aria-expanded={painelComercial}>
-            Comercial
+            Administrador
           </button>
         )}
         <button type="button" ref={botaoDaConta} className="barra-icone" onClick={() => { setPainelSites(false); void abrirPainelSeguranca() }} aria-expanded={painelSeguranca} aria-label="Minha conta" title="Minha conta">
@@ -560,7 +560,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
       </nav>
       {sessaoRevogada && !ocultarAvisoSessao && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button><button type="button" aria-label="Fechar aviso de sessão" onClick={()=>setOcultarAvisoSessao(true)}>×</button></div>}
       {siteDesempenho&&<Suspense fallback={<div role="status">Carregando desempenho?</div>}><Desempenho sites={sites} enderecoInicial={siteDesempenho} aoFechar={()=>setSiteDesempenho(null)}/></Suspense>}
-      {painelComercial && ehAdministradora && <Suspense fallback={<div className="comercial" role="status">Carregando Comercial…</div>}><Comercial aoFechar={() => setPainelComercial(false)} /></Suspense>}
+      {painelComercial && ehAdministradora && <Suspense fallback={<div className="comercial" role="status">Carregando Administrador…</div>}><Comercial aoFechar={() => setPainelComercial(false)} /></Suspense>}
       {painelSites && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
           <div className="barra-seguranca-cabecalho">

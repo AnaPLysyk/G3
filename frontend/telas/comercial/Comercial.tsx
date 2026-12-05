@@ -38,15 +38,15 @@ export default function Comercial({ aoFechar }: { aoFechar: () => void }) {
   const tema = (() => { try { return localStorage.getItem('prumo-tema') === 'claro' ? 'claro' : 'escuro' } catch { return 'escuro' } })()
 
   return (
-    <section className="comercial" data-tema={tema} aria-label="Comercial">
+    <section className="comercial" data-tema={tema} aria-label="Administrador">
       <header className="comercial__cabecalho">
-        <h2>Comercial</h2>
+        <h2>Administrador</h2>
         <div className="comercial__abas" role="tablist" aria-label="Seções do comercial">
           {ABAS.map((item) => (
             <button key={item.id} type="button" role="tab" data-aba={item.id} aria-selected={aba === item.id} onClick={() => { setPlanoDosUsuarios(undefined); setConfigurarPix(false); setAba(item.id) }}>{item.rotulo}{item.id === 'pagamentos' && pendentes > 0 && <span className="comercial__contador" title={`${pendentes} cobranças em aberto`}>{pendentes}</span>}</button>
           ))}
         </div>
-        <button type="button" className="comercial__fechar" onClick={aoFechar} aria-label="Fechar comercial">×</button>
+        <button type="button" className="comercial__fechar" onClick={aoFechar} aria-label="Fechar administrador">×</button>
       </header>
       <div className="comercial__corpo" role="tabpanel" data-aba={aba}>
         {aba === 'visao-geral' && <AbaVisaoGeral />}

@@ -9,7 +9,7 @@ test('administradora cria o Studio, edita e publica um novo site independente', 
  await page.getByLabel('E-mail').fill('admin-e2e@teste.local')
  await page.getByLabel('Senha').fill('senha-e2e-da-admin')
  await page.getByRole('button',{name:'Entrar',exact:true}).click()
- await expect(page.getByRole('button',{name:'Comercial'})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Administrador'})).toBeVisible()
  await page.getByRole('button',{name:/Meus sites/}).click()
  const criada=page.waitForResponse(r=>r.url().includes('/me/portfolios?modelo=studio')&&r.request().method()==='POST')
  page.once('dialog', dialog => dialog.accept())
