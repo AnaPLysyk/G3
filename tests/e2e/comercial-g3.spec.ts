@@ -490,3 +490,33 @@ test('comunicacoes: mensagem de boas-vindas configurada pela administracao',asyn
     await publica.screenshot({path:pastaEvidencias+'/comunicacao-boas-vindas.png'})
   }finally{await contexto.close();await api(page,admin,'PUT','/admin/comercial/comunicacoes',anterior)}
 })
+
+
+test('navegacao administrativa: indicadores coloridos em todas as abas nos dois temas', async ({page}) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente local de teste.')
+  await entrarComoAdminPelaUi(page)
+  for (const tema of ['escuro', 'claro'] as const) {
+    await aplicarTema(page, tema)
+    await page.locator('.barra-conta').getByRole('button', {name:'Administrador',exact:true}).click()
+    const central = page.getByRole('region', {name:'Administrador'})
+    const abas = central.getByRole('tablist').getByRole('tab')
+    await expect(abas).toHaveCount(12)
+    const cores = await abas.evaluateAll(elementos => elementos.map(el => ({
+      id: el.getAttribute('data-aba'),
+      cor: getComputedStyle(el,'::before').backgroundColor,
+      tamanho: getComputedStyle(el,'::before').width,
+    })))
+    for (const item of cores) {
+      expect(item.cor, String(item.id)).not.toBe('rgba(0, 0, 0, 0)')
+      expect(item.tamanho).toBe('7px')
+    }
+    for (const id of ['desempenho','campanhas','cupons','comunicacoes']) {
+      const aba = central.locator('button[role="tab"][data-aba="'+id+'"]')
+      await aba.click()
+      await expect(aba).toHaveAttribute('aria-selected','true')
+      await expect(central.getByRole('tabpanel')).toHaveAttribute('data-aba',id)
+      await expect(aba).toHaveCSS('border-bottom-color',cores.find(c => c.id === id)!.cor)
+    }
+    await capturar(page,'abas-coloridas-'+tema)
+  }
+})

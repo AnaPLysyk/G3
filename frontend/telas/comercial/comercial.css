@@ -193,6 +193,7 @@ form.comercial__plano > :is(h3, p, button, .comercial__nota, .comercial__qr) { g
 .comercial {
   --c-visao-geral: var(--ds-azul); --c-usuarios: var(--ds-verde); --c-sites: var(--ds-ciano); --c-planos: var(--ds-roxo);
   --c-pagamentos: var(--ds-amarelo); --c-servicos: var(--ds-laranja); --c-infraestrutura: var(--ds-cinza); --c-historico: var(--ds-cinza);
+  --c-desempenho: var(--ds-ciano); --c-campanhas: var(--ds-laranja); --c-cupons: var(--ds-verde); --c-comunicacoes: var(--ds-azul);
 }
 .comercial button[role='tab'][data-aba='visao-geral'] { --cor-aba: var(--c-visao-geral); }
 .comercial button[role='tab'][data-aba='usuarios'] { --cor-aba: var(--c-usuarios); }
@@ -202,6 +203,10 @@ form.comercial__plano > :is(h3, p, button, .comercial__nota, .comercial__qr) { g
 .comercial button[role='tab'][data-aba='servicos'] { --cor-aba: var(--c-servicos); }
 .comercial button[role='tab'][data-aba='infraestrutura'] { --cor-aba: var(--c-infraestrutura); }
 .comercial button[role='tab'][data-aba='historico'] { --cor-aba: var(--c-historico); }
+.comercial button[role='tab'][data-aba='desempenho'] { --cor-aba: var(--c-desempenho); }
+.comercial button[role='tab'][data-aba='campanhas'] { --cor-aba: var(--c-campanhas); }
+.comercial button[role='tab'][data-aba='cupons'] { --cor-aba: var(--c-cupons); }
+.comercial button[role='tab'][data-aba='comunicacoes'] { --cor-aba: var(--c-comunicacoes); }
 .comercial button[role='tab']::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--cor-aba); opacity: 0.55; }
 .comercial button[role='tab'][aria-selected='true']::before { opacity: 1; }
 .comercial button[role='tab'][aria-selected='true'] { border-bottom-color: var(--cor-aba); }
@@ -215,6 +220,10 @@ form.comercial__plano > :is(h3, p, button, .comercial__nota, .comercial__qr) { g
 .comercial__corpo[data-aba='servicos'] { --acento: var(--c-servicos); }
 .comercial__corpo[data-aba='infraestrutura'] { --acento: var(--c-infraestrutura); }
 .comercial__corpo[data-aba='historico'] { --acento: var(--c-historico); }
+.comercial__corpo[data-aba='desempenho'] { --acento: var(--c-desempenho); }
+.comercial__corpo[data-aba='campanhas'] { --acento: var(--c-campanhas); }
+.comercial__corpo[data-aba='cupons'] { --acento: var(--c-cupons); }
+.comercial__corpo[data-aba='comunicacoes'] { --acento: var(--c-comunicacoes); }
 .comercial__secao, .comercial__detalhe h3, .comercial__plano h3 { color: var(--acento); }
 
 /* Visão geral: cada número com a sua cor. */
