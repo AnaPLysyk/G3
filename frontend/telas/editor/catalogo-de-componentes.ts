@@ -1,3 +1,4 @@
+import {normalizarPassarela} from '../../compartilhado/passarela-3d'
 import { criarComponente, idNovo, type ComponenteDoSite, type SecaoDoSite, type EstiloDoSite, type TipoDeComponente, type TipoDeSite, type FormatoDeLista } from '../../compartilhado/modelo-site'
 
 // Catálogo declarativo: para acrescentar um elemento novo basta descrevê-lo aqui
@@ -133,7 +134,7 @@ export const CAMPOS_NA_PREVIA: Partial<Record<TipoDeComponente, ReadonlyArray<Ca
 }
 
 // Seções prontas: um clique cria a seção inteira com os elementos já organizados (tudo marcado como exemplo).
-export interface ElementoDeSecaoPronta { tipo: TipoDeComponente; titulo: string; texto?: string; subtitulo?: string; itens?: string[]; nota?: number; estilo?: EstiloDoSite; formato?: FormatoDeLista; filhos?: ElementoDeSecaoPronta[] }
+export interface ElementoDeSecaoPronta { tipo: TipoDeComponente; titulo: string; texto?: string; subtitulo?: string; itens?: string[]; nota?: number; estilo?: EstiloDoSite; formato?: FormatoDeLista; filhos?: ElementoDeSecaoPronta[]; cena3d?: ComponenteDoSite["cena3d"]; exemplo?:boolean }
 
 export interface SecaoPronta {
   chave: string
@@ -149,12 +150,15 @@ export function montarSecaoPronta(pronta: SecaoPronta): SecaoDoSite {
     ...criarComponente(item.tipo), titulo:item.titulo, texto:item.texto??'', subtitulo:item.subtitulo, nota:item.nota, itens:item.itens??[],
     ...(item.estilo ? {estilo:structuredClone(item.estilo)} : {}),
     ...(item.formato ? {formato:item.formato} : {}),
+    ...(item.cena3d ? {cena3d:structuredClone(item.cena3d)} : {}),
+    ...(item.exemplo!==undefined ? {exemplo:item.exemplo} : {}),
     ...(item.filhos ? {filhos:item.filhos.map(montar)} : {})
   })
   return {id:idNovo('secao'),titulo:pronta.titulo,visivel:true,estilo:pronta.estilo?structuredClone(pronta.estilo):undefined,componentes:pronta.componentes.map(montar)}
 }
 
 export const SECOES_PRONTAS: ReadonlyArray<SecaoPronta> = [
+  {chave:'passarela-editorial',rotulo:'Passarela editorial 3D',descricao:'Desfile tridimensional com luz e movimento',titulo:'Passarela',estilo:{disposicao:'empilhado'},componentes:[{tipo:'cena-3d',titulo:'Moda em movimento',texto:'Explore os looks da coleção.',cena3d:{passarela:normalizarPassarela(undefined)},exemplo:false}]},
   { chave:'bento-studio',rotulo:'Bento editorial',descricao:'Grade assimétrica e blocos livres',titulo:'Possibilidades',estilo:{disposicao:'empilhado'},componentes:[
     {tipo:'titulo',titulo:'Explore as possibilidades'},
     {tipo:'grade',titulo:'',formato:'bento',estilo:{estiloDosCards:'plano'},filhos:[

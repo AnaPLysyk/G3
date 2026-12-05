@@ -166,6 +166,13 @@ export class PortfolioUsuarioService {
     })
   }
 
+  async buscarMetadadosPublicados(endereco: string) {
+    const portfolio = await this.repositorio.buscarMetadadosPortfolioPublicado(endereco)
+    if (!portfolio) throw new ErroPortfolioUsuario('PORTFOLIO_NAO_ENCONTRADO')
+    if (this.assinaturas && await this.assinaturas.siteDoPortfolioSuspenso(portfolio)) throw new ErroPortfolioUsuario('SITE_SUSPENSO')
+    return portfolio
+  }
+
   async buscarPublicado(endereco: string) {
     // O repositório já devolve a versão publicada no lugar do rascunho.
     const portfolio = await this.repositorio.buscarPortfolioPublicado(endereco)

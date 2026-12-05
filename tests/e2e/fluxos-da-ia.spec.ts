@@ -25,8 +25,11 @@ const personagemEmUso = (ia: FrameLocator, url: string) => ia.locator(`[data-ava
 async function abrirAbaIA(page: Page) {
   await page.goto('/')
   const email = `fluxos.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@teste.local`
-  await api(page, 'POST', '/auth/register', { nome: 'Dona dos Fluxos', email, password: 'senha-segura-123' })
+  const cadastro = await api(page, 'POST', '/auth/register', { nome: 'Dona dos Fluxos', email, password: 'senha-segura-123' })
+  expect(cadastro.status, `Cadastro de teste: ${cadastro.json?.code ?? ''}`).toBe(202)
   const verificada = await api(page, 'POST', '/auth/register/verify', { email, codigo: '123456' })
+  expect(verificada.status, `Verificação de teste: ${verificada.json?.code ?? ''}`).toBe(200)
+  expect(typeof verificada.json?.accessToken).toBe('string')
   await page.evaluate((token) => sessionStorage.setItem('portfolio_access_token', token), verificada.json!.accessToken as string)
   await page.reload()
   await expect(page.locator('.site-editor')).toBeVisible({ timeout: 20_000 })

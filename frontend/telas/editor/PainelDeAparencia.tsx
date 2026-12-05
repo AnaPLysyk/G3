@@ -1,3 +1,4 @@
+import {normalizarPassarela,urlModelo3D} from '../../compartilhado/passarela-3d'
 import {FORMAS_3D,normalizarCena3D,objetoEfetivo3D,type ObjetoCena3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
 import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react'
 import TrilhoVisual from './TrilhoVisual'
@@ -465,10 +466,23 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           {componente.tipo==='cena-3d'&&(()=>{
             const c=normalizarCena3D(componente.cena3d)
             const mudar=<K extends keyof ConfigCena3D>(k:K,v:ConfigCena3D[K])=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:{...c,[k]:v}}))
-            const controles=(itens:ReadonlyArray<readonly [Exclude<keyof ConfigCena3D,'forma'|'cor'|'interativo'|'objetos'>,string,number,number,string]>)=>itens.map(([k,n,min,max,unidade])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} formato={v=>String(v)+unidade} aoMudar={v=>mudar(k,v)}/>)
+            const controles=(itens:ReadonlyArray<readonly [Exclude<keyof ConfigCena3D,'forma'|'cor'|'interativo'|'objetos'|'passarela'>,string,number,number,string]>)=>itens.map(([k,n,min,max,unidade])=><Deslizante key={k} rotulo={n} valor={c[k]} minimo={min} maximo={max} formato={v=>String(v)+unidade} aoMudar={v=>mudar(k,v)}/>)
             const escolher=(id:string)=>edicao.selecionarParteFluxo?.(secao?.id??'',componente.id,id)
+            const passarela=c.passarela
             return <section className="estudio-3d editor-composicao" aria-label="Estúdio 3D">
               <header className="composicao-cabecalho"><span className="composicao-marca" aria-hidden="true">⬡</span><div><h4>Estúdio 3D</h4><p>Edite a cena ou selecione um objeto individual.</p></div></header>
+              <label className="campo">Tipo de cena<select aria-label="Tipo de cena 3D" value={passarela?'passarela':'formas'} onChange={e=>mudar('passarela',e.target.value==='passarela'?normalizarPassarela(undefined):undefined)}><option value="formas">Objetos geométricos</option><option value="passarela">Passarela animada</option></select></label>
+              {passarela?<fieldset><legend>Passarela em tempo real</legend>
+                <small className="dica">Três manequins demonstrativos. Substitua cada um por um GLB 2.0 com texturas incorporadas e animação de caminhada (até 12 MB por modelo).</small>
+                {['Feminino','Masculino','Infantil'].map((nome,i)=><label className="campo" key={i}>{nome} — modelo GLB
+                  <input aria-label={nome+' modelo GLB'} type="text" inputMode="url" defaultValue={passarela.modelos[i]??''} key={passarela.modelos[i]??''} placeholder="https://.../modelo.glb" onChange={e=>e.target.setCustomValidity('')} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}} onBlur={e=>{const valor=e.target.value.trim(),url=urlModelo3D(valor);if(valor&&!url){e.target.setCustomValidity('Use uma URL HTTPS de arquivo .glb.');e.target.reportValidity();return}e.target.setCustomValidity('');if(url===(passarela.modelos[i]??''))return;const modelos=Array.from({length:3},(_,j)=>j===i?url:passarela.modelos[j]??'');mudar('passarela',{...passarela,modelos})}}/>
+                </label>)}
+                <label className="campo">Movimento<select aria-label="Movimento da passarela" value={passarela.movimento} onChange={e=>mudar('passarela',{...passarela,movimento:e.target.value as 'automatico'|'rolagem'})}><option value="automatico">Desfile contínuo</option><option value="rolagem">Câmera e caminhada pela rolagem</option></select></label>
+                <Deslizante rotulo="Ritmo do desfile" valor={passarela.velocidade} minimo={20} maximo={160} formato={v=>v+'%'} aoMudar={velocidade=>mudar('passarela',{...passarela,velocidade})}/>
+                <Deslizante rotulo="Altura da passarela" valor={passarela.altura} minimo={320} maximo={1000} formato={v=>v+'px'} aoMudar={altura=>mudar('passarela',{...passarela,altura})}/>
+                <label className="campo estudio-3d__cor">Fundo da passarela<input type="color" aria-label="Fundo da passarela" value={passarela.fundo} onChange={e=>mudar('passarela',{...passarela,fundo:e.target.value})}/></label>
+                <label className="campo estudio-3d__cor">Iluminação da passarela<input type="color" aria-label="Iluminação da passarela" value={passarela.luz} onChange={e=>mudar('passarela',{...passarela,luz:e.target.value})}/></label>
+              </fieldset>:<>
               <div className="composicao-secao-titulo">Cena</div>
               <TrilhoVisual grade classe="composicao-opcoes" rotulo="Ajustes da cena 3D">{[['3d-geometria','Geometria','◇','Forma e quantidade'],['3d-material','Material','◐','Cor e superfície'],['3d-camera','Câmera e luz','☼','Visão e iluminação'],['3d-movimento','Movimento','↻','Rotação e interação']].map(([id,n,icone,apoio])=><button type="button" key={id} aria-label={'Editar '+n} aria-pressed={selecionada3d===id} onClick={()=>escolher(id)}><span className="composicao-miniatura" aria-hidden="true">{icone}</span><strong>{n}</strong><small>{apoio}</small></button>)}</TrilhoVisual>
               <div className="composicao-secao-titulo">Objetos <span>{c.quantidade}</span></div>
@@ -500,6 +514,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
                   <button type="button" onClick={()=>mudar('objetos',Array.from({length:c.quantidade},(_,j)=>j===i?{}:c.objetos?.[j]??{}))}>Restaurar objeto {i+1}</button>
                 </fieldset>
               })}
+              </>}
               <button className="estudio-3d__restaurar" type="button" onClick={()=>edicao.atualizarComponente(componente.id,a=>({...a,cena3d:normalizarCena3D(undefined)}))}>Restaurar cena 3D</button>
             </section>
           })()}

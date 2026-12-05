@@ -50,6 +50,8 @@ export interface SaudeDoBanco {
   erro?: string
 }
 
+export type MetadadosPortfolioPublicado = Pick<PortfolioUsuario, 'id' | 'usuarioId' | 'endereco' | 'revisao' | 'atualizadoEm' | 'emExemplos'>
+
 export interface RepositorioPlataforma {
   registrarEventoSite(evento:EventoSite):Promise<void>
   resumoEventoSite(ids:string[],intervalos:IntervaloSite[],detalhes:boolean,limiteRegistros?:number):Promise<ResumoEventoSite>
@@ -77,6 +79,7 @@ export interface RepositorioPlataforma {
   criarPortfolio(portfolio: PortfolioUsuario, limiteDeSites?: number): Promise<void>
   excluirPortfolio(usuarioId: string, endereco: string): Promise<void>
   buscarPortfolioPublicado(endereco: string): Promise<PortfolioUsuario | undefined>
+  buscarMetadadosPortfolioPublicado(endereco: string): Promise<MetadadosPortfolioPublicado | undefined>
   /** Site pelo endereço atual, publicado ou rascunho, de qualquer conta (uso administrativo com autorização). */
   buscarPortfolioPorEndereco(endereco: string): Promise<PortfolioUsuario | undefined>
   salvarPortfolio(
@@ -268,8 +271,8 @@ export const configuracaoInicialDaInfraestrutura = (): ConfiguracaoInfraestrutur
 
 // Para o visitante e para a galeria, o "conteúdo" do site é a versão publicada, não o rascunho.
 function comVersaoPublicada(portfolio: PortfolioUsuario): PortfolioUsuario {
-  const { conteudoPublicado, ...resto } = copiar(portfolio)
-  return { ...resto, conteudo: conteudoPublicado ?? resto.conteudo }
+  const { conteudoPublicado, conteudo, ...resto } = portfolio
+  return { ...resto, conteudo: copiar(conteudoPublicado ?? conteudo) }
 }
 
 export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
@@ -441,6 +444,12 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
 
   private apagarAliasesDoPortfolio(portfolioId: string) {
     for (const [endereco, alias] of this.aliasesEndereco) if (alias.portfolioId === portfolioId) this.aliasesEndereco.delete(endereco)
+  }
+
+  async buscarMetadadosPortfolioPublicado(endereco: string): Promise<MetadadosPortfolioPublicado | undefined> {
+    const p = [...this.portfolios.values()].find(item => item.endereco === endereco && item.publicado && item.conteudoPublicado) ?? this.portfolioDoAlias(endereco)
+    if (!p) return undefined
+    return { id:p.id, usuarioId:p.usuarioId, endereco:p.endereco, revisao:p.revisao, atualizadoEm:p.atualizadoEm, emExemplos:p.emExemplos }
   }
 
   async buscarPortfolioPublicado(endereco: string) {
@@ -1449,6 +1458,14 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
   async buscarPortfolioPorEndereco(endereco: string) {
     const result = await this.pool.query('SELECT * FROM portfolios WHERE endereco = $1', [endereco])
     return result.rows[0] ? mapearPortfolio(result.rows[0]) : undefined
+  }
+
+  async buscarMetadadosPortfolioPublicado(endereco: string): Promise<MetadadosPortfolioPublicado | undefined> {
+    const colunas = 'p.id, p.usuario_id, p.endereco, p.revisao, p.atualizado_em, p.em_exemplos'
+    const direto = await this.pool.query(`SELECT ${colunas} FROM portfolios p WHERE p.endereco = $1 AND p.publicado = true AND p.conteudo_publicado IS NOT NULL`, [endereco])
+    const linha = direto.rows[0] ?? (await this.pool.query(`SELECT ${colunas} FROM aliases_endereco a JOIN portfolios p ON p.id = a.portfolio_id WHERE a.endereco = $1 AND p.publicado = true AND p.conteudo_publicado IS NOT NULL`, [endereco])).rows[0]
+    if (!linha) return undefined
+    return { id:linha.id, usuarioId:linha.usuario_id, endereco:linha.endereco, revisao:linha.revisao, atualizadoEm:linha.atualizado_em.toISOString(), emExemplos:Boolean(linha.em_exemplos) }
   }
 
   async buscarPortfolioPublicado(endereco: string) {

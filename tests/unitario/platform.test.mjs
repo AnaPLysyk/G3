@@ -1138,3 +1138,23 @@ test('o ícone do Prumo é só da plataforma: a página de um site publicado nã
   assert.match(comIcone, /href="https:\/\/exemplo\.com\/i\.png"/)
   assert.ok(!comIcone.includes('/favicon.svg'))
 })
+
+test('cache publico revalida metadados e evita reler documento quando versao nao mudou', async () => {
+  const original = repositorio.buscarPortfolioPublicado.bind(repositorio)
+  let leituras = 0
+  repositorio.buscarPortfolioPublicado = async endereco => { leituras++; return original(endereco) }
+  try {
+    const primeira = await app.inject({method:'GET',url:'/api/v1/portfolios/ana'})
+    assert.equal(primeira.statusCode,200)
+    assert.ok(primeira.headers.etag)
+    const depoisDaPrimeira = leituras
+    const segunda = await app.inject({method:'GET',url:'/api/v1/portfolios/ana'})
+    assert.equal(segunda.statusCode,200)
+    assert.equal(segunda.body,primeira.body)
+    assert.equal(leituras,depoisDaPrimeira)
+    const validacao = await app.inject({method:'GET',url:'/api/v1/portfolios/ana',headers:{'if-none-match':primeira.headers.etag}})
+    assert.equal(validacao.statusCode,304)
+    assert.equal(validacao.body,'')
+    assert.equal(leituras,depoisDaPrimeira)
+  } finally { repositorio.buscarPortfolioPublicado = original }
+})

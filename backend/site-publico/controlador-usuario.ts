@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import type { DadosSessao } from '../compartilhado/contratos.js'
 import type { PortfolioDocument } from '../compartilhado/tipos.js'
-import type { RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
+import { createHash } from 'node:crypto'
+import type { MetadadosPortfolioPublicado, RepositorioPlataforma } from '../compartilhado/banco/repositorio-plataforma.js'
 import { ErroPortfolioUsuario, LIMITE_DE_SITES_POR_CONTA, PortfolioUsuarioService } from './servico-usuario.js'
 import type { ServicoAssinaturas } from '../assinaturas/servico-assinaturas.js'
 import { assistenteParaVisitante } from '../assistente/servico-assistente.js'
@@ -16,7 +17,8 @@ interface SalvarPortfolioBody {
 type ConsultaDoSite = { endereco?: string }
 
 const LIMITE_RESPOSTAS_PUBLICAS = 200
-const respostasPublicas = new Map<string, { versao: string; etag: string; corpo: string }>()
+const LIMITE_BYTES_CACHE_PUBLICO = 32 * 1024 * 1024
+const versaoPublica = (p: MetadadosPortfolioPublicado) => JSON.stringify([p.id,p.usuarioId,p.endereco,p.revisao,p.atualizadoEm,p.emExemplos])
 
 export const registerPortfolioUsuarioRoutes = async (
   app: FastifyInstance,
@@ -25,6 +27,13 @@ export const registerPortfolioUsuarioRoutes = async (
   assinaturas?: ServicoAssinaturas,
 ) => {
   const portfolios = new PortfolioUsuarioService(repositorio, assinaturas)
+  const respostasPublicas = new Map<string, { versao: string; etag: string; corpo: string; bytes: number }>()
+  let bytesEmCache = 0
+  const removerCache = (endereco: string) => {
+    const anterior = respostasPublicas.get(endereco)
+    if (anterior) bytesEmCache -= anterior.bytes
+    respostasPublicas.delete(endereco)
+  }
 
   app.get<{ Params: { endereco: string } }>(
     '/api/v1/portfolios/:endereco',
@@ -43,22 +52,34 @@ export const registerPortfolioUsuarioRoutes = async (
     },
     async (request, reply) => {
       try {
-        const portfolio = await portfolios.buscarPublicado(request.params.endereco)
-        // Sites grandes custam caro para copiar e serializar a cada visita. Guardamos o JSON
-        // pronto enquanto a versão publicada não muda e deixamos o navegador revalidar (304).
-        const versao = `${portfolio.revisao}-${portfolio.atualizadoEm}-${portfolio.emExemplos}`
-        let guardado = respostasPublicas.get(portfolio.endereco)
-        if (!guardado || guardado.versao !== versao) {
-          const publico = structuredClone(portfolio)
+        // A portaria e a versao sao verificadas a cada visita, sem baixar o JSON grande do Neon.
+        const meta = await portfolios.buscarMetadadosPublicados(request.params.endereco)
+        let guardado = respostasPublicas.get(meta.endereco)
+        if (guardado?.versao === versaoPublica(meta)) {
+          respostasPublicas.delete(meta.endereco)
+          respostasPublicas.set(meta.endereco, guardado)
+        } else {
+          const portfolio = await portfolios.buscarPublicado(request.params.endereco)
+          const versao = versaoPublica(portfolio)
+          const publico = portfolio
           publico.conteudo.assistant = assistenteParaVisitante(publico.conteudo)
           if (publico.conteudo.prototypeState) {
             Object.keys(publico.conteudo.prototypeState).forEach((chave) => {
               if (chave.startsWith('ana_portfolio_ai_')) delete publico.conteudo.prototypeState![chave]
             })
           }
-          guardado = { versao, etag: `W/"${portfolio.revisao}-${Date.parse(portfolio.atualizadoEm) || 0}"`, corpo: JSON.stringify(publico) }
-          if (respostasPublicas.size >= LIMITE_RESPOSTAS_PUBLICAS) respostasPublicas.delete(respostasPublicas.keys().next().value as string)
-          respostasPublicas.set(portfolio.endereco, guardado)
+          const corpo = JSON.stringify(publico)
+          guardado = { versao, etag: `W/"${createHash('sha256').update(versao).digest('hex')}"`, corpo, bytes: Buffer.byteLength(corpo) }
+          removerCache(portfolio.endereco)
+          if (guardado.bytes <= LIMITE_BYTES_CACHE_PUBLICO) {
+            while (respostasPublicas.size >= LIMITE_RESPOSTAS_PUBLICAS || bytesEmCache + guardado.bytes > LIMITE_BYTES_CACHE_PUBLICO) {
+              const primeiro = respostasPublicas.keys().next().value
+              if (primeiro === undefined) break
+              removerCache(primeiro)
+            }
+            respostasPublicas.set(portfolio.endereco, guardado)
+            bytesEmCache += guardado.bytes
+          }
         }
         reply.header('ETag', guardado.etag).header('Cache-Control', 'public, max-age=0, must-revalidate')
         if (request.headers['if-none-match'] === guardado.etag) return reply.code(304).send()
@@ -66,7 +87,7 @@ export const registerPortfolioUsuarioRoutes = async (
       } catch (erro) {
         if (erro instanceof ErroPortfolioUsuario && erro.codigo === 'SITE_SUSPENSO') {
           // A versão guardada não pode sobreviver à suspensão: a próxima visita liberada recalcula.
-          respostasPublicas.delete(request.params.endereco)
+          removerCache(request.params.endereco)
           return reply.code(403).send({ code: 'SITE_SUSPENSO', message: 'Este site está temporariamente indisponível.' })
         }
         if (erro instanceof ErroPortfolioUsuario) {

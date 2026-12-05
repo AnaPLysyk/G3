@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {normalizarCena3D,objetoEfetivo3D,FORMAS_3D,type Forma3D,type ConfigCena3D} from '../../compartilhado/cena-3d'
 // Three.js 0.159.0 já distribuído localmente pelo Prumo (licença em compartilhado/assistente).
 // Carrega somente quando há uma cena, no documento correto (inclusive o iframe da prévia).
@@ -41,7 +41,12 @@ export async function miniaturasCena3D(doc:Document,cor:string):Promise<Partial<
   return imagens
  }finally{material?.dispose();renderer?.dispose();renderer?.forceContextLoss()}
 }
-export default function Cena3D({config,modoEdicao,semMovimento=false,aoSelecionarObjeto}:{config?:Partial<ConfigCena3D>;modoEdicao:boolean;semMovimento?:boolean;aoSelecionarObjeto?:(indice:number)=>void}){
+const Passarela3D=lazy(()=>import('./Passarela3D'))
+export default function Cena3D(props:Parameters<typeof CenaGeometrica>[0]){
+ if(props.config?.passarela)return <Suspense fallback={<div className="site-passarela-estado" role="status">Carregando passarela 3D...</div>}><Passarela3D config={props.config.passarela} modoEdicao={props.modoEdicao} semMovimento={props.semMovimento}/></Suspense>
+ return <CenaGeometrica {...props}/>
+}
+function CenaGeometrica({config,modoEdicao,semMovimento=false,aoSelecionarObjeto}:{config?:Partial<ConfigCena3D>;modoEdicao:boolean;semMovimento?:boolean;aoSelecionarObjeto?:(indice:number)=>void}){
  const ref=useRef<HTMLDivElement>(null)
  const selecionarRef=useRef(aoSelecionarObjeto);selecionarRef.current=aoSelecionarObjeto
  const c=normalizarCena3D(config),chave=JSON.stringify(c)
