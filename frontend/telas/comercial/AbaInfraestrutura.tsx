@@ -101,7 +101,8 @@ function Inventario({ configuracao, aoSalvar }: { configuracao: ConfiguracaoInfr
   const [observacoes, setObservacoes] = useState(configuracao.observacoes)
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
-  useEffect(() => { setItens(configuracao.itens); setObservacoes(configuracao.observacoes) }, [configuracao])
+  // A consulta periódica não deve sobrescrever alterações ainda não salvas.
+  useEffect(() => { setItens(configuracao.itens); setObservacoes(configuracao.observacoes) }, [configuracao.atualizadoEm])
   const alterar = (id: string, campo: keyof Omit<ItemInfraestrutura, 'id'>, valor: string) => setItens((atuais) => atuais.map((item) => item.id === id ? { ...item, [campo]: valor } : item))
   const adicionar = () => setItens((atuais) => [...atuais, { id: `componente-${Date.now()}`, categoria: 'Categoria', nome: 'Novo componente', provedor: 'A definir', descricao: 'Descreva a responsabilidade deste componente.' }])
   async function salvar(evento: FormEvent) {

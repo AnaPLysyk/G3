@@ -129,8 +129,8 @@ export const registerHealthRoutes = async (
         },
         banco: { estado: (banco.ok ? 'ok' : 'falha') as Estado, tipo: banco.tipo, latenciaMs: banco.latenciaMs, erro: banco.erro },
         email: {
-          estado: (emailConfigurado ? 'ok' : 'falha') as Estado,
-          detalhe: emailConfigurado ? 'Chave do provedor configurada.' : 'Provedor de e-mails não configurado neste ambiente.',
+          estado: (emailConfigurado ? 'nao_verificado' : 'falha') as Estado,
+          detalhe: emailConfigurado ? 'Provedor configurado; comunicação e entrega ainda não verificadas.' : 'Provedor de e-mails não configurado neste ambiente.',
           entregaReal: naoVerificado,
         },
         leituraPublica,
