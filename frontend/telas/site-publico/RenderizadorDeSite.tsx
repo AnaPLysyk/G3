@@ -8,6 +8,7 @@ import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca
 import JornadaDeMissoes from './JornadaDeMissoes'
 import Cena3D from './Cena3D'
 import AgendaDemo from './AgendaDemo'
+import FundoVideoSecao from './FundoVideoSecao'
 import { iniciarFragmentos, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { DINAMISMO_NEUTRO, ESCALAS_DE_TEXTO_FATOR, complementoEAvisoDoRodape, destacaUltimaLinha, estiloDaSecaoComAcabamento, estruturaDoSite, familiaDaFonte, TIPOS_QUE_ACEITAM_FILHOS, todosOsComponentes } from '../../compartilhado/modelo-site'
 import { luminancia } from '../../compartilhado/opcoes-de-design'
@@ -1769,7 +1770,7 @@ export default function RenderizadorDeSite({
               style={{ ...estiloLocal(secao.estilo, aparencia), ...variaveisDoAcabamento(acabamento) }}
               onClick={(evento) => aoClicarNaSecao(evento, secao, modoEdicao, aoSelecionarSecao)}
             >
-              {fundoProprio && <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />}
+              {fundoProprio && (secao.estilo?.tipoDeFundo==="video" && urlSegura(secao.estilo.imagemDeFundo) ? <FundoVideoSecao url={urlSegura(secao.estilo.imagemDeFundo)} secaoId={secao.id} estilo={fundoProprio.fundo} ajuste={secao.estilo.ajusteDoFundo} posicao={secao.estilo.posicaoDoFundo} semMovimento={semMovimento} edicao={modoEdicao}/> : <div className="site-secao-fundo" aria-hidden="true" data-acao-fundo-secao={modoEdicao ? secao.id : undefined} style={fundoProprio.fundo} />)}
               {fundoProprio?.sobreposicao && <div className="site-secao-sobreposicao" aria-hidden="true" style={fundoProprio.sobreposicao} />}
               {fragmentosAtivos(secao.estilo?.fragmentos) && <CampoDeFragmentos config={secao.estilo?.fragmentos} semMovimento={semMovimento} />}
               {cabecaDoPortfolio ? (

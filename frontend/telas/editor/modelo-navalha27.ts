@@ -37,8 +37,8 @@ const modelo: WebsiteDocument = {
             {
               "id": "navalha-intro",
               "tipo": "texto",
-              "titulo": "Corte preciso, barba alinhada e um momento só seu.",
-              "texto": "",
+              "titulo": "",
+              "texto": "Corte preciso, barba alinhada e um momento só seu.",
               "link": "",
               "midia": "",
               "preco": "",
@@ -58,17 +58,17 @@ const modelo: WebsiteDocument = {
             }
           ],
           "estilo": {
-            "tipoDeFundo": "imagem",
+            "tipoDeFundo": "video",
             "corDeFundo": "#111110",
             "corDosTitulos": "#ffffff",
             "corDoTexto": "#fff9ee",
             "corDoCard": "#201e1b",
             "corDaBorda": "#554b3e",
             "disposicao": "vitrine",
-            "imagemDeFundo": "https://images.pexels.com/photos/7518731/pexels-photo-7518731.jpeg?auto=compress&cs=tinysrgb&w=1600",
+            "imagemDeFundo": "https://assets.mixkit.co/videos/40110/40110-720.mp4",
             "corSobreposta": "#111110",
-            "opacidadeSobreposta": 0.66,
-            "alturaMinima": 560
+            "opacidadeSobreposta": 0.76,
+            "alturaMinima": 680
           }
         },
         {
@@ -371,7 +371,7 @@ const modelo: WebsiteDocument = {
   },
   "rodape": {
     "esquerda": "NAVALHA 27 · Estilo é identidade.",
-    "direita": "Site demonstrativo do Prumo G3 · Fotografias ilustrativas Pexels"
+    "direita": "Site demonstrativo do Prumo G3 · Fotos Pexels · vídeo Mixkit"
   }
 }
 

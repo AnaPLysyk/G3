@@ -834,7 +834,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           })),
         }))
         const herdar = () => mudarFundo({ tipoDeFundo: undefined, imagemDeFundo: undefined, inicioDoDegrade: undefined, fimDoDegrade: undefined, corSobreposta: undefined, opacidadeSobreposta: undefined, posicaoDoFundo: undefined, ajusteDoFundo: undefined })
-        const opcoes = LADRILHOS_DE_FUNDO.filter((ladrilho) => ['solido', 'degrade', 'degrade-radial', 'imagem', 'malha', 'pontos', 'aurora', 'mesh'].includes(ladrilho.valor))
+        const opcoes = LADRILHOS_DE_FUNDO.filter((ladrilho) => ['solido', 'degrade', 'degrade-radial', 'imagem', 'video', 'malha', 'pontos', 'aurora', 'mesh'].includes(ladrilho.valor))
         async function importarFundoDaSecao(evento: ChangeEvent<HTMLInputElement>) {
           const arquivo = evento.target.files?.[0]
           evento.target.value = ''
@@ -873,6 +873,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
                 <Cor rotulo="Fim" valor={e.fimDoDegrade ?? a.fimDoDegrade} aoMudar={(v) => mudarFundo({ fimDoDegrade: v })} />
               </div>
             )}
+            {tipo === 'video' && <label className="campo">Vídeo de fundo da seção (MP4 ou WebM)<input type="url" aria-label="Endereço do vídeo de fundo da seção" value={e.imagemDeFundo??''} onChange={evento=>mudarFundo({imagemDeFundo:evento.target.value})}/><small>Reprodução silenciosa; movimento reduzido respeitado.</small></label>}
             {tipo === 'imagem' && (
               <>
                 <input type="url" aria-label="Endereço da foto de fundo da seção" placeholder="https://… ou importe uma foto" value={(e.imagemDeFundo ?? '').startsWith('data:') ? '' : (e.imagemDeFundo ?? '')} onChange={(evento) => mudarFundo({ imagemDeFundo: evento.target.value })} />
