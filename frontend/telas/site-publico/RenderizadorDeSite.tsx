@@ -64,12 +64,10 @@ function corSegura(valor: unknown, padrao: string) {
   return typeof valor === 'string' && COR_VALIDA.test(valor) ? valor : padrao
 }
 
-// Marca em duas linhas do modelo Açaí: "Açaí" grande e o resto pequeno ("MVP Açaí" → Açaí / MVP; "Açaí da Thaís" → Açaí / da Thaís).
+// A marca em duas linhas respeita a ordem do nome cadastrado, inclusive MVP Açaí.
 function linhasDaMarca(nome: string): [string, string] {
   const palavras = nome.trim().split(/\s+/)
-  const posicao = palavras.findIndex((palavra) => /^açaí$/i.test(palavra))
-  if (posicao < 0) return [palavras[0] ?? '', palavras.slice(1).join(' ')]
-  return [palavras[posicao], palavras.filter((_, i) => i !== posicao).join(' ')]
+  return [palavras[0] ?? '', palavras.slice(1).join(' ')]
 }
 
 function urlSegura(valor: unknown) {

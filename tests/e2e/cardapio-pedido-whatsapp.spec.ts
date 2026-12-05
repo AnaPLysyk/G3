@@ -334,7 +334,10 @@ test('MVP Açaí: cardápio real com combos, preço riscado e limite de compleme
   expect((await publicar(request, token, primeiro, site)).status()).toBe(200)
 
   const { pagina, site: publicado } = await abrirSite(browser, primeiro)
-  await expect(publicado.locator('.acai-thais__marca')).toContainText('MVP')
+  const marca = publicado.locator('.acai-thais__marca')
+  await expect(marca).toHaveText(/^MVP\s*Açaí$/)
+  await expect(marca.locator('small')).toHaveText('Açaí')
+  await expect(publicado.locator('[data-apresentacao="abertura-de-loja"] .site-componente--titulo')).toHaveText(/Chuva de sabor\s+em cada copo\./, { useInnerText: true })
   await expect(publicado.locator('.cardapio__produto')).toHaveCount(4) // 3 tamanhos + o aviso "Entrega grátis"
   await expect(publicado.locator('.cardapio__nota')).toContainText('Entrega grátis')
   await publicado.getByRole('button', { name: 'Sorvetes' }).click()
