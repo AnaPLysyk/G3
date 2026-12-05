@@ -330,3 +330,45 @@ test('pagamentos compactos e configuração separada de Pix e Asaas',async({page
   await config.getByRole('button',{name:'Voltar às cobranças'}).click()
  }
 })
+
+
+test('sites administrativos mantêm colunas alinhadas e filtros compactos',async({page})=>{
+ test.skip(!!process.env.BASE_URL,'Somente ambiente local')
+ await page.setViewportSize({width:1360,height:636})
+ const central=await entrarComoAdmin(page)
+ // Dados sintéticos: não consulta nem modifica sites reais.
+ const base={tipo:'portfolio',planoId:'gratuito',criadoEm:'2026-12-04T12:00:00Z',atualizadoEm:'2026-12-04T12:00:00Z',suspensoPelaAdministracao:false,proprietario:{nome:'Pessoa QA',email:'qa@teste.local'}}
+ const itens=[{...base,id:'qa1',nome:'Site publicado QA',endereco:'publicado-qa',publicado:true,disponibilidade:'no_ar'},{...base,id:'qa2',nome:'Rascunho QA',endereco:'rascunho-qa',publicado:false,disponibilidade:'rascunho'},{...base,id:'qa3',nome:'Site suspenso QA',endereco:'suspenso-qa',publicado:true,disponibilidade:'fora_do_ar',suspensoPelaAdministracao:true}]
+ await page.route('**/api/v1/admin/sites*',async r=>{
+  const u=new URL(r.request().url()),f=u.searchParams.get('publicacao'),b=(u.searchParams.get('busca')??'').toLowerCase()
+  const dados=itens.filter(s=>(!f||(f==='publicado'?s.publicado:!s.publicado))&&(!b||JSON.stringify(s).toLowerCase().includes(b)))
+  await r.fulfill({json:{itens:dados,total:dados.length,pagina:1,totalDePaginas:1}})
+ })
+ await central.getByRole('tab',{name:'Sites'}).click()
+ const painel=central.getByRole('region',{name:'Gestão de sites'})
+ const lista=painel.getByRole('list',{name:'Sites da plataforma'})
+ await expect(lista.locator('summary')).toHaveCount(3)
+ await expect(lista.getByRole('link',{name:'Visitar site público: Site publicado QA'})).toHaveAttribute('href','/p/publicado-qa')
+ await expect(lista.getByRole('link')).toHaveCount(1)
+ const medidas=await painel.evaluate(el=>{
+  const linhas=[...el.querySelectorAll('.sites-admin__linha>summary')]
+  return {topo:el.querySelector('.sites-admin__topo')!.getBoundingClientRect().height,campo:el.querySelector('input[type=search]')!.getBoundingClientRect().height,colunas:linhas.map(l=>[...l.children].map(c=>Math.round(c.getBoundingClientRect().left)))}
+ })
+ expect(medidas.topo).toBeLessThanOrEqual(52)
+ expect(medidas.campo).toBeLessThanOrEqual(32)
+ expect(medidas.colunas[1]).toEqual(medidas.colunas[0])
+ expect(medidas.colunas[2]).toEqual(medidas.colunas[0])
+ await painel.getByRole('combobox',{name:'Publicação'}).selectOption('rascunho')
+ await expect(lista.locator('summary')).toHaveCount(1)
+ await expect(lista.getByText('Rascunho QA')).toBeVisible()
+ await painel.getByRole('button',{name:'Limpar filtros de sites'}).click()
+ await expect(lista.locator('summary')).toHaveCount(3)
+ await painel.getByRole('searchbox').fill('publicado-qa')
+ await expect(lista.locator('summary')).toHaveCount(1)
+ await painel.getByRole('button',{name:'Limpar filtros de sites'}).click()
+ await expect(lista.locator('summary')).toHaveCount(3)
+ await page.screenshot({path:`${pasta}/sites-compactos.png`})
+ await page.setViewportSize({width:390,height:844})
+ expect(await central.locator('.comercial__corpo').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+ await expect(lista.getByRole('link')).toBeVisible()
+})
