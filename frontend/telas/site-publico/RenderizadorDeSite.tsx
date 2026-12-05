@@ -1321,8 +1321,8 @@ export default function RenderizadorDeSite({
     />
   )
   // Camada de movimento que atravessa o site inteiro (só no site publicado e na prévia da publicação).
-  const componenteDoFluxo = componentesDaPagina.find((componente) => componente.tipo === 'fluxo' && urlSegura(componente.midia) && fluxoNormalizado(componente.fluxo).ativo)
-  const configDoFluxo = componenteDoFluxo ? fluxoNormalizado(componenteDoFluxo.fluxo) : null
+  const fluxosDaPagina = componentesDaPagina.filter(componente=>componente.tipo==='fluxo'&&(modoEdicao||!componente.exemplo)&&urlSegura(componente.midia)&&fluxoNormalizado(componente.fluxo).ativo)
+  const configDoFluxo = fluxosDaPagina.length>0
   const [movimentoPausado, definirMovimentoPausado] = useState(false)
 
   // Movimento só existe no site publicado (e na paralaxe da prévia); com "reduzir movimento" nada se move.
@@ -1499,17 +1499,31 @@ export default function RenderizadorDeSite({
         const secao=alvo.closest<HTMLElement>('.site-renderer__secao')
         // A cascata pertence ao documento, mas e desenhada atras das secoes.
         // Detectar o pixel da composicao antes de selecionar o fundo.
-        if(componenteDoFluxo && aoSelecionarComponente && !bloqueadosDaPagina.has(componenteDoFluxo.id)){
-          const tela=evento.currentTarget.querySelector<HTMLCanvasElement>('canvas.site-fluxo-cascata')
-          const b=tela?.getBoundingClientRect()
+        const camadasFluxo=Array.from(evento.currentTarget.querySelectorAll<HTMLElement>('[data-fluxo-edicao]')).reverse().sort((a,b)=>Number(b.dataset.camada==='frente')-Number(a.dataset.camada==='frente'))
+        for(const camadaFluxo of camadasFluxo){
+          const componenteDoFluxo=fluxosDaPagina.find(c=>c.id===camadaFluxo.dataset.fluxoEdicao)
+          if(!componenteDoFluxo||!aoSelecionarComponente||bloqueadosDaPagina.has(componenteDoFluxo.id))continue
+          const origem=secoes.find(s=>componentesComFilhos(s).some(c=>c.id===componenteDoFluxo.id))
+          if(!origem)continue
+          if(camadaFluxo.tagName!=='CANVAS'){
+            const b=camadaFluxo.getBoundingClientRect()
+            if(Number(camadaFluxo.style.opacity)>0&&evento.clientX>=b.left&&evento.clientX<b.right&&evento.clientY>=b.top&&evento.clientY<b.bottom){
+              evento.stopPropagation();evento.preventDefault()
+              if(aoSelecionarParteFluxo)aoSelecionarParteFluxo(origem.id,componenteDoFluxo.id,'midia')
+              else aoSelecionarComponente(origem.id,componenteDoFluxo.id)
+              return
+            }
+            continue
+          }
+          const tela=camadaFluxo as HTMLCanvasElement
+          const b=tela.getBoundingClientRect()
           if(tela&&b&&b.width>0&&b.height>0&&evento.clientX>=b.left&&evento.clientX<b.right&&evento.clientY>=b.top&&evento.clientY<b.bottom){
             let atingiu=false
             try{
               const x=Math.floor((evento.clientX-b.left)*tela.width/b.width), y=Math.floor((evento.clientY-b.top)*tela.height/b.height)
               atingiu=(tela.getContext('2d')?.getImageData(x,y,1,1).data[3]??0)>32
             }catch{/* A composicao continua acessivel pelas camadas. */}
-            const origem=atingiu&&secoes.find(s=>componentesComFilhos(s).some(c=>c.id===componenteDoFluxo.id))
-            if(origem){
+            if(atingiu){
               evento.stopPropagation();evento.preventDefault()
               const x=(evento.clientX-b.left)*tela.width/b.width, y=(evento.clientY-b.top)*tela.height/b.height
               const limite=Number(tela.dataset.fluxoLimite)+Number(tela.dataset.fluxoInclinacao)*x
@@ -1583,9 +1597,12 @@ export default function RenderizadorDeSite({
       {aparencia.opacidadeSobreposta > 0 && (
         <div className="site-renderer__overlay" aria-hidden="true" style={camadaDeSobreposicao(aparencia)} />
       )}
-      {componenteDoFluxo && configDoFluxo && (configDoFluxo.modo === 'cascata'
-        ? <CascataContinua imagem={urlSegura(componenteDoFluxo.midia)} config={{...configDoFluxo,imagemMao:urlSegura(configDoFluxo.imagemMao)}} pausado={movimentoPausado || semMovimento} modoEdicao={modoEdicao} />
-        : <CamadaDeMidia midia={urlSegura(componenteDoFluxo.midia)} config={configDoFluxo} pausado={movimentoPausado} semMovimento={semMovimento} />)}
+      {fluxosDaPagina.map(componente=>{
+        const config=fluxoNormalizado(componente.fluxo),idEdicao=modoEdicao?componente.id:undefined
+        return config.modo==='cascata'
+          ? <CascataContinua key={componente.id} idEdicao={idEdicao} imagem={urlSegura(componente.midia)} config={{...config,imagemMao:urlSegura(config.imagemMao)}} pausado={movimentoPausado||semMovimento} modoEdicao={modoEdicao}/>
+          : <CamadaDeMidia key={componente.id} idEdicao={idEdicao} midia={urlSegura(componente.midia)} config={config} pausado={movimentoPausado} semMovimento={semMovimento}/>
+      })}
       <div className="site-renderer__conteudo">
         {(modoEdicao || site.nome || urlSegura(site.logo) || secoes.length > 1 || menuDePaginas.length > 1) && (
           <header className="site-renderer__topo" data-regiao-editavel={modoEdicao?"cabecalho":undefined}>

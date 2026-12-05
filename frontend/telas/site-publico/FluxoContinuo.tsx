@@ -45,7 +45,7 @@ function lerLimites(config: ConfigDoFluxo): (linha: number) => Limites {
   }
 }
 
-export function CascataContinua({ imagem, config, pausado, modoEdicao = false }: { imagem: string; config: ConfigDoFluxo; pausado: boolean; modoEdicao?: boolean }) {
+export function CascataContinua({ imagem, config, pausado, modoEdicao = false, idEdicao }: { imagem: string; config: ConfigDoFluxo; pausado: boolean; modoEdicao?: boolean; idEdicao?: string }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const pausadoRef = useRef(pausado)
   const repintar = useRef<() => void>(() => {})
@@ -312,13 +312,13 @@ export function CascataContinua({ imagem, config, pausado, modoEdicao = false }:
     }
   }, [imagem, config.texturaLiquido, config.corte, config.limites, config.limitesInicio, config.gotas, config.velocidade, config.movimentoInterno, config.movimentoDesdeColuna, config.movimentoDesdeLinha, config.imagemMao, modoEdicao])
 
-  return <canvas ref={tela} className="site-fluxo-cascata" aria-hidden="true" />
+  return <canvas ref={tela} className="site-fluxo-cascata" data-fluxo-edicao={idEdicao} aria-hidden="true" />
 }
 
 const EH_VIDEO = /\.(mp4|webm)(\?.*)?$/i
 
 // Mídia (GIF, imagem ou vídeo) que atravessa as seções sem reiniciar: fica numa camada única da página.
-export function CamadaDeMidia({ midia, config, pausado, semMovimento }: { midia: string; config: ConfigDoFluxo; pausado: boolean; semMovimento: boolean }) {
+export function CamadaDeMidia({ midia, config, pausado, semMovimento, idEdicao }: { midia: string; config: ConfigDoFluxo; pausado: boolean; semMovimento: boolean; idEdicao?: string }) {
   const camada = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const parado = pausado || semMovimento
@@ -368,6 +368,7 @@ export function CamadaDeMidia({ midia, config, pausado, semMovimento }: { midia:
     <div
       ref={camada}
       className="site-fluxo-midia"
+      data-fluxo-edicao={idEdicao}
       data-camada={config.camada}
       data-comportamento={config.comportamento}
       aria-hidden="true"

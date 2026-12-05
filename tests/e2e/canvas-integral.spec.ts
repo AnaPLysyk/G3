@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test'
 const website={versao:1,nome:'Site teste',tipo:'institucional',segmento:'',paginas:[{id:'p1',titulo:'Início',slug:'/',secoes:[{id:'s1',titulo:'Apresentação',visivel:true,componentes:[{id:'c1',tipo:'titulo',titulo:'Título original',texto:'',link:'',midia:'',itens:[],preco:''}]}]}],aparencia:{tipoDeFundo:'solido',corDeFundo:'#ffffff',corDoTexto:'#111111',corDosTitulos:'#111111',corDeDestaque:'#005862',imagemDeFundo:'',corSobreposta:'#000000',opacidadeSobreposta:0,inicioDoDegrade:'#ffffff',fimDoDegrade:'#eeeeee',fonte:'sans',larguraMaxima:1120,espacamento:32,colunasCelular:1,colunasTablet:2,colunasComputador:3,raioDaBorda:16,movimento:'suave'}}
-async function abrir(page){
- await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'site-teste',publicado:false,revisao:1,conteudo:{website,profile:{name:''}}})}))
+async function abrir(page,documento:unknown=website){
+ await page.route(/\/api\/v1\/me\/portfolio(\?.*)?$/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({endereco:'site-teste',publicado:false,revisao:1,conteudo:{website:documento,profile:{name:''}}})}))
  await page.goto('/')
  await page.evaluate(()=>sessionStorage.setItem('portfolio_access_token','token-de-teste'))
  await page.reload()
@@ -109,6 +109,33 @@ test('fundo e partículas selecionáveis diretamente no canvas',async({page})=>{
  await page.screenshot({path:'test-results/evidencias/camadas-diretas.png'})
 })
 
+
+test('duas mídias contínuas possuem renderização e seleção independentes',async({page})=>{
+ await page.setViewportSize({width:1440,height:900})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ const {criarComponente}=await import('../../frontend/compartilhado/modelo-site')
+ const foto='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGMscGj4z8DAwMDEAAUAIRgCMwRG/bUAAAAASUVORK5CYII='
+ const fluxos=[20,80].map((x,i)=>{const c=criarComponente('fluxo');return {...c,id:'fluxo-'+i,midia:foto,exemplo:false,fluxo:{...c.fluxo!,imagemEstatica:foto,posicaoHorizontal:x,largura:25}}})
+ const documento=structuredClone(website)
+ await abrir(page,{...documento,paginas:documento.paginas.map(p=>({...p,secoes:p.secoes.map(s=>({...s,componentes:[...s.componentes,...fluxos]}))}))})
+ const canvas=page.locator('.site-editor__moldura .site-renderer')
+ await expect(canvas.locator('.site-fluxo-midia')).toHaveCount(2)
+ for(const id of ['fluxo-0','fluxo-1']){
+  const camada=canvas.locator('[data-fluxo-edicao="'+id+'"]')
+  const ponto=await camada.evaluate(el=>{const r=el.getBoundingClientRect();for(let y=Math.max(r.top,0)+5;y<Math.min(r.bottom,innerHeight);y+=10)for(let x=Math.max(r.left,0)+5;x<Math.min(r.right,innerWidth);x+=10){const a=document.elementFromPoint(x,y);if(a?.closest('.site-renderer')&&!a.closest('[data-cid],a,button,input,textarea,select,[contenteditable],header,footer'))return{x,y}}return null})
+  expect(ponto).not.toBeNull()
+  await page.mouse.click(ponto!.x,ponto!.y)
+  const painel=page.getByRole('region',{name:'Composicao do movimento continuo'})
+  await expect(painel.locator('[data-parte-fluxo="midia"]')).toHaveAttribute('aria-current','true')
+  const camadas=page.getByRole('region',{name:'Painel de camadas'})
+  const abrirCamadas=camadas.getByRole('button',{name:'Camadas da página'})
+  if(await abrirCamadas.getAttribute('aria-expanded')==='false')await abrirCamadas.click()
+  await expect(camadas.locator('[data-camada-cid="'+id+'"] button[aria-pressed="true"]')).toContainText('Posição e aparência')
+ }
+ await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+ await expect(canvas.locator('.site-fluxo-midia')).toHaveCount(2)
+ await expect(canvas.locator('[data-fluxo-edicao]')).toHaveCount(0)
+})
 
 test('árvore acessa efeitos globais, de seção e de elemento',async({page})=>{
  await page.setViewportSize({width:1440,height:900})

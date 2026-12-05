@@ -1,7 +1,7 @@
 import {configDoWhatsappPadrao} from '../../frontend/compartilhado/pedido'
 import {expect,test} from '@playwright/test'
 import {TIPOS_DE_COMPONENTE,criarSite,criarComponente} from '../../frontend/compartilhado/modelo-site'
-import {ROTULO_COMPONENTE} from '../../frontend/telas/editor/catalogo-de-componentes'
+import {ROTULO_COMPONENTE,camposDoComponente} from '../../frontend/telas/editor/catalogo-de-componentes'
 
 // Isolamento por tipo, com API controlada. Nenhuma conta ou publicação real é alterada.
 for(const tipo of TIPOS_DE_COMPONENTE){
@@ -38,6 +38,15 @@ for(const tipo of TIPOS_DE_COMPONENTE){
   await expect(camada).toHaveAttribute('aria-pressed','true')
   await page.getByRole('button',{name:'Aparência',exact:true}).click()
   await expect(page.getByRole('region',{name:'Inspetor visual'})).toBeVisible()
+  const aparencia=page.locator('.aparencia')
+  await aparencia.getByRole('slider',{name:'Opacidade',exact:true}).fill('72')
+  await aparencia.getByRole('slider',{name:'Espaço interno',exact:true}).fill('16')
+  await aparencia.getByRole('slider',{name:'Arredondamento',exact:true}).fill('12')
+  await page.getByRole('button',{name:'Conteúdo',exact:true}).click()
+  await page.getByRole('button',{name:'Aparência',exact:true}).click()
+  await expect(aparencia.getByRole('slider',{name:'Opacidade',exact:true})).toHaveValue('72')
+  await expect(aparencia.getByRole('slider',{name:'Espaço interno',exact:true})).toHaveValue('16')
+  await expect(aparencia.getByRole('slider',{name:'Arredondamento',exact:true})).toHaveValue('12')
   if(tipo==='divisor'){
    const painel=page.locator('.aparencia')
    await painel.getByLabel('Bordas',{exact:true}).fill('#704080')
@@ -89,6 +98,14 @@ for (const tipo of TIPOS_DE_COMPONENTE) {
   const original=await atual.json()
   const website=criarSite('branco','','Auditoria QA')
   const componente={...criarComponente(tipo),exemplo:false}
+  // Valores distintos do padrão: verifica todos os campos declarativos de cada tipo.
+  const campos:Record<string,unknown>={}
+  for(const campo of camposDoComponente(tipo,'branco')){
+    const valor=campo.forma==='nota'?4:campo.forma==='imagens'?['https://example.invalid/qa.png']:campo.forma==='imagem'?'https://example.invalid/qa.png':campo.forma==='url'?(tipo==='formulario'?'mailto:qa@example.invalid':tipo==='video'?'https://example.invalid/qa.mp4':'https://example.invalid/qa'):campo.forma==='itens'?['QA | 25 | Detalhe']:campo.chave==='preco'?'R$ 29,90':'Auditoria '+campo.chave
+    campos[campo.chave]=valor
+  }
+  Object.assign(componente,campos)
+  componente.estilo={corDaBorda:'#704080',opacidade:.72,espacamento:16,raioDaBorda:12,animacaoDeEntrada:'zoom',efeitoAoPassar:'elevar'}
   if(tipo==='whatsapp') componente.whatsapp=configDoWhatsappPadrao('5511999998888')
   website.paginas[0].secoes=[{id:'secao-qa',titulo:'Auditoria QA',visivel:true,componentes:[componente]}]
   const caminho='/api/v1/me/portfolio?endereco='+encodeURIComponent(original.endereco)
@@ -100,6 +117,6 @@ for (const tipo of TIPOS_DE_COMPONENTE) {
   expect(publico.status()).toBe(200)
   const salvo=(await publico.json()).conteudo.website.paginas[0].secoes[0].componentes
   expect(salvo).toHaveLength(1)
-  expect(salvo[0]).toMatchObject({id:componente.id,tipo,exemplo:false})
+  expect(salvo[0]).toMatchObject({id:componente.id,tipo,exemplo:false,...campos,estilo:componente.estilo})
  })
 }
