@@ -35,7 +35,15 @@ for (const tema of ['escuro', 'claro'] as const) {
     const resumo = page.getByRole('dialog',{name:'Configurações no site'}).locator('.detalhes > summary').first()
     await expect(resumo).toBeVisible()
     expect(await resumo.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
-    expect(await resumo.evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(/▸|▾/)
+    // O editor carrega CSS sob demanda. Aguardar o estilo efetivo sem aceitar seta ausente.
+    await expect.poll(() => resumo.evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(/▸|▾/)
+    const estavaAberto = await resumo.evaluate(el => el.parentElement!.hasAttribute('open'))
+    await resumo.click()
+    await expect.poll(() => resumo.evaluate(el => el.parentElement!.hasAttribute('open'))).toBe(!estavaAberto)
+    await expect.poll(() => resumo.evaluate(el => getComputedStyle(el, '::after').content)).toContain(estavaAberto ? '▸' : '▾')
+    await resumo.click()
+    await expect.poll(() => resumo.evaluate(el => el.parentElement!.hasAttribute('open'))).toBe(estavaAberto)
+    await expect.poll(() => resumo.evaluate(el => getComputedStyle(el, '::after').content)).toContain(estavaAberto ? '▾' : '▸')
     // Abas: seletor segmentado, com a aba ativa em destaque.
     const abas = lateral.getByRole('navigation', { name: 'Áreas do editor' })
     await expect(abas.getByRole('button', { pressed: true })).toHaveCount(1)
