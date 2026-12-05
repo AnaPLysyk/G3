@@ -461,10 +461,14 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 @media(max-width:720px){ .codigo-doc__layout{grid-template-columns:minmax(0,1fr)} .codigo-doc__indice{border-right:0;border-bottom:1px solid var(--linha)} .codigo-doc__indice nav{max-height:210px;overflow:auto} .codigo-doc__arquivos{max-height:180px} .codigo-doc__topo{flex-wrap:wrap} .codigo-doc__contagem{text-align:left} }
 
 /* Nesta aba, a navegação fica fora da rolagem: evita texto encoberto pela barra. */
-.comercial__corpo[data-aba='infraestrutura']:has(.comercial__infra[data-secao='tecnica']) { display:flex; overflow:hidden; min-height:0; }
+.comercial__corpo[data-aba='infraestrutura']:has(.comercial__infra[data-secao='tecnica']) { display:flex; overflow:hidden; min-height:0; padding-bottom:0; }
 .comercial__infra[data-secao='tecnica'] { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; }
 .comercial__infra[data-secao='tecnica'] > .comercial__infra-nav { position:static; flex:0 0 auto; }
-.comercial__infra[data-secao='tecnica'] > .codigo-doc { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; }
+.comercial__infra[data-secao='tecnica'] > .codigo-doc { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; padding:0; }
+.comercial__infra[data-secao='tecnica'] .codigo-doc__topo { padding:8px 12px; }
+.comercial__infra[data-secao='tecnica'] .codigo-doc__topo h3 { margin:0 0 4px; }
+.comercial__infra[data-secao='tecnica'] .codigo-doc__layout { margin-top:8px; }
+.comercial__infra[data-secao='tecnica'] .codigo-doc__leitura { overflow-anchor:none; }
 .codigo-doc__topo,.codigo-doc__nota { flex:0 0 auto; }
 .codigo-doc__layout { flex:1; min-height:0; }
 .codigo-doc__indice,.codigo-doc__leitura { min-height:0; overflow-y:auto; scrollbar-width:thin; }
@@ -482,3 +486,13 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
  .codigo-doc__arquivos{max-height:none;overflow:visible}
 }
 .codigo-doc__leitura .codigo-doc__nota{margin-top:22px;padding-top:12px;border-top:1px solid var(--linha);font-size:.72rem;color:var(--suave)}
+
+/* Em janelas baixas (inclusive zoom alto), não comprimir o manual em uma faixa:
+   o próprio documento passa a rolar, mantendo conteúdo e navegação acessíveis. */
+@media(max-height:580px){
+ .comercial__corpo[data-aba='infraestrutura']:has(.comercial__infra[data-secao='tecnica']){display:block;overflow-y:auto}
+ .comercial__infra[data-secao='tecnica'],.comercial__infra[data-secao='tecnica'] > .codigo-doc{display:block;overflow:visible}
+ .codigo-doc__layout{grid-template-rows:auto;overflow:visible}
+ .codigo-doc__indice,.codigo-doc__leitura{overflow:visible}
+ .codigo-doc__indice nav,.codigo-doc__arquivos{max-height:220px;overflow-y:auto}
+}

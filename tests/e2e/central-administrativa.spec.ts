@@ -185,3 +185,45 @@ test('planos mostram quantos usuários têm, sites listam o proprietário e infr
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.evaluate(() => localStorage.setItem('prumo-tema', 'escuro'))
 })
+
+
+test('documentação ocupa a altura útil em notebook e reinicia a leitura ao trocar de capítulo',async({page})=>{
+  await page.setViewportSize({width:1360,height:636})
+  const central=await entrarComoAdmin(page)
+  await central.getByRole('tab',{name:'Infraestrutura'}).click()
+  await central.getByRole('button',{name:'Documentação técnica'}).click()
+  const docs=central.getByRole('region',{name:'Documentação do código Prumo G3'})
+  const leitura=docs.getByRole('article',{name:'Explicação do código'})
+  const capitulo1=leitura.getByRole('heading',{name:'01 · Inicialização e arquitetura',exact:true})
+  await expect(docs.getByText(/\d+ arquivos encontrados/)).toBeVisible()
+  await expect(capitulo1).toBeInViewport()
+  const medidas=await docs.evaluate(el=>{
+    const grid=el.querySelector('.codigo-doc__layout')!.getBoundingClientRect()
+    const corpo=el.closest('.comercial__corpo')!.getBoundingClientRect()
+    return {altura:grid.height,restante:corpo.bottom-grid.bottom}
+  })
+  expect(medidas.altura).toBeGreaterThanOrEqual(250)
+  expect(medidas.restante).toBeLessThanOrEqual(4)
+  await leitura.evaluate(el=>el.scrollTop=el.scrollHeight)
+  expect(await leitura.evaluate(el=>el.scrollTop)).toBeGreaterThan(0)
+  await docs.getByRole('button',{name:'02 · Autenticação, sessão e autorização',exact:true}).click()
+  await expect(leitura.getByRole('heading',{name:'02 · Autenticação, sessão e autorização',exact:true})).toBeInViewport()
+  expect(await leitura.evaluate(el=>el.scrollTop)).toBe(0)
+  await page.screenshot({path:`${pasta}/documentacao-notebook-1360x636.png`})
+  // Janela baixa, equivalente a zoom elevado: rolagem do documento, sem faixa comprimida.
+  await page.setViewportSize({width:1088,height:509})
+  await docs.getByRole('button',{name:'01 · Inicialização e arquitetura',exact:true}).click()
+  await expect(capitulo1).toBeInViewport()
+  const curta=await docs.evaluate(el=>({
+    altura:el.querySelector('.codigo-doc__layout')!.getBoundingClientRect().height,
+    largura:el.closest('.comercial__corpo')!.scrollWidth-el.closest('.comercial__corpo')!.clientWidth
+  }))
+  expect(curta.altura).toBeGreaterThan(300)
+  expect(curta.largura).toBeLessThanOrEqual(1)
+  await leitura.getByRole('button',{name:'backend/compartilhado/aplicacao.ts',exact:true}).click()
+  await expect(leitura.getByRole('heading',{name:'aplicacao.ts',exact:true})).toBeInViewport()
+  await page.setViewportSize({width:390,height:844})
+  await docs.getByRole('button',{name:'03 · Documento do site e modelo de dados',exact:true}).click()
+  await expect(leitura.getByRole('heading',{name:'03 · Documento do site e modelo de dados',exact:true})).toBeInViewport()
+  expect(await central.locator('.comercial__corpo').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+})

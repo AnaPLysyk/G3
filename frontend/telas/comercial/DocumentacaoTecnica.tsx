@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {buscarDocumentacaoCodigo} from '../assinatura/assinatura'
 
 interface Simbolo {nome:string;pai:string;classe:string;linha:number;fim:number;parametros:string[];membros:string[];chamadas:string[];exportado:boolean}
@@ -178,7 +178,15 @@ export default function DocumentacaoTecnica({commit}:{commit?:string|null}){
  const grupos=useMemo(()=>Array.from(new Set(dados.map(a=>a.grupo))).sort(),[dados])
  const filtrados=useMemo(()=>{const q=normalizar(busca.trim());return dados.filter(a=>(!grupo||a.grupo===grupo)&&(!q||normalizar(a.caminho+' '+a.simbolos.map(s=>s.nome+' '+s.pai).join(' ')+' '+a.rotas.join(' ')).includes(q)))},[dados,grupo,busca])
  const atual=dados.find(a=>a.caminho===arquivo)
- const mostrarLeitura=()=>{leitura.current?.scrollTo({top:0});if(window.innerWidth<=720)leitura.current?.scrollIntoView({block:'start'})}
+ const [navegacao,setNavegacao]=useState(0)
+ useLayoutEffect(()=>{
+  const painel=leitura.current
+  if(!painel)return
+  painel.scrollTop=0
+  if(navegacao===0){const corpo=painel.closest('.comercial__corpo');if(corpo)corpo.scrollTop=0}
+  if(navegacao>0&&(window.innerWidth<=720||window.innerHeight<=580))painel.scrollIntoView({block:'start',behavior:'instant'})
+ },[navegacao,arquivo,capitulo])
+ const mostrarLeitura=()=>setNavegacao(n=>n+1)
  const abrir=(p:string)=>{setArquivo(p);setBuscaSimbolo('');mostrarLeitura()}
  const c=capitulos[capitulo]
  return <section className="codigo-doc" aria-label="Documentação do código Prumo G3">
@@ -192,7 +200,7 @@ export default function DocumentacaoTecnica({commit}:{commit?:string|null}){
     {carregando?<p role="status">Carregando índice do código…</p>:erro?<div role="alert">{erro} <button type="button" onClick={()=>setTentativa(t=>t+1)}>Tentar novamente</button></div>:<><small>{filtrados.length} arquivos encontrados</small><div className="codigo-doc__arquivos" role="list" aria-label="Arquivos do código">{filtrados.slice(0,limite).map(a=><div role="listitem" key={a.caminho}><button type="button" aria-current={arquivo===a.caminho?'page':undefined} onClick={()=>abrir(a.caminho)}><strong>{a.caminho.split('/').pop()}</strong><small>{a.caminho.substring(0,a.caminho.lastIndexOf('/'))||'Raiz'}</small></button></div>)}</div>{limite<filtrados.length&&<button type="button" onClick={()=>setLimite(n=>n+50)}>Mostrar mais arquivos</button>}</>}
    </aside>
    <article ref={leitura} className="codigo-doc__leitura" aria-label="Explicação do código">
-    {!arquivo?<><p className="codigo-doc__legenda">GUIA DE DESENVOLVIMENTO</p><h4>{c.titulo}</h4><p>{c.texto}</p>{c.passos.map(([titulo,explicacao],i)=><section key={titulo}><h5>{i+1}. {titulo}</h5><p>{explicacao}</p></section>)}<h5>Leia os arquivos nesta ordem</h5><ol className="codigo-doc__referencias">{c.arquivos.map(p=><li key={p}><button type="button" disabled={!dados.some(a=>a.caminho===p)} onClick={()=>abrir(p)}>{p}</button></li>)}</ol></>:atual?<><button className="codigo-doc__voltar" type="button" onClick={()=>setArquivo('')}>‹ Voltar ao guia</button><p className="codigo-doc__legenda">{atual.grupo}</p><h4>{atual.caminho.split('/').pop()}</h4><code className="codigo-doc__caminho">{atual.caminho}</code><p>{explicarArquivo(atual)}</p><p className="codigo-doc__meta">{atual.linhas} linhas · {atual.simbolos.length} declarações identificadas · {atual.tipo}</p>
+    {!arquivo?<><p className="codigo-doc__legenda">GUIA DE DESENVOLVIMENTO</p><h4>{c.titulo}</h4><p>{c.texto}</p>{c.passos.map(([titulo,explicacao],i)=><section key={titulo}><h5>{i+1}. {titulo}</h5><p>{explicacao}</p></section>)}<h5>Leia os arquivos nesta ordem</h5><ol className="codigo-doc__referencias">{c.arquivos.map(p=><li key={p}><button type="button" disabled={!dados.some(a=>a.caminho===p)} onClick={()=>abrir(p)}>{p}</button></li>)}</ol></>:atual?<><button className="codigo-doc__voltar" type="button" onClick={()=>{setArquivo('');mostrarLeitura()}}>‹ Voltar ao guia</button><p className="codigo-doc__legenda">{atual.grupo}</p><h4>{atual.caminho.split('/').pop()}</h4><code className="codigo-doc__caminho">{atual.caminho}</code><p>{explicarArquivo(atual)}</p><p className="codigo-doc__meta">{atual.linhas} linhas · {atual.simbolos.length} declarações identificadas · {atual.tipo}</p>
     {atual.dependencias.length>0&&<section><h5>Dependências importadas</h5><p>Referências de importação encontradas neste arquivo.</p><ul className="codigo-doc__tags">{atual.dependencias.map(d=><li key={d}><code>{d}</code></li>)}</ul></section>}
     {atual.rotas.length>0&&<section><h5>Referências HTTP</h5><p>Chamadas com método e caminho literais identificadas; o contrato completo está no Swagger.</p><ul className="codigo-doc__tags">{atual.rotas.map(d=><li key={d}><code>{d}</code></li>)}</ul></section>}
     {atual.tabelas.length>0&&<section><h5>Tabelas referenciadas</h5><ul className="codigo-doc__tags">{atual.tabelas.map(d=><li key={d}><code>{d}</code></li>)}</ul><p>Operações identificadas: {atual.operacoes.join(', ')||'—'}</p></section>}
