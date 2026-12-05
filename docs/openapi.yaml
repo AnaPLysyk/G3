@@ -1524,6 +1524,8 @@ components:
                       type: boolean
                     revelarMarcaNoFim:
                       type: boolean
+                    composicaoCinematografica:
+                      type: boolean
                     pontos:
                       type: array
                       maxItems: 6
@@ -1627,6 +1629,8 @@ components:
                     reproduzirUmaVez:
                       type: boolean
                     revelarMarcaNoFim:
+                      type: boolean
+                    composicaoCinematografica:
                       type: boolean
                     pontos:
                       type: array

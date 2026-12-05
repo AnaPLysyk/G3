@@ -488,6 +488,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
                   <ImportarVideo identidade={segunda?'2':'1'} arquivoAtivo={videoLocalValido(v.url)} aoImportar={url=>alterar({url,inicio:0,fim:10})} aoRemover={()=>alterar({url:''})}/>
                   <LinhaDoTempoVideo video={v} aoMudar={alterar}/>
                   <label className="marcar"><input type="checkbox" checked={v.reproduzirUmaVez===true} onChange={e=>alterar({reproduzirUmaVez:e.target.checked})}/> Entrada cinematográfica (uma vez, manter pose final)</label>
+                  <label className="marcar"><input type="checkbox" checked={v.composicaoCinematografica===true} onChange={e=>alterar({composicaoCinematografica:e.target.checked,...(e.target.checked?{textoCamada:"atras"}:{})})}/> Composição cinematográfica lateral</label>
                   {v.reproduzirUmaVez&&<><small className="dica">Use Desfile contínuo e um trecho de até 5 segundos para uma entrada sem botão de pausa. A preferência por movimento reduzido mostra a pose final.</small><label className="marcar"><input type="checkbox" checked={v.revelarMarcaNoFim===true} onChange={e=>alterar({revelarMarcaNoFim:e.target.checked})}/> Revelar texto da vitrine no final</label></>}
                   <PontosDeVitrine key={segunda?'2':'1'} pontos={v.pontos??[]} aoMudar={pontos=>alterar({pontos})}/>
                   <small className="dica">Use um video hospedado com permissao CORS e fundo verde, azul ou transparencia WebM. A remocao por cor nao funciona em qualquer fundo.</small>

@@ -105,3 +105,9 @@ test('intro cinematografica preserva somente flags booleanas e a revelacao depen
  assert.equal(normalizarVideoPassarela({revelarMarcaNoFim:true}).revelarMarcaNoFim,undefined)
  assert.equal(normalizarVideoPassarela({reproduzirUmaVez:'true'}).reproduzirUmaVez,undefined)
 })
+
+test('composição lateral é optativa e preservada na configuração',()=>{
+ assert.equal(normalizarPassarela({video:{composicaoCinematografica:true}}).video.composicaoCinematografica,true)
+ assert.equal(normalizarVideoPassarela({composicaoCinematografica:false}).composicaoCinematografica,undefined)
+ assert.equal(normalizarVideoPassarela({composicaoCinematografica:'true'}).composicaoCinematografica,undefined)
+})

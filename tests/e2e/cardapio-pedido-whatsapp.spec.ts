@@ -711,3 +711,29 @@ test('vitrine de loja: grade por modelo, estoque, promoção e expiração', asy
     await expect.poll(()=>site.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2)
   }finally{await pagina.context().close()}
 })
+
+test('vitrine não aplica painel editorial de duas colunas dentro de uma grade de produtos',async({request,browser})=>{
+ const {token}=await criarConta(request,'Grade Visual QA')
+ const {primeiro}=await enderecosDaConta(request,token)
+ const website=siteComWhatsapp(null,'Loja visual')
+ const secao=website.paginas[0].secoes[1]
+ secao.estilo={...secao.estilo,disposicao:'vitrine'}
+ const foto='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRfoAAAAASUVORK5CYII='
+ const produto=(i:number)=>({id:'visual-produto-'+i,tipo:'produto' as const,titulo:['Tênis Sprint Neon','Tênis Salto Solar','Tênis Origem'][i],subtitulo:'Tênis',texto:'Confira tamanhos e valores disponíveis.',link:'#comprar',midia:foto,itens:[],preco:'',exemplo:false})
+ secao.componentes.push({id:'grade-visual',tipo:'grade',formato:'grade',titulo:'Ofertas e lançamentos',texto:'',link:'',midia:'',itens:[],preco:'',exemplo:false,filhos:[0,1,2].map(produto)})
+ const salvo=await publicar(request,token,primeiro,website)
+ expect(salvo.status(),await salvo.text()).toBe(200)
+ const {pagina,site}=await abrirSite(browser,primeiro)
+ try{
+  const grade=site.locator('.site-filhos--grade').filter({hasText:'Tênis Sprint Neon'}).first()
+  await expect(grade.locator(':scope > .site-componente--produto')).toHaveCount(3)
+  for(const width of [1366,1024,768,390]){
+   await pagina.setViewportSize({width,height:844})
+   const medidas=await grade.evaluate(el=>Array.from(el.querySelectorAll(':scope > .site-componente--produto')).map(c=>{
+    const h=c.querySelector('h3')!,f=c.querySelector('img')!,hr=h.getBoundingClientRect(),fr=f.getBoundingClientRect()
+    return {titulo:hr.width,linhas:hr.height/parseFloat(getComputedStyle(h).lineHeight),foto:fr.width,ordem:hr.top>=fr.bottom-2,overflow:c.scrollWidth-c.clientWidth}
+   }))
+   expect(medidas.every(m=>m.titulo>140&&m.linhas<=3.1&&m.foto>140&&m.ordem&&m.overflow<=2)).toBeTruthy()
+  }
+ }finally{await pagina.context().close()}
+})
