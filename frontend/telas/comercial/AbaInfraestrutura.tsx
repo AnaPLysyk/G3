@@ -6,6 +6,7 @@ import {
 import { dataEHora, mensagemDe } from './rotulos'
 
 const ROTULO: Record<Estado, string> = { ok: 'Funcionando', falha: 'Com falha', nao_verificado: 'Não verificado' }
+const SIMBOLO: Record<Estado, string> = { ok: '✓', falha: '!', nao_verificado: '?' }
 const duracao = (segundos: number) => (segundos >= 3600 ? `${Math.floor(segundos / 3600)} h ${Math.floor((segundos % 3600) / 60)} min` : `${Math.floor(segundos / 60)} min`)
 const ms = (valor: number | null) => (valor === null ? 'Não verificado' : `${valor} ms`)
 type Secao = 'estado' | 'inventario' | 'tecnica' | 'api'
@@ -27,8 +28,13 @@ export default function AbaInfraestrutura() {
   if (!dados) return <p>Carregando…</p>
   return <div className="comercial__infra">
     <nav className="comercial__infra-nav" aria-label="Infraestrutura e documentação">
-      {([['estado', 'Estado atual'], ['inventario', 'Infraestrutura editável'], ['tecnica', 'Documentação técnica'], ['api', 'Swagger da API']] as Array<[Secao, string]>).map(([id, rotulo]) => (
-        <button type="button" key={id} aria-current={secao === id ? 'page' : undefined} onClick={() => setSecao(id)}>{rotulo}</button>
+      {([
+        ['estado', 'Estado atual', 'Saúde e desempenho'],
+        ['inventario', 'Infraestrutura editável', 'Componentes e provedores'],
+        ['tecnica', 'Documentação técnica', 'Arquitetura do sistema'],
+        ['api', 'Swagger da API', 'Contrato dos endpoints'],
+      ] as Array<[Secao, string, string]>).map(([id, rotulo, descricao]) => (
+        <button type="button" key={id} aria-label={rotulo} aria-current={secao === id ? 'page' : undefined} onClick={() => setSecao(id)}><strong>{rotulo}</strong><small>{descricao}</small></button>
       ))}
     </nav>
     {secao === 'estado' && <EstadoAtual dados={dados} erro={erro} />}
@@ -40,27 +46,53 @@ export default function AbaInfraestrutura() {
 
 function EstadoAtual({ dados, erro }: { dados: Infraestrutura; erro: string }) {
   const { aplicacao, banco, email, leituraPublica, requisicoes, incidentes, backups } = dados
-  const cartao = (titulo: string, estado: Estado, detalhe?: string) => <li key={titulo}><span>{titulo}</span><strong className={`comercial__estado-${estado}`}>{ROTULO[estado]}</strong>{detalhe && <small>{detalhe}</small>}</li>
+  const verificacoes: Array<{ titulo: string; estado: Estado; detalhe: string; metrica?: string }> = [
+    { titulo: 'Aplicação (liveness)', estado: aplicacao.liveness, detalhe: 'Confirma que o processo da API está em execução.', metrica: `No ar há ${duracao(aplicacao.uptimeSegundos)}` },
+    { titulo: 'Pronta para atender (readiness)', estado: aplicacao.readiness, detalhe: 'Confirma que a API consegue responder usando o banco.' },
+    { titulo: 'Banco de dados', estado: banco.estado, detalhe: banco.estado === 'ok' ? (banco.tipo === 'postgres' ? 'PostgreSQL conectado e consultável.' : 'Repositório em memória deste ambiente.') : (banco.erro ?? 'O banco não respondeu.'), metrica: banco.estado === 'ok' ? `${banco.latenciaMs} ms` : undefined },
+    { titulo: 'Serviço de e-mails', estado: email.estado, detalhe: email.detalhe },
+    { titulo: 'Entrega real dos e-mails', estado: email.entregaReal.estado, detalhe: 'Exige consulta ao provedor; configuração sozinha não comprova a entrega.' },
+    { titulo: 'Leitura das publicações', estado: leituraPublica.estado, detalhe: 'Executa a mesma consulta usada para abrir um site público.', metrica: `${leituraPublica.latenciaMs} ms` },
+    { titulo: 'Backups', estado: backups.estado, detalhe: backups.detalhe },
+    { titulo: 'Último deploy', estado: aplicacao.ultimoDeploy.estado, detalhe: 'A aplicação não recebe do provedor a data do último deploy.' },
+  ]
+  const funcionando = verificacoes.filter((item) => item.estado === 'ok').length
+  const falhas = verificacoes.filter((item) => item.estado === 'falha').length
+  const naoVerificadas = verificacoes.filter((item) => item.estado === 'nao_verificado').length
+  const taxaDeErros = requisicoes.taxaDeErros === null ? '—' : `${(requisicoes.taxaDeErros * 100).toFixed(1)}%`
+  const cartao = ({ titulo, estado, detalhe, metrica }: typeof verificacoes[number]) => <li key={titulo} data-estado={estado}>
+    <div className="comercial__status-topo"><span className={`comercial__status-icone comercial__estado-${estado}`} aria-hidden="true">{SIMBOLO[estado]}</span><strong>{titulo}</strong>{metrica && <code>{metrica}</code>}</div>
+    <p>{detalhe}</p>
+    <strong className={`comercial__status-rotulo comercial__estado-${estado}`}>{ROTULO[estado]}</strong>
+  </li>
   return <section className="comercial__infra-secao" aria-labelledby="infra-estado">
-    <h3 id="infra-estado">Estado medido agora</h3>
-    <p className="comercial__nota">Última verificação: {dataEHora(dados.verificadoEm)} (atualiza a cada 30 segundos). {erro && <span role="alert">A última atualização falhou: {erro}</span>}</p>
-    <ul className="comercial__cartoes" aria-label="Estado da infraestrutura">
-      {cartao('Aplicação (liveness)', aplicacao.liveness, `Processo no ar há ${duracao(aplicacao.uptimeSegundos)}.`)}
-      {cartao('Pronta para atender (readiness)', aplicacao.readiness, 'Só funciona quando o banco responde.')}
-      {cartao('Banco de dados', banco.estado, banco.estado === 'ok' ? `${banco.tipo === 'postgres' ? 'PostgreSQL' : 'Memória (ambiente local)'} · ${banco.latenciaMs} ms` : banco.erro)}
-      {cartao('Serviço de e-mails', email.estado, email.detalhe)}
-      {cartao('Entrega real dos e-mails', email.entregaReal.estado, 'A aplicação não confirma a entrega no provedor.')}
-      {cartao('Leitura das publicações', leituraPublica.estado, `Consulta usada pelo visitante · ${leituraPublica.latenciaMs} ms`)}
-      {cartao('Backups', backups.estado, backups.detalhe)}
-      {cartao('Último deploy', aplicacao.ultimoDeploy.estado, 'O provedor não informa essa hora à aplicação.')}
+    <header className="comercial__infra-resumo">
+      <div><span className="comercial__sobretitulo">MONITORAMENTO INTERNO</span><h3 id="infra-estado">Estado da infraestrutura</h3><p>Diagnóstico técnico do processo, das dependências e da rota pública.</p></div>
+      <div className="comercial__saude" data-estado={falhas > 0 ? 'falha' : 'ok'}><strong>{falhas > 0 ? `${falhas} ${falhas === 1 ? 'falha exige' : 'falhas exigem'} atenção` : 'Serviços medidos operacionais'}</strong><small>{funcionando} de {verificacoes.length} verificações funcionando</small></div>
+    </header>
+    <div className="comercial__infra-atualizacao">
+      <span><b aria-hidden="true" /> Atualização automática a cada 30 segundos</span><time dateTime={dados.verificadoEm}>Última leitura: {dataEHora(dados.verificadoEm)}</time>
+      {erro && <span className="comercial__infra-alerta" role="alert">A última atualização falhou: {erro}</span>}
+    </div>
+    <div className="comercial__infra-legenda" aria-label="Significado dos estados">
+      <span><i data-estado="ok" />Funcionando: medido agora</span><span><i data-estado="falha" />Com falha: a verificação falhou</span><span><i data-estado="nao_verificado" />Não verificado: sem integração de consulta</span>
+    </div>
+    <div className="comercial__infra-titulo"><div><h4>Componentes monitorados</h4><p>{funcionando} funcionando, {falhas} com falha e {naoVerificadas} sem verificação automática.</p></div><span>8 verificadores</span></div>
+    <ul className="comercial__cartoes comercial__status-grid" aria-label="Estado da infraestrutura">
+      {verificacoes.map(cartao)}
     </ul>
-    <h3>Versão implantada</h3>
-    <p>Ambiente: {aplicacao.ambiente} · Versão: {aplicacao.versao ?? 'Não verificado'} · Commit: {aplicacao.commit ? aplicacao.commit.slice(0, 7) : 'Não verificado'} · Processo iniciado em {dataEHora(aplicacao.iniciadoEm)}</p>
-    <h3>Requisições (últimos {requisicoes.janelaMinutos} min)</h3>
-    <p>{requisicoes.total} requisições · erros: {requisicoes.errosDeServidor}{requisicoes.taxaDeErros !== null ? ` (${(requisicoes.taxaDeErros * 100).toFixed(1)}%)` : ''} · média {ms(requisicoes.latenciaMediaMs)} · p95 {ms(requisicoes.latenciaP95Ms)}</p>
-    <h3>Incidentes desde a inicialização</h3>
-    <p className="comercial__nota">Este histórico fica na memória do processo. Reiniciar o serviço o zera; uma indisponibilidade total exige monitor externo.</p>
+    <div className="comercial__infra-duas-colunas">
+      <section className="comercial__infra-bloco" aria-labelledby="infra-desempenho"><div className="comercial__infra-titulo"><div><h4 id="infra-desempenho">Desempenho da API</h4><p>Janela móvel dos últimos {requisicoes.janelaMinutos} minutos.</p></div><span>tempo real</span></div>
+        <dl className="comercial__metricas"><div><dt>Requisições</dt><dd>{requisicoes.total}</dd><small>volume recebido</small></div><div><dt>Erros 5xx</dt><dd>{requisicoes.errosDeServidor}</dd><small>{taxaDeErros} do total</small></div><div><dt>Latência média</dt><dd>{ms(requisicoes.latenciaMediaMs)}</dd><small>tempo médio</small></div><div><dt>Latência p95</dt><dd>{ms(requisicoes.latenciaP95Ms)}</dd><small>95% abaixo deste valor</small></div></dl>
+      </section>
+      <section className="comercial__infra-bloco" aria-labelledby="infra-versao"><div className="comercial__infra-titulo"><div><h4 id="infra-versao">Versão em execução</h4><p>Identifica o processo que respondeu a esta leitura.</p></div><span>{aplicacao.ambiente}</span></div>
+        <dl className="comercial__implantacao"><div><dt>Ambiente</dt><dd>{aplicacao.ambiente}</dd></div><div><dt>Versão</dt><dd><code>{aplicacao.versao ?? 'Não verificado'}</code></dd></div><div><dt>Commit</dt><dd><code>{aplicacao.commit ? aplicacao.commit.slice(0, 7) : 'Não verificado'}</code></dd></div><div><dt>Processo iniciado</dt><dd>{dataEHora(aplicacao.iniciadoEm)}</dd></div></dl>
+      </section>
+    </div>
+    <section className="comercial__infra-bloco comercial__incidentes" aria-labelledby="infra-incidentes"><div className="comercial__infra-titulo"><div><h4 id="infra-incidentes">Incidentes desde a inicialização</h4><p>Registro local do processo atual; reiniciar o serviço zera esta lista.</p></div><span>{incidentes.length} {incidentes.length === 1 ? 'registro' : 'registros'}</span></div>
+    <p className="comercial__infra-aviso"><strong>Limite do monitoramento:</strong> uma indisponibilidade total precisa de monitor externo, pois um processo parado não consegue registrar a própria queda.</p>
     {incidentes.length === 0 ? <p>Nenhum incidente registrado.</p> : <ul className="comercial__clientes" aria-label="Incidentes">{incidentes.map((incidente) => <li className="comercial__plano" key={incidente.id}><strong>{incidente.tipo.replaceAll('_', ' ')}</strong><span>{dataEHora(incidente.em)}</span><small>{incidente.descricao}</small></li>)}</ul>}
+    </section>
   </section>
 }
 
