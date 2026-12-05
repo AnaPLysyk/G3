@@ -1194,11 +1194,36 @@
 .site-editor .grupo-aberto .visuais legend{font-size:.7rem;font-weight:500}
 .site-editor .grupo-aberto :is(.paletas,.ladrilhos){display:flex;overflow-x:auto;scrollbar-width:none;gap:5px;max-width:100%}
 .site-editor .grupo-aberto :is(.paletas,.ladrilhos)>li{flex:0 0 90px;min-width:0}
-.site-editor .site-editor__config-canvas,.site-editor .editor-config-whatsapp{position:absolute;z-index:15;top:8px;right:8px;width:min(390px,calc(100% - 16px));max-height:calc(100% - 58px);overflow:auto;background:var(--painel);border:1px solid var(--linha);border-radius:8px;box-shadow:0 12px 40px #0005;padding:10px;color:var(--texto)}
-.site-editor .site-editor__config-canvas>header{display:flex;align-items:center;justify-content:space-between;gap:5px;position:sticky;top:-10px;background:var(--painel);z-index:1;padding:5px 0;border-bottom:1px solid var(--linha-suave)}
-.site-editor .site-editor__config-canvas>header strong{font-size:.83rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.site-editor .site-editor__config-canvas>header button{border:0;background:none;color:var(--texto);font-size:1.25rem;cursor:pointer}
+.site-editor .editor-config-whatsapp{position:absolute;z-index:15;top:8px;right:8px;width:min(390px,calc(100% - 16px));max-height:calc(100% - 58px);overflow:auto;background:var(--painel);border:1px solid var(--linha);border-radius:var(--ds-raio-janela);box-shadow:0 4px 16px #0002;padding:var(--ds-espaco);color:var(--texto)}
+/* Inspetor flutuante: uma superfície, cabeçalho fixo e divisões leves. */
+.site-editor .site-editor__config-canvas{position:absolute;z-index:15;top:8px;right:8px;width:min(424px,calc(100% - 16px));max-height:calc(100% - 58px);overflow:auto;overscroll-behavior:contain;scroll-padding-top:52px;background:var(--ds-painel);border:1px solid var(--ds-linha);border-radius:var(--ds-raio-janela);box-shadow:0 4px 16px #0002;padding:0 var(--ds-espaco-grande) var(--ds-espaco);color:var(--ds-texto);font:var(--ds-fonte-base)/1.45 var(--ds-fonte)}
+.site-editor .site-editor__config-canvas>header{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-espaco);position:sticky;top:0;background:var(--ds-painel);z-index:2;padding:6px 0;border-bottom:1px solid var(--ds-linha)}
+.site-editor .site-editor__config-canvas>header strong{font-size:.94rem;font-weight:600;color:var(--ds-titulo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site-editor .site-editor__config-canvas>header button{display:grid;place-items:center;flex:none;width:var(--ds-altura-botao);height:var(--ds-altura-botao);padding:0;border:0;border-radius:var(--ds-raio-botao);background:transparent;color:var(--ds-suave);font-size:1.25rem;line-height:1;cursor:pointer}
+.site-editor .site-editor__config-canvas>header button:hover{background:var(--ds-hover);color:var(--ds-texto)}
+.site-editor .site-editor__config-canvas>.conteudo{display:grid;gap:var(--ds-espaco);min-width:0;padding-top:var(--ds-espaco)}
 .site-editor .site-editor__config-canvas :is(input,textarea,select){max-width:100%;min-width:0}
+.site-editor .site-editor__config-canvas :is(.conteudo,.propriedades) :is(input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),select,textarea){min-height:var(--ds-altura-campo);border-radius:var(--ds-raio-campo);background:var(--ds-campo);border-color:var(--ds-linha)}
+.site-editor .site-editor__config-canvas .duas-colunas{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-espaco)}
+.site-editor .site-editor__config-canvas .campo{min-width:0;color:var(--ds-rotulo);font-weight:500;overflow-wrap:anywhere}
+.site-editor .site-editor__config-canvas .detalhes{border:0;border-radius:0;background:transparent;min-width:0;box-shadow:none}
+.site-editor .site-editor__config-canvas .detalhes>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-espaco);min-height:var(--ds-altura-botao);padding:4px 2px;border:0;border-radius:var(--ds-raio-botao);background:transparent;color:var(--ds-texto);font-weight:600;line-height:1.35}
+.site-editor .site-editor__config-canvas .detalhes>summary::after{content:'▸';flex:none;color:var(--ds-suave);font-size:.8rem;line-height:1}
+.site-editor .site-editor__config-canvas .detalhes[open]>summary::after{content:'▾'}
+.site-editor .site-editor__config-canvas .detalhes>summary:hover{background:var(--ds-hover)}
+.site-editor .site-editor__config-canvas .detalhes[open]>summary{margin-bottom:4px}
+.site-editor .site-editor__config-canvas .grupo-do-site{border-bottom:1px solid var(--ds-linha-suave);padding:2px 0}
+.site-editor .site-editor__config-canvas .bloco{gap:var(--ds-espaco);padding:6px 0 10px}
+.site-editor .site-editor__config-canvas .detalhes--site>.bloco{padding:0;border:0}
+.site-editor .site-editor__config-canvas .aviso-exemplos{border-left:2px solid var(--ds-atencao);padding-left:var(--ds-espaco)}
+.site-editor .site-editor__config-canvas .aviso-exemplos>summary{color:var(--ds-atencao-texto);font-size:.75rem;font-weight:500}
+.site-editor .site-editor__config-canvas .aviso-exemplos ul{padding-left:18px;margin:4px 0;color:var(--ds-suave);font-size:.75rem}
+.site-editor .site-editor__config-canvas .acoes-compactas{flex-wrap:wrap}
+.site-editor .site-editor__config-canvas .acoes-compactas button{min-height:var(--ds-altura-botao);border-radius:var(--ds-raio-botao);background:transparent}
+.site-editor .site-editor__config-canvas .acoes-compactas button:hover:not(:disabled){background:var(--ds-hover)}
+.site-editor .site-editor__config-canvas .soltar{padding:6px;border-color:var(--ds-linha);border-radius:var(--ds-raio-campo);background:transparent}
+.site-editor .site-editor__config-canvas .soltar .botao-arquivo{min-height:var(--ds-altura-botao);border-radius:var(--ds-raio-botao);background:var(--ds-principal-fundo);border-color:var(--ds-principal-borda);color:var(--ds-principal-texto)}
+@media(max-width:600px){.site-editor .site-editor__config-canvas{padding-inline:var(--ds-espaco);max-height:calc(100% - 46px)}.site-editor .site-editor__config-canvas .duas-colunas{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){
  html:has(.site-editor:not(.site-editor--ia)) .barra-conta{opacity:.8;max-width:calc(100vw - 24px);background:color-mix(in srgb,var(--ds-painel) 90%,transparent);backdrop-filter:blur(10px)}
  html:has(.site-editor:not(.site-editor--ia)) .barra-conta:is(:hover,:focus-within){opacity:1}

@@ -32,7 +32,13 @@ for (const tema of ['escuro', 'claro'] as const) {
 
     // Grupo recolhível: sem borda própria e com a seta no fim da linha.
     await page.getByRole('button',{name:'Configurações do site e páginas',exact:true}).click()
-    const resumo = page.getByRole('dialog',{name:'Configurações no site'}).locator('.detalhes > summary').first()
+    const dialogo = page.getByRole('dialog',{name:'Configurações no site'})
+    await expect(dialogo).toBeVisible()
+    await expect(dialogo).toHaveCSS('border-top-left-radius', '14px')
+    await expect(dialogo.locator('header').first()).toHaveCSS('position', 'sticky')
+    await expect(dialogo.getByRole('button',{name:'Fechar configurações'})).toHaveCSS('width','32px')
+    expect(await dialogo.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    const resumo = dialogo.locator('.detalhes > summary').first()
     await expect(resumo).toBeVisible()
     expect(await resumo.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
     // O editor carrega CSS sob demanda. Aguardar o estilo efetivo sem aceitar seta ausente.
