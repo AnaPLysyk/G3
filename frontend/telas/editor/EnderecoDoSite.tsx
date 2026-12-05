@@ -79,10 +79,15 @@ export default function EnderecoDoSite({ portfolio, temAlteracoesNaoSalvas, aoAl
       <div className="site-editor__endereco-topo">
         <span className="site-editor__endereco-rotulo">ENDEREÇO DO SITE</span>
         <span className="site-editor__endereco-atual">/p/{portfolio.endereco}</span>
+        {portfolio.publicado && <button type="button" className="site-editor__endereco-alterar" onClick={async () => {
+          try { await navigator.clipboard.writeText(new URL('/p/' + encodeURIComponent(portfolio.endereco), window.location.origin).href); setMensagem('Endereço copiado.') }
+          catch { setMensagem('Não foi possível copiar. Selecione o endereço na prévia.'); setEditando(true) }
+        }}>Copiar URL</button>}
         <button type="button" className="site-editor__endereco-alterar" aria-expanded={editando} aria-controls="endereco-do-site-corpo" onClick={() => setEditando(!editando)}>
           {editando ? 'Fechar' : 'Alterar endereço'}
         </button>
       </div>
+      {!editando && mensagem && <p className="site-editor__endereco-ok" role="status">{mensagem}</p>}
       {editando && <div className="site-editor__endereco-corpo" id="endereco-do-site-corpo">
         <label htmlFor="endereco-do-site">Endereço público</label>
         <div className="site-editor__endereco-linha">

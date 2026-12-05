@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type SyntheticEvent } from 'react'
 import TelaInicial from '../telas/login/TelaInicial'
+import { prepararCompartilhamento, copiarCompartilhamento } from './compartilhar-site'
 import ExemplosDeSites from '../telas/exemplos/ExemplosDeSites'
 import { PaginaDeDocumentacao, PaginaDePlanos, PaginaDePrivacidade, PaginaDeTermos } from '../telas/institucional/PaginasPublicas'
 import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
@@ -365,19 +366,19 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   async function compartilhar() {
     let atual: MeuPortfolio | null
     try {
-      atual = await buscarMeuPortfolio()
+      atual = await buscarMeuPortfolio(meu?.endereco)
     } catch {
       return mostrarAviso('O serviço está temporariamente indisponível. Tente copiar o link de novo em instantes.')
     }
     if (!atual) return aoSair()
     setMeu(atual)
     if (!atual.publicado) return mostrarAviso('Ainda não publicado. Publique no editor para gerar o link.')
-    const link = `${window.location.origin}/p/${atual.endereco}`
+    const dados = prepararCompartilhamento(window.location.origin, atual.endereco, atual.conteudo.website?.nome || atual.conteudo.profile?.name, atual.conteudo.website?.tipo)
     try {
-      await navigator.clipboard.writeText(link)
-      mostrarAviso(`Link copiado: ${link}`)
+      await copiarCompartilhamento(dados)
+      mostrarAviso(`Link personalizado copiado: ${dados.link}`)
     } catch {
-      mostrarAviso(link)
+      mostrarAviso(`Não foi possível copiar. Endereço: ${dados.link}`)
     }
   }
 
@@ -541,7 +542,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         </button>
         {/* A situação do site aparece em bolinha só na lista Meus sites; na barra fica o texto para leitor de tela. */}
         <span className="so-leitor">{situacaoDoSite({ ...meu, ...sites.find((site) => site.endereco === meu.endereco) }).texto}</span>
-        <button type="button" className="barra-icone" onClick={compartilhar} aria-label="Compartilhar" title="Compartilhar o link do site">
+        <button type="button" className="barra-icone" onClick={compartilhar} aria-label="Compartilhar" title="Copiar link personalizado do site">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="18" cy="19" r="2.6" /><path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3" /></svg>
         </button>
         <label className="barra-exemplos" title="Seu site aparece em Exemplos de sites; desmarque para ocultá-lo">

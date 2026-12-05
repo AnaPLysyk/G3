@@ -398,3 +398,22 @@ test('exemplos: cada site publicado ganha o próprio quadrado e ocultar um tira 
   await expect(quadrados.filter({ hasText: 'Carla Um' })).toHaveCount(1)
   await expect(quadrados.filter({ hasText: 'Carla Dois' })).toHaveCount(0)
 })
+
+test('compartilhar copia nome clicavel e alternativa em texto', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'Somente ambiente local.')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await entrarPelaTela(page, emailDaAna, senhaDaAna)
+  await expect(page.locator('.site-editor')).toBeVisible({timeout: 20000})
+  await page.getByRole('button', { name: 'Compartilhar' }).click()
+  const link = await linkMostrado(page)
+  const dados = await page.evaluate(async () => {
+    const itens = await navigator.clipboard.read()
+    const item = itens.find(i => i.types.includes('text/html'))!
+    const html = await (await item.getType('text/html')).text()
+    const a = new DOMParser().parseFromString(html, 'text/html').querySelector('a')
+    return { href: a?.href, titulo: a?.textContent, texto: await navigator.clipboard.readText() }
+  })
+  expect(dados.href).toBe(link)
+  expect(dados.titulo).toContain('Ana')
+  expect(dados.texto).toContain(link)
+})
