@@ -1904,7 +1904,9 @@ h1.site-componente--titulo { margin-block: 0; }
 .site-whatsapp:hover:not(:disabled) { background: #176030; }
 .site-whatsapp:disabled { opacity: .65; cursor: not-allowed; }
 .site-whatsapp--resumo { width: 100%; margin-top: 16px; }
-.site-whatsapp__dica { margin: 6px 0 0; font-size: .8rem; opacity: .75; }
+.site-whatsapp__dica { margin: 6px 0 0; font-size: .85rem; opacity: .95; }
+.site-whatsapp__completar { background: transparent; color: inherit; border: 0; padding: 8px 0; font: inherit; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.site-whatsapp__completar:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .site-whatsapp small { font-weight: 400; opacity: .85; }
 
 /* Cascata contínua e mídia que atravessa a página */

@@ -20,7 +20,7 @@ import type {
 import { fluxoNormalizado } from '../../compartilhado/fluxo'
 import { PEDIDO_VAZIO, pedidoValido, validarNumeroWhatsapp, type ConfigDoCardapio, type ConfigDoWhatsapp, type Pedido } from '../../compartilhado/pedido'
 import { CamadaDeMidia, CascataContinua, atingiuMaoDaCascata } from './FluxoContinuo'
-import { BotaoWhatsapp, CardapioInterativo, type ContextoDoPedido } from './PedidoNoSite'
+import { BotaoWhatsapp, CardapioInterativo, focarDadosEntrega, type ContextoDoPedido } from './PedidoNoSite'
 import './renderizador-de-site.css'
 
 interface Props {
@@ -717,7 +717,7 @@ function renderizarComponente({
     if (!config) return null
     // Dentro do resumo do pedido o botão é desenhado pelo cardápio; aqui só aparece na edição.
     if (!modoEdicao && config.posicao === 'resumo' && pedido.cardapio) return null
-    return <BotaoWhatsapp cardapioId={pedido.cardapioId} whatsappId={componente.id} config={config} cardapio={pedido.cardapio} pedido={pedido.pedido} modoEdicao={modoEdicao} className={classe} style={estilo} aoClicar={selecionar} />
+    return <BotaoWhatsapp cardapioId={pedido.cardapioId} whatsappId={componente.id} config={config} cardapio={pedido.cardapio} pedido={pedido.pedido} modoEdicao={modoEdicao} className={classe} style={estilo} aoClicar={selecionar} aoCompletarPedido={pedido.cardapio ? e => focarDadosEntrega(e.currentTarget.ownerDocument.getElementById(pedido.idDoResumo ?? 'meu-pedido')) : undefined} />
   }
   if (componente.tipo === 'fluxo') {
     // O fluxo configurado é desenhado na camada da página; somente o vazio ocupa espaço no editor.

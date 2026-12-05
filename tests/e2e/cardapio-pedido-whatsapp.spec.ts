@@ -441,8 +441,13 @@ test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entreg
     const publico=visitante.site
     await publico.locator('[data-adicionar="acai-500"]').click()
     await expect(publico.getByRole('button',{name:'Abrir WhatsApp',exact:true})).toBeDisabled()
+    await publico.getByRole('button',{name:'Completar dados de entrega'}).click()
+    await expect(publico.getByLabel(/Endereço de entrega/)).toBeFocused()
     await publico.getByLabel(/Endereço de entrega/).fill('Rua Exemplo, 123')
     await expect(publico.getByRole('button',{name:'Abrir WhatsApp',exact:true})).toBeDisabled()
+    await expect(publico.getByRole('status').filter({hasText:'Selecione um bairro atendido'})).toBeVisible()
+    await publico.getByRole('button',{name:'Completar dados de entrega'}).click()
+    await expect(publico.getByLabel('Bairro de entrega')).toBeFocused()
     await publico.getByLabel('Bairro de entrega').selectOption({label:'Centro QA · R$ 8,00'})
     await expect(publico.locator('a.site-whatsapp')).toHaveAttribute('href',/wa\.me/)
     await expect(publico.locator('[data-total]')).toHaveText('R$ 24,00')
@@ -453,6 +458,12 @@ test('fluxo visual: simulação no editor e WhatsApp na seção respeitam entreg
     await publico.getByLabel('Retirada na loja').check()
     await expect(publico.locator('[data-total]')).toHaveText('R$ 16,00')
     await expect(publico.locator('.cardapio__mensagem pre')).toHaveText(await mensagem.textContent()??'')
+    // Intercepta o destino externo: comprova a abertura por clique sem enviar mensagem real.
+    await visitante.pagina.context().route('https://wa.me/**', route=>route.fulfill({status:200,contentType:'text/plain',body:'WhatsApp interceptado para QA'}))
+    const [popup] = await Promise.all([visitante.pagina.context().waitForEvent('page'), publico.locator('a.site-whatsapp').click()])
+    await popup.waitForURL('https://wa.me/**')
+    expect(new URL(popup.url()).searchParams.get('text')).toContain('Recebimento: retirada na loja')
+    await popup.close()
     for(const width of [390,768,1440]){
       await visitante.pagina.setViewportSize({width,height:900})
       expect(await publico.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)

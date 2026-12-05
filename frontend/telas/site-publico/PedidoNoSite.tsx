@@ -35,7 +35,7 @@ export function estiloDoProduto(a?:AparenciaDoProduto):CSSProperties|undefined{
 
 // Texto livre do pedido. O que a pessoa digita aparece na hora (estado local); a atualização do pedido, que refaz a
 // página inteira, vai como transição: o React a interrompe se vier outra tecla, então digitar não engasga em celular fraco.
-function TextoDoPedido({ valor, aoConfirmar, ...campo }: { valor: string; aoConfirmar: (texto: string) => void; id: string; rows: number; maxLength: number; placeholder: string }) {
+function TextoDoPedido({ valor, aoConfirmar, ...campo }: { valor: string; aoConfirmar: (texto: string) => void; id: string; rows: number; maxLength: number; placeholder: string; 'data-endereco-entrega'?: boolean }) {
   const [texto, definirTexto] = useState(valor)
   const [, iniciarTransicao] = useTransition()
   return (
@@ -75,7 +75,7 @@ function IconeWhatsapp() {
 // Atributos extras (data-cid, tabIndex...) vêm do editor e são repassados ao elemento principal.
 type AtributosExtras = { className?: string; style?: CSSProperties; [atributo: string]: unknown }
 
-export function BotaoWhatsapp({ cardapioId, whatsappId, config, cardapio, pedido, modoEdicao, className = '', style, aoClicar, ...extras }: {
+export function BotaoWhatsapp({ cardapioId, whatsappId, config, cardapio, pedido, modoEdicao, className = '', style, aoClicar, aoCompletarPedido, ...extras }: {
   cardapioId?:string
   whatsappId?:string
   config: ConfigDoWhatsapp
@@ -83,6 +83,7 @@ export function BotaoWhatsapp({ cardapioId, whatsappId, config, cardapio, pedido
   pedido: Pedido
   modoEdicao: boolean
   aoClicar?: (evento: MouseEvent<HTMLElement>) => void
+  aoCompletarPedido?: (evento: MouseEvent<HTMLButtonElement>) => void
 } & AtributosExtras) {
   const texto = config.textoDoBotao.trim() || 'Abrir WhatsApp'
   const numeroValido = validarNumeroWhatsapp(config.numero).valido
@@ -99,10 +100,18 @@ export function BotaoWhatsapp({ cardapioId, whatsappId, config, cardapio, pedido
       <div className="site-whatsapp-bloco">
         <button type="button" {...extras} className={`site-whatsapp ${className}`} style={style} disabled>{conteudo}</button>
         <p className="site-whatsapp__dica" role="status">{semEndereco ? 'Informe o endereço de entrega ou escolha retirada na loja.' : taxaPendente(config,pedido) ? 'Selecione um bairro atendido pela loja.' : 'Escolha um produto para montar o pedido.'}</p>
+        {aoCompletarPedido && (semEndereco || taxaPendente(config,pedido)) && <button type="button" className="site-whatsapp__completar" onClick={aoCompletarPedido}>Completar dados de entrega</button>}
       </div>
     )
   }
   return <a {...extras} className={`site-whatsapp ${className}`} style={style} href={link} target="_blank" rel="noopener noreferrer" onClick={e=>{const raiz=e.currentTarget.closest<HTMLElement>("[data-desempenho-site]");if(!raiz?.dataset.desempenhoSite||!raiz.dataset.desempenhoPagina||!whatsappId)return;const temPedido=Boolean(cardapio&&config.incluirPedido&&pedido.itens.length);const id=registrarDesempenho(raiz.dataset.desempenhoSite,raiz.dataset.desempenhoPagina,temPedido?'pedido':'whatsapp',temPedido?{componente:cardapioId,whatsappId,itens:pedido.itens.map(i=>({produtoId:i.produtoId,quantidade:i.quantidade,complementoIds:i.complementoIds,copos:i.copos})),entrega:pedido.entrega,bairroEntregaId:pedido.bairroEntregaId}:{whatsappId});if(id){const a=e.currentTarget;a.href=linkComReferenciaPrumo(link,id)}}}>{conteudo}</a>
+}
+
+export function focarDadosEntrega(area: HTMLElement | null) {
+  const endereco = area?.querySelector<HTMLTextAreaElement>('textarea[data-endereco-entrega]')
+  const campo = endereco && !endereco.value.trim() ? endereco : area?.querySelector<HTMLElement>('select[data-bairro-entrega]:invalid') ?? endereco ?? area?.querySelector<HTMLElement>('input[type="radio"]')
+  campo?.focus()
+  campo?.scrollIntoView({ block: 'center', behavior: 'auto' })
 }
 
 export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, className, style, modoEdicao, contexto, seguro, aoClicar, editarTitulo, editarAviso, produtoSelecionado, aoSelecionarProduto, aoAcaoProduto, ...extras }: {
@@ -192,8 +201,12 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
     )
   }
 
+  function completarPedido() {
+    focarDadosEntrega(areaDoPedido.current)
+  }
+
   const botaoWhatsapp = contexto.whatsappDoResumo && (
-    <BotaoWhatsapp cardapioId={contexto.cardapioId} whatsappId={contexto.whatsappResumoId} config={contexto.whatsappDoResumo} cardapio={cardapio} pedido={pedido} modoEdicao={false} className="site-whatsapp--resumo" />
+    <BotaoWhatsapp cardapioId={contexto.cardapioId} whatsappId={contexto.whatsappResumoId} config={contexto.whatsappDoResumo} cardapio={cardapio} pedido={pedido} modoEdicao={false} className="site-whatsapp--resumo" aoCompletarPedido={completarPedido} />
   )
 
   return (
@@ -291,10 +304,11 @@ export function CardapioInterativo({ cardapio, titulo, subtitulo, texto, classNa
                     <input type="radio" name={`entrega-${idCampos}`} checked={pedido.entrega === 'retirada'} onChange={() => aoMudarPedido({ ...pedido, entrega: 'retirada' })} />
                     <span>Retirada na loja</span>
                   </label>
-                  {(pedido.entrega ?? 'entrega') === 'entrega' && Boolean(configPedido.bairrosEntrega?.length) && <label>Bairro de entrega<select value={configPedido.bairrosEntrega?.some(b=>b.id===pedido.bairroEntregaId)?pedido.bairroEntregaId:''} onChange={e=>aoMudarPedido({...pedido,bairroEntregaId:e.target.value})}><option value="">Selecione o bairro</option>{configPedido.bairrosEntrega?.map(b=><option key={b.id} value={b.id}>{b.nome} · {formatarReais(b.taxaCentavos)}</option>)}</select><small>Entrega disponível nos bairros cadastrados.</small></label>}
+                  {(pedido.entrega ?? 'entrega') === 'entrega' && Boolean(configPedido.bairrosEntrega?.length) && <label>Bairro de entrega<select data-bairro-entrega required value={configPedido.bairrosEntrega?.some(b=>b.id===pedido.bairroEntregaId)?pedido.bairroEntregaId:''} onChange={e=>aoMudarPedido({...pedido,bairroEntregaId:e.target.value})}><option value="">Selecione o bairro</option>{configPedido.bairrosEntrega?.map(b=><option key={b.id} value={b.id}>{b.nome} · {formatarReais(b.taxaCentavos)}</option>)}</select><small>Entrega disponível nos bairros cadastrados.</small></label>}
                   {(pedido.entrega ?? 'entrega') === 'entrega' && (
                     <label htmlFor={`endereco-entrega-${idCampos}`}>Endereço de entrega
                       <TextoDoPedido
+                        data-endereco-entrega
                         id={`endereco-entrega-${idCampos}`}
                         rows={2}
                         maxLength={300}
