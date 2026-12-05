@@ -30,12 +30,12 @@ export default function AbaInfraestrutura() {
   return <div className="comercial__infra" data-secao={secao}>
     <nav className="comercial__infra-nav" aria-label="Infraestrutura e documentação">
       {([
-        ['estado', 'Estado atual', 'Saúde e desempenho'],
-        ['inventario', 'Infraestrutura editável', 'Componentes e provedores'],
-        ['tecnica', 'Documentação técnica', 'Manual e referência do código'],
-        ['api', 'Swagger da API', 'Contrato dos endpoints'],
-      ] as Array<[Secao, string, string]>).map(([id, rotulo, descricao]) => (
-        <button type="button" key={id} aria-label={rotulo} aria-current={secao === id ? 'page' : undefined} onClick={() => setSecao(id)}><strong>{rotulo}</strong><small>{descricao}</small></button>
+        ['estado', 'Estado atual'],
+        ['inventario', 'Infraestrutura editável'],
+        ['tecnica', 'Documentação técnica'],
+        ['api', 'Swagger da API'],
+      ] as Array<[Secao, string]>).map(([id, rotulo]) => (
+        <button type="button" key={id} aria-current={secao === id ? 'page' : undefined} onClick={() => setSecao(id)}>{rotulo}</button>
       ))}
     </nav>
     {secao === 'estado' && <EstadoAtual dados={dados} erro={erro} />}

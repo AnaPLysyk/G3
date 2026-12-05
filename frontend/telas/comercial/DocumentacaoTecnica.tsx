@@ -190,11 +190,11 @@ export default function DocumentacaoTecnica({commit}:{commit?:string|null}){
  const abrir=(p:string)=>{setArquivo(p);setBuscaSimbolo('');mostrarLeitura()}
  const c=capitulos[capitulo]
  return <section className="codigo-doc" aria-label="Documentação do código Prumo G3">
-  <header className="codigo-doc__topo"><div><h3>Documentação do código</h3><p>Manual de desenvolvimento · arquitetura, execução, regras e referência por arquivo.</p></div><div className="codigo-doc__contagem">{dados.length>0&&<><strong>{dados.length} arquivos</strong><span>{dados.reduce((n,a)=>n+a.simbolos.length,0).toLocaleString('pt-BR')} declarações</span></>}</div></header>
   <div className="codigo-doc__layout">
    <aside className="codigo-doc__indice" aria-label="Índice da documentação">
     <h4>Guia de leitura</h4><nav aria-label="Capítulos do código">{capitulos.map((m,i)=><button type="button" key={m.titulo} aria-current={!arquivo&&i===capitulo?'page':undefined} onClick={()=>{setCapitulo(i);setArquivo('');mostrarLeitura()}}>{m.titulo}</button>)}</nav>
     <h4>Explorar os arquivos</h4>
+    {dados.length>0&&<small className="codigo-doc__inventario-total">{dados.length} arquivos · {dados.reduce((n,a)=>n+a.simbolos.length,0).toLocaleString('pt-BR')} declarações</small>}
     <label>Buscar arquivo, função ou rota<input type="search" aria-label="Buscar no código" value={busca} onChange={e=>{setBusca(e.target.value);setLimite(50)}} placeholder="Ex.: salvar, JWT, cardápio"/></label>
     <label>Módulo<select aria-label="Módulo do código" value={grupo} onChange={e=>{setGrupo(e.target.value);setLimite(50)}}><option value="">Todos os módulos</option>{grupos.map(g=><option key={g}>{g}</option>)}</select></label>
     {carregando?<p role="status">Carregando índice do código…</p>:erro?<div role="alert">{erro} <button type="button" onClick={()=>setTentativa(t=>t+1)}>Tentar novamente</button></div>:<><small>{filtrados.length} arquivos encontrados</small><div className="codigo-doc__arquivos" role="list" aria-label="Arquivos do código">{filtrados.slice(0,limite).map(a=><div role="listitem" key={a.caminho}><button type="button" aria-current={arquivo===a.caminho?'page':undefined} onClick={()=>abrir(a.caminho)}><strong>{a.caminho.split('/').pop()}</strong><small>{a.caminho.substring(0,a.caminho.lastIndexOf('/'))||'Raiz'}</small></button></div>)}</div>{limite<filtrados.length&&<button type="button" onClick={()=>setLimite(n=>n+50)}>Mostrar mais arquivos</button>}</>}
