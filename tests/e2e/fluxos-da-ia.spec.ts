@@ -90,11 +90,24 @@ test('a aba Assistente é legível/ e cria 3 fluxos que continuam depois de reca
 test('lista de fluxos compacta pagina sem cortar linhas e pesquisa em todas as páginas', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 740 })
   const ia = await abrirAbaIA(page)
+  const quadro = await page.locator('iframe[title="Configurações do Assistente do site"]').elementHandle()
+  const documento = await quadro!.contentFrame()
+  await expect(ia.getByText('Nenhum fluxo criado')).toBeVisible({timeout:20000})
+  let recargas = 0
+  page.on('framenavigated', frame => { if(frame===documento) recargas++ })
   for (let i = 1; i <= 12; i++) {
+    const nome='Fluxo teste ' + String(i).padStart(2, '0')
     await ia.getByRole('button', { name: 'Novo fluxo', exact: true }).click()
-    await ia.getByRole('textbox', { name: 'Título do fluxo' }).fill('Fluxo teste ' + String(i).padStart(2, '0'))
+    await ia.getByRole('textbox', { name: 'Título do fluxo' }).fill(nome)
+    const salvo=page.waitForResponse(async r=>{
+      if(!r.url().includes('/me/assistant')||r.request().method()!=='PUT'||r.status()!==200)return false
+      const corpo=r.request().postDataJSON()
+      return corpo.fluxos?.some((f:{name:string})=>f.name===nome)
+    })
     await ia.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await salvo
     await ia.getByRole('button', { name: 'Voltar para a lista de fluxos' }).click()
+    expect(recargas,'o documento do Assistente não pode recarregar durante a edição').toBe(0)
   }
   const lista = ia.locator('#aiFlowListV163')
   const proxima = ia.getByRole('button', { name: 'Próxima página' })

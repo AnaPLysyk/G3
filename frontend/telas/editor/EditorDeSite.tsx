@@ -369,22 +369,28 @@ export default function EditorDeSite({ portfolio, aoSalvar, aoMudarAlteracoes }:
   }, [portfolio, aoSalvar])
 
   useEffect(() => {
-    const espera = window.setTimeout(() => setIaPreaquecida(true), 2500)
+    const espera = window.setTimeout(() => {
+      // O pré-aquecimento nunca deve remontar um quadro que a pessoa já está usando.
+      if (iaRevisao.current === null) iaRevisao.current = revisaoAtual.current
+      setIaPreaquecida(true)
+    }, 2500)
     return () => window.clearTimeout(espera)
   }, [])
 
   // Ao abrir a aba, o quadro é recarregado só se o site foi salvo depois que ele carregou (senão estaria com a revisão antiga
   // e geraria conflito ao salvar). Salvamentos feitos pelo próprio quadro não contam.
   useEffect(() => {
-    if (aba !== 'ia' && !iaPreaquecida) return
+    if (aba !== 'ia') return
+    // Só compara a revisão quando se entra na aba, não quando o timer de pré-aquecimento dispara.
+    setIaPreaquecida(true)
     if (iaRevisao.current === null) iaRevisao.current = revisaoAtual.current
-    else if (aba === 'ia' && iaRevisao.current !== revisaoAtual.current) {
+    else if (iaRevisao.current !== revisaoAtual.current) {
       iaRevisao.current = revisaoAtual.current
       setIaCarregada(false)
       setFluxoAberto(false)
       setIaChave((chave) => chave + 1)
     }
-  }, [aba, iaPreaquecida])
+  }, [aba])
 
   useEffect(() => {
     document.documentElement.classList.toggle('modo-previa-publicacao', previsualizandoPublicacao)
