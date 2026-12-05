@@ -134,6 +134,7 @@ export interface RepositorioPlataforma {
    * mudou: é isso que torna eventos duplicados do provedor inofensivos.
    */
   transicionarPagamento(id: string, de: StatusDoPagamento, para: StatusDoPagamento, referenciaExterna?: string, pagoEm?: string): Promise<boolean>
+  encerrarPagamento(id: string, encerradoEm: string): Promise<boolean>
   informarPagamento(id: string, usuarioId: string, informadoEm: string, nomePagador: string): Promise<boolean>
   registrarAceiteDaAssinatura(id: string, usuarioId: string, aceiteEm: string): Promise<boolean>
   /** Grava o txid da cobrança só se ela ainda não tem um (solicitações abertas criadas antes do txid existir). */
@@ -781,6 +782,18 @@ export class RepositorioPlataformaEmMemoria implements RepositorioPlataforma {
       referenciaExterna: referenciaExterna ?? pagamento.referenciaExterna,
       pagoEm: pagoEm ?? pagamento.pagoEm,
     })
+    return true
+  }
+
+  async encerrarPagamento(id: string, encerradoEm: string) {
+    const pagamento = this.pagamentos.get(id)
+    if (!pagamento || !['pendente', 'informado'].includes(pagamento.status)) return false
+    this.pagamentos.set(id, { ...pagamento, status: 'falhou' })
+    const assinatura = this.assinaturas.get(pagamento.usuarioId)
+    const outraAberta = [...this.pagamentos.values()].some(p => p.assinaturaId === pagamento.assinaturaId && ['pendente', 'informado', 'pago'].includes(p.status))
+    if (assinatura?.id === pagamento.assinaturaId && assinatura.status === 'pendente' && !assinatura.proximoVencimento && !outraAberta) {
+      this.assinaturas.set(pagamento.usuarioId, { ...assinatura, status: 'cancelada', atualizadaEm: encerradoEm })
+    }
     return true
   }
 
@@ -1966,6 +1979,22 @@ export class RepositorioPlataformaPostgres implements RepositorioPlataforma {
       [id, de, para, referenciaExterna ?? null, pagoEm ?? null],
     )
     return (result.rowCount ?? 0) > 0
+  }
+
+  async encerrarPagamento(id: string, encerradoEm: string) {
+    // Encerra a cobrança e, apenas se nunca houve pagamento nem outra cobrança em aberto,
+    // cancela a proposta inicial. Não altera uma assinatura paga ou seu vencimento.
+    const resultado = await this.pool.query(
+      `WITH encerrado AS (
+        UPDATE pagamentos SET status = 'falhou' WHERE id = $1 AND status IN ('pendente', 'informado') RETURNING id, assinatura_id
+      ), proposta AS (
+        UPDATE assinaturas a SET status = 'cancelada', atualizada_em = $2
+        FROM encerrado e WHERE a.id = e.assinatura_id AND a.status = 'pendente' AND a.proximo_vencimento IS NULL
+          AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.assinatura_id = a.id AND p.id <> e.id AND p.status IN ('pendente', 'informado', 'pago'))
+        RETURNING a.id
+      ) SELECT id FROM encerrado`, [id, encerradoEm],
+    )
+    return (resultado.rowCount ?? 0) > 0
   }
 
   async informarPagamento(id: string, usuarioId: string, informadoEm: string, nomePagador: string) {

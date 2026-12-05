@@ -89,11 +89,12 @@ function LinhaDoSite({ site, nomeDoPlano, aoMudar }: { site: SiteAdministrativo;
           <span className="comercial__cliente-nome"><strong>{site.nome}</strong><small>/p/{site.endereco}</small></span>
           <span className="comercial__estado">{site.proprietario?.nome ?? '—'}<small>{site.proprietario?.email}</small></span>
           <span className="comercial__estado"><span className={`comercial__selo comercial__selo--${site.disponibilidade}`}>{situacao}</span><small>{site.motivoDaSuspensao ?? ''}</small></span>
+          {site.disponibilidade === 'no_ar' && <a className="comercial__visitar link-visitar-site" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${site.nome}`} onClick={e => e.stopPropagation()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}
         </summary>
         <div className="comercial__detalhe">
           <p>Plano {nomeDoPlano} · tipo {site.tipo} · criado em {formatarData(site.criadoEm)} · atualizado em {formatarData(site.atualizadoEm)}.</p>
           <div className="comercial__acoes">
-            {site.publicado && <a className="comercial__link" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noreferrer">Visitar</a>}
+            {site.publicado && site.disponibilidade !== 'no_ar' && <p className="comercial__nota">Site fora do ar; o acesso público está indisponível.</p>}
           </div>
           <form onSubmit={enviar}>
             <p>{site.suspensoPelaAdministracao ? 'Reativar remove só a suspensão deste site. Conta bloqueada ou assinatura vencida continuam tirando o site do ar.' : 'Suspender tira só este site do ar. O conteúdo e o endereço ficam guardados e a pessoa continua editando.'}</p>

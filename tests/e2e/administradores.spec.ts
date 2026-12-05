@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 // Evidências em test-results/administradores/.
 
 test.use({ viewport: { width: 1440, height: 900 } })
-test.setTimeout(150_000)
+test.setTimeout(210_000)
 
 const EMAIL_ADMIN = 'admin-e2e@teste.local'
 const SENHA_ADMIN = 'senha-e2e-da-admin'
@@ -55,12 +55,19 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toHaveCount(0)
   let painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toBeVisible()
-  await gestor.contexto.close()
+  // Mantém a sessão antiga aberta para verificar a revogação real.
 
   // 2) A administradora principal abre Usuários, encontra a conta e marca como administrador(a).
   const principal = await entrarPelaTela(browser, EMAIL_ADMIN, SENHA_ADMIN)
   await principal.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true }).click()
   const central = principal.pagina.getByRole('region', { name: 'Comercial' })
+  const pix = await principal.pagina.evaluate(async () => (await fetch('/api/v1/admin/comercial/pix', {method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('portfolio_access_token')},body:JSON.stringify({chave:'pix-e2e@teste.local',nomeRecebedor:'Prumo G3',cidade:'Sao Paulo'})})).status)
+  expect(pix).toBe(200)
+  const pedido = await gestor.pagina.evaluate(async () => {
+    const r=await fetch('/api/v1/me/assinatura/pagamentos',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('portfolio_access_token')},body:JSON.stringify({aceitouAssinatura:true})})
+    return {status:r.status,id:(await r.json()).pagamento?.id}
+  })
+  expect(pedido.status).toBe(200)
   await central.getByRole('tab', { name: 'Usuários' }).click()
   await expect(central.getByRole('region', { name: 'Administradores' })).toContainText(EMAIL_ADMIN)
   await expect(central.getByRole('region', { name: 'Administradores' })).not.toContainText(email)
@@ -82,11 +89,58 @@ test('marcar e desmarcar administrador: o Comercial aparece e some, a assinatura
   await expect(central.locator('details.comercial__cliente').filter({ hasText: email })).toHaveCount(0)
   await principal.pagina.screenshot({ path: `${pasta}/administradores-lista.png` })
 
-  // 3) Como administrador(a): vê o Comercial e NÃO vê assinatura nem solicitações.
-  gestor = await entrarPelaTela(browser, email, SENHA)
+  // 3) A sessão anterior à promoção está revogada. A interface explica e oferece novo login.
+  await painel.getByRole('button',{name:'Fechar configurações da conta'}).click()
+  await gestor.pagina.getByRole('button',{name:/Meus sites/}).click()
+  await gestor.pagina.getByRole('region',{name:'Meus sites'}).getByRole('button',{name:'+ Novo site',exact:true}).click()
+  const expirou=gestor.pagina.locator('.barra-sessao-revogada')
+  await expect(expirou).toContainText('suas permissões mudaram')
+  await expirou.getByRole('button',{name:'Entrar novamente'}).click()
+  await gestor.pagina.getByLabel('E-mail').fill(email)
+  await gestor.pagina.getByLabel('Senha').fill(SENHA)
+  await gestor.pagina.getByRole('button',{name:'Entrar',exact:true}).click()
+  await expect(gestor.pagina.getByRole('button',{name:'Minha conta'})).toBeVisible({timeout:30000})
   await expect(gestor.pagina.locator('.barra-conta').getByRole('button', { name: 'Comercial', exact: true })).toBeVisible()
   painel = await abrirMinhaConta(gestor.pagina)
   await expect(painel.getByText('Minha assinatura', { exact: true })).toHaveCount(0)
+  await painel.getByText('Acesso administrativo e cobranças anteriores', { exact: true }).click()
+  await expect(painel.getByText(/Acesso administrativo integral, sem assinatura/)).toBeVisible()
+  await expect(painel.getByRole('button', {name:/Contratar|Renovar/})).toHaveCount(0)
+  await expect(painel.getByRole('button',{name:'Informar que paguei'})).toBeVisible()
+  await expect(painel.getByText('Aguardando seu aviso',{exact:true})).toBeVisible()
+  await central.getByRole('tab',{name:'Pagamentos'}).click()
+  const pendencia=central.locator('details.comercial__pagamento').filter({hasText:email})
+  await pendencia.locator('summary').click()
+  await expect(pendencia.getByText('Aguardando aviso',{exact:true})).toBeVisible()
+  await expect(pendencia.getByRole('button',{name:'Confirmar recebimento'})).toHaveCount(0)
+  principal.pagina.once('dialog',d=>void d.accept('Cobrança de teste não paga; conta administrativa.'))
+  await pendencia.getByRole('button',{name:'Encerrar cobrança não paga'}).click()
+  await expect(pendencia.getByText('Não concluído',{exact:true})).toBeVisible()
+  await central.getByRole('tab',{name:'Usuários'}).click()
+  // A conta continua publicando sem necessidade de pagamento.
+  await painel.getByRole('button',{name:'Fechar configurações da conta'}).click()
+  await gestor.pagina.getByRole('region',{name:'Modelos prontos'}).getByRole('button',{name:'Cardápio',exact:true}).click()
+  await gestor.pagina.getByRole('button',{name:'Publicar',exact:true}).click()
+  await expect(gestor.pagina.getByRole('status').filter({hasText:'salvas e publicadas'})).toBeVisible({timeout:20000})
+  await gestor.pagina.getByRole('button',{name:/Meus sites/}).click()
+  const olho=gestor.pagina.getByRole('region',{name:'Meus sites'}).getByRole('link',{name:/Visitar site público:/})
+  await expect(olho).toBeVisible()
+  const caminho=await olho.getAttribute('href')
+  expect(caminho).toMatch(/^\/p\//)
+  const abriu=gestor.contexto.waitForEvent('page')
+  await olho.click()
+  const visitante=await abriu
+  await expect(visitante.frameLocator('iframe.prototype-frame').locator('.site-renderer')).toBeVisible({timeout:20000})
+  await expect(visitante.locator('.barra-conta')).toHaveCount(0)
+  await visitante.close()
+  await gestor.pagina.getByRole('button',{name:'Fechar meus sites'}).click()
+  await central.getByRole('tab',{name:'Sites'}).click()
+  await central.getByLabel('Buscar por site, endereço ou proprietário').fill(email)
+  const siteOnline=central.getByRole('list',{name:'Sites da plataforma'}).locator('details.comercial__cliente').filter({hasText:email})
+  await expect(siteOnline.getByText('No ar',{exact:true})).toBeVisible()
+  await expect(siteOnline.getByRole('link',{name:/Visitar site público:/})).toHaveAttribute('href',caminho!)
+  await central.getByRole('tab',{name:'Usuários'}).click()
+
   await gestor.pagina.screenshot({ path: `${pasta}/conta-do-administrador.png` })
 
   // 4) Ele mesmo configura algo no Comercial; o histórico mostra o nome dele, e não o da principal.

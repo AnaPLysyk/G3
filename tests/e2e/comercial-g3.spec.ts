@@ -139,7 +139,7 @@ test('trial nasce na publicação, link público funciona e a área da conta tem
   await aplicarTema(page, 'escuro')
 })
 
-test('Pix semiautomático: administração confirma, plano libera serviço e a resposta chega para a dona', async ({ page }) => {
+test('Pix semiautomático: administração confirma, plano libera serviço e a resposta chega para a dona', async ({ page, browser }) => {
   const admin = await tokenAdmin(page)
   const pix = await api(page, admin, 'PUT', '/admin/comercial/pix', { chave: 'pix-e2e@teste.local', nomeRecebedor: 'Prumo G3', cidade: 'Sao Paulo' })
   expect(pix.status).toBe(200)
@@ -163,8 +163,22 @@ test('Pix semiautomático: administração confirma, plano libera serviço e a r
   await cobrancaVisivel.locator('summary').click()
   await expect(cobrancaVisivel.getByText('Aguardando aviso', { exact: true })).toBeVisible()
   await expect(cobrancaVisivel.getByRole('button', { name: 'Confirmar recebimento' })).toHaveCount(0)
-  const informado = await api(page, token, 'POST', `/me/assinatura/pagamentos/${pagamentoId}/informar`, { nomePagador: 'Dona Designer' })
-  expect(informado.status).toBe(200)
+  const contextoDona = await browser.newContext()
+  const telaDona = await contextoDona.newPage()
+  await telaDona.goto('/')
+  await telaDona.getByLabel('E-mail').fill(email)
+  await telaDona.getByLabel('Senha').fill('senha-segura-123')
+  await telaDona.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(telaDona.locator('.site-editor')).toBeVisible({ timeout: 20000 })
+  const contaDona = await abrirMinhaConta(telaDona)
+  await contaDona.getByText('Minha assinatura', { exact: true }).click()
+  await expect(contaDona.getByRole('button', { name: 'Informar que paguei' })).toBeVisible()
+  await contaDona.getByLabel('Nome de quem fez o Pix').fill('Dona Designer')
+  const aviso = telaDona.waitForResponse(r => r.url().endsWith('/'+pagamentoId+'/informar') && r.request().method()==='POST')
+  await contaDona.getByRole('button', { name: 'Informar que paguei' }).click()
+  expect((await aviso).status()).toBe(200)
+  await expect(contaDona.getByText('Pagamento informado. Aguarde a conferência da administradora.')).toBeVisible()
+  await contextoDona.close()
   await expect(cobrancaVisivel.getByRole('button', { name: 'Confirmar recebimento' })).toBeVisible({ timeout: 25_000 })
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 })

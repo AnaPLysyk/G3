@@ -278,7 +278,7 @@ export interface EventoDeAuditoriaComercial {
   id: string
   administradoraId: string
   acao: 'cortesia_concedida' | 'cortesia_revogada' | 'plano_alterado' | 'pix_alterado' | 'pagamento_confirmado' | 'pagamento_recusado' | 'conta_suspensa' | 'conta_reativada' | 'servico_atualizado' | 'edicao_autorizada' | 'edicao_revogada' | 'edicao_administrativa'
-    | 'conta_bloqueada' | 'conta_desbloqueada' | 'conta_removida' | 'sessoes_revogadas' | 'plano_da_conta_alterado' | 'site_suspenso' | 'site_reativado' | 'administrador_promovido' | 'administrador_removido' | 'infraestrutura_alterada'
+    | 'conta_bloqueada' | 'conta_desbloqueada' | 'conta_removida' | 'sessoes_revogadas' | 'plano_da_conta_alterado' | 'site_suspenso' | 'site_reativado' | 'site_transferido' | 'administrador_promovido' | 'administrador_removido' | 'infraestrutura_alterada'
   alvo: string
   detalhes: Record<string, unknown>
   criadaEm: string

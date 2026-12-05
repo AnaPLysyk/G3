@@ -112,6 +112,10 @@ const limparCacheDoPortfolio = () => {
 }
 
 export const mensagemDeErro = async (resposta: Response) => {
+  if (resposta.status === 401 && /\/api\/v1\/(?:me|admin)\//.test(resposta.url)) {
+    window.dispatchEvent(new Event('prumo-sessao-invalida'))
+    return 'Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.'
+  }
   const corpo = await resposta.json().catch(() => ({}))
   return corpo.message || 'Não foi possível concluir. Tente novamente.'
 }
@@ -485,6 +489,7 @@ export async function definirEmExemplos(mostrar: boolean, endereco?: string) {
       headers: { ...cabecalho(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ mostrar }),
     })
+    if (resposta.status === 401) await mensagemDeErro(resposta)
     return resposta.ok
   } catch {
     return false

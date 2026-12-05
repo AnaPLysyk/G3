@@ -366,3 +366,11 @@ playwright/
 ```
 
 POM é apenas para UI.
+
+
+### Conta promovida à administração e cobranças anteriores
+- O papel administrativo dá acesso integral aos recursos comerciais e à publicação, sem assinatura, proposta, QR Pix ou prazo pago obrigatório. As suspensões de segurança e as decisões administrativas explícitas continuam sendo respeitadas.
+- Promover ou remover o papel revoga as sessões anteriores. Em operação autenticada com HTTP 401, a interface orienta a entrar novamente; não repete uma mutação automaticamente. A recuperação do rascunho local fica isolada pela conta e pelo endereço do site.
+- Cobranças anteriores permanecem no histórico (inclusive para administradoras). A conta pode informar um Pix anterior realmente efetuado; uma cobrança não paga pode ser encerrada no Comercial com justificativa, sem marcar recebimento. Encerrar a última cobrança de uma proposta nunca paga cancela a proposta; uma assinatura paga e seu vencimento são preservados.
+- Avisar um pagamento não ativa assinatura. A conferência administrativa exige aviso prévio e referência bancária verificada; a confirmação é atômica e não pode ser repetida. A conta comum vê a área da cobrança aberta sem precisar expandir um segundo menu.
+- Meus sites e Comercial → Sites exibem o olho/Visitar na versão pública disponível. O link abre /p/:endereco em nova aba, sem editor; rascunhos e sites suspensos não recebem atalho de visita.

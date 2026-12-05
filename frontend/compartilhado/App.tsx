@@ -204,6 +204,17 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [processandoSeguranca, setProcessandoSeguranca] = useState(false)
   const [sites, setSites] = useState<ResumoDeSite[]>([])
   const [painelSites, setPainelSites] = useState(false)
+  const [sessaoRevogada, setSessaoRevogada] = useState(false)
+  useEffect(() => {
+    const avisar = () => setSessaoRevogada(true)
+    window.addEventListener('prumo-sessao-invalida', avisar)
+    return () => window.removeEventListener('prumo-sessao-invalida', avisar)
+  }, [])
+  function entrarNovamente() {
+    if (editorComAlteracoes.current && !window.confirm('Há alterações não salvas. Deseja entrar novamente? O rascunho local pode ser recuperado na mesma conta.')) return
+    limparSessaoLocal()
+    aoSair()
+  }
   // O botão "Comercial" só aparece para a administradora; a API confere o papel de novo em cada chamada.
   const [ehAdministradora, setEhAdministradora] = useState(false)
   const [painelComercial, setPainelComercial] = useState(false)
@@ -536,6 +547,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
         </button>
       </nav>
+      {sessaoRevogada && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button></div>}
       {painelComercial && ehAdministradora && <Comercial aoFechar={() => setPainelComercial(false)} />}
       {painelSites && (
         <section className="barra-conta-seguranca barra-leve barra-sites" aria-label="Meus sites">
@@ -556,7 +568,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
                   </div>
                   <div className="barra-site-acoes">
                     {!atual && <button type="button" onClick={() => abrirSite(site.endereco)}>Editar</button>}
-                    {site.publicado && <a href={`/p/${site.endereco}`} target="_blank" rel="noreferrer">Visitar</a>}
+                    {site.publicado && !site.suspenso && <a className="link-visitar-site" href={`/p/${encodeURIComponent(site.endereco)}`} target="_blank" rel="noopener noreferrer" title="Abrir como visitante" aria-label={`Visitar site público: ${nome}`}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visitar</a>}
                     {sites.length > 1 && <button type="button" className="barra-site-excluir" onClick={() => excluirSite(site, nome)}>Excluir</button>}
                   </div>
                 </li>
@@ -581,7 +593,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             {conta && nomeEditado.trim() !== conta.nome && <button type="submit" disabled={processandoSeguranca}>Salvar</button>}
           </form>
           <p className="barra-seguranca-email" title="O e-mail identifica a conta e não pode ser alterado">{conta?.email}</p>
-          {conta && conta.papel !== 'administradora' && <MinhaAssinatura />}
+          {conta && <MinhaAssinatura administrativa={conta.papel === 'administradora'} />}
           {conta && conta.papel !== 'administradora' && <SolicitacoesDeServico sites={sites} enderecoAtual={meu.endereco} />}
           {conta && conta.papel !== 'administradora' && <AutorizacoesDeEdicao sites={sites} enderecoAtual={meu.endereco} />}
           <details>

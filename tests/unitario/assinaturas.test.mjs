@@ -193,3 +193,45 @@ test('histórico registra as mutações administrativas comerciais', async () =>
     assert.ok(acoes.includes(esperada), `registra ${esperada}`)
   }
 })
+
+
+test('promoção com cobrança aberta: administração não contrata, publica sem assinatura e pode encerrar o teste sem simular pagamento', async () => {
+  const chave = 'promocao-com-pix'
+  await criarConta(chave)
+  const pedido = await solicitar(chave)
+  assert.equal(pedido.statusCode, 200, pedido.body)
+  const pagamento = pedido.json().pagamento
+  const antigaSessao = contas[chave].token
+  const promovida = await app.inject({ method: 'PUT', url: '/api/v1/admin/usuarios/' + contas[chave].id + '/papel', headers: auth(tokenAdmin), payload: { papel: 'administradora', justificativa: 'Administração de testes.' } })
+  assert.equal(promovida.statusCode, 204, promovida.body)
+  assert.equal((await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(antigaSessao) })).statusCode, 401)
+  const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: chave+'@teste.local', password: 'senha-segura-123' } })
+  assert.equal(login.statusCode, 200, login.body)
+  contas[chave].token = login.json().accessToken
+  const consulta = async () => (await app.inject({ method: 'GET', url: '/api/v1/me/assinatura', headers: auth(contas[chave].token) })).json()
+  let dados = await consulta()
+  assert.equal(dados.acesso.origem, 'administradora')
+  assert.equal(dados.acesso.limiteDeSitesPublicados, null)
+  assert.equal(dados.valorCentavos, 0)
+  assert.equal(dados.contratacaoDisponivel, false)
+  assert.equal(dados.pix, null)
+  assert.equal(dados.brCode, null)
+  assert.deepEqual(dados.ofertas, [])
+  assert.equal(dados.pagamentos.find(p => p.id===pagamento.id).status, 'pendente')
+  const proibido = await solicitar(chave)
+  assert.equal(proibido.statusCode, 400)
+  assert.equal(proibido.json().code, 'CONTA_NAO_PERMITIDA')
+  const site = await meuSite(chave)
+  const publicou = await salvar(chave, true, site)
+  assert.equal(publicou.statusCode, 200, publicou.body)
+  assert.equal((await app.inject({ method:'GET', url:'/api/v1/portfolios/'+site.endereco })).statusCode, 200)
+  assert.equal((await confirmar(pagamento.id)).statusCode, 409)
+  const recusou = await app.inject({method:'POST',url:'/api/v1/admin/comercial/pagamentos/'+pagamento.id+'/recusar',headers:auth(tokenAdmin),payload:{justificativa:'Cobrança de teste não paga.'}})
+  assert.equal(recusou.statusCode,200,recusou.body)
+  assert.equal(recusou.json().status,'falhou')
+  assert.equal((await repositorio.buscarAssinatura(contas[chave].id)).status,'cancelada')
+  dados = await consulta()
+  assert.equal(dados.acesso.origem,'administradora')
+  assert.equal(dados.pagamentos.find(p=>p.id===pagamento.id).pagoEm,undefined)
+  assert.equal((await app.inject({ method:'GET', url:'/api/v1/portfolios/'+site.endereco })).statusCode,200)
+})

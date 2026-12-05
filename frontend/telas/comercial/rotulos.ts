@@ -11,7 +11,7 @@ export const STATUS_DA_CONTA: Record<StatusDaConta, string> = { ativo: 'Conta at
 // Nome de cada ação registrada no histórico administrativo (usado na ficha da conta e no Histórico do Comercial).
 export const ACOES: Record<string, string> = {
   conta_bloqueada: 'Conta bloqueada', conta_desbloqueada: 'Conta desbloqueada', conta_removida: 'Conta removida', sessoes_revogadas: 'Sessões revogadas',
-  plano_da_conta_alterado: 'Plano da conta alterado', site_suspenso: 'Site suspenso', site_reativado: 'Site reativado', conta_suspensa: 'Assinatura suspensa',
+  plano_da_conta_alterado: 'Plano da conta alterado', site_suspenso: 'Site suspenso', site_reativado: 'Site reativado', site_transferido: 'Site transferido', conta_suspensa: 'Assinatura suspensa',
   conta_reativada: 'Assinatura reativada', cortesia_concedida: 'Cortesia concedida', cortesia_revogada: 'Cortesia revogada',
   pagamento_confirmado: 'Pagamento confirmado', pagamento_recusado: 'Pagamento recusado', infraestrutura_alterada: 'Infraestrutura atualizada',
   plano_alterado: 'Plano configurado', pix_alterado: 'Pix configurado', servico_atualizado: 'Solicitação de serviço atualizada',

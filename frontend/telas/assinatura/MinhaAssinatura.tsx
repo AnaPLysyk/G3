@@ -15,7 +15,7 @@ const ROTULO_DA_SITUACAO: Record<SituacaoDaAssinatura, string> = {
 const ROTULO_DO_PAGAMENTO = { pendente: 'Aguardando seu aviso', informado: 'Aguardando conferência', pago: 'Confirmado', falhou: 'Não concluído', estornado: 'Estornado' } as const
 
 // Seção "Minha assinatura" dentro de "Minha conta". Só mostra o que o servidor informa: quem decide o acesso é a API.
-export default function MinhaAssinatura() {
+export default function MinhaAssinatura({ administrativa = false }: { administrativa?: boolean }) {
   const [dados, setDados] = useState<MinhaAssinaturaDados | null>(null)
   const [planoId, setPlanoId] = useState('')
   const [mensagem, setMensagem] = useState('')
@@ -97,15 +97,16 @@ export default function MinhaAssinatura() {
   const porCortesia = dados?.acesso.origem === 'cortesia'
   const limite = dados?.acesso.limiteDeSitesPublicados
   const podeContratar = Boolean(dados?.oferta) && dados?.acesso.origem !== 'administradora'
-  const podeCancelar = dados?.situacao === 'ativa' || dados?.situacao === 'pendente'
+  const podeCancelar = !administrativa && (dados?.situacao === 'ativa' || dados?.situacao === 'pendente')
 
   return (
     <details className="minha-assinatura">
-      <summary>Minha assinatura</summary>
+      <summary>{administrativa ? "Acesso administrativo e cobranças anteriores" : "Minha assinatura"}</summary>
       {mensagem && <p className="barra-seguranca-mensagem" role="status">{mensagem}</p>}
       {dados && (
         <>
-          <dl className="minha-assinatura__dados">
+          {administrativa && <p className="minha-assinatura__nota">Acesso administrativo integral, sem assinatura ou cobrança obrigatória. Se houver um Pix anterior realmente efetuado, informe o pagamento para conciliação. Cobranças não pagas podem ser encerradas pelo Comercial.</p>}
+          {!administrativa && <dl className="minha-assinatura__dados">
             <div><dt>Plano</dt><dd>{porCortesia ? `${dados.oferta?.nome ?? 'Plano'} (cortesia)` : dados.plano.nome}</dd></div>
             <div><dt>Valor</dt><dd>{dados.valorCentavos > 0 ? `${formatarReais(dados.valorCentavos)}/${dados.periodicidade === 'anual' ? 'ano' : 'mês'}` : porCortesia ? 'Sem cobrança' : 'Grátis'}</dd></div>
             <div><dt>Situação</dt><dd>{porCortesia && dados.situacao === 'sem_assinatura' ? 'Acesso concedido pela administração' : ROTULO_DA_SITUACAO[dados.situacao]}</dd></div>
@@ -119,7 +120,7 @@ export default function MinhaAssinatura() {
               </div>
             )}
             <div><dt>Sites publicados</dt><dd>{dados.sitesPublicados} {limite === null ? '(sem limite)' : `de ${limite ?? 0}`}</dd></div>
-          </dl>
+          </dl>}
           {dados.suspenso && (
             <p className="minha-assinatura__nota" role="status">Sua conta está suspensa pela administração. Seus sites estão indisponíveis para visitantes; o conteúdo, o endereço e os rascunhos continuam guardados.</p>
           )}
@@ -170,7 +171,7 @@ export default function MinhaAssinatura() {
             </div>
           )}
           {(dados.pagamentos.length > 0 || podeCancelar) && (
-            <details>
+            <details open={temCobrancaAberta || undefined}>
               <summary>Gerenciar assinatura</summary>
               {dados.pagamentos.length > 0 ? (
                 <ul aria-label="Histórico de pagamentos">
@@ -182,7 +183,7 @@ export default function MinhaAssinatura() {
                       {pagamento.aceiteAssinaturaEm && <small>Aceite registrado em {formatarData(pagamento.aceiteAssinaturaEm)}</small>}
                       {pagamento.nomePagador && <small>Pagador: {pagamento.nomePagador}</small>}
                       {pagamento.motivoDaRecusa && <small className="minha-assinatura__nota">Motivo: {pagamento.motivoDaRecusa}</small>}
-                      {pagamento.status === 'pendente' && !pagamento.aceiteAssinaturaEm && <>
+                      {!administrativa && pagamento.status === 'pendente' && !pagamento.aceiteAssinaturaEm && <>
                         <label className="minha-assinatura__aceite"><input type="checkbox" checked={aceitouAssinatura} onChange={(evento) => setAceitouAssinatura(evento.target.checked)} /><span>Aceito a proposta desta cobrança de {formatarReais(pagamento.valorCentavos)} e os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</span></label>
                         <button type="button" disabled={ocupada || !aceitouAssinatura} onClick={() => aceitarCobrancaAnterior(pagamento)}>Registrar aceite</button>
                       </>}

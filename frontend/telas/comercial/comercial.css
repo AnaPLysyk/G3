@@ -305,3 +305,6 @@ form.comercial__plano[data-plano] { overflow-wrap: anywhere; }
 .comercial__fluxo-cobranca { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr)); padding:0; gap:6px; list-style:none; }
 .comercial__fluxo-cobranca li { padding:8px; border:1px solid var(--linha); border-radius:6px; font-size:.75rem; }
 .comercial__fluxo-cobranca li[data-ok="true"] { border-color:#387855; }
+
+.comercial__cliente summary > .comercial__visitar{flex:0 0 auto;min-height:32px;padding:4px 8px;border:1px solid var(--linha);border-radius:6px;color:var(--acento);text-decoration:none;font-size:.8rem}
+.comercial__visitar:hover,.comercial__visitar:focus-visible{background:var(--hover);text-decoration:underline}

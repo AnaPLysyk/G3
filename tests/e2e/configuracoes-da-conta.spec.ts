@@ -106,7 +106,8 @@ test('a pessoa vê o Pix, copia a chave e informa o pagamento sem ativar a próp
   await contratar.click()
   await expect(painel.getByAltText('QR Code Pix')).toBeVisible()
   await expect(painel.locator('input[readonly]')).toHaveValue('pix@teste.local')
-  await painel.getByText('Gerenciar assinatura', { exact: true }).click()
+  // Cobrança em aberto mantém a área de pagamento expandida.
+  await expect(painel.getByRole('button', { name: 'Informar que paguei' })).toBeVisible()
   await painel.getByLabel('Nome de quem fez o Pix').fill('Maria da Silva')
   await painel.getByRole('button', { name: 'Informar que paguei' }).click()
   await expect(painel.getByText('Aguardando conferência')).toBeVisible()

@@ -342,27 +342,28 @@ export class ServicoAssinaturas {
     const ofertas = planos
       .filter((plano) => plano.disponivel && plano.valorCentavos > 0)
       .sort((a, b) => a.valorCentavos - b.valorCentavos || a.id.localeCompare(b.id))
-    const oferta = ofertas[0] ?? null
+    const administrativa = autorizacao.origem === 'administradora'
+    const oferta = administrativa ? null : ofertas[0] ?? null
     // Assinatura só pendente (solicitação ainda não confirmada) ainda não é o plano da conta.
-    const contratada = assinatura && assinatura.status !== 'pendente' ? assinatura : undefined
+    const contratada = assinatura && assinatura.status !== 'pendente' && assinatura.proximoVencimento ? assinatura : undefined
     const plano = contratada ? planos.find((item) => item.id === contratada.planoId) : gratuito
     // QR da cobrança aberta: gerado na hora a partir da configuração atual, com valor e txid.
     const aberto = pagamentos.find((pagamento) => pagamento.status === 'pendente' || pagamento.status === 'informado')
-    const brCode = aberto && configuracaoPixCompleta(pix) ? await this.gerarBrCode(aberto, pix) : null
+    const brCode = !administrativa && aberto && configuracaoPixCompleta(pix) ? await this.gerarBrCode(aberto, pix) : null
     return {
-      plano: { id: contratada?.planoId ?? 'gratuito', nome: plano?.nome ?? 'Gratuito' },
-      valorCentavos: contratada?.valorCentavos ?? 0,
+      plano: administrativa ? { id: 'administradora', nome: 'Acesso administrativo' } : { id: contratada?.planoId ?? 'gratuito', nome: plano?.nome ?? 'Gratuito' },
+      valorCentavos: administrativa ? 0 : contratada?.valorCentavos ?? 0,
       periodicidade: contratada?.periodicidade ?? gratuito?.periodicidade ?? 'mensal',
-      situacao: situacaoDaAssinatura(assinatura, agora),
-      proximoVencimento: contratada?.proximoVencimento,
+      situacao: administrativa ? 'sem_assinatura' : situacaoDaAssinatura(assinatura, agora),
+      proximoVencimento: administrativa ? undefined : contratada?.proximoVencimento,
       acesso: autorizacao,
       sitesPublicados: contagem[usuarioId]?.publicados ?? 0,
       pagamentos: pagamentosComMotivo,
       oferta,
-      ofertas,
-      pix: configuracaoPixCompleta(pix) ? pix : null,
+      ofertas: administrativa ? [] : ofertas,
+      pix: !administrativa && configuracaoPixCompleta(pix) ? pix : null,
       brCode,
-      contratacaoDisponivel: configuracaoPixCompleta(pix),
+      contratacaoDisponivel: !administrativa && configuracaoPixCompleta(pix),
       // Período gratuito: datas do servidor e dias que faltam; null para quem nunca publicou.
       periodoGratuito: resumoDoPeriodo(periodo, agora),
       suspenso: Boolean(suspensao && !suspensao.reativadaEm),
@@ -409,7 +410,7 @@ export class ServicoAssinaturas {
       valorCentavos: plano.valorCentavos,
       periodicidade: plano.periodicidade,
       limiteSitesPublicados: plano.limiteSitesPublicados,
-      status: existente?.status ?? 'pendente',
+      status: existente?.proximoVencimento ? existente.status : 'pendente',
       proximoVencimento: existente?.proximoVencimento,
       criadaEm: existente?.criadaEm ?? instante,
       atualizadaEm: instante,
@@ -452,7 +453,12 @@ export class ServicoAssinaturas {
     if (!pagamento.aceiteAssinaturaEm) throw new ErroAssinatura('ACEITE_ASSINATURA_OBRIGATORIO')
     const nome = typeof nomePagador === 'string' ? nomePagador.trim().replace(/\s+/g, ' ') : ''
     if (nome.length < 2 || nome.length > 120) throw new ErroAssinatura('NOME_PAGADOR_INVALIDO')
-    await this.repositorio.informarPagamento(pagamentoId, usuarioId, agora.toISOString(), nome)
+    const informado = await this.repositorio.informarPagamento(pagamentoId, usuarioId, agora.toISOString(), nome)
+    if (!informado) {
+      const atual = await this.repositorio.buscarPagamento(pagamentoId)
+      if (atual?.status === 'informado') return atual
+      throw new ErroAssinatura('PAGAMENTO_NAO_PENDENTE')
+    }
     // A administradora fica sabendo na hora; falha no aviso nunca desfaz o "informado".
     void this.avisarAdministracaoDePagamento(pagamento)
     return this.repositorio.buscarPagamento(pagamentoId)
@@ -553,7 +559,7 @@ export class ServicoAssinaturas {
       const periodo = periodos.find((item) => item.usuarioId === usuario.id)
       const suspensao = suspensoes.find((item) => item.usuarioId === usuario.id)
       const acesso = calcularAcesso(usuario.papel, assinatura, cortesiaAtiva, periodo, agora)
-      const contratada = assinatura && assinatura.status !== 'pendente' ? assinatura : undefined
+      const contratada = assinatura && assinatura.status !== 'pendente' && assinatura.proximoVencimento ? assinatura : undefined
       return {
         id: usuario.id,
         nome: usuario.nome,
@@ -733,8 +739,7 @@ export class ServicoAssinaturas {
     if (motivo.length < 5 || motivo.length > 300) throw new ErroAssinatura('JUSTIFICATIVA_INVALIDA')
     const pagamento = ID_UUID.test(pagamentoId) ? await this.repositorio.buscarPagamento(pagamentoId) : undefined
     if (!pagamento) throw new ErroAssinatura('PAGAMENTO_NAO_ENCONTRADO')
-    const mudou = (await this.repositorio.transicionarPagamento(pagamentoId, 'informado', 'falhou'))
-      || (await this.repositorio.transicionarPagamento(pagamentoId, 'pendente', 'falhou'))
+    const mudou = await this.repositorio.encerrarPagamento(pagamentoId, this.agora().toISOString())
     if (!mudou) throw new ErroAssinatura('PAGAMENTO_NAO_PENDENTE')
     await this.auditar(administradora.id, 'pagamento_recusado', pagamentoId, { usuarioId: pagamento.usuarioId, justificativa: motivo })
     void this.avisarContaDeRecusa(pagamento.usuarioId, motivo)

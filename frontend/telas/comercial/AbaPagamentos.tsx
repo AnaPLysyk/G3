@@ -93,11 +93,11 @@ export default function AbaPagamentos({ clientes, erro, carregar }: ReturnType<t
               {linha.txid && <small>Cobrança {linha.txid}</small>}
               {linha.referenciaBancaria && <small>Ref. bancária {linha.referenciaBancaria}</small>}
               {linha.status === 'pendente' && <p className="comercial__nota">Aguardando o aviso do cliente. Nenhum recebimento foi confirmado.</p>}
-              {linha.cliente.papel === 'administradora' && <p className="comercial__nota">Conta administrativa: a cobrança anterior permanece no histórico.</p>}
-              {linha.status === 'informado' && (
+              {linha.cliente.papel === 'administradora' && <p className="comercial__nota">Conta administrativa: acesso integral sem assinatura. A cobrança anterior permanece no histórico para conciliação ou encerramento.</p>}
+              {(linha.status === 'informado' || linha.status === 'pendente') && (
                 <span className="comercial__acoes">
-                  <button type="button" disabled={ocupado} onClick={() => decidir(linha.id, true)}>Confirmar recebimento</button>
-                  <button type="button" disabled={ocupado} onClick={() => decidir(linha.id, false)}>Recusar</button>
+                  {linha.status === 'informado' && <button type="button" disabled={ocupado} onClick={() => decidir(linha.id, true)}>Confirmar recebimento</button>}
+                  <button type="button" disabled={ocupado} onClick={() => decidir(linha.id, false)}>{linha.status === 'pendente' ? 'Encerrar cobrança não paga' : 'Recusar'}</button>
                 </span>
               )}
             </div></details></li>
