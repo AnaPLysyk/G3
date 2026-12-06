@@ -32,6 +32,7 @@ import { registerDesempenhoRoutes } from '../site-publico/controlador-desempenho
 import { registrarAgenda } from '../agendamentos/controlador.js'
 import { ServicoAgenda } from '../agendamentos/servico.js'
 import { AgendaMemoria } from '../agendamentos/repositorio.js'
+import { GestaoAgenda, preferenciasAgenda } from '../agendamentos/gestao.js'
 import { registerContatoRoutes } from '../site-publico/controlador-contato.js'
 import { registerProfileRoutes } from '../editor/controlador-perfil.js'
 import { registerProjectRoutes } from '../editor/controlador-projetos.js'
@@ -324,20 +325,25 @@ export const buildApp = async (options: {
   )
   await registerAutorizacaoRoutes(app, autorizacao)
   await registerContatoRoutes(app, repositorioPlataforma, enviadorEmail, controleDePublicacao)
-  if(options.agendaPiloto) await registrarAgenda(app,{
-    servico:new ServicoAgenda(new AgendaMemoria()),
+  if(options.agendaPiloto) {
+   const agendaRepo=new AgendaMemoria()
+   await registrarAgenda(app,{
+    servico:new ServicoAgenda(agendaRepo),
+    gestao:new GestaoAgenda(agendaRepo),
     sitePublicado:async endereco=>{
       const p=await repositorioPlataforma.buscarPortfolioPublicado(endereco)
       if(!p || (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(p)))return undefined
       const agendas=p.conteudo.website?.paginas.flatMap(p=>p.secoes).filter(s=>s.visivel!==false).flatMap(s=>s.componentes).filter(c=>c.tipo==='formulario'&&c.agendamento?.demonstrativo===false)??[]
       if(agendas.length!==1)return undefined
       const c=agendas[0].agendamento!
-      return {id:p.id,config:{...c,profissionais:c.profissionais.map(x=>({id:x.id,aceitaWhatsApp:false})),lembretes:[60,15]}}
+      const privada=preferenciasAgenda(await agendaRepo.ler(p.id))
+      return {id:p.id,config:{...c,profissionais:c.profissionais.map(x=>({id:x.id,aceitaWhatsApp:privada.profissionais.some(y=>y.id===x.id&&y.aceitaWhatsApp)})),lembretes:privada.lembretes}}
     },
     equipe:async(req,siteId)=>{
       try{const sessao=await req.jwtVerify<DadosSessao>();const sites=await repositorioPlataforma.listarPortfoliosDoUsuario(sessao.usuarioId);return sites.some(p=>p.id===siteId)?{papel:'gestor'}:undefined}catch{return undefined}
     }
   })
+  }
   await registerPortfolioRoutes(app)
   await registerProfileRoutes(app)
   await registerContentRoutes(app)

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
+import type { ConfigPrivadaAgenda, GestaoAgenda } from './gestao.js'
 import type { ConfigAgendaReal, PedidoReserva, ServicoAgenda } from './servico.js'
 
 // Experimental: dependências de autorização e configuração devem ser resolvidas pelo servidor.
@@ -7,6 +8,7 @@ type Equipe = {papel:'gestor'} | {papel:'profissional';profissionalId:string}
 type Site = {id:string;config:ConfigAgendaReal}
 export interface DependenciasAgenda {
  servico:ServicoAgenda
+ gestao?:GestaoAgenda
  sitePublicado:(endereco:string)=>Promise<Site|undefined>
  equipe:(req:FastifyRequest,siteId:string)=>Promise<Equipe|undefined>
 }
@@ -25,6 +27,13 @@ export async function registrarAgenda(app:FastifyInstance,d:DependenciasAgenda){
   const token=req.headers['x-agendamento-token']
   if(typeof token==='string')return {papel:'cliente' as const,token}
   const e=await d.equipe(req,siteId);if(!e)throw new Error('NAO_ENCONTRADO');return e
+ }
+ if(d.gestao){
+  const exigirGestor=async(req:FastifyRequest,siteId:string)=>{const e=await d.equipe(req,siteId);if(e?.papel!=='gestor')throw new Error('NAO_ENCONTRADO')}
+  app.get<{Params:{endereco:string}}>(rota+'/gestao',{...semCache,schema:{params}},async(q,r)=>{try{const s=await resolver(q.params.endereco);await exigirGestor(q,s.id);return await d.gestao!.listar(s.id)}catch(e){return erro(r,e)}})
+  app.put<{Params:{endereco:string};Body:ConfigPrivadaAgenda}>(rota+'/gestao/configuracao',{
+   ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['comercial','profissionais','lembretes'],properties:{comercial:str(0,25),lembretes:{type:'array',maxItems:12,items:{type:'integer',minimum:5,maximum:1440}},profissionais:{type:'array',maxItems:20,items:{type:'object',additionalProperties:false,required:['id','telefone','aceitaWhatsApp'],properties:{id,telefone:str(0,25),aceitaWhatsApp:{type:'boolean'}}}}}}}
+  },async(q,r)=>{try{const s=await resolver(q.params.endereco);await exigirGestor(q,s.id);return await d.gestao!.configurar(s.id,q.body,s.config.profissionais.map(p=>p.id))}catch(e){return erro(r,e)}})
  }
  app.post<{Params:{endereco:string};Body:{servicoId:string;profissionalId:string;inicios:number[]}}>(rota+'/horarios',{
   ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','profissionalId','inicios'],properties:{servicoId:id,profissionalId:id,inicios:{type:'array',minItems:1,maxItems:300,items:instante}}}}

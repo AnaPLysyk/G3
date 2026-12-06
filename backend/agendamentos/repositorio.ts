@@ -17,6 +17,7 @@ export interface AvisoPersistido extends Aviso {
  tentativa?:string; reservadoEm?:number; idProvedor?:string; motivo?:string
 }
 export interface EstadoAgenda {
+ configPrivada?: import('./gestao.js').ConfigPrivadaAgenda
  reservas:RegistroReserva[]
  eventos:RegistroEvento[]
  avisos:AvisoPersistido[]

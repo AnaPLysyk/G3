@@ -7,6 +7,7 @@ import { PaginaDeDocumentacao, PaginaDePlanos, PaginaDePrivacidade, PaginaDeTerm
 import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
 import SolicitacoesDeServico from '../telas/assinatura/SolicitacoesDeServico'
 import AutorizacoesDeEdicao from '../telas/assinatura/AutorizacoesDeEdicao'
+const GestaoAgenda = lazy(() => import('../telas/editor/GestaoAgenda'))
 const Comercial = lazy(() => import('../telas/comercial/Comercial'))
 const Desempenho = lazy(() => import('../telas/comercial/Desempenho'))
 
@@ -210,6 +211,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [processandoSeguranca, setProcessandoSeguranca] = useState(false)
   const [sites, setSites] = useState<ResumoDeSite[]>([])
   const [painelSites, setPainelSites] = useState(false)
+  const [painelAgenda,setPainelAgenda]=useState(false)
   const [sessaoRevogada, setSessaoRevogada] = useState(false)
   const [ocultarAvisoSessao, setOcultarAvisoSessao] = useState(false)
   useEffect(() => {
@@ -534,6 +536,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
     )
   }
   if (!meu) return carregandoEditor
+  const agendaIntegrada=meu.conteudo.website?.paginas.flatMap(p=>p.secoes).flatMap(s=>s.componentes).find(c=>c.agendamento?.demonstrativo===false)?.agendamento
 
   return (
     <>
@@ -542,6 +545,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         <button type="button" onClick={() => { setPainelSites(!painelSites); setPainelSeguranca(false) }} aria-expanded={painelSites}>
           Meus sites{sites.length > 1 ? ` (${sites.length})` : ''}
         </button>
+        {agendaIntegrada&&<button type="button" onClick={()=>{setPainelSites(false);setPainelSeguranca(false);setPainelAgenda(v=>!v)}} aria-expanded={painelAgenda}>Agendamentos</button>}
         {/* A situação do site aparece em bolinha só na lista Meus sites; na barra fica o texto para leitor de tela. */}
         <span className="so-leitor">{situacaoDoSite({ ...meu, ...sites.find((site) => site.endereco === meu.endereco) }).texto}</span>
         <button type="button" className="barra-icone" onClick={compartilhar} aria-label="Compartilhar" title="Copiar link personalizado do site">
@@ -562,6 +566,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         {sessaoRevogada && ocultarAvisoSessao && <button type="button" onClick={entrarNovamente} title="Sua sessão expirou">Entrar novamente</button>}
       </nav>
       {sessaoRevogada && !ocultarAvisoSessao && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button><button type="button" aria-label="Fechar aviso de sessão" onClick={()=>setOcultarAvisoSessao(true)}>×</button></div>}
+      {painelAgenda&&agendaIntegrada&&<Suspense fallback={<div role="status">Carregando agenda...</div>}><GestaoAgenda key={meu.endereco} endereco={meu.endereco} agenda={agendaIntegrada} aoFechar={()=>setPainelAgenda(false)}/></Suspense>}
       {siteDesempenho&&<Suspense fallback={<div role="status">Carregando desempenho?</div>}><Desempenho sites={sites} enderecoInicial={siteDesempenho} aoFechar={()=>setSiteDesempenho(null)}/></Suspense>}
       {painelComercial && ehAdministradora && <Suspense fallback={<div className="comercial" role="status">Carregando Administrador…</div>}><Comercial aoFechar={() => setPainelComercial(false)} /></Suspense>}
       {painelSites && (
