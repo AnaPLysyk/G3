@@ -3137,6 +3137,7 @@ components:
                                 - rotulo-e-conteudo
                                 - vitrine
                                 - a-direita
+                                - cinema
                             posicaoLivre:
                               type: boolean
                             deslocamentoX:

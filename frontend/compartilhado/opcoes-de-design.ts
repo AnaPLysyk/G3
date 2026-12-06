@@ -95,6 +95,7 @@ export const DISPOSICOES_DA_SECAO = [
   { valor: 'duas-colunas', rotulo: 'Duas colunas' },
   { valor: 'rotulo-e-conteudo', rotulo: 'Título ao lado' },
   { valor: 'vitrine', rotulo: 'Vitrine' },
+  { valor: 'cinema', rotulo: 'Cinema imersivo' },
   { valor: 'a-direita', rotulo: 'Conteúdo à direita' },
 ] as const
 export type DisposicaoDaSecao = (typeof DISPOSICOES_DA_SECAO)[number]['valor']

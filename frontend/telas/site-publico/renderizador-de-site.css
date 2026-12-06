@@ -4226,3 +4226,71 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
  }
 }
 @media(max-width:700px){.site-entrada--perspectiva{--site-entrada-transform:perspective(900px) translate3d(0,calc(var(--site-anim-intensidade,50)*.25px),calc(var(--site-anim-intensidade,50)*-1px)) rotateX(calc(var(--site-anim-intensidade,50)*.07deg))}}
+
+/* Cinema imersivo — layout editável, com camadas independentes de movimento.
+   O conteúdo permanece no fluxo normal: não há captura da rolagem nem dependência de JS. */
+.site-renderer__secao[data-disposicao=cinema]{
+ position:relative;isolation:isolate;overflow:clip;border-radius:0;
+ padding:clamp(24px,5vw,84px);min-width:0
+}
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes{
+ grid-template-columns:minmax(0,1fr);gap:clamp(24px,5vw,78px);width:100%;max-width:none
+}
+.site-renderer__secao[data-disposicao=cinema]>h2{
+ font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;color:var(--site-accent);margin:0 0 22px
+}
+.site-renderer__secao[data-disposicao=cinema]:has(>.site-secao-fundo):not(:has(.site-componente--produto)):has(.site-componente--botao){
+ min-height:clamp(520px,92svh,960px);display:grid;align-content:end;
+}
+.site-renderer__secao[data-disposicao=cinema]:has(>.site-secao-fundo):not(:has(.site-componente--produto)):has(.site-componente--botao)>.site-renderer__componentes{
+ gap:16px;justify-items:start;padding-block:20px
+}
+.site-renderer__secao[data-disposicao=cinema]:has(.site-componente--botao):not(:has(.site-componente--produto)) .site-componente--titulo{
+ max-width:min(100%,12ch);font-size:clamp(3rem,9vw,9rem);line-height:.91;letter-spacing:-.065em;
+ text-wrap:balance;text-shadow:0 8px 44px #0008
+}
+.site-renderer__secao[data-disposicao=cinema] .site-componente--botao{
+ justify-self:start;min-height:48px;display:inline-flex;align-items:center
+}
+.site-renderer__secao[data-disposicao=cinema]>.site-secao-sobreposicao{
+ mask-image:linear-gradient(115deg,#000 5%,#000e 40%,#0004 100%)
+}
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ min-height:clamp(460px,79svh,820px);padding:0;position:relative;isolation:isolate;overflow:hidden;
+ border:0;max-width:100%;border-radius:var(--site-radius,8px);background:var(--site-card,#171614)
+}
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto>:is(img,.site-produto__midia,.site-foto){
+ grid-area:1/1;display:block;align-self:stretch;width:100%;height:100%;min-width:0;max-width:none;
+ object-fit:cover;aspect-ratio:auto;margin:0;border-radius:0
+}
+.site-renderer__secao[data-disposicao=cinema] .site-componente--produto>.site-produto__midia img{width:100%;height:100%;object-fit:cover;aspect-ratio:auto}
+.site-renderer__secao[data-disposicao=cinema] .site-componente--produto>.site-produto__texto{
+ grid-area:1/1;z-index:1;position:relative;align-self:end;justify-self:start;width:min(90%,560px);
+ box-sizing:border-box;padding:clamp(22px,5vw,66px);color:var(--site-heading);
+ background:linear-gradient(90deg,#111e,#111b 76%,transparent);
+}
+.site-renderer__secao[data-disposicao=cinema] .site-componente--produto:nth-of-type(even)>.site-produto__texto{justify-self:end;background:linear-gradient(270deg,#111e,#111b 76%,transparent)}
+.site-renderer__secao[data-disposicao=cinema] .site-produto__texto h3{font-size:clamp(2.5rem,6vw,6rem);letter-spacing:-.045em;line-height:.94;text-wrap:balance;color:inherit;margin:0 0 16px}
+.site-renderer__secao[data-disposicao=cinema] .site-produto__texto p{max-width:36ch;line-height:1.55;font-size:clamp(1rem,1.5vw,1.2rem)}
+.site-renderer__secao[data-disposicao=cinema] .site-produto__texto strong{display:block;font-size:clamp(1.3rem,2.8vw,2.4rem);color:var(--site-accent);margin-top:14px}
+.site-renderer__secao[data-disposicao=cinema] .site-produto__texto a{display:inline-flex;padding:12px 18px;border:1px solid var(--site-accent);color:var(--site-accent);margin-top:18px;text-decoration:none}
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto:hover{transform:none}
+@supports(animation-timeline:view()) and (animation-range:entry 0% exit 100%){
+ @keyframes cinema-lente{from{transform:scale(1.22) translate3d(-3%,0,0)} 50%{transform:scale(1.06) translate3d(0,0,0)}to{transform:scale(1.18) translate3d(3%,0,0)}}
+ @keyframes cinema-legenda{from{transform:translate3d(0,72px,0);opacity:0}to{transform:none;opacity:1}}
+ @media(prefers-reduced-motion:no-preference){
+ .site-renderer--anima:not(.site-renderer--sem-movimento) [data-disposicao=cinema] .site-componente--produto{animation:none;opacity:1;transform:none;view-timeline-name:--cinema-plano;view-timeline-axis:block}
+ .site-renderer--anima:not(.site-renderer--sem-movimento) [data-disposicao=cinema] .site-componente--produto>:is(img,.site-produto__midia){animation:cinema-lente linear both;animation-timeline:--cinema-plano;animation-range:entry 0% exit 100%}
+ .site-renderer--anima:not(.site-renderer--sem-movimento) [data-disposicao=cinema] .site-componente--produto>.site-produto__texto{animation:cinema-legenda linear both;animation-timeline:--cinema-plano;animation-range:entry 15% entry 95%}
+ .site-renderer--anima [data-disposicao=cinema] .site-componente--produto:focus-within>.site-produto__texto{animation:none;opacity:1;transform:none}
+ }
+}
+@media(max-width:700px){
+ .site-renderer__secao[data-disposicao=cinema]{padding:24px 16px}
+ .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto{min-height:0;grid-template-rows:auto auto}
+ .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto>:is(img,.site-produto__midia,.site-foto){grid-area:1/1;height:auto;aspect-ratio:4/5;max-height:68svh}
+ .site-renderer__secao[data-disposicao=cinema] .site-componente--produto>.site-produto__texto{grid-area:2/1;width:100%;background:var(--site-card,#171614);padding:24px}
+ .site-renderer__secao[data-disposicao=cinema] .site-componente--produto:nth-of-type(even)>.site-produto__texto{background:var(--site-card,#171614)}
+ .site-renderer__secao[data-disposicao=cinema]:has(.site-componente--botao):not(:has(.site-componente--produto)) .site-componente--titulo{font-size:clamp(2.7rem,11vw,5rem)}
+}

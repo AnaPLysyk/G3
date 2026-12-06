@@ -212,7 +212,7 @@ export interface EstiloDoSite {
   divisorDeSecao?: 'reto' | 'onda' | 'diagonal' | 'curva'
   alturaDaSecao?: 'auto' | 'tela'
   alinhamentoVertical?: 'topo' | 'centro' | 'base'
-  disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine' | 'a-direita'
+  disposicao?: 'empilhado' | 'duas-colunas' | 'rotulo-e-conteudo' | 'vitrine' | 'a-direita' | 'cinema'
   barraInferior?: string
   apresentacao?: 'comum' | 'abertura-com-marca' | 'vitrine-de-paineis' | 'titulo-e-lista-numerada' | 'fechamento-em-faixa' | 'abertura-de-loja'
   rotuloNumerado?: string

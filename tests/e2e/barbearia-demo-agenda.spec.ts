@@ -96,3 +96,41 @@ test('perspectiva 3D: persiste, acompanha rolagem e respeita movimento reduzido'
  await expect(ultimo).toHaveCSS('transform','none')
  }finally{await ctx.close()}
 })
+
+test('cinema imersivo: camadas independentes, navegação e responsividade',async({request,browser})=>{
+ test.setTimeout(120000)
+ const website=criarSiteBarbeariaDemo(),secao=website.paginas[0].secoes[1]
+ secao.estilo={...secao.estilo,disposicao:'cinema'}
+ website.aparencia.paralaxe=true
+ const grade=secao.componentes[1]
+ const svg='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
+ secao.componentes=[secao.componentes[0],...(grade.filhos??[]).map(c=>({...c,midia:svg,preco:'R$ 45,00',estilo:{...c.estilo,animacaoDeEntrada:'perspectiva' as const,gatilhoLocal:'rolagem' as const,intensidadeLocal:90}}))]
+ const email='cinema-qa-'+Date.now()+'@teste.local'
+ expect((await request.post('/api/v1/auth/register',{data:{nome:'Cinema QA',email,password:'senha-segura-123'}})).status()).toBe(202)
+ const reg=await request.post('/api/v1/auth/register/verify',{data:{email,codigo:'123456'}});expect(reg.status()).toBe(200)
+ const headers={Authorization:'Bearer '+(await reg.json()).accessToken}
+ const atual=await(await request.get('/api/v1/me/portfolio',{headers})).json()
+ const put=await request.put('/api/v1/me/portfolio?endereco='+atual.endereco,{headers,data:{revisaoEsperada:atual.revisao,conteudo:{...atual.conteudo,website},publicado:true}})
+ expect(put.status(),await put.text()).toBe(200)
+ const ctx=await browser.newContext({baseURL:test.info().project.use.baseURL,viewport:{width:1366,height:844}})
+ try{
+ const p=await ctx.newPage();await p.goto('/p/'+atual.endereco)
+ const site=p.frameLocator('iframe.prototype-frame').locator('.site-renderer'),cards=site.locator('[data-disposicao=cinema] .site-componente--produto')
+ await expect(cards).toHaveCount(4)
+ const card=cards.last(),img=card.locator('img'),txt=card.locator('.site-produto__texto')
+ await expect(img).toHaveCSS('animation-name','cinema-lente')
+ await expect(txt).toHaveCSS('animation-name','cinema-legenda')
+ const antes=await img.evaluate(e=>getComputedStyle(e).transform)
+ await card.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+ await expect.poll(()=>txt.evaluate(e=>Number(getComputedStyle(e).opacity))).toBeGreaterThan(.95)
+ expect(await img.evaluate(e=>getComputedStyle(e).transform)).not.toBe(antes)
+ for(const width of [1366,1024,768,390]){
+ await p.setViewportSize({width,height:844});await expect.poll(()=>site.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(2)
+ }
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await expect(txt).toHaveCSS('opacity','1')
+ await expect(img).toHaveCSS('animation-name','none')
+ await txt.getByRole('link').click()
+ await expect(site.locator('.agenda-demo')).toBeVisible()
+ }finally{await ctx.close()}
+})

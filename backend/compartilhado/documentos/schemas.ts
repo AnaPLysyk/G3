@@ -1274,7 +1274,7 @@ export const registerOpenApiSchemas = (app: FastifyInstance) => {
                           barraInferior: { type: 'string', maxLength: 80 },
                           alturaDaSecao: { type: 'string', enum: ['auto', 'tela'] },
                           alinhamentoVertical: { type: 'string', enum: ['topo', 'centro', 'base'] },
-                          disposicao: { type: 'string', enum: ['empilhado', 'duas-colunas', 'rotulo-e-conteudo', 'vitrine', 'a-direita'] },
+                          disposicao: { type: 'string', enum: ['empilhado', 'duas-colunas', 'rotulo-e-conteudo', 'vitrine', 'a-direita', 'cinema'] },
                           posicaoLivre: { type: 'boolean' },
                           deslocamentoX: { type: 'number', minimum: -800, maximum: 800 },
                           deslocamentoY: { type: 'number', minimum: -800, maximum: 800 },

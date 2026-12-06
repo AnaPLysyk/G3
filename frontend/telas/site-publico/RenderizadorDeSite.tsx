@@ -1144,7 +1144,7 @@ function renderizarComponente({
 
   // Na vitrine a imagem fica de um lado e todo o texto do outro, num bloco só (que se centraliza na vertical).
   const formatoIndividual = Boolean(componente.formato && ['cartao','produto','projeto'].includes(componente.tipo))
-  const emVitrine = formatoIndividual || (estiloDaSecao?.disposicao === 'vitrine' && (componente.tipo === 'produto' || componente.tipo === 'projeto'))
+  const emVitrine = formatoIndividual || ((estiloDaSecao?.disposicao === 'vitrine' || estiloDaSecao?.disposicao === 'cinema') && (componente.tipo === 'produto' || componente.tipo === 'projeto'))
   const conteudoDoCartao = (
     <>
       {(titulo || modoEdicao) && <h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder={componente.tipo === 'projeto' ? 'Nome do projeto' : 'Título'} /></h3>}
