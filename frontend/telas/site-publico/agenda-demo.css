@@ -26,3 +26,56 @@
 .agenda-encaixe{display:grid;gap:14px;padding:clamp(14px,3vw,24px);border:1px solid var(--agenda-borda);border-radius:8px;background:var(--agenda-painel);min-width:0}.agenda-fila{display:grid;gap:9px;min-width:0}.agenda-fila article{overflow-wrap:anywhere}.agenda-encaixe form{max-width:560px}.agenda-encaixe details p{font-size:.82rem}
 
 .agenda-modalidades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.agenda-modalidades button{font-weight:700;text-align:center}
+
+/* Identidade visual editorial da barbearia: mesmo renderizador no editor e publicação. */
+.site-renderer:has(#navalha-inicio){--navalha-metal:var(--site-accent,#d4a578)}
+.site-renderer #navalha-inicio{isolation:isolate;position:relative;overflow:hidden}
+.site-renderer #navalha-inicio>.site-renderer__componentes{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-content:center;min-height:clamp(350px,52vw,560px);gap:22px;isolation:isolate}
+.site-renderer #navalha-inicio>.site-renderer__componentes::before{content:"";position:absolute;z-index:-1;inset:4% 0 4% 54%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--navalha-metal) 18%,transparent),transparent 68%),repeating-linear-gradient(135deg,transparent 0 38px,color-mix(in srgb,var(--navalha-metal) 13%,transparent) 38px 39px);border:1px solid color-mix(in srgb,var(--navalha-metal) 38%,transparent);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%);pointer-events:none}
+.site-renderer #navalha-inicio>.site-renderer__componentes::after{content:"";position:absolute;z-index:-1;top:12%;right:15%;height:76%;width:clamp(62px,10vw,150px);border-radius:100px;background:linear-gradient(90deg,#0b0b0b99,transparent 20%,#ffffff33 45%,#0008 95%),repeating-linear-gradient(138deg,#b88e65 0 26px,#272524 26px 54px,#e3d8c8 54px 64px,#272524 64px 90px);border:6px solid #82786a;box-shadow:0 0 0 1px #e1c3a6,0 18px 40px #0008,0 0 60px #c9a27530;transform:rotate(19deg);pointer-events:none;animation:navalha-ritual 7s ease-in-out infinite}
+@keyframes navalha-ritual{0%,100%{transform:rotate(19deg) translateY(0)}50%{transform:rotate(15deg) translateY(-12px)}}
+.site-renderer #navalha-inicio>.site-renderer__componentes>.site-componente{grid-column:1;position:relative;z-index:1;min-width:0}
+.site-renderer #navalha-inicio .site-componente--titulo{font-size:clamp(3rem,7vw,7rem);line-height:.91;letter-spacing:-.065em;white-space:pre-line;text-wrap:balance;max-width:100%}
+.site-renderer #navalha-inicio .site-componente--texto{font-size:clamp(1rem,1.6vw,1.18rem);max-width:36ch}
+.site-renderer #navalha-inicio .site-componente--botao{background:var(--site-button);color:#16110e;min-height:52px;padding-inline:24px;letter-spacing:.06em;font-size:.8rem}
+.site-renderer #navalha-servicos .site-componente--produto{position:relative;overflow:hidden;min-height:190px;border-radius:0;border:0;border-top:1px solid color-mix(in srgb,var(--navalha-metal) 55%,transparent);padding:24px 16px;background:linear-gradient(165deg,color-mix(in srgb,var(--navalha-metal) 8%,var(--site-card)),var(--site-card));transition:transform .25s,border-color .25s}
+.site-renderer #navalha-servicos .site-componente--grade{counter-reset:navalha-servico}
+.site-renderer #navalha-servicos .site-componente--produto::before{counter-increment:navalha-servico;content:"0" counter(navalha-servico) " /";display:block;color:var(--navalha-metal);font-weight:700;font-size:.76rem;letter-spacing:.15em;margin-bottom:18px}
+.site-renderer #navalha-servicos .site-componente--produto:hover{border-color:var(--navalha-metal);transform:translateY(-3px)}
+.site-renderer #navalha-equipe{border-top:1px solid color-mix(in srgb,var(--navalha-metal) 32%,transparent)}
+.site-renderer #navalha-agenda .site-componente--formulario:has(.agenda-demo){border-radius:0;box-shadow:0 20px 50px #0003;background:color-mix(in srgb,var(--site-card,#201e1b) 94%,var(--navalha-metal));max-width:1160px}
+.site-renderer #navalha-agenda .agenda-encaixe{border-radius:0;border-left:3px solid var(--navalha-metal);background:linear-gradient(110deg,color-mix(in srgb,var(--navalha-metal) 9%,var(--agenda-painel)),var(--agenda-painel))}
+.site-renderer #navalha-agenda .agenda-servicos>button{border-radius:0;border-top:2px solid var(--agenda-borda)}
+.site-renderer #navalha-agenda .agenda-servicos>button[aria-pressed=true]{border-top-color:var(--navalha-metal)}
+.site-renderer #navalha-agenda .agenda-resumo{border-radius:0;border-top:3px solid var(--navalha-metal)}
+@media(max-width:700px){
+ .site-renderer #navalha-inicio>.site-renderer__componentes{grid-template-columns:minmax(0,1fr);min-height:440px;align-content:end;gap:14px;padding-top:120px}
+ .site-renderer #navalha-inicio>.site-renderer__componentes::before{inset:0 0 38% 38%;opacity:.5}
+ .site-renderer #navalha-inicio>.site-renderer__componentes::after{height:135px;top:0;right:18%;width:48px;border-width:3px;opacity:.8}
+ .site-renderer #navalha-inicio .site-componente--titulo{font-size:clamp(2.8rem,11vw,4.8rem)}
+ .site-renderer #navalha-servicos .site-componente--produto{min-height:130px}
+}
+@media(prefers-reduced-motion:reduce){.site-renderer #navalha-inicio>.site-renderer__componentes::after{animation:none}.site-renderer #navalha-servicos .site-componente--produto{transition:none}.site-renderer #navalha-servicos .site-componente--produto:hover{transform:none}}
+
+.agenda-integrada{gap:24px;max-width:860px;margin-inline:auto}
+.agenda-integrada .agenda-modalidades{gap:8px;border-bottom:1px solid var(--agenda-borda);padding-bottom:12px}
+.agenda-integrada .agenda-modalidades button{min-height:58px;text-align:left;border-radius:4px;padding:14px 18px}
+.agenda-integrada .agenda-modalidades button[aria-pressed=true]{border-color:var(--site-accent);box-shadow:inset 3px 0 var(--site-accent);background:color-mix(in srgb,var(--site-accent) 10%,transparent)}
+.agenda-formulario-integrado{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px!important}
+.agenda-formulario-integrado>.agenda-horas,.agenda-formulario-integrado>p,.agenda-dados-cliente,.agenda-consentimento,.agenda-resumo-integrado,.agenda-formulario-integrado>.agenda-acao{grid-column:1/-1}
+.agenda-dados-cliente{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.agenda-demo .agenda-consentimento{display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:400}
+.agenda-demo .agenda-consentimento input{width:17px;height:17px;flex:none;accent-color:var(--site-accent)}
+.agenda-resumo-integrado{display:flex;justify-content:space-between;gap:12px;padding:15px 0;border-block:1px solid var(--agenda-borda)}
+.agenda-resumo-integrado>div{display:grid;gap:4px}.agenda-resumo-integrado>div:last-child{text-align:right}.agenda-resumo-integrado>div:last-child strong{color:var(--site-accent);font-size:1.35rem}
+.agenda-integrada textarea{width:100%;box-sizing:border-box;border:1px solid var(--agenda-borda);padding:12px;background:transparent;color:inherit;font:inherit;border-radius:4px}
+.agenda-integrada .agenda-confirmacao{border-radius:4px;padding:clamp(16px,4vw,30px);border-top:3px solid var(--site-accent)}
+.agenda-radar{width:116px;height:116px;position:relative;margin:12px auto;display:grid;place-items:center;color:var(--site-accent)}
+.agenda-radar i{position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;animation:agenda-radar-pulso 2.4s ease-out infinite;opacity:.6}
+.agenda-radar i:nth-child(2){animation-delay:.8s}.agenda-radar i:nth-child(3){animation-delay:1.6s}
+.agenda-radar span{width:16px;height:16px;background:currentColor;border-radius:50%;box-shadow:0 0 25px currentColor}
+@keyframes agenda-radar-pulso{from{transform:scale(.18);opacity:.85}to{transform:scale(1);opacity:0}}
+.agenda-busca-status{text-align:center;font-weight:650;color:var(--site-accent)}
+.agenda-integrada .agenda-acoes>p{flex-basis:100%}
+@media(max-width:560px){.agenda-formulario-integrado,.agenda-dados-cliente{grid-template-columns:minmax(0,1fr)}.agenda-integrada .agenda-modalidades button{padding:10px;min-height:64px;font-size:.84rem}}
+@media(prefers-reduced-motion:reduce){.agenda-radar i{animation:none;opacity:.25}.agenda-radar i:nth-child(2){transform:scale(.7)}.agenda-radar i:nth-child(3){transform:scale(.4)}}

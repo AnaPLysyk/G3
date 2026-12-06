@@ -29,11 +29,11 @@ const modelo: WebsiteDocument = {
             "corDoTexto": "#fff9ee",
             "disposicao": "vitrine",
             "tipoDeFundo": "degrade-radial",
-            "alturaMinima": 680,
+            "alturaMinima": 620,
             "fimDoDegrade": "#111110",
             "corDosTitulos": "#ffffff",
             "corSobreposta": "#111110",
-            "inicioDoDegrade": "#493722",
+            "inicioDoDegrade": "#443126",
             "opacidadeSobreposta": 0
           },
           "noMenu": true,
@@ -51,7 +51,7 @@ const modelo: WebsiteDocument = {
               "estilo": {
                 "tamanhoDoTexto": 175
               },
-              "titulo": "ESTILO É IDENTIDADE.",
+              "titulo": "O CORTE.\nA ATITUDE.",
               "exemplo": false
             },
             {
@@ -61,7 +61,7 @@ const modelo: WebsiteDocument = {
               "itens": [],
               "midia": "",
               "preco": "",
-              "texto": "Corte preciso, barba alinhada e um momento só seu.",
+              "texto": "Precisão no corte. Personalidade em cada detalhe. Reserve seu momento ou encontre um barbeiro disponível agora.",
               "titulo": "",
               "exemplo": false
             },
@@ -101,7 +101,7 @@ const modelo: WebsiteDocument = {
               "midia": "",
               "preco": "",
               "texto": "",
-              "titulo": "O SEU PRÓXIMO CORTE",
+              "titulo": "A ARTE DO CORTE.",
               "exemplo": false
             },
             {
@@ -119,8 +119,8 @@ const modelo: WebsiteDocument = {
                   "tipo": "produto",
                   "itens": [],
                   "midia": "",
-                  "preco": "",
-                  "texto": "Acabamento preciso e personalidade.",
+                  "preco": "R$ 45,00",
+                  "texto": "30 min · Acabamento preciso e personalidade.",
                   "titulo": "Corte clássico",
                   "exemplo": false
                 },
@@ -130,8 +130,8 @@ const modelo: WebsiteDocument = {
                   "tipo": "produto",
                   "itens": [],
                   "midia": "",
-                  "preco": "",
-                  "texto": "Estilo e técnica em cada detalhe.",
+                  "preco": "R$ 55,00",
+                  "texto": "45 min · Estilo e técnica em cada detalhe.",
                   "titulo": "Corte degradê",
                   "exemplo": false
                 },
@@ -141,8 +141,8 @@ const modelo: WebsiteDocument = {
                   "tipo": "produto",
                   "itens": [],
                   "midia": "",
-                  "preco": "",
-                  "texto": "Cuidado e definição.",
+                  "preco": "R$ 35,00",
+                  "texto": "30 min · Cuidado e definição.",
                   "titulo": "Barba completa",
                   "exemplo": false
                 },
@@ -152,8 +152,8 @@ const modelo: WebsiteDocument = {
                   "tipo": "produto",
                   "itens": [],
                   "midia": "",
-                  "preco": "",
-                  "texto": "Uma experiência completa.",
+                  "preco": "R$ 75,00",
+                  "texto": "60 min · Uma experiência completa.",
                   "titulo": "Corte + barba",
                   "exemplo": false
                 }
@@ -187,7 +187,7 @@ const modelo: WebsiteDocument = {
               "midia": "",
               "preco": "",
               "texto": "",
-              "titulo": "SEU HORÁRIO, SEM COMPLICAÇÃO",
+              "titulo": "NO SEU TEMPO.",
               "exemplo": false
             },
             {
@@ -197,7 +197,7 @@ const modelo: WebsiteDocument = {
               "itens": [],
               "midia": "",
               "preco": "",
-              "texto": "Selecione o serviço, profissional e horário. Experimente a confirmação e o cancelamento nesta agenda de exemplo.",
+              "texto": "Escolha seu próximo corte. Marque com antecedência ou entre na fila de atendimento imediato.",
               "titulo": "Escolha seu atendimento",
               "exemplo": false,
               "agendamento": {
@@ -276,7 +276,7 @@ const modelo: WebsiteDocument = {
               "midia": "",
               "preco": "",
               "texto": "",
-              "titulo": "TRADIÇÃO COM ATITUDE",
+              "titulo": "MAIS QUE UM CORTE.",
               "exemplo": false
             },
             {
@@ -353,16 +353,16 @@ const modelo: WebsiteDocument = {
     "composicao": "minimalista",
     "corDaBorda": "#554b3e",
     "corDeFundo": "#111110",
-    "corDoBotao": "#d5ad75",
+    "corDoBotao": "#d4a578",
     "corDoTexto": "#e6ded1",
-    "espacamento": 24,
-    "raioDaBorda": 8,
+    "espacamento": 28,
+    "raioDaBorda": 4,
     "tipoDeFundo": "solido",
     "fimDoDegrade": "#e9edf0",
     "sobreposicao": "uniforme",
     "ajusteDoFundo": "cobrir",
     "colunasTablet": 2,
-    "corDeDestaque": "#d5ad75",
+    "corDeDestaque": "#d4a578",
     "corDosTitulos": "#fff9ee",
     "corSobreposta": "#000000",
     "imagemDeFundo": "",

@@ -1,0 +1,16 @@
+
+.agenda-profissional-painel .agenda-chamadas{display:grid;gap:12px;margin-block:16px;padding:0;border-block:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.agenda-profissional-painel .agenda-chamadas h3{margin:12px 0 0;font-size:1rem;font-weight:750}
+.agenda-profissional-painel .agenda-chamada{display:grid;gap:12px;padding:20px 16px;background:#191b1b;color:#f5f0e7;border:1px solid #584c40;border-left:3px solid #d4a578;border-radius:8px;animation:chamada-aparece .25s ease-out}
+.agenda-profissional-painel .agenda-chamada-titulo{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.agenda-profissional-painel .agenda-chamada-titulo>div{display:grid;gap:5px}
+.agenda-profissional-painel .agenda-chamada-titulo small{color:#d4a578;letter-spacing:.13em;font-size:.65rem;font-weight:700}
+.agenda-profissional-painel .agenda-chamada-titulo strong{font-size:1.15rem}
+.agenda-profissional-painel .agenda-chamada-titulo b{font-size:1.55rem;color:#d4a578;white-space:nowrap}
+.agenda-profissional-painel .agenda-chamada p{margin:0;font-size:.85rem;color:#ded5c8}
+.agenda-profissional-painel .agenda-chamada-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.agenda-profissional-painel .agenda-chamada-acoes button{border:1px solid #8a7762!important;border-radius:4px!important;min-height:44px;background:transparent!important;color:#f5f0e7!important}
+.agenda-profissional-painel .agenda-chamada-acoes button:last-child{background:#d4a578!important;color:#17120f!important;font-weight:800}
+.agenda-profissional-painel .agenda-chamada-acoes button:disabled{opacity:.5}
+@keyframes chamada-aparece{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.agenda-profissional-painel .agenda-chamada{animation:none}}
