@@ -126,7 +126,7 @@ try{
  const retorno=await g.request.post(origem+'/api/v1/agenda-webhook/whatsapp',{data:payload,headers:{'Content-Type':'application/json','X-Hub-Signature-256':assinatura}})
  assert.equal(retorno.status(),200)
  await gestor.bringToFront()
- await painel.getByText(/^Notificações \(/).click()
+ await painel.locator('summary').filter({hasText:/^Notificações \(/}).click()
  await expect(painel.getByText(/confirmado.*cliente.*Entregue/)).toBeVisible({timeout:15000})
  await abrir(p2)
  console.log('PASS: E2E cliente, gestor, profissional e worker simulado; atualização automática, link de notificação, resposta, cancelamento e recibo de entrega')

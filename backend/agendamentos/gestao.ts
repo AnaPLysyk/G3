@@ -9,9 +9,9 @@ export interface ConfigPrivadaAgenda {
 }
 export const configPrivadaVazia=():ConfigPrivadaAgenda=>({comercial:'',profissionais:[],lembretes:[60,15]})
 export class GestaoAgenda{
- constructor(private repo:RepositorioAgenda){}
+ constructor(private repo:RepositorioAgenda,private agora=()=>Date.now()){}
  async listar(siteId:string){
-  const a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,Date.now());return a})
+  const a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,this.agora());return a})
   return {
    reservas:a.reservas.map(({reserva,nome,servicoId})=>({reserva,nome,servicoId})).sort((x,y)=>x.reserva.inicio-y.reserva.inicio),
    avisos:a.avisos.map(({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo,entrega})=>({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo,entrega})),
@@ -19,7 +19,7 @@ export class GestaoAgenda{
   }
  }
  async listarProfissional(siteId:string,profissionalId:string){
-  const a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,Date.now());return a})
+  const a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,this.agora());return a})
   return {reservas:a.reservas.filter(x=>x.reserva.profissionalId===profissionalId).map(({reserva,nome,servicoId})=>({reserva,nome,servicoId})).sort((x,y)=>x.reserva.inicio-y.reserva.inicio)}
  }
  async configurar(siteId:string,config:ConfigPrivadaAgenda,ids:readonly string[]){

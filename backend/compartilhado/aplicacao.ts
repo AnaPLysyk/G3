@@ -78,10 +78,11 @@ export const buildApp = async (options: {
   // Snapshot isolado do build para testes de carga, sem interferencia de rebuilds.
   distParaTeste?: string
   agendaPiloto?: boolean
+  agendaRelogioPiloto?: ()=>number
   agendaWebhookPiloto?: {siteId:string;telefoneId:string;segredo:string;verificacao:string}
   agendaNotificacoesPiloto?: {enderecos:string[];config:ConfigProcessador;transporte:typeof fetch;intervaloMs?:number}
 } = {}) => {
-  if((options.agendaNotificacoesPiloto||options.agendaWebhookPiloto)&&!options.agendaPiloto)throw new Error('Notificações piloto exigem agenda piloto.')
+  if((options.agendaNotificacoesPiloto||options.agendaWebhookPiloto||options.agendaRelogioPiloto)&&!options.agendaPiloto)throw new Error('Notificações piloto exigem agenda piloto.')
   if(options.agendaPiloto && (process.env.NODE_ENV !== 'test' || process.env.DATABASE_URL || !options.repositorioPlataforma)) throw new Error('Agenda piloto exige ambiente de teste isolado.')
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const monitoramento = new Monitoramento()
@@ -334,8 +335,8 @@ export const buildApp = async (options: {
   if(options.agendaPiloto) {
    const agendaRepo=new AgendaMemoria()
    await registrarAgenda(app,{
-    servico:new ServicoAgenda(agendaRepo),
-    gestao:new GestaoAgenda(agendaRepo),
+    servico:new ServicoAgenda(agendaRepo,options.agendaRelogioPiloto),
+    gestao:new GestaoAgenda(agendaRepo,options.agendaRelogioPiloto),
     sitePublicado:async endereco=>{
       const p=await repositorioPlataforma.buscarPortfolioPublicado(endereco)
       if(!p || (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(p)))return undefined
@@ -360,7 +361,7 @@ export const buildApp = async (options: {
    if(options.agendaWebhookPiloto)await registrarWebhookAgenda(app,agendaRepo,options.agendaWebhookPiloto)
    if(options.agendaNotificacoesPiloto){
     const piloto=options.agendaNotificacoesPiloto
-    const worker=new ProcessadorAgenda(agendaRepo,piloto.config,piloto.transporte)
+    const worker=new ProcessadorAgenda(agendaRepo,piloto.config,piloto.transporte,options.agendaRelogioPiloto)
     const agendador=new AgendadorAgenda(async()=>{
       for(const endereco of piloto.enderecos){
        const p=await repositorioPlataforma.buscarPortfolioPublicado(endereco)
