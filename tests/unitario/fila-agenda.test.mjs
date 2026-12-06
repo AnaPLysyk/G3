@@ -5,7 +5,7 @@ import {ServicoAgenda} from '../../backend/agendamentos/servico.ts'
 import {FilaAgenda} from '../../backend/agendamentos/fila.ts'
 const inicial=Date.UTC(2026,11,7,12), inicio=inicial+120*60000
 const config={servicos:[{id:'corte',duracao:30}],profissionais:[{id:'p1',aceitaWhatsApp:true}],abertura:'09:00',fechamento:'19:00',dias:[1,2,3,4,5,6],intervalo:15,lembretes:[60,15]}
-const pedido={servicoId:'corte',profissionalId:'p1',inicio,nome:'Cliente teste',telefone:'5551000000000',aceitaWhatsApp:true}
+const pedido={servicoId:'corte',profissionalId:'p1',inicio,nome:'Cliente teste',telefone:'5551900000000',aceitaWhatsApp:true}
 async function fixture(){
  let agora=inicial
  const repo=new AgendaMemoria(),s=new ServicoAgenda(repo,()=>agora),f=new FilaAgenda(repo,()=>agora)

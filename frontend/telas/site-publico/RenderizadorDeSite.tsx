@@ -1,3 +1,4 @@
+import AgendaReal from './AgendaReal'
 import {acoesDoComponente} from '../../../backend/site-publico/contrato-monitoramento'
 import {monitorarComponentes} from './monitoramento-componentes'
 import { registrarDesempenho, acompanharPermanencia } from './desempenho-publico'
@@ -872,6 +873,7 @@ function renderizarComponente({
       </div>
     )
   }
+  if(componente.tipo==='formulario'&&componente.agendamento?.demonstrativo===false)return <div className={classe} style={estilo} onClick={selecionar}><h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Agendamento"/></h3><AgendaReal config={componente.agendamento} endereco={enderecoPublico} edicao={modoEdicao}/></div>
   if(componente.tipo==='formulario'&&componente.agendamento?.demonstrativo===true)return <div className={classe} style={estilo} onClick={selecionar}><h3><Editavel valor={componente.titulo} aoConfirmar={editar('titulo')} placeholder="Agendamento"/></h3>{texto&&<p><Editavel valor={componente.texto} aoConfirmar={editar('texto')} placeholder="Descrição"/></p>}<AgendaDemo config={componente.agendamento} id={(enderecoPublico||'previa')+':'+componente.id} edicao={modoEdicao}/></div>
   if (componente.tipo === 'formulario') {
     const campos = linhas.filter(l=>l.texto.trim()).length ? linhas.filter(l=>l.texto.trim()) : ['Nome', 'E-mail', 'Mensagem'].map((texto,indice)=>({texto,indice:-1-indice}))

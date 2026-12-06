@@ -1,5 +1,5 @@
 export interface ConfigAgendamento {
-  demonstrativo: true
+  demonstrativo: boolean
   abertura: string
   fechamento: string
   dias: number[]

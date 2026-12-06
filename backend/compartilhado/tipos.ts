@@ -298,7 +298,7 @@ export interface ComponenteDoSite {
   midia: string
   itens: string[]
   preco: string
-  agendamento?: { demonstrativo: true; abertura: string; fechamento: string; dias: number[]; intervalo: number; whatsapp?: string; servicos: {id:string;nome:string;precoCentavos:number;duracao:number}[]; profissionais: {id:string;nome:string}[] }
+  agendamento?: { demonstrativo: boolean; abertura: string; fechamento: string; dias: number[]; intervalo: number; whatsapp?: string; servicos: {id:string;nome:string;precoCentavos:number;duracao:number}[]; profissionais: {id:string;nome:string}[] }
   subtitulo?: string
   nota?: number
   alt?: string

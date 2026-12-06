@@ -15,6 +15,7 @@ class RepositorioDosTestes extends RepositorioPlataformaEmMemoria {
 const repositorio = new RepositorioDosTestes()
 const app = await buildApp({
   repositorioPlataforma: repositorio,
+  agendaPiloto: process.env.E2E_AGENDA_REAL === '1',
   distParaTeste: process.env.G3_DIST_TESTE || undefined,
   publicacaoSemAssinatura: process.env.E2E_COM_ASSINATURA !== '1',
   autenticacao: {

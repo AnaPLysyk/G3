@@ -1,3 +1,4 @@
+import { normalizarCelular } from './telefone.js'
 import { randomUUID } from 'node:crypto'
 import { emitirAcesso, validarAcesso } from './acesso-conversa.js'
 import { criarReserva, aplicarComando, lembreteAindaValido, semConflito, type Comando, type Reserva, type Evento, type Aviso } from './fluxo.js'
@@ -37,8 +38,8 @@ export class ServicoAgenda {
  constructor(private repo:RepositorioAgenda,private agora=()=>Date.now()){}
  async solicitar(siteId:string,c:ConfigAgendaReal,p:PedidoReserva){
   const agora=this.agora(),fim=fimValido(c,p.servicoId,p.profissionalId,p.inicio,agora)
-  const nome=p.nome.trim(),telefone=p.telefone.replace(/\D/g,'')
-  if(!nome||nome.length>80||!/^55\d{10,11}$/.test(telefone)||typeof p.aceitaWhatsApp!=='boolean')throw new Error('DADOS_INVALIDOS')
+  const nome=p.nome.trim(),telefone=normalizarCelular(p.telefone)
+  if(!nome||nome.length>80||!telefone||typeof p.aceitaWhatsApp!=='boolean')throw new Error('DADOS_INVALIDOS')
   return this.repo.alterar(siteId,a=>{
    const id=randomUUID(),r:Reserva={id,siteId,profissionalId:p.profissionalId,clienteId:randomUUID(),inicio:p.inicio,fim,estado:'solicitado',revisao:1,lembretes:c.lembretes,clienteAceitaWhatsApp:p.aceitaWhatsApp,profissionalAceitaWhatsApp:c.profissionais.find(x=>x.id===p.profissionalId)!.aceitaWhatsApp}
    const resultado=criarReserva(r,a.reservas.map(x=>x.reserva),agora)

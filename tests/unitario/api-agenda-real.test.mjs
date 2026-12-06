@@ -10,10 +10,11 @@ test('HTTP: clientes concorrentes, atendimento, acesso restrito e encerramento',
  const app=Fastify({logger:false}),repo=new AgendaMemoria()
  await registrarAgenda(app,{servico:new ServicoAgenda(repo,()=>agora),sitePublicado:async e=>['s1','s2'].includes(e)?{id:e,config}:undefined,
  equipe:async(q,s)=>q.headers.authorization==='Bearer fixture-gestor-s1'&&s==='s1'?{papel:'gestor'}:undefined})
- const base='/api/v1/agenda/s1',pedido={servicoId:'corte',profissionalId:'p1',inicio,nome:'Cliente teste',telefone:'5551000000000',aceitaWhatsApp:true}
+ const base='/api/v1/agenda/s1',pedido={servicoId:'corte',profissionalId:'p1',inicio,nome:'Cliente teste',telefone:process.env.QA_CELULAR_VALIDO??'5551900000000',aceitaWhatsApp:true}
  try{
   const url=await app.listen({host:'127.0.0.1',port:0})
   const req=async(path,body,headers={})=>fetch(url+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})})
+  const invalido=await req(base+'/reservas',{...pedido,telefone:process.env.QA_CELULAR_INVALIDO??'+55 51 9000-0000'});assert.equal(invalido.status,400)
   const concorrentes=await Promise.all([req(base+'/reservas',pedido),req(base+'/reservas',{...pedido,nome:'Cliente B'})])
   assert.deepEqual(concorrentes.map(r=>r.status).sort(),[201,409])
   const criado=await concorrentes.find(r=>r.status===201).json(),c={'x-agendamento-token':criado.token},g={authorization:'Bearer fixture-gestor-s1'},r=base+'/reservas/'+criado.reserva.id

@@ -4,7 +4,7 @@ import {AgendaMemoria} from '../../backend/agendamentos/repositorio.ts'
 import {ServicoAgenda} from '../../backend/agendamentos/servico.ts'
 const agora=Date.UTC(2026,11,7,12), inicio=agora+120*60000
 const config={servicos:[{id:'corte',duracao:30}],profissionais:[{id:'p1',aceitaWhatsApp:true},{id:'p2',aceitaWhatsApp:true}],abertura:'09:00',fechamento:'19:00',dias:[1,2,3,4,5,6],intervalo:15,lembretes:[60,15]}
-const pedido={servicoId:'corte',profissionalId:'p1',inicio,nome:'Cliente QA',telefone:'5551000000000',aceitaWhatsApp:true}
+const pedido={servicoId:'corte',profissionalId:'p1',inicio,nome:'Cliente QA',telefone:'5551900000000',aceitaWhatsApp:true}
 const profissional={papel:'profissional',profissionalId:'p1'}
 test('duas solicitações concorrentes: uma reserva e uma rejeição, sem avisos órfãos',async()=>{
  const repo=new AgendaMemoria(),a=new ServicoAgenda(repo,()=>agora),b=new ServicoAgenda(repo,()=>agora)
