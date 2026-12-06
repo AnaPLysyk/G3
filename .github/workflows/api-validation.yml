@@ -1,6 +1,7 @@
 name: API Validation
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
