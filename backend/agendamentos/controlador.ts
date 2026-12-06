@@ -1,0 +1,49 @@
+import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
+import type { ConfigAgendaReal, PedidoReserva, ServicoAgenda } from './servico.js'
+
+// Experimental: dependências de autorização e configuração devem ser resolvidas pelo servidor.
+// Não registra rotas na produção por padrão. Não aceita papel nem configuração vindos do cliente.
+type Equipe = {papel:'gestor'} | {papel:'profissional';profissionalId:string}
+type Site = {id:string;config:ConfigAgendaReal}
+export interface DependenciasAgenda {
+ servico:ServicoAgenda
+ sitePublicado:(endereco:string)=>Promise<Site|undefined>
+ equipe:(req:FastifyRequest,siteId:string)=>Promise<Equipe|undefined>
+}
+const str = (minLength:number,maxLength:number)=>({type:'string',minLength,maxLength})
+const id = str(1,80)
+const instante = {type:'integer',minimum:0,maximum:8640000000000000}
+const params = {type:'object',required:['endereco'],properties:{endereco:id}}
+const paramsReserva={type:'object',required:['endereco','id'],properties:{endereco:id,id}}
+const rota='/api/v1/agenda/:endereco'
+const semCache={onSend:async (_:FastifyRequest,r:FastifyReply,payload:unknown)=>{r.header('Cache-Control','no-store');return payload}}
+const erros:Record<string,number>={NAO_ENCONTRADO:404,RESERVA_INVALIDA_OU_CONFLITO:409,HORARIO_OCUPADO:409,REVISAO_CONFLITANTE:409,RESERVA_ENCERRADA:409,HORARIO_INVALIDO:400,DADOS_INVALIDOS:400,TRANSICAO_INVALIDA:403,ATRASO_INVALIDO:400,MENSAGEM_INVALIDA:400}
+function erro(r:FastifyReply,e:unknown){const code=e instanceof Error?e.message:'';if(Object.hasOwn(erros,code))return r.code(erros[code]).send({code});throw e}
+export async function registrarAgenda(app:FastifyInstance,d:DependenciasAgenda){
+ const resolver=async(endereco:string)=>{const s=await d.sitePublicado(endereco);if(!s)throw new Error('NAO_ENCONTRADO');return s}
+ const ator=async(req:FastifyRequest,siteId:string)=>{
+  const token=req.headers['x-agendamento-token']
+  if(typeof token==='string')return {papel:'cliente' as const,token}
+  const e=await d.equipe(req,siteId);if(!e)throw new Error('NAO_ENCONTRADO');return e
+ }
+ app.post<{Params:{endereco:string};Body:{servicoId:string;profissionalId:string;inicios:number[]}}>(rota+'/horarios',{
+  ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','profissionalId','inicios'],properties:{servicoId:id,profissionalId:id,inicios:{type:'array',minItems:1,maxItems:300,items:instante}}}}
+ },async(q,r)=>{try{const s=await resolver(q.params.endereco);return await d.servico.horarios(s.id,s.config,q.body.servicoId,q.body.profissionalId,q.body.inicios)}catch(e){return erro(r,e)}})
+ app.post<{Params:{endereco:string};Body:PedidoReserva}>(rota+'/reservas',{
+  ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','profissionalId','inicio','nome','telefone','aceitaWhatsApp'],properties:{servicoId:id,profissionalId:id,inicio:instante,nome:str(1,80),telefone:str(10,25),aceitaWhatsApp:{type:'boolean'}}}}
+ },async(q,r)=>{try{const s=await resolver(q.params.endereco);return r.code(201).send(await d.servico.solicitar(s.id,s.config,q.body))}catch(e){return erro(r,e)}})
+ app.get<{Params:{endereco:string;id:string}}>(rota+'/reservas/:id',{...semCache,schema:{params:paramsReserva}},
+ async(q,r)=>{try{const s=await resolver(q.params.endereco);return await d.servico.consultar(s.id,q.params.id,await ator(q,s.id))}catch(e){return erro(r,e)}})
+ app.post<{Params:{endereco:string;id:string};Body:{revisao:number;tipo:string;inicio?:number;minutos?:number;texto?:string}}>(rota+'/reservas/:id/acoes',{
+  ...semCache,schema:{params:paramsReserva,body:{type:'object',additionalProperties:false,required:['tipo','revisao'],properties:{tipo:{enum:['confirmar','cancelar','iniciar','concluir','reagendar','atraso','mensagem']},revisao:{type:'integer',minimum:1},inicio:instante,minutos:{type:'integer',minimum:1,maximum:180},texto:str(1,1000)}}}
+ },async(q,r)=>{
+  try{
+   const s=await resolver(q.params.endereco),a=await ator(q,s.id),b=q.body
+   if(b.tipo==='reagendar'&&b.inicio!==undefined)return await d.servico.agir(s.id,q.params.id,a,{tipo:'reagendar',inicio:b.inicio,fim:0},b.revisao,s.config)
+   if(b.tipo==='atraso'&&b.minutos!==undefined)return await d.servico.agir(s.id,q.params.id,a,{tipo:'atraso',minutos:b.minutos},b.revisao,s.config)
+   if(b.tipo==='mensagem'&&b.texto!==undefined)return await d.servico.agir(s.id,q.params.id,a,{tipo:'mensagem',texto:b.texto},b.revisao,s.config)
+   if(b.tipo==='confirmar'||b.tipo==='cancelar'||b.tipo==='iniciar'||b.tipo==='concluir')return await d.servico.agir(s.id,q.params.id,a,{tipo:b.tipo},b.revisao,s.config)
+   return r.code(400).send({code:'DADOS_INVALIDOS'})
+  }catch(e){return erro(r,e)}
+ })
+}
