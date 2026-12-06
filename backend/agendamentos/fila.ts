@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import type {RepositorioAgenda, AvisoPersistido, RegistroReserva, RegistroEvento} from './repositorio.js'
 import {terminal} from './fluxo.js'
+import {expirarEncaixes} from './servico.js'
 import type {ResultadoWhatsApp} from './whatsapp.js'
 
 export type Entrega = {aviso:AvisoPersistido; registro:RegistroReserva; evento?:RegistroEvento; tentativa:string}
@@ -10,13 +11,14 @@ export class FilaAgenda {
  async reservar(siteId:string):Promise<Entrega|undefined>{
   const agora=this.agora()
   return this.repo.alterar(siteId,a=>{
+   expirarEncaixes(a,agora)
    for(const av of a.avisos){
     if(av.situacao==='enviando'&&av.reservadoEm!==undefined&&av.reservadoEm<agora-60000){av.situacao='incerto';av.motivo='WORKER_INTERROMPIDO'}
     if(av.situacao!=='pendente'||av.enviarEm>agora)continue
     const reg=a.reservas.find(x=>x.reserva.id===av.reservaId),r=reg?.reserva
     if(!reg||!r){av.situacao='cancelado';continue}
     const consentiu=av.destinatario==='cliente'?r.clienteAceitaWhatsApp:r.profissionalAceitaWhatsApp
-    if(!consentiu||(av.evento==='lembrete'&&(r.estado!=='confirmado'||agora>=r.inicio||av.enviarEm!==r.inicio-(av.antecedencia??0)*60000))||(terminal(r)&&av.evento!=='cancelado'&&av.evento!=='concluido')){
+    if(!consentiu||(av.evento==='encaixe_ofertado'&&r.estado!=='encaixe_ofertado')||(av.evento==='lembrete'&&(r.estado!=='confirmado'||agora>=r.inicio||av.enviarEm!==r.inicio-(av.antecedencia??0)*60000))||(terminal(r)&&!['cancelado','concluido','encaixe_expirado','encaixe_recusado'].includes(av.evento))){
      av.situacao='cancelado';continue
     }
     const tentativa=randomUUID()

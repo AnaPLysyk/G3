@@ -24,3 +24,5 @@
 }
 
 .agenda-encaixe{display:grid;gap:14px;padding:clamp(14px,3vw,24px);border:1px solid var(--agenda-borda);border-radius:8px;background:var(--agenda-painel);min-width:0}.agenda-fila{display:grid;gap:9px;min-width:0}.agenda-fila article{overflow-wrap:anywhere}.agenda-encaixe form{max-width:560px}.agenda-encaixe details p{font-size:.82rem}
+
+.agenda-modalidades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.agenda-modalidades button{font-weight:700;text-align:center}

@@ -1,11 +1,11 @@
 // Núcleo de domínio: sem transporte, sem envio externo e sem estado global.
-export type Estado = 'solicitado' | 'confirmado' | 'em_atendimento' | 'concluido' | 'cancelado'
+export type Estado = 'solicitado' | 'confirmado' | 'em_atendimento' | 'concluido' | 'cancelado' | 'aguardando_encaixe' | 'encaixe_ofertado' | 'expirado' | 'recusado'
 export type Papel = 'cliente' | 'profissional' | 'gestor'
-export type Evento = 'agendado' | 'confirmado' | 'reagendado' | 'cancelado' | 'atraso' | 'mensagem' | 'lembrete' | 'inicio' | 'concluido'
+export type Evento = 'agendado' | 'confirmado' | 'reagendado' | 'cancelado' | 'atraso' | 'mensagem' | 'lembrete' | 'inicio' | 'concluido' | 'encaixe_solicitado' | 'encaixe_ofertado' | 'encaixe_recusado' | 'encaixe_expirado'
 export interface Reserva {
  id: string; siteId: string; profissionalId: string; clienteId: string
  inicio: number; fim: number; estado: Estado; revisao: number
- lembretes: number[]; clienteAceitaWhatsApp: boolean; profissionalAceitaWhatsApp: boolean
+ encaixe?: { solicitadoEm:number; limite:number; ofertaAte?:number }; lembretes: number[]; clienteAceitaWhatsApp: boolean; profissionalAceitaWhatsApp: boolean
 }
 export interface Aviso {
  chave: string; siteId: string; reservaId: string; revisao: number
@@ -17,13 +17,13 @@ export type Comando =
  | { tipo: 'reagendar'; papel: Papel; inicio: number; fim: number }
  | { tipo: 'atraso'; papel: Papel; minutos: number }
  | { tipo: 'mensagem'; papel: Papel; texto: string }
-export const terminal = (r: Reserva) => r.estado === 'cancelado' || r.estado === 'concluido'
+export const terminal = (r: Reserva) => ['cancelado','concluido','expirado','recusado'].includes(r.estado)
 export const intervaloValido = (inicio: number, fim: number, agora: number) =>
  Number.isSafeInteger(inicio) && Number.isSafeInteger(fim) && inicio > agora && fim > inicio && fim-inicio <= 8*3600000
 export function semConflito(r: Reserva, existentes: readonly Reserva[]) {
- return !existentes.some(x => x.id !== r.id && x.siteId === r.siteId && x.profissionalId === r.profissionalId && !terminal(x) && r.inicio < x.fim && r.fim > x.inicio)
+ return !existentes.some(x => x.id !== r.id && x.siteId === r.siteId && x.profissionalId === r.profissionalId && !terminal(x) && x.estado!=='aguardando_encaixe' && r.inicio < x.fim && r.fim > x.inicio)
 }
-function avisos(r: Reserva, evento: Evento, agora: number, antecedencia?: number, alvo?: Aviso['destinatario']): Aviso[] {
+export function avisos(r: Reserva, evento: Evento, agora: number, antecedencia?: number, alvo?: Aviso['destinatario']): Aviso[] {
  const destinatarios: Aviso['destinatario'][] = alvo ? [alvo] : ['cliente','profissional']
  return destinatarios.filter(d=>d==='cliente'?r.clienteAceitaWhatsApp:r.profissionalAceitaWhatsApp).map(destinatario=>({
   chave:[r.siteId,r.id,r.revisao,evento,destinatario,antecedencia??''].join(':'),siteId:r.siteId,reservaId:r.id,revisao:r.revisao,evento,destinatario,enviarEm:agora,...(antecedencia===undefined?{}:{antecedencia})
@@ -41,6 +41,7 @@ export function criarReserva(r: Reserva, existentes: readonly Reserva[], agora: 
 export function aplicarComando(r: Reserva, cmd: Comando, existentes: readonly Reserva[], agora: number, revisaoEsperada: number) {
  if(r.revisao!==revisaoEsperada)throw new Error('REVISAO_CONFLITANTE')
  if(terminal(r))throw new Error('RESERVA_ENCERRADA')
+ if(['aguardando_encaixe','encaixe_ofertado'].includes(r.estado)&&!['cancelar','mensagem'].includes(cmd.tipo))throw new Error('TRANSICAO_INVALIDA')
  const n:Reserva={...r,revisao:r.revisao+1}
  const equipe=cmd.papel==='profissional'||cmd.papel==='gestor'
  let evento:Evento; let alvo:Aviso['destinatario']|undefined

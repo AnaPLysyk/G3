@@ -1,4 +1,5 @@
 import type {RepositorioAgenda, EstadoAgenda} from './repositorio.js'
+import {expirarEncaixes} from './servico.js'
 import {normalizarCelular} from './telefone.js'
 
 export interface ConfigPrivadaAgenda {
@@ -10,7 +11,7 @@ export const configPrivadaVazia=():ConfigPrivadaAgenda=>({comercial:'',profissio
 export class GestaoAgenda{
  constructor(private repo:RepositorioAgenda){}
  async listar(siteId:string){
-  const a=await this.repo.ler(siteId)
+  const a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,Date.now());return a})
   return {
    reservas:a.reservas.map(({reserva,nome,servicoId})=>({reserva,nome,servicoId})).sort((x,y)=>x.reserva.inicio-y.reserva.inicio),
    avisos:a.avisos.map(({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo,entrega})=>({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo,entrega})),
@@ -18,7 +19,7 @@ export class GestaoAgenda{
   }
  }
  async listarProfissional(siteId:string,profissionalId:string){
-  const a=await this.repo.ler(siteId)
+  const a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,Date.now());return a})
   return {reservas:a.reservas.filter(x=>x.reserva.profissionalId===profissionalId).map(({reserva,nome,servicoId})=>({reserva,nome,servicoId})).sort((x,y)=>x.reserva.inicio-y.reserva.inicio)}
  }
  async configurar(siteId:string,config:ConfigPrivadaAgenda,ids:readonly string[]){
