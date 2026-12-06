@@ -4257,7 +4257,7 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 }
 .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto{
  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
- min-height:clamp(460px,79svh,820px);padding:0;position:relative;isolation:isolate;overflow:hidden;
+ height:var(--h,clamp(460px,79svh,820px));min-height:0;padding:0;position:relative;isolation:isolate;overflow:hidden;
  border:0;max-width:100%;border-radius:var(--site-radius,8px);background:var(--site-card,#171614)
 }
 .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto>:is(img,.site-produto__midia,.site-foto){
@@ -4288,9 +4288,14 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 }
 @media(max-width:700px){
  .site-renderer__secao[data-disposicao=cinema]{padding:24px 16px}
- .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto{min-height:0;grid-template-rows:auto auto}
+ .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto{height:auto;min-height:0;grid-template-rows:auto auto}
  .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto>:is(img,.site-produto__midia,.site-foto){grid-area:1/1;height:auto;aspect-ratio:4/5;max-height:68svh}
  .site-renderer__secao[data-disposicao=cinema] .site-componente--produto>.site-produto__texto{grid-area:2/1;width:100%;background:var(--site-card,#171614);padding:24px}
  .site-renderer__secao[data-disposicao=cinema] .site-componente--produto:nth-of-type(even)>.site-produto__texto{background:var(--site-card,#171614)}
  .site-renderer__secao[data-disposicao=cinema]:has(.site-componente--botao):not(:has(.site-componente--produto)) .site-componente--titulo{font-size:clamp(2.7rem,11vw,5rem)}
 }
+
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-alinha--direita{justify-self:end}
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-alinha--centro{justify-self:center}
+.site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto>:is(img,.site-produto__midia){min-height:0}
+@media(min-width:701px){.site-renderer__secao[data-disposicao=cinema] .site-componente--produto>.site-produto__texto{max-height:100%;overflow:auto}}

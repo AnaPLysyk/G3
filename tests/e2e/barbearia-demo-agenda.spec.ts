@@ -117,6 +117,7 @@ test('cinema imersivo: camadas independentes, navegação e responsividade',asyn
  const p=await ctx.newPage();await p.goto('/p/'+atual.endereco)
  const site=p.frameLocator('iframe.prototype-frame').locator('.site-renderer'),cards=site.locator('[data-disposicao=cinema] .site-componente--produto')
  await expect(cards).toHaveCount(4)
+ await expect.poll(()=>cards.first().evaluate(e=>e.getBoundingClientRect().height)).toBeLessThanOrEqual(820)
  const card=cards.last(),img=card.locator('img'),txt=card.locator('.site-produto__texto')
  await expect(img).toHaveCSS('animation-name','cinema-lente')
  await expect(txt).toHaveCSS('animation-name','cinema-legenda')
