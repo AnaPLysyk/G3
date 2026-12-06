@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import {useAtualizacaoAgenda} from '../../compartilhado/atualizacao-agenda'
 import {diaLocal,horariosDisponiveis,moeda,type ConfigAgendamento} from '../../compartilhado/agendamento'
 import './agenda-demo.css'
 
@@ -25,7 +26,7 @@ export default function AgendaReal({config:c,endereco,edicao}:{config:ConfigAgen
   if(!resposta.ok){let code='';try{code=(await resposta.json()).code}catch{}throw new Error(mensagens[code]??'Agenda indisponível. Nenhuma confirmação foi realizada.')}
   return resposta.json()
  }
- async function consultar(a:Acesso,signal?:AbortSignal){const doc=await api('/reservas/'+a.id,undefined,a,signal) as Atendimento;if(!signal?.aborted)setAtendimento(doc)}
+ async function consultar(a:Acesso,signal?:AbortSignal){const doc=await api('/reservas/'+a.id,undefined,a,signal) as Atendimento;if(!signal?.aborted)setAtendimento(anterior=>!anterior||anterior.reserva.id!==doc.reserva.id||doc.reserva.revisao>=anterior.reserva.revisao?doc:anterior)}
  const candidatos=()=>horariosDisponiveis(c,data,profissional,servico,[]).filter(h=>h.disponivel).map(h=>+new Date(data+'T'+h.hora+':00-03:00'))
  useEffect(()=>{
   if(edicao||!endereco||acesso)return
@@ -35,6 +36,7 @@ export default function AgendaReal({config:c,endereco,edicao}:{config:ConfigAgen
   return()=>ctrl.abort()
  },[edicao,endereco,servico,profissional,data,acesso])
  useEffect(()=>{if(edicao||!endereco||!acesso)return;const ctrl=new AbortController();void consultar(acesso,ctrl.signal).catch(e=>{if(!ctrl.signal.aborted)setAviso(e.message)});return()=>ctrl.abort()},[edicao,endereco,acesso])
+ useAtualizacaoAgenda(Boolean(!edicao&&endereco&&acesso&&!ocupado&&atendimento&&!['cancelado','concluido'].includes(atendimento.reserva.estado)),base+':'+(acesso?.id??''),async signal=>{if(acesso)await consultar(acesso,signal)})
  const formatarHora=(inicio:number)=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(inicio)
  async function solicitar(){
   setOcupado(true);setAviso('')

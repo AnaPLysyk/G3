@@ -30,9 +30,10 @@ export async function registrarAgenda(app:FastifyInstance,d:DependenciasAgenda){
  }
  if(d.gestao){
   const exigirGestor=async(req:FastifyRequest,siteId:string)=>{const e=await d.equipe(req,siteId);if(e?.papel!=='gestor')throw new Error('NAO_ENCONTRADO')}
+  app.get<{Params:{endereco:string}}>(rota+'/profissional',{...semCache,schema:{params}},async(q,r)=>{try{const s=await resolver(q.params.endereco);const e=await d.equipe(q,s.id);if(e?.papel!=='profissional')throw new Error('NAO_ENCONTRADO');return await d.gestao!.listarProfissional(s.id,e.profissionalId)}catch(e){return erro(r,e)}})
   app.get<{Params:{endereco:string}}>(rota+'/gestao',{...semCache,schema:{params}},async(q,r)=>{try{const s=await resolver(q.params.endereco);await exigirGestor(q,s.id);return await d.gestao!.listar(s.id)}catch(e){return erro(r,e)}})
   app.put<{Params:{endereco:string};Body:ConfigPrivadaAgenda}>(rota+'/gestao/configuracao',{
-   ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['comercial','profissionais','lembretes'],properties:{comercial:str(0,25),lembretes:{type:'array',maxItems:12,items:{type:'integer',minimum:5,maximum:1440}},profissionais:{type:'array',maxItems:20,items:{type:'object',additionalProperties:false,required:['id','telefone','aceitaWhatsApp'],properties:{id,telefone:str(0,25),aceitaWhatsApp:{type:'boolean'}}}}}}}
+   ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['comercial','profissionais','lembretes'],properties:{comercial:str(0,25),lembretes:{type:'array',maxItems:12,items:{type:'integer',minimum:5,maximum:1440}},profissionais:{type:'array',maxItems:20,items:{type:'object',additionalProperties:false,required:['id','telefone','aceitaWhatsApp'],properties:{id,telefone:str(0,25),aceitaWhatsApp:{type:'boolean'},emailConta:str(0,254)}}}}}}
   },async(q,r)=>{try{const s=await resolver(q.params.endereco);await exigirGestor(q,s.id);return await d.gestao!.configurar(s.id,q.body,s.config.profissionais.map(p=>p.id))}catch(e){return erro(r,e)}})
  }
  app.post<{Params:{endereco:string};Body:{servicoId:string;profissionalId:string;inicios:number[]}}>(rota+'/horarios',{

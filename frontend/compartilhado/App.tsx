@@ -7,6 +7,7 @@ import { PaginaDeDocumentacao, PaginaDePlanos, PaginaDePrivacidade, PaginaDeTerm
 import MinhaAssinatura from '../telas/assinatura/MinhaAssinatura'
 import SolicitacoesDeServico from '../telas/assinatura/SolicitacoesDeServico'
 import AutorizacoesDeEdicao from '../telas/assinatura/AutorizacoesDeEdicao'
+const AgendaProfissional = lazy(() => import('../telas/editor/AgendaProfissional'))
 const GestaoAgenda = lazy(() => import('../telas/editor/GestaoAgenda'))
 const Comercial = lazy(() => import('../telas/comercial/Comercial'))
 const Desempenho = lazy(() => import('../telas/comercial/Desempenho'))
@@ -212,6 +213,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
   const [sites, setSites] = useState<ResumoDeSite[]>([])
   const [painelSites, setPainelSites] = useState(false)
   const [painelAgenda,setPainelAgenda]=useState(false)
+  const [painelProfissional,setPainelProfissional]=useState(false)
   const [sessaoRevogada, setSessaoRevogada] = useState(false)
   const [ocultarAvisoSessao, setOcultarAvisoSessao] = useState(false)
   useEffect(() => {
@@ -566,6 +568,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
         {sessaoRevogada && ocultarAvisoSessao && <button type="button" onClick={entrarNovamente} title="Sua sessão expirou">Entrar novamente</button>}
       </nav>
       {sessaoRevogada && !ocultarAvisoSessao && <div className="barra-sessao-revogada" role="alert"><span>Sua sessão expirou ou suas permissões mudaram. Entre novamente para continuar.</span><button type="button" onClick={entrarNovamente}>Entrar novamente</button><button type="button" aria-label="Fechar aviso de sessão" onClick={()=>setOcultarAvisoSessao(true)}>×</button></div>}
+      {painelProfissional&&<Suspense fallback={<div role="status">Carregando agenda profissional...</div>}><AgendaProfissional aoFechar={()=>setPainelProfissional(false)}/></Suspense>}
       {painelAgenda&&agendaIntegrada&&<Suspense fallback={<div role="status">Carregando agenda...</div>}><GestaoAgenda key={meu.endereco} endereco={meu.endereco} agenda={agendaIntegrada} aoFechar={()=>setPainelAgenda(false)}/></Suspense>}
       {siteDesempenho&&<Suspense fallback={<div role="status">Carregando desempenho?</div>}><Desempenho sites={sites} enderecoInicial={siteDesempenho} aoFechar={()=>setSiteDesempenho(null)}/></Suspense>}
       {painelComercial && ehAdministradora && <Suspense fallback={<div className="comercial" role="status">Carregando Administrador…</div>}><Comercial aoFechar={() => setPainelComercial(false)} /></Suspense>}
@@ -614,6 +617,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
             {conta && nomeEditado.trim() !== conta.nome && <button type="submit" disabled={processandoSeguranca}>Salvar</button>}
           </form>
           <p className="barra-seguranca-email" title="O e-mail identifica a conta e não pode ser alterado">{conta?.email}</p>
+          <button type="button" onClick={()=>{setPainelSeguranca(false);setPainelAgenda(false);setPainelProfissional(true)}}>Minha agenda profissional</button>
           {conta && <MinhaAssinatura administrativa={conta.papel === 'administradora'} />}
           {conta && conta.papel !== 'administradora' && <SolicitacoesDeServico sites={sites} enderecoAtual={meu.endereco} />}
           {conta && conta.papel !== 'administradora' && <AutorizacoesDeEdicao sites={sites} enderecoAtual={meu.endereco} />}

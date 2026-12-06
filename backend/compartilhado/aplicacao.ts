@@ -33,6 +33,8 @@ import { registrarAgenda } from '../agendamentos/controlador.js'
 import { ServicoAgenda } from '../agendamentos/servico.js'
 import { AgendaMemoria } from '../agendamentos/repositorio.js'
 import { GestaoAgenda, preferenciasAgenda } from '../agendamentos/gestao.js'
+import { AgendadorAgenda } from '../agendamentos/agendador.js'
+import { ProcessadorAgenda, type ConfigProcessador } from '../agendamentos/processador.js'
 import { registerContatoRoutes } from '../site-publico/controlador-contato.js'
 import { registerProfileRoutes } from '../editor/controlador-perfil.js'
 import { registerProjectRoutes } from '../editor/controlador-projetos.js'
@@ -75,7 +77,9 @@ export const buildApp = async (options: {
   // Snapshot isolado do build para testes de carga, sem interferencia de rebuilds.
   distParaTeste?: string
   agendaPiloto?: boolean
+  agendaNotificacoesPiloto?: {enderecos:string[];config:ConfigProcessador;transporte:typeof fetch;intervaloMs?:number}
 } = {}) => {
+  if(options.agendaNotificacoesPiloto&&!options.agendaPiloto)throw new Error('Notificações piloto exigem agenda piloto.')
   if(options.agendaPiloto && (process.env.NODE_ENV !== 'test' || process.env.DATABASE_URL || !options.repositorioPlataforma)) throw new Error('Agenda piloto exige ambiente de teste isolado.')
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const monitoramento = new Monitoramento()
@@ -92,7 +96,7 @@ export const buildApp = async (options: {
     requestTimeout: 60_000,
     // O token nunca deve aparecer em log, mesmo que um dia os cabeçalhos passem a ser registrados.
     // O IP do visitante também fica fora: os limites de envio guardam apenas o hash dele.
-    logger: { redact: ['req.headers.authorization', 'req.headers.cookie', 'req.remoteAddress'] },
+    logger: { redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers.x-agendamento-token', 'req.headers.x-agenda-profissional', 'req.remoteAddress'] },
     trustProxy: process.env.RENDER === 'true',
   })
 
@@ -340,9 +344,29 @@ export const buildApp = async (options: {
       return {id:p.id,config:{...c,profissionais:c.profissionais.map(x=>({id:x.id,aceitaWhatsApp:privada.profissionais.some(y=>y.id===x.id&&y.aceitaWhatsApp)})),lembretes:privada.lembretes}}
     },
     equipe:async(req,siteId)=>{
-      try{const sessao=await req.jwtVerify<DadosSessao>();const sites=await repositorioPlataforma.listarPortfoliosDoUsuario(sessao.usuarioId);return sites.some(p=>p.id===siteId)?{papel:'gestor'}:undefined}catch{return undefined}
+      try{
+        const sessao=await req.jwtVerify<DadosSessao>()
+        const sites=await repositorioPlataforma.listarPortfoliosDoUsuario(sessao.usuarioId)
+        if(sites.some(p=>p.id===siteId))return {papel:'gestor'}
+        const u=await repositorioPlataforma.buscarUsuarioPorId(sessao.usuarioId)
+        if(!u||u.status!=='ativo'||!u.emailVerificado)return undefined
+        const p=preferenciasAgenda(await agendaRepo.ler(siteId)).profissionais.find(p=>p.emailConta===u.email.toLowerCase())
+        return p?{papel:'profissional',profissionalId:p.id}:undefined
+      }catch{return undefined}
     }
   })
+   if(options.agendaNotificacoesPiloto){
+    const piloto=options.agendaNotificacoesPiloto
+    const worker=new ProcessadorAgenda(agendaRepo,piloto.config,piloto.transporte)
+    const agendador=new AgendadorAgenda(async()=>{
+      for(const endereco of piloto.enderecos){
+       const p=await repositorioPlataforma.buscarPortfolioPublicado(endereco)
+       if(p&&!(controleDePublicacao&&await controleDePublicacao.siteDoPortfolioSuspenso(p)))await worker.processar(p.id)
+      }
+    },Math.max(100,piloto.intervaloMs??15000),()=>app.log.warn('Falha no ciclo piloto de avisos'))
+    app.addHook('onReady',async()=>{agendador.iniciar()})
+    app.addHook('onClose',async()=>{await agendador.parar()})
+   }
   }
   await registerPortfolioRoutes(app)
   await registerProfileRoutes(app)

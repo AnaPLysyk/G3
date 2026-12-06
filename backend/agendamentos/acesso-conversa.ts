@@ -3,6 +3,7 @@ export interface AcessoConversa {
  siteId: string
  reservaId: string
  hash: string
+ hashNotificacao?:string
  expiraEm: number
  revogado: boolean
 }
@@ -15,7 +16,8 @@ export function emitirAcesso(siteId:string,reservaId:string,agora:number,expiraE
 }
 export function validarAcesso(a:AcessoConversa,token:string,siteId:string,reservaId:string,agora:number) {
  if(a.revogado||a.expiraEm<=agora||a.siteId!==siteId||a.reservaId!==reservaId||!/^[A-Za-z0-9_-]{43}$/.test(token)||!(/^[a-f0-9]{64}$/.test(a.hash)))return false
- return timingSafeEqual(digest(token),Buffer.from(a.hash,'hex'))
+ const recebido=digest(token)
+ return timingSafeEqual(recebido,Buffer.from(a.hash,'hex'))||Boolean(a.hashNotificacao&&/^[a-f0-9]{64}$/.test(a.hashNotificacao)&&timingSafeEqual(recebido,Buffer.from(a.hashNotificacao,'hex')))
 }
 // Fragmento não entra em logs HTTP. A interface deverá trocar o token por autorização
 // restrita à reserva via HTTPS, removendo o fragmento antes de carregar recursos externos.

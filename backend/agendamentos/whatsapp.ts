@@ -13,7 +13,7 @@ export interface MensagemWhatsApp {
 }
 export type ResultadoWhatsApp = {estado:'aceito';idProvedor:string} | {estado:'bloqueado'|'falha'|'incerto';motivo:string}
 export async function enviarWhatsApp(c:ConfigWhatsApp,m:MensagemWhatsApp,transporte:typeof fetch=fetch):Promise<ResultadoWhatsApp>{
- if(!/^v\d+\.\d+$/.test(c.versao)||!/^\d{5,30}$/.test(c.telefoneId)||!c.token.trim()||!/^\d{8,15}$/.test(m.destinatario)||! /^[a-z0-9_]{1,100}$/.test(m.modelo)||! /^[a-z]{2}(?:_[A-Z]{2})?$/.test(m.idioma)||m.parametros.length>20||m.parametros.some(p=>!p.trim()||p.length>1024)|| (m.sufixoLink!==undefined&&!/^[A-Za-z0-9_-]{1,100}$/.test(m.sufixoLink)))return {estado:'bloqueado',motivo:'CONFIGURACAO_INVALIDA'}
+ if(!/^v\d+\.\d+$/.test(c.versao)||!/^\d{5,30}$/.test(c.telefoneId)||!c.token.trim()||!/^\d{8,15}$/.test(m.destinatario)||! /^[a-z0-9_]{1,100}$/.test(m.modelo)||! /^[a-z]{2}(?:_[A-Z]{2})?$/.test(m.idioma)||m.parametros.length>20||m.parametros.some(p=>!p.trim()||p.length>1024)|| (m.sufixoLink!==undefined&&!/^[A-Za-z0-9_.-]{1,100}$/.test(m.sufixoLink)))return {estado:'bloqueado',motivo:'CONFIGURACAO_INVALIDA'}
  const components:unknown[]=[]
  if(m.parametros.length)components.push({type:'body',parameters:m.parametros.map(text=>({type:'text',text}))})
  if(m.sufixoLink)components.push({type:'button',sub_type:'url',index:'0',parameters:[{type:'text',text:m.sufixoLink}]})
