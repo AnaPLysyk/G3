@@ -401,7 +401,7 @@ export interface AparenciaDoSite {
   tipoDeFundo:
     | 'solido' | 'degrade' | 'degrade-radial' | 'imagem' | 'gif' | 'video'
     | 'textura' | 'padrao' | 'estrelas' | 'animado'
-    | 'malha' | 'pontos' | 'grade' | 'ondas' | 'papel' | 'granulado' | 'aurora' | 'mesh'
+    | 'malha' | 'pontos' | 'grade' | 'ondas' | 'papel' | 'granulado' | 'aurora' | 'mesh' | 'fluido'
   corDeFundo: string
   imagemDeFundo: string
   posicaoDoFundo?: 'centro' | 'topo' | 'base'

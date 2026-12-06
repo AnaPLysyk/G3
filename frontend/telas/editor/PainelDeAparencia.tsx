@@ -100,6 +100,7 @@ const LADRILHOS_DE_FUNDO: Ladrilho[] = [
   { valor: 'papel', rotulo: 'Papel', estilo: { background: 'linear-gradient(180deg,#f3ecdc,#e9e0cc)' } },
   { valor: 'granulado', rotulo: 'Granulado', estilo: { background: 'repeating-conic-gradient(#8b8576 0 25%,#a49d8b 0 50%) 0 0/3px 3px' } },
   { valor: 'aurora', rotulo: 'Aurora', estilo: { background: 'radial-gradient(60% 60% at 15% 10%,#a78bfa,transparent 70%),radial-gradient(55% 55% at 85% 20%,#34d399,transparent 70%),#0f172a' } },
+  { valor: 'fluido', rotulo: 'Fluido imersivo', estilo: { background: 'linear-gradient(100deg,#160711 15%,#410b23 38%,#e09aaa 48%,#790d32 52%,#250918 63%,#160711 78%)' } },
   { valor: 'mesh', rotulo: 'Mesh', estilo: { background: 'radial-gradient(at 20% 15%,#f9a8d4,transparent 55%),radial-gradient(at 85% 10%,#93c5fd,transparent 55%),radial-gradient(at 15% 85%,#fde68a,transparent 55%),#fff' } },
   { valor: 'gif', rotulo: 'GIF', estilo: { background: 'linear-gradient(135deg,#ff8a5c,#ffd166)' } },
   { valor: 'video', rotulo: 'Vídeo', estilo: { background: 'linear-gradient(135deg,#2a3b4f,#7b97b3 60%,#17202b)' } },
@@ -373,7 +374,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
     : PALETAS_SUGERIDAS
   const fundoComMidia = a.tipoDeFundo === 'imagem' || a.tipoDeFundo === 'gif' || a.tipoDeFundo === 'video'
   const fundoComDegrade = a.tipoDeFundo === 'degrade' || a.tipoDeFundo === 'degrade-radial' || a.tipoDeFundo === 'animado'
-  const fundoEmPadrao = ['malha', 'pontos', 'grade', 'ondas', 'papel', 'granulado', 'aurora', 'mesh'].includes(a.tipoDeFundo)
+  const fundoEmPadrao = ['malha', 'pontos', 'grade', 'ondas', 'papel', 'granulado', 'aurora', 'mesh', 'fluido'].includes(a.tipoDeFundo)
   const midiaImportada = a.imagemDeFundo.startsWith('data:')
 
   if(camada==='fundo')return <div className="aparencia camada-direta" aria-label="Ajustes do fundo">
@@ -693,8 +694,8 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           )}
           {fundoEmPadrao && (
             <>
-              <div className="cores"><Cor rotulo="Cor do desenho" valor={a.corDoPadrao ?? a.corDeDestaque} aoMudar={(v) => mudarSite('corDoPadrao', v)} /></div>
-              <Deslizante rotulo="Escala do padrão" valor={a.escalaDoFundo ?? 100} minimo={40} maximo={300} passo={10} formato={(v) => `${v}%`} aoMudar={(v) => mudarSite('escalaDoFundo', v)} />
+              <div className="cores"><Cor rotulo={a.tipoDeFundo === 'fluido' ? 'Cor do líquido' : 'Cor do desenho'} valor={a.corDoPadrao ?? a.corDeDestaque} aoMudar={(v) => mudarSite('corDoPadrao', v)} /></div>
+              <Deslizante rotulo={a.tipoDeFundo === 'fluido' ? 'Espessura do fluxo' : 'Escala do padrão'} valor={a.escalaDoFundo ?? 100} minimo={40} maximo={300} passo={10} formato={(v) => `${v}%`} aoMudar={(v) => mudarSite('escalaDoFundo', v)} />
             </>
           )}
           {fundoComMidia && (
@@ -835,7 +836,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
           })),
         }))
         const herdar = () => mudarFundo({ tipoDeFundo: undefined, imagemDeFundo: undefined, inicioDoDegrade: undefined, fimDoDegrade: undefined, corSobreposta: undefined, opacidadeSobreposta: undefined, posicaoDoFundo: undefined, ajusteDoFundo: undefined })
-        const opcoes = LADRILHOS_DE_FUNDO.filter((ladrilho) => ['solido', 'degrade', 'degrade-radial', 'imagem', 'video', 'malha', 'pontos', 'aurora', 'mesh'].includes(ladrilho.valor))
+        const opcoes = LADRILHOS_DE_FUNDO.filter((ladrilho) => ['solido', 'degrade', 'degrade-radial', 'imagem', 'video', 'malha', 'pontos', 'aurora', 'mesh', 'fluido'].includes(ladrilho.valor))
         async function importarFundoDaSecao(evento: ChangeEvent<HTMLInputElement>) {
           const arquivo = evento.target.files?.[0]
           evento.target.value = ''

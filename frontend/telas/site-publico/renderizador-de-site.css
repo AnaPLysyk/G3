@@ -4299,3 +4299,12 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-alinha--centro{justify-self:center}
 .site-renderer__secao[data-disposicao=cinema]>.site-renderer__componentes>.site-componente--produto>:is(img,.site-produto__midia){min-height:0}
 @media(min-width:701px){.site-renderer__secao[data-disposicao=cinema] .site-componente--produto>.site-produto__texto{max-height:100%;overflow:auto}}
+
+/* Fluido decorativo opt-in: nao intercepta a agenda ou o editor. */
+.site-fluido-imersivo{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:clip;}
+.site-fluido-imersivo canvas{position:sticky;top:0;display:block;width:100%;height:min(100svh,100%);pointer-events:none;}
+
+.site-fluido-imersivo--local{z-index:-1;}
+.site-renderer[data-fundo="fluido"] .site-renderer__secao:not(.site-renderer__secao--fundo-proprio){background:transparent;}
+.site-renderer__secao > .site-fluido-imersivo{z-index:-1;}
+.site-renderer[data-fundo=fluido] .site-renderer__secao:not(.site-renderer__secao--fundo-proprio){background-color:transparent;}

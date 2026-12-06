@@ -94,7 +94,7 @@ export type TipoDeComponente = (typeof TIPOS_DE_COMPONENTE)[number]
 export type TipoDeFundo =
   | 'solido' | 'degrade' | 'degrade-radial' | 'imagem' | 'gif' | 'video'
   | 'textura' | 'padrao' | 'estrelas' | 'animado'
-  | 'malha' | 'pontos' | 'grade' | 'ondas' | 'papel' | 'granulado' | 'aurora' | 'mesh'
+  | 'malha' | 'pontos' | 'grade' | 'ondas' | 'papel' | 'granulado' | 'aurora' | 'mesh' | 'fluido'
 export type IntensidadeDaSombra = 'nenhuma' | 'suave' | 'forte'
 export type Composicao = 'editorial' | 'centralizada' | 'dividida' | 'panoramica' | 'minimalista' | 'grade'
 export type FormatoDeLista = 'grade' | 'lista' | 'destaque' | 'carrossel' | 'bento'

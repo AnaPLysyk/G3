@@ -110,3 +110,37 @@ test('no editor, a pessoa escolhe largura, rolagem e linhas em Aparência > Layo
   await expect(page.locator('.site-renderer__secao[data-altura="tela"]').first()).toBeVisible()
   await expect(editor.getByLabel('Mostrar no menu do cabeçalho')).toBeVisible()
 })
+
+test('fluido imersivo acompanha rolagem e nao captura cliques', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await abrirSitePublico(page, site => {
+    site.aparencia.tipoDeFundo = 'fluido'
+    site.aparencia.corDoPadrao = '#720d36'
+    site.aparencia.escalaDoFundo = 100
+    site.aparencia.movimento = 'suave'
+    site.aparencia.direcaoDeRolagem = 'vertical'
+  })
+  const canvas = page.locator('.site-fluido-imersivo canvas').first()
+  await expect(canvas).toBeVisible()
+  await expect(canvas).toHaveCSS('pointer-events', 'none')
+  await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => {
+    const pixels = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data
+    let total = 0
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 100) total++
+    return total
+  })).toBeGreaterThan(1000)
+  const altura = await canvas.evaluate(el => el.getBoundingClientRect().height)
+  expect(altura).toBeLessThanOrEqual(801)
+  await page.evaluate(() => window.scrollTo(0, 600))
+  await expect.poll(() => canvas.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForTimeout(100)
+  const quadro = await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+  await page.waitForTimeout(150)
+  expect(await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL())).toBe(quadro)
+})
+
+test('fundo comum nao cria o canvas do fluido', async ({ page }) => {
+  await abrirSitePublico(page, site => { site.aparencia.tipoDeFundo = 'solido' })
+  await expect(page.locator('.site-fluido-imersivo')).toHaveCount(0)
+})

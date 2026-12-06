@@ -2663,6 +2663,7 @@ components:
                 - granulado
                 - aurora
                 - mesh
+                - fluido
             imagemDeFundo:
               type: string
               maxLength: 700000
@@ -3273,6 +3274,7 @@ components:
                                 - granulado
                                 - aurora
                                 - mesh
+                                - fluido
                             imagemDeFundo:
                               type: string
                               maxLength: 700000
@@ -3529,6 +3531,7 @@ components:
                     - granulado
                     - aurora
                     - mesh
+                    - fluido
                 corDeFundo:
                   type: string
                   maxLength: 30
