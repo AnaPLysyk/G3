@@ -8,7 +8,7 @@ export interface ConfigAgendamento {
   servicos: {id:string;nome:string;precoCentavos:number;duracao:number}[]
   profissionais: {id:string;nome:string}[]
 }
-export interface ReservaDemo { id:string; data:string; horario:string; profissional:string; servico:string; duracao:number; status:'solicitado'|'confirmado'|'cancelado'; nome:string }
+export interface ReservaDemo { id:string; data:string; horario:string; profissional:string; servico:string; duracao:number; status:'solicitado'|'confirmado'|'cancelado'; nome:string; canceladoEm?:number }
 export const minutos=(h:string)=>{const m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(h);return m?Number(m[1])*60+Number(m[2]):NaN}
 export const horario=(m:number)=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 export const diaLocal=(agora=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(agora)
