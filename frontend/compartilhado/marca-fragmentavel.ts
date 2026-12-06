@@ -49,6 +49,20 @@ export function normalizarMarca(valor: unknown): ConfigDaMarca {
   }
 }
 
+// O inspetor e o renderizador usam a mesma definição de movimento da marca.
+export function efeitosAtivosDaMarca(config: ConfigDaMarca): string[] {
+  if (config.efeitoVisual === 'flutuacao') return ['Flutuação']
+  if (config.efeitoVisual === 'pulsacao') return ['Pulsação']
+  if (config.efeitoVisual === 'revelacao') return ['Revelação']
+  return [
+    ...(config.abertura ? ['Formação'] : []),
+    ...(config.repulsao ? ['Reação ao cursor'] : []),
+    ...(config.rupturaNaRolagem ? ['Fragmentação na rolagem'] : config.ruptura ? ['Ruptura periódica'] : []),
+  ]
+}
+
+export const MARCA_ESTATICA = { efeitoVisual: 'fragmentacao', abertura: false, repulsao: false, ruptura: false, rupturaNaRolagem: false } as const
+
 interface Triangulo {
   p: [number, number, number, number, number, number]
   x: number; y: number // centro, em pixels da imagem original

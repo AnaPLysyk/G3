@@ -312,6 +312,15 @@ test('marca animada legada respeita controles e permite reutilizar malha persona
  await expect(painel.getByText('2 triângulos personalizados',{exact:true})).toBeVisible()
  await page.getByRole('button',{name:'Salvar rascunho'}).click()
  await expect.poll(()=>captura.corpo?.conteudo.website.paginas[0].secoes[0].componentes[0].marca).toMatchObject({abertura:true,ruptura:true,rupturaNaRolagem:false,controlesFora:false,forca:35,raio:180,malha,malhaLargura:200})
+ const semEfeito=page.locator('.inspetor-movimento').getByRole('button',{name:'Sem efeito',exact:true})
+ await expect(semEfeito).toHaveAttribute('aria-pressed','false')
+ await semEfeito.click()
+ await expect(semEfeito).toHaveAttribute('aria-pressed','true')
+ await page.getByRole('button',{name:'Salvar rascunho'}).click()
+ await expect.poll(()=>captura.corpo?.conteudo.website.paginas[0].secoes[0].componentes[0]).toMatchObject({marca:{abertura:false,repulsao:false,ruptura:false,rupturaNaRolagem:false,malha,malhaLargura:200},estilo:{animacaoDeEntrada:'nenhuma',efeitoAoPassar:'nenhum'}})
+ await page.getByRole('button',{name:'Ver prévia da publicação'}).click()
+ await expect(page.locator('.site-marca canvas')).toHaveCount(0)
+ await expect(page.locator('.site-marca img')).toHaveCSS('opacity','1')
 })
 
 test('cascata genérica aceita sobreposição criada pelo usuário sem foto de modelo',async({page})=>{

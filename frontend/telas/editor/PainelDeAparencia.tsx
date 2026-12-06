@@ -53,7 +53,7 @@ import { TIPOS_COM_FORMATO, ROTULO_COMPONENTE } from './catalogo-de-componentes'
 import { FRAGMENTOS_PADRAO, normalizarFragmentos, type ConfigDeFragmentos } from '../../compartilhado/fragmentos-metalicos'
 import { importarParticula } from './importar-particula'
 import { FORMAS_DE_PARTICULA,normalizarMistura,type FormaDeParticula } from '../../compartilhado/catalogo-de-particulas'
-import { marcaComPadraoDaG3, normalizarMarca, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
+import { marcaComPadraoDaG3, normalizarMarca, MARCA_ESTATICA, type ConfigDaMarca } from '../../compartilhado/marca-fragmentavel'
 import { importarImagem } from './importar-imagem'
 import { CampoDeImagem } from './PainelDeConteudo'
 import type { Edicao } from './EditorDeSite'
@@ -563,7 +563,7 @@ export default function PainelDeAparencia({ edicao, aoErrar, camada=null }: { ed
             const mudarMarca = (alteracao: Partial<ConfigDaMarca>) =>
               edicao.atualizarComponente(componente.id, (atual) => ({ ...atual, marca: { ...marcaComPadraoDaG3(atual.marca, secao?.id), ...alteracao } }))
             const presets: {nome:string;icone:string;apoio:string;config:Partial<ConfigDaMarca>}[] = [
-              {nome:'Estática',icone:'▣',apoio:'Sem movimento',config:{efeitoVisual:'fragmentacao',abertura:false,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
+              {nome:'Estática',icone:'▣',apoio:'Sem movimento',config:MARCA_ESTATICA},
               {nome:'Formação',icone:'◈',apoio:'Monta ao entrar',config:{efeitoVisual:'fragmentacao',abertura:true,repulsao:false,ruptura:false,rupturaNaRolagem:false}},
               {nome:'Interativa',icone:'⌖',apoio:'Reage ao cursor',config:{efeitoVisual:'fragmentacao',abertura:false,repulsao:true,ruptura:false,rupturaNaRolagem:false,forca:70,raio:125}},
               {nome:'Explosão',icone:'✳',apoio:'Ruptura periódica',config:{efeitoVisual:'fragmentacao',abertura:true,repulsao:false,ruptura:true,rupturaNaRolagem:false}},

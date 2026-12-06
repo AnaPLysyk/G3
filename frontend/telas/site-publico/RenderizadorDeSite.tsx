@@ -5,7 +5,7 @@ import { registrarDesempenho, acompanharPermanencia } from './desempenho-publico
 import EfeitoDoCursor from './EfeitoDoCursor'
 import {resolverColecao} from '../../compartilhado/colecoes-do-site'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react'
-import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
+import { iniciarMarca, marcaComPadraoDaG3, normalizarMarca, efeitosAtivosDaMarca, type ControleDaMarca } from '../../compartilhado/marca-fragmentavel'
 import JornadaDeMissoes from './JornadaDeMissoes'
 import Cena3D from './Cena3D'
 import AgendaDemo from './AgendaDemo'
@@ -267,12 +267,14 @@ function MarcaAnimada({ url, nome, config, semMovimento, controlesFora }: { url:
   const controle = useRef<ControleDaMarca | null>(null)
   const [animada, setAnimada] = useState(false)
   const [pausada, setPausada] = useState(false)
-  const chave = JSON.stringify(normalizarMarca(config))
+  const marca = normalizarMarca(config)
+  const ativa = efeitosAtivosDaMarca(marca).length > 0
+  const chave = JSON.stringify(marca)
   const reduzido = semMovimento || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const img = imagem.current
     const canvas = tela.current
-    if (!img || !canvas) return
+    if (!ativa || !img || !canvas) { setAnimada(false); setPausada(false); return }
     let ativo = true
     const ligar = () => {
       if (!ativo) return
@@ -281,9 +283,9 @@ function MarcaAnimada({ url, nome, config, semMovimento, controlesFora }: { url:
       setAnimada(Boolean(controle.current))
     }
     if (img.complete && img.naturalWidth) ligar(); else img.addEventListener('load', ligar, { once: true })
-    return () => { ativo = false; controle.current?.parar(); controle.current = null }
-  }, [url, chave, reduzido])
-  const controles = animada && !reduzido ? (
+    return () => { ativo = false; img.removeEventListener('load', ligar); controle.current?.parar(); controle.current = null }
+  }, [url, chave, reduzido, ativa])
+  const controles = ativa && animada && !reduzido ? (
     <div className="site-marca__controles">
       <button type="button" onClick={(evento) => { evento.stopPropagation(); controle.current?.reconstruir(); setPausada(false) }}>↻ Reconstruir marca</button>
       <button type="button" aria-pressed={pausada} onClick={(evento) => { evento.stopPropagation(); setPausada(Boolean(controle.current?.alternarPausa())) }}>{pausada ? '▷ Continuar' : 'Ⅱ Pausar'}</button>
@@ -293,18 +295,18 @@ function MarcaAnimada({ url, nome, config, semMovimento, controlesFora }: { url:
   if (controlesFora) {
     return (
       <>
-        <div className="site-marca" data-animada={animada ? '1' : undefined}>
+        <div className="site-marca" data-animada={ativa && animada ? '1' : undefined}>
           <img ref={imagem} className="site-marca__imagem" src={url} alt={nome} crossOrigin={url.startsWith('http') ? 'anonymous' : undefined} />
-          <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />
+          {ativa && <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />}
         </div>
         {controles}
       </>
     )
   }
   return (
-    <div className="site-marca" data-animada={animada ? '1' : undefined}>
+    <div className="site-marca" data-animada={ativa && animada ? '1' : undefined}>
       <img ref={imagem} className="site-marca__imagem" src={url} alt={nome} crossOrigin={url.startsWith('http') ? 'anonymous' : undefined} />
-      <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />
+      {ativa && <canvas ref={tela} className="site-marca__canvas" aria-hidden="true" />}
       {controles}
     </div>
   )
