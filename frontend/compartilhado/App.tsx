@@ -586,7 +586,7 @@ function AreaDoUsuario({ aoSair }: { aoSair: () => void }) {
               return (
                 <li key={site.endereco} className={atual ? 'barra-site barra-site-atual' : 'barra-site'}>
                   <div className="barra-site-nome">
-                    <strong><PontoDeSituacao situacao={situacao} />{nome}</strong>
+                    <strong><PontoDeSituacao situacao={situacao} /><span className="barra-site-titulo" title={nome}>{nome}</span></strong>
                     {(atual || site.suspenso) && <small>{[atual && 'Editando', site.suspenso && situacao.texto].filter(Boolean).join(' · ')}</small>}
                   </div>
                   <div className="barra-site-acoes">

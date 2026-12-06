@@ -343,28 +343,49 @@ test('conta comum cria um segundo site, alterna entre os dois e visita o publica
   await expect(editor).toBeVisible({ timeout: 20_000 })
 
   // Primeiro site: dá nome e publica.
-  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Site Um')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Engenharia e Desenvolvimento de Projetos Digitais')
   await editor.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(editor.locator('.site-editor__mensagem')).toContainText('Alterações salvas e publicadas.')
 
   // Segundo site: nasce em branco e como rascunho; o primeiro continua publicado.
   await page.getByRole('button', { name: /Meus sites/ }).click()
   const painel = page.getByRole('region', { name: 'Meus sites' })
-  await expect(painel).toContainText('Site Um')
+  await expect(painel).toContainText('Engenharia e Desenvolvimento de Projetos Digitais')
   await painel.getByRole('button', { name: '+ Novo site' }).click()
   await expect(page.getByLabel('Seu portfólio')).toContainText('Rascunho')
-  await expect(page.locator('.site-renderer__marca > .site-editavel')).not.toHaveText('Site Um')
-  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Site Dois')
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).not.toHaveText('Engenharia e Desenvolvimento de Projetos Digitais')
+  await escreverNaPrevia(page.locator('.site-renderer__marca > .site-editavel'), 'Barbearia e Atendimento Profissional Especializado')
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click()
   await expect(editor.locator('.site-editor__mensagem')).toBeVisible()
 
   // A lista mostra os dois; só o publicado tem "Visitar"; voltar ao primeiro recarrega o conteúdo dele.
   await page.getByRole('button', { name: /Meus sites/ }).click()
-  await expect(painel).toContainText('Site Um')
-  await expect(painel).toContainText('Site Dois')
+  await expect(painel).toContainText('Engenharia e Desenvolvimento de Projetos Digitais')
+  await expect(painel).toContainText('Barbearia e Atendimento Profissional Especializado')
   await expect(painel.getByRole('link', { name: 'Visitar' })).toHaveCount(1)
-  await painel.locator('li', { hasText: 'Site Um' }).getByRole('button', { name: 'Editar' }).click()
-  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('Site Um')
+  // Nomes completos ocupam uma linha própria, inclusive quando precisam quebrar.
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(painel).toBeVisible()
+    const medidas = await painel.locator('.barra-site').evaluateAll(linhas => linhas.map(linha => {
+      const titulo = linha.querySelector<HTMLElement>('.barra-site-titulo')!
+      const acoes = linha.querySelector<HTMLElement>('.barra-site-acoes')!
+      const range = document.createRange()
+      range.selectNodeContents(titulo)
+      const area = titulo.getBoundingClientRect()
+      return {
+        nomeInteiro: [...range.getClientRects()].every(r => r.left >= area.left - 1 && r.right <= area.right + 1),
+        acoesAbaixo: acoes.getBoundingClientRect().top >= area.bottom - 1,
+        semRolagem: linha.scrollWidth <= linha.clientWidth + 1,
+      }
+    }))
+    expect(medidas).toHaveLength(2)
+    for (const item of medidas) expect(item).toEqual({ nomeInteiro: true, acoesAbaixo: true, semRolagem: true })
+    expect(await painel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await painel.locator('li', { hasText: 'Engenharia e Desenvolvimento de Projetos Digitais' }).getByRole('button', { name: 'Editar' }).click()
+  await expect(page.locator('.site-renderer__marca > .site-editavel')).toHaveText('Engenharia e Desenvolvimento de Projetos Digitais')
   await expect(page.getByLabel('Seu portfólio')).toContainText('Publicado')
 })
 

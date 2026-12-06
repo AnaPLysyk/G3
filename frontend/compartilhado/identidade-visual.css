@@ -1297,12 +1297,16 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 /* Meus sites: lista leve, sem cartões. Ações em forma de link; o site aberto leva um marcador. */
 .barra-leve { gap: 6px; padding: 12px 14px; }
 .barra-sites { width: min(320px, calc(100vw - 32px)); }
+.barra-sites[aria-label="Meus sites"] { width: min(420px, calc(100vw - 32px)); overflow-x: hidden; }
 
 .barra-sites ul { gap: 2px; }
 
 .barra-sites .barra-site {
-  align-items: flex-start;
-  padding: 8px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 5px;
+  padding: 9px 0;
   border: 0;
   border-bottom: 1px solid rgba(155, 176, 219, 0.1);
 }
@@ -1310,11 +1314,13 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .barra-sites .barra-site:last-child { border-bottom: 0; }
 
 .barra-site-nome { display: grid; min-width: 0; }
-.barra-site-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.barra-site-nome small { color: #9aa8c2; }
-.barra-sites .barra-site-atual .barra-site-nome strong::before { content: '● '; color: #6ea8ff; font-size: 0.85em; }
+.barra-site-nome strong { min-width: 0; font-weight: 600; line-height: 1.35; }
+.barra-site-titulo { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.barra-site-nome small { color: #9aa8c2; padding-left: 16px; }
 
-.barra-site-acoes { display: flex; align-items: center; gap: 10px; padding-top: 1px; }
+
+.barra-site-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 1px 0 0 16px; min-width: 0; }
+.barra-site-acoes > * { flex: 0 0 auto; }
 
 /* Visual leve compartilhado por Minha conta e Meus sites: botões viram links, campos só com linha embaixo. */
 .barra-conta-seguranca.barra-leve button,
@@ -1783,6 +1789,7 @@ html.modo-previa-publicacao .barra-conta { display: none; }
     bottom: 112px;
     width: auto;
   }
+  .barra-sites[aria-label="Meus sites"] { width: auto; max-width: 420px; }
 }
 
 /* Telas médias: a barra fica só sob a prévia (o painel lateral tem 460px) e quebra em linhas se faltar espaço. */
@@ -1811,7 +1818,8 @@ html.modo-previa-publicacao .barra-conta { display: none; }
 .barra-ponto--vermelho { background: var(--ds-vermelho); }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .barra-conta button.barra-icone { display: inline-flex; align-items: center; justify-content: center; padding: 7px 9px; }
-.barra-site-nome strong { display: flex; align-items: center; }
+.barra-site-nome strong { display: flex; align-items: flex-start; }
+.barra-site-nome .barra-ponto { margin-top: .35em; }
 
 .link-visitar-site{display:inline-flex!important;align-items:center;gap:5px;white-space:nowrap}
 .barra-sessao-revogada{position:fixed;z-index:10000;left:50%;bottom:72px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:12px;border:1px solid var(--linha,#475569);border-radius:10px;background:var(--painel,#152033);color:var(--texto,#f1f5f9);box-shadow:0 8px 25px #0005;font-size:.85rem}
