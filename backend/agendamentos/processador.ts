@@ -1,4 +1,5 @@
 import {createHmac,createHash} from 'node:crypto'
+import {atualizarEncaixes,expirarEncaixes,type ConfigAgendaReal} from './servico.js'
 import {FilaAgenda,type Entrega} from './fila.js'
 import type {RepositorioAgenda} from './repositorio.js'
 import type {Evento} from './fluxo.js'
@@ -22,6 +23,7 @@ export class ProcessadorAgenda{
  }
  private async preparar(siteId:string,e:Entrega):Promise<MensagemWhatsApp|undefined>{
   return this.repo.alterar(siteId,a=>{
+   expirarEncaixes(a,this.agora())
    const av=a.avisos.find(x=>x.chave===e.aviso.chave&&x.tentativa===e.tentativa&&x.situacao==='enviando')
    const reg=a.reservas.find(x=>x.reserva.id===e.registro.reserva.id)
    if(!av||!reg)return undefined
@@ -48,7 +50,8 @@ export class ProcessadorAgenda{
    return {destinatario,modelo,idioma:'pt_BR',parametros:[textoEvento(e),new Date(r.inicio).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})],...(sufixoLink?{sufixoLink}:{})}
   })
  }
- async processar(siteId:string,limite=20){
+ async processar(siteId:string,limite=20,c?:ConfigAgendaReal){
+  if(c)await this.repo.alterar(siteId,a=>atualizarEncaixes(a,c,this.agora()))
   const resultados:ResultadoWhatsApp[]=[]
   for(let i=0;i<Math.min(100,Math.max(0,limite));i++){
    const e=await this.fila.reservar(siteId);if(!e)break

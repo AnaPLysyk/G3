@@ -18,6 +18,7 @@ export interface AvisoPersistido extends Aviso {
  entrega?:{status:'sent'|'delivered'|'read'|'failed';em:number}
 }
 export interface EstadoAgenda {
+ vagasLiberadas?: {profissionalId:string;inicio:number;fim:number}[]
  configPrivada?: import('./gestao.js').ConfigPrivadaAgenda
  reservas:RegistroReserva[]
  eventos:RegistroEvento[]

@@ -65,3 +65,26 @@ test('HTTP: fluxo de encaixe exige credencial e separa sites e profissionais',as
   assert.equal((await action('aceitar_encaixe',2,{'x-agendamento-token':token})).json().reserva.estado,'confirmado')
  }finally{await app.close()}
 })
+
+test('oferta vencida passa ao próximo cliente em transação, sem duplicar eventos',async()=>{
+ let now=t
+ const repo=new AgendaMemoria(),s=new ServicoAgenda(repo,()=>now)
+ const reserva=await s.solicitar('s1',c,{...pedido,inicio:slot})
+ const a=await s.solicitarEncaixe('s1',c,{...pedido,telefone:'5551900000001'})
+ now+=1000
+ const b=await s.solicitarEncaixe('s1',c,{...pedido,telefone:'5551900000002'})
+ await s.agir('s1',reserva.reserva.id,gestor,{tipo:'cancelar'},1,c)
+ const ofertado=await s.consultar('s1',a.reserva.id,gestor,c)
+ now=ofertado.reserva.encaixe.ofertaAte+1
+ // A fila pode expirar sem configuração; a vaga liberada permanece registrada.
+ const {FilaAgenda}=await import('../../backend/agendamentos/fila.ts')
+ await new FilaAgenda(repo,()=>now).reservar('s1')
+ const [x,y]=await Promise.all([s.consultar('s1',a.reserva.id,gestor,c),s.consultar('s1',b.reserva.id,gestor,c)])
+ assert.equal(x.reserva.estado,'expirado')
+ assert.equal(y.reserva.estado,'encaixe_ofertado')
+ assert.equal(y.reserva.inicio,slot)
+ const dados=await repo.ler('s1')
+ assert.equal(dados.eventos.filter(e=>e.reservaId===b.reserva.id&&e.evento==='encaixe_ofertado').length,1)
+ assert.equal(dados.vagasLiberadas.length,0)
+ assert.ok(dados.avisos.filter(e=>e.reservaId===a.reserva.id&&e.evento==='encaixe_ofertado').every(e=>e.situacao==='cancelado'))
+})

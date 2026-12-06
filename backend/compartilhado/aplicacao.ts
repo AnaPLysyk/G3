@@ -334,10 +334,7 @@ export const buildApp = async (options: {
   await registerContatoRoutes(app, repositorioPlataforma, enviadorEmail, controleDePublicacao)
   if(options.agendaPiloto) {
    const agendaRepo=new AgendaMemoria()
-   await registrarAgenda(app,{
-    servico:new ServicoAgenda(agendaRepo,options.agendaRelogioPiloto),
-    gestao:new GestaoAgenda(agendaRepo,options.agendaRelogioPiloto),
-    sitePublicado:async endereco=>{
+   const sitePublicado=async(endereco:string)=>{
       const p=await repositorioPlataforma.buscarPortfolioPublicado(endereco)
       if(!p || (controleDePublicacao && await controleDePublicacao.siteDoPortfolioSuspenso(p)))return undefined
       const agendas=p.conteudo.website?.paginas.flatMap(p=>p.secoes).filter(s=>s.visivel!==false).flatMap(s=>s.componentes).filter(c=>c.tipo==='formulario'&&c.agendamento?.demonstrativo===false)??[]
@@ -345,7 +342,11 @@ export const buildApp = async (options: {
       const c=agendas[0].agendamento!
       const privada=preferenciasAgenda(await agendaRepo.ler(p.id))
       return {id:p.id,config:{...c,profissionais:c.profissionais.map(x=>({id:x.id,aceitaWhatsApp:privada.profissionais.some(y=>y.id===x.id&&y.aceitaWhatsApp)})),lembretes:privada.lembretes}}
-    },
+    }
+   await registrarAgenda(app,{
+    servico:new ServicoAgenda(agendaRepo,options.agendaRelogioPiloto),
+    gestao:new GestaoAgenda(agendaRepo,options.agendaRelogioPiloto),
+    sitePublicado,
     equipe:async(req,siteId)=>{
       try{
         const sessao=await req.jwtVerify<DadosSessao>()
@@ -364,8 +365,8 @@ export const buildApp = async (options: {
     const worker=new ProcessadorAgenda(agendaRepo,piloto.config,piloto.transporte,options.agendaRelogioPiloto)
     const agendador=new AgendadorAgenda(async()=>{
       for(const endereco of piloto.enderecos){
-       const p=await repositorioPlataforma.buscarPortfolioPublicado(endereco)
-       if(p&&!(controleDePublicacao&&await controleDePublicacao.siteDoPortfolioSuspenso(p)))await worker.processar(p.id)
+       const site=await sitePublicado(endereco)
+       if(site)await worker.processar(site.id,20,site.config)
       }
     },Math.max(100,piloto.intervaloMs??15000),()=>app.log.warn('Falha no ciclo piloto de avisos'))
     app.addHook('onReady',async()=>{agendador.iniciar()})

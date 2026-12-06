@@ -44,6 +44,8 @@ export function expirarEncaixes(a:EstadoAgenda,agora:number){
  for(const {reserva:r} of a.reservas){
   if(!r.encaixe||!['aguardando_encaixe','encaixe_ofertado'].includes(r.estado))continue
   if(agora>=r.encaixe.limite||r.estado==='encaixe_ofertado'&&agora>=Math.min(r.encaixe.ofertaAte??0,r.inicio)){
+   if(r.estado==='encaixe_ofertado'&&r.inicio>agora)(a.vagasLiberadas??=[]).push({profissionalId:r.profissionalId,inicio:r.inicio,fim:r.fim})
+   for(const av of a.avisos)if(av.reservaId===r.id&&av.evento==='encaixe_ofertado'&&av.situacao==='pendente')av.situacao='cancelado'
    r.estado='expirado';r.revisao++;eventoEncaixe(a,r,'encaixe_expirado','gestor',agora)
   }
  }
@@ -61,9 +63,15 @@ function vagaEncaixe(a:EstadoAgenda,c:ConfigAgendaReal,reg:RegistroReserva,agora
 function oferecerEncaixe(a:EstadoAgenda,reg:RegistroReserva,vaga:{inicio:number;fim:number},agora:number,papel:'profissional'|'gestor'){
  const r=reg.reserva;r.inicio=vaga.inicio;r.fim=vaga.fim;r.estado='encaixe_ofertado';r.revisao++;r.encaixe!.ofertaAte=Math.min(r.encaixe!.limite,vaga.inicio,agora+5*60000);eventoEncaixe(a,r,'encaixe_ofertado',papel,agora)
 }
-function oferecerCancelamento(a:EstadoAgenda,c:ConfigAgendaReal,liberada:Reserva,agora:number){
+function oferecerCancelamento(a:EstadoAgenda,c:ConfigAgendaReal,liberada:Pick<Reserva,'profissionalId'|'inicio'|'fim'>,agora:number){
  const fila=a.reservas.filter(x=>x.reserva.estado==='aguardando_encaixe'&&x.reserva.profissionalId===liberada.profissionalId).sort((x,y)=>x.reserva.encaixe!.solicitadoEm-y.reserva.encaixe!.solicitadoEm)
  for(const reg of fila){const v=vagaEncaixe(a,c,reg,agora,liberada.inicio);if(v&&v.fim<=liberada.fim){oferecerEncaixe(a,reg,v,agora,'gestor');break}}
+}
+export function atualizarEncaixes(a:EstadoAgenda,c:ConfigAgendaReal,agora:number){
+ expirarEncaixes(a,agora)
+ const liberadas=a.vagasLiberadas??[]
+ a.vagasLiberadas=[]
+ for(const v of liberadas)if(v.inicio>agora)oferecerCancelamento(a,c,v,agora)
 }
 export class ServicoAgenda {
  constructor(private repo:RepositorioAgenda,private agora=()=>Date.now()){}
@@ -73,7 +81,7 @@ export class ServicoAgenda {
   if(!c.dias.includes(h.dia)||h.min>=horaMin(c.fechamento)||h.min+s.duracao>horaMin(c.fechamento))throw new Error('HORARIO_INVALIDO')
   const limite=Math.min(agora+p.espera*60000,Math.floor((agora-3*3600000)/86400000)*86400000+3*3600000+horaMin(c.fechamento)*60000)
   return this.repo.alterar(siteId,a=>{
-   expirarEncaixes(a,agora)
+   atualizarEncaixes(a,c,agora)
    if(a.reservas.some(x=>x.telefone===telefone&&x.reserva.profissionalId===p.profissionalId&&['aguardando_encaixe','encaixe_ofertado'].includes(x.reserva.estado)))throw new Error('RESERVA_INVALIDA_OU_CONFLITO')
    const id=randomUUID(),r:Reserva={id,siteId,profissionalId:p.profissionalId,clienteId:randomUUID(),inicio:agora,fim:agora+s.duracao*60000,estado:'aguardando_encaixe',revisao:1,encaixe:{solicitadoEm:agora,limite},lembretes:c.lembretes,clienteAceitaWhatsApp:p.aceitaWhatsApp,profissionalAceitaWhatsApp:prof.aceitaWhatsApp}
    const {token,acesso}=emitirAcesso(siteId,id,agora,limite+86400000)
@@ -86,7 +94,7 @@ export class ServicoAgenda {
   const nome=p.nome.trim(),telefone=normalizarCelular(p.telefone)
   if(!nome||nome.length>80||!telefone||typeof p.aceitaWhatsApp!=='boolean')throw new Error('DADOS_INVALIDOS')
   return this.repo.alterar(siteId,a=>{
-   expirarEncaixes(a,agora)
+   atualizarEncaixes(a,c,agora)
    const id=randomUUID(),r:Reserva={id,siteId,profissionalId:p.profissionalId,clienteId:randomUUID(),inicio:p.inicio,fim,estado:'solicitado',revisao:1,lembretes:c.lembretes,clienteAceitaWhatsApp:p.aceitaWhatsApp,profissionalAceitaWhatsApp:c.profissionais.find(x=>x.id===p.profissionalId)!.aceitaWhatsApp}
    const resultado=criarReserva(r,a.reservas.map(x=>x.reserva),agora)
    const {token,acesso}=emitirAcesso(siteId,id,agora,Math.min(fim+86400000,agora+30*86400000))
@@ -96,14 +104,14 @@ export class ServicoAgenda {
    return {reserva:r,token}
   })
  }
- async consultar(siteId:string,id:string,ator:Ator){
+ async consultar(siteId:string,id:string,ator:Ator,c?:ConfigAgendaReal){
   const agora=this.agora()
-  return this.repo.alterar(siteId,a=>{const reg=buscar(a,id);autorizar(reg,ator,agora);expirarEncaixes(a,agora);return {reserva:reg.reserva,eventos:a.eventos.filter(e=>e.reservaId===id)}})
+  return this.repo.alterar(siteId,a=>{const reg=buscar(a,id);autorizar(reg,ator,agora);if(c)atualizarEncaixes(a,c,agora);else expirarEncaixes(a,agora);return {reserva:reg.reserva,eventos:a.eventos.filter(e=>e.reservaId===id)}})
  }
  async agir(siteId:string,id:string,ator:Ator,acao:Acao,revisao:number,c:ConfigAgendaReal){
   const agora=this.agora()
   return this.repo.alterar(siteId,a=>{
-   const reg=buscar(a,id);autorizar(reg,ator,agora);expirarEncaixes(a,agora)
+   const reg=buscar(a,id);autorizar(reg,ator,agora);atualizarEncaixes(a,c,agora)
    const r=reg.reserva
    if(acao.tipo==='oferecer_encaixe'||acao.tipo==='aceitar_encaixe'||acao.tipo==='recusar_encaixe'){
     if(r.revisao!==revisao)throw new Error('REVISAO_CONFLITANTE')
@@ -138,7 +146,7 @@ export class ServicoAgenda {
   })
  }
  async horarios(siteId:string,c:ConfigAgendaReal,servicoId:string,profissionalId:string,inicios:number[]){
-  const agora=this.agora(),a=await this.repo.alterar(siteId,a=>{expirarEncaixes(a,agora);return a})
+  const agora=this.agora(),a=await this.repo.alterar(siteId,a=>{atualizarEncaixes(a,c,agora);return a})
   return inicios.slice(0,300).map(inicio=>{
    try{const fim=fimValido(c,servicoId,profissionalId,inicio,agora);return {inicio,disponivel:semConflito({id:'consulta',siteId,profissionalId,inicio,fim} as Reserva,a.reservas.map(x=>x.reserva))}}
    catch{return {inicio,disponivel:false}}
