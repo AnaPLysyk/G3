@@ -1,10 +1,5 @@
-# Protótipos VESTA
+# VESTA
 
-Documentos de site recuperados dos protótipos locais do Prumo G3. Contêm somente a propriedade `website`, sem perfil de conta, editor privado, credenciais ou dados de usuário.
+Documento de referência do site VESTA SPORT, consolidado a partir da variante HD mais recente. Mantém somente a propriedade `website`, sem dados de conta. O histórico das versões anteriores está no Git.
 
-- `vesta-v4.json`: versão de evolução da passarela.
-- `vesta-sport.json`: conceito esportivo.
-- `vesta-cinematografica.json`: conceito cinematográfico.
-- `vesta-hd.json`: variante HD.
-
-São referências de design, não sites publicados nem modelos adicionados automaticamente ao catálogo. Algumas mídias utilizam URLs externas e podem exigir revisão de disponibilidade e licenciamento antes de comercialização. Os arquivos não efetuam alterações no banco de dados.
+O arquivo `vesta.json` é a única referência mantida e validada pelo teste de contrato. Não publica sites nem altera o banco de dados. Mídias externas exigem revisão de disponibilidade e licenciamento antes de uso comercial.

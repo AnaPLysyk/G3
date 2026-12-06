@@ -10,7 +10,7 @@ test('protótipos VESTA preservados são documentos compatíveis com o contrato 
  registerOpenApiSchemas(app)
  app.post('/validar',{schema:{body:{$ref:'PortfolioDocument#'}}},async()=>({ok:true}))
  try{
-  for(const f of ['vesta-v4','vesta-sport','vesta-cinematografica','vesta-hd']){
+  for(const f of ['vesta']){
    const website=JSON.parse(await readFile(new URL('../../docs/exemplos/vesta/'+f+'.json',import.meta.url),'utf8'))
    assert.ok(website.paginas.length,f)
    const r=await app.inject({method:'POST',url:'/validar',payload:{...criarPortfolioInicialEmBranco(),website}})

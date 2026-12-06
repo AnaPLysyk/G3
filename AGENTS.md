@@ -167,6 +167,14 @@ Evitar:
 
 Antes de criar, pesquise. Antes de duplicar, reutilize. Antes de abstrair, prove a necessidade.
 
+### Higiene obrigatória do workspace
+
+- Trabalhe no checkout principal, na branch `dev`. Use worktree auxiliar somente se houver necessidade de isolamento comprovada; remova-o ao concluir, depois de confirmar que os commits foram integrados e que não existem alterações pendentes.
+- Não crie cópias de código, snapshots de versões, arquivos de diagnóstico, scripts descartáveis, capturas ou logs na raiz ou em pastas de código. Use o diretório temporário do sistema ou a saída padrão dos testes, limpe os artefatos gerados ao final e preserve apenas evidências exigidas.
+- O Git é o histórico de versões. Mantenha uma única fonte de verdade para cada componente, modelo, fixture e documento; não crie backups redundantes nem arquivos com sufixos de versão ou temporários. Reutilize os recursos existentes.
+- Antes de concluir, verifique `git status --short`, `git diff --check` e os worktrees criados na tarefa. Não use `git add .` indiscriminadamente; versione apenas arquivos necessários. Não apague alterações de terceiros, dados únicos ou credenciais.
+- Mantenha apenas `dev` e `main` como branches permanentes. Valide em `dev` antes de promover para `main`, conforme autorização e critérios de entrega.
+
 ## Organização Modular (obrigatória)
 
 Esta organização é obrigatória para toda implementação futura: arquivo novo nasce na pasta da sua responsabilidade; mover ou renomear exige atualizar imports, as listas de carregamento, os testes e a documentação na mesma mudança.
