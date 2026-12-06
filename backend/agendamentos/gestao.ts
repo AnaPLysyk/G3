@@ -13,7 +13,7 @@ export class GestaoAgenda{
   const a=await this.repo.ler(siteId)
   return {
    reservas:a.reservas.map(({reserva,nome,servicoId})=>({reserva,nome,servicoId})).sort((x,y)=>x.reserva.inicio-y.reserva.inicio),
-   avisos:a.avisos.map(({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo})=>({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo})),
+   avisos:a.avisos.map(({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo,entrega})=>({chave,reservaId,evento,destinatario,enviarEm,situacao,motivo,entrega})),
    config:a.configPrivada??configPrivadaVazia()
   }
  }

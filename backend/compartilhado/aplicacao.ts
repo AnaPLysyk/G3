@@ -34,6 +34,7 @@ import { ServicoAgenda } from '../agendamentos/servico.js'
 import { AgendaMemoria } from '../agendamentos/repositorio.js'
 import { GestaoAgenda, preferenciasAgenda } from '../agendamentos/gestao.js'
 import { AgendadorAgenda } from '../agendamentos/agendador.js'
+import { registrarWebhookAgenda } from '../agendamentos/webhook.js'
 import { ProcessadorAgenda, type ConfigProcessador } from '../agendamentos/processador.js'
 import { registerContatoRoutes } from '../site-publico/controlador-contato.js'
 import { registerProfileRoutes } from '../editor/controlador-perfil.js'
@@ -77,9 +78,10 @@ export const buildApp = async (options: {
   // Snapshot isolado do build para testes de carga, sem interferencia de rebuilds.
   distParaTeste?: string
   agendaPiloto?: boolean
+  agendaWebhookPiloto?: {siteId:string;telefoneId:string;segredo:string;verificacao:string}
   agendaNotificacoesPiloto?: {enderecos:string[];config:ConfigProcessador;transporte:typeof fetch;intervaloMs?:number}
 } = {}) => {
-  if(options.agendaNotificacoesPiloto&&!options.agendaPiloto)throw new Error('Notificações piloto exigem agenda piloto.')
+  if((options.agendaNotificacoesPiloto||options.agendaWebhookPiloto)&&!options.agendaPiloto)throw new Error('Notificações piloto exigem agenda piloto.')
   if(options.agendaPiloto && (process.env.NODE_ENV !== 'test' || process.env.DATABASE_URL || !options.repositorioPlataforma)) throw new Error('Agenda piloto exige ambiente de teste isolado.')
   const repositorioPlataforma = options.repositorioPlataforma ?? criarRepositorioPlataforma()
   const monitoramento = new Monitoramento()
@@ -296,7 +298,7 @@ export const buildApp = async (options: {
       caminho.startsWith('/api/v1/admin/') ||
       caminho === '/api/v1/assistant/messages' ||
       caminho === '/api/v1/editor/geracao-ia' ||
-      (options.agendaPiloto && caminho.startsWith('/api/v1/agenda/')) ||
+      (options.agendaPiloto && (caminho.startsWith('/api/v1/agenda/')||(options.agendaWebhookPiloto&&caminho==='/api/v1/agenda-webhook/whatsapp'))) ||
       /^\/api\/v1\/portfolios\/[^/]+\/(assistant\/messages|contato|eventos)$/.test(caminho)
     if (!escrita || rotaNova || !caminho.startsWith('/api/v1/')) return
 
@@ -355,6 +357,7 @@ export const buildApp = async (options: {
       }catch{return undefined}
     }
   })
+   if(options.agendaWebhookPiloto)await registrarWebhookAgenda(app,agendaRepo,options.agendaWebhookPiloto)
    if(options.agendaNotificacoesPiloto){
     const piloto=options.agendaNotificacoesPiloto
     const worker=new ProcessadorAgenda(agendaRepo,piloto.config,piloto.transporte)

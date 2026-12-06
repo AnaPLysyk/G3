@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHmac} from 'node:crypto'
 import {chromium} from 'playwright'
 import {expect} from '@playwright/test'
 import {criarHashSenha} from '../../backend/autenticacao/servico-autenticacao.ts'
@@ -22,7 +22,7 @@ const idProf=randomUUID()
 await repo.criarUsuarioComPortfolio({id:idProf,nome:'Profissional QA',email:'profissional@teste.local',senhaHash:await criarHashSenha('senha-profissional-qa-123'),papel:'usuario',status:'ativo',emailVerificado:true,criadoEm:new Date().toISOString()},criarPortfolioInicial(idProf,'profissional-qa-local',criarPortfolioInicialEmBranco()))
 const envios=[]
 const modelos=Object.fromEntries(['agendado','confirmado','lembrete','cancelado','atraso','mensagem'].map(e=>[e,{cliente:e+'_cliente',profissional:e+'_profissional'}]))
-const app=await buildApp({repositorioPlataforma:repo,agendaPiloto:true,publicacaoSemAssinatura:true,agendaNotificacoesPiloto:{
+const app=await buildApp({repositorioPlataforma:repo,agendaPiloto:true,publicacaoSemAssinatura:true,agendaWebhookPiloto:{siteId:(await repo.buscarPortfolioPublicado(endereco)).id,telefoneId:'123456789',segredo:'fixture-webhook',verificacao:'fixture-verificacao'},agendaNotificacoesPiloto:{
  enderecos:[endereco],intervaloMs:150,
  config:{provedor:{versao:'v27.0',telefoneId:'123456789',token:'fixture'},chaveLinks:'chave-de-testes-exclusivamente-local-123456789',modelos,destinatariosPermitidos:['5551900000000','5551900000003']},
  transporte:async(url,opts)=>{envios.push(JSON.parse(opts.body));return Response.json({messages:[{id:'wamid.piloto.'+envios.length}]})}
@@ -120,6 +120,14 @@ try{
  await expect.poll(()=>envios.some(x=>x.template.name==='cancelado_cliente'),{timeout:10000}).toBe(true)
  await expect.poll(()=>envios.some(x=>x.template.name==='cancelado_profissional'),{timeout:10000}).toBe(true)
  assert.ok(envios.every(x=>['5551900000000','5551900000003'].includes(x.to)))
+ const idMensagem='wamid.piloto.'+(envios.indexOf(recebido)+1)
+ const payload=JSON.stringify({object:'whatsapp_business_account',entry:[{changes:[{field:'messages',value:{metadata:{phone_number_id:'123456789'},statuses:[{id:idMensagem,status:'delivered',timestamp:String(Math.floor(Date.now()/1000))}]}}]}]})
+ const assinatura='sha256='+createHmac('sha256','fixture-webhook').update(payload).digest('hex')
+ const retorno=await g.request.post(origem+'/api/v1/agenda-webhook/whatsapp',{data:payload,headers:{'Content-Type':'application/json','X-Hub-Signature-256':assinatura}})
+ assert.equal(retorno.status(),200)
+ await gestor.bringToFront()
+ await painel.getByText(/^Notificações \(/).click()
+ await expect(painel.getByText(/confirmado.*cliente.*Entregue/)).toBeVisible({timeout:15000})
  await abrir(p2)
- console.log('PASS: E2E cliente, gestor, profissional e worker simulado; atualização automática, link de notificação, resposta e cancelamento')
+ console.log('PASS: E2E cliente, gestor, profissional e worker simulado; atualização automática, link de notificação, resposta, cancelamento e recibo de entrega')
 }finally{if(browser)await browser.close();await app.close()}

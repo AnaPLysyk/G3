@@ -15,6 +15,7 @@ export interface RegistroEvento {
 export interface AvisoPersistido extends Aviso {
  situacao:'pendente'|'enviando'|'bloqueado'|'aceito'|'falha'|'incerto'|'cancelado'
  tentativa?:string; reservadoEm?:number; idProvedor?:string; motivo?:string
+ entrega?:{status:'sent'|'delivered'|'read'|'failed';em:number}
 }
 export interface EstadoAgenda {
  configPrivada?: import('./gestao.js').ConfigPrivadaAgenda
