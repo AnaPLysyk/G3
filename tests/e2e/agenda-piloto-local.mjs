@@ -64,7 +64,7 @@ try{
  await expect(painelProf.getByRole('heading',{name:'Meus atendimentos (0)'})).toBeVisible()
  assert.equal((await h.request.get(origem+'/api/v1/agenda/'+endereco+'/gestao',{headers:{Authorization:'Bearer '+sessaoProf.accessToken}})).status(),404)
  const p1=await a.newPage(),p2=await b.newPage()
- let d=new Date(Date.now()+86400000);while(d.getDay()===0)d=new Date(+d+86400000)
+ let d=new Date(Date.now()+86400000);while(!agenda.agendamento.dias.includes(new Date(diaLocal(d)+'T12:00:00-03:00').getUTCDay()))d=new Date(+d+86400000)
  const abrir=async(p)=>{
   await p.goto(origem+'/p/'+endereco)
   const form=p.frameLocator('iframe.prototype-frame').getByRole('region',{name:'Agenda integrada'})

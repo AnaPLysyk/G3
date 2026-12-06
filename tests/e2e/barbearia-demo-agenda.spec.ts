@@ -17,7 +17,7 @@ test('agenda demonstrativa: publicar, solicitar, confirmar, cancelar e configura
  await p.goto('/p/'+atual.endereco)
  const site=p.frameLocator('iframe.prototype-frame').locator('.site-renderer'),a=site.locator('.agenda-demo')
  await expect(a).toBeVisible()
- let d=new Date(Date.now()+86400000);while(d.getDay()===0)d=new Date(+d+86400000)
+ let d=new Date(Date.now()+86400000);while(new Date(diaLocal(d)+'T12:00:00-03:00').getUTCDay()===0)d=new Date(+d+86400000)
  await a.getByRole('button',{name:/Corte \+ barba/}).click()
  await a.getByRole('button',{name:'Escolher horário'}).click()
  await a.getByLabel('Data',{exact:true}).fill(diaLocal(d))

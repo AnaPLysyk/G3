@@ -15,7 +15,7 @@ test('auditoria: detectar disponibilidade divergente em dois navegadores isolado
  const c1=await browser.newContext(opts),c2=await browser.newContext(opts)
  try{
   const p1=await c1.newPage(),p2=await c2.newPage()
-  let d=new Date(Date.now()+86400000);while(d.getDay()===0)d=new Date(+d+86400000)
+  let d=new Date(Date.now()+86400000);while(new Date(diaLocal(d)+'T12:00:00-03:00').getUTCDay()===0)d=new Date(+d+86400000)
   const abrir=async(p:typeof p1)=>{
    await p.goto('/p/'+atual.endereco)
    const a=p.frameLocator('iframe.prototype-frame').locator('.agenda-demo')
