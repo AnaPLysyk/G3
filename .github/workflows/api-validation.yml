@@ -57,6 +57,7 @@ jobs:
         run: |
           node --import tsx tests/e2e/agenda-piloto-local.mjs
           node --import tsx tests/e2e/encaixe-piloto-local.mjs
+          node --import tsx tests/e2e/chamada-piloto-local.mjs
 
       - name: Run local end-to-end tests
         run: npm run test:e2e

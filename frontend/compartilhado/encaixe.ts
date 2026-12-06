@@ -3,7 +3,7 @@ import {diaLocal,minutos,horario,type ConfigAgendamento,type ReservaDemo} from '
 export type EstadoEncaixe='aguardando'|'ofertado'|'confirmado'|'recusado'|'cancelado'|'expirado'
 export interface Encaixe {
  id:string; nome:string; servico:string; profissional:string; criadoEm:number; limite:number;
- status:EstadoEncaixe; oferta?:string; ofertaAte?:number;
+ status:EstadoEncaixe; dispensas?:string[]; oferta?:string; ofertaAte?:number;
  historico:{em:number;estado:EstadoEncaixe;motivo:string}[]
 }
 export function registrarEncaixe(nome:string,servico:string,profissional:string,janela:number,agora:number,id:string):Encaixe {
@@ -20,6 +20,18 @@ export function horarioEncaixe(c:ConfigAgendamento,r:Encaixe,reservas:ReservaDem
  const livre=(t:number)=>t>=inicio&&t<=fim&&!reservas.some(x=>x.data===data&&x.profissional===r.profissional&&x.status!=='cancelado'&&t<minutos(x.horario)+x.duracao&&t+s.duracao>minutos(x.horario))
  if(preferido!==undefined)return livre(minutos(preferido))?preferido:undefined
  for(let t=inicio;t<=fim;t++)if(livre(t))return horario(t)
+}
+export function candidatosDemo(c:ConfigAgendamento,r:Encaixe,reservas:ReservaDemo[],fila:Encaixe[],agora:number){
+ if(r.profissional!=='*'||r.status!=='aguardando')return []
+ const dia=diaLocal(new Date(agora)),m=new Date(agora-3*3600000),min=m.getUTCHours()*60+m.getUTCMinutes()
+ const candidatos=c.profissionais.filter(p=>!r.dispensas?.includes(p.id)&&!fila.some(x=>x.status==='ofertado'&&x.profissional===p.id)).flatMap(p=>{
+  const slot=horarioEncaixe(c,{...r,profissional:p.id},reservas,agora)
+  if(!slot)return []
+  const ocupado=reservas.some(x=>x.data===dia&&x.profissional===p.id&&x.status!=='cancelado'&&minutos(x.horario)<=min&&minutos(x.horario)+x.duracao>min)
+  return [{id:p.id,nome:p.nome,slot,ocupado}]
+ })
+ const livres=candidatos.filter(p=>!p.ocupado)
+ return agora<r.criadoEm+30000&&livres.length?livres:candidatos
 }
 export function atualizarFila(c:ConfigAgendamento,fila:Encaixe[],reservas:ReservaDemo[],agora:number):Encaixe[]{
  const resultado=fila.map(r=>['aguardando','ofertado'].includes(r.status)&& (agora>=r.limite||diaLocal(new Date(r.criadoEm))!==diaLocal(new Date(agora)))?mudarEncaixe(r,'expirado','Prazo encerrado',agora):r.status==='ofertado'&&agora>=(r.ofertaAte??0)?mudarEncaixe(r,'expirado','Oferta não respondida no prazo',agora):r)

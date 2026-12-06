@@ -88,3 +88,51 @@ test('oferta vencida passa ao próximo cliente em transação, sem duplicar even
  assert.equal(dados.vagasLiberadas.length,0)
  assert.ok(dados.avisos.filter(e=>e.reservaId===a.reserva.id&&e.evento==='encaixe_ofertado').every(e=>e.situacao==='cancelado'))
 })
+
+test('chamada aberta: livres primeiro, ocupados depois, preço fixado e aceite único',async()=>{
+ const {GestaoAgenda}=await import('../../backend/agendamentos/gestao.ts')
+ let now=t
+ const cfg={...c,servicos:[{id:'corte',duracao:30,nome:'Corte QA',precoCentavos:5000}],profissionais:[...c.profissionais,{id:'p3',aceitaWhatsApp:true}]}
+ const repo=new AgendaMemoria(),s=new ServicoAgenda(repo,()=>now),g=new GestaoAgenda(repo,()=>now)
+ // p1 está livre, p2 atende agora, p3 está livre.
+ now=t-15*60000-1000
+ const ocupado=await s.solicitar('s1',cfg,{...pedido,profissionalId:'p2',inicio:t-15*60000})
+ now=t-15*60000-500
+ await s.agir('s1',ocupado.reserva.id,gestor,{tipo:'confirmar'},1,cfg)
+ now=t
+ await s.agir('s1',ocupado.reserva.id,gestor,{tipo:'iniciar'},2,cfg)
+ const req=await s.solicitarEncaixe('s1',cfg,{...pedido,profissionalId:undefined,telefone:'5551900000009'})
+ const listar=(p)=>g.listarProfissional('s1',p,cfg)
+ assert.equal((await listar('p1')).chamadas.length,1)
+ assert.equal((await listar('p2')).chamadas.length,0)
+ assert.equal((await listar('p3')).chamadas.length,1)
+ const ch=(await listar('p1')).chamadas[0]
+ assert.equal(ch.precoCentavos,5000);assert.equal(ch.servicoNome,'Corte QA')
+ assert.equal(Object.hasOwn(ch,'telefone'),false)
+ await assert.rejects(s.agir('s1',req.reserva.id,{papel:'profissional',profissionalId:'p2'},{tipo:'oferecer_encaixe'},1,cfg),/NAO_ENCONTRADO/)
+ now+=30001
+ assert.equal((await listar('p2')).chamadas.length,1)
+ assert.ok((await listar('p2')).chamadas[0].inicio>=ocupado.reserva.fim)
+ const a=await Promise.allSettled(['p1','p3'].map(profissionalId=>s.agir('s1',req.reserva.id,{papel:'profissional',profissionalId},{tipo:'oferecer_encaixe'},1,cfg)))
+ assert.equal(a.filter(x=>x.status==='fulfilled').length,1)
+ const winner=a.find(x=>x.status==='fulfilled').value.reserva
+ assert.equal(winner.estado,'encaixe_ofertado')
+ for(const p of ['p1','p2','p3'])assert.equal((await listar(p)).chamadas.length,0)
+ const final=await s.agir('s1',req.reserva.id,{papel:'cliente',token:req.token},{tipo:'aceitar_encaixe'},winner.revisao,cfg)
+ assert.equal(final.reserva.estado,'confirmado')
+ assert.equal(final.reserva.profissionalId,winner.profissionalId)
+})
+test('chamada aberta: dispensa individual não encerra pedido e libera próxima fase',async()=>{
+ const {GestaoAgenda}=await import('../../backend/agendamentos/gestao.ts')
+ const cfg={...c,servicos:[{id:'corte',duracao:30,nome:'Corte',precoCentavos:3500}]}
+ const repo=new AgendaMemoria(),s=new ServicoAgenda(repo,()=>t),g=new GestaoAgenda(repo,()=>t)
+ const req=await s.solicitarEncaixe('s1',cfg,{...pedido,profissionalId:'*'})
+ await s.agir('s1',req.reserva.id,p1,{tipo:'recusar_encaixe'},1,cfg)
+ assert.equal((await g.listarProfissional('s1','p1',cfg)).chamadas.length,0)
+ const ch=(await g.listarProfissional('s1','p2',cfg)).chamadas[0]
+ assert.ok(ch)
+ assert.equal((await s.consultar('s1',req.reserva.id,gestor,cfg)).reserva.estado,'aguardando_encaixe')
+ await assert.rejects(s.agir('s2',req.reserva.id,{papel:'profissional',profissionalId:'p2'},{tipo:'oferecer_encaixe'},ch.revisao,cfg),/NAO_ENCONTRADO/)
+ await s.agir('s1',req.reserva.id,{papel:'profissional',profissionalId:'p2'},{tipo:'oferecer_encaixe'},ch.revisao,cfg)
+ assert.equal((await s.consultar('s1',req.reserva.id,gestor,cfg)).reserva.profissionalId,'p2')
+})

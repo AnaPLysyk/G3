@@ -1,11 +1,11 @@
 // Núcleo de domínio: sem transporte, sem envio externo e sem estado global.
 export type Estado = 'solicitado' | 'confirmado' | 'em_atendimento' | 'concluido' | 'cancelado' | 'aguardando_encaixe' | 'encaixe_ofertado' | 'expirado' | 'recusado'
 export type Papel = 'cliente' | 'profissional' | 'gestor'
-export type Evento = 'agendado' | 'confirmado' | 'reagendado' | 'cancelado' | 'atraso' | 'mensagem' | 'lembrete' | 'inicio' | 'concluido' | 'encaixe_solicitado' | 'encaixe_ofertado' | 'encaixe_recusado' | 'encaixe_expirado'
+export type Evento = 'agendado' | 'confirmado' | 'reagendado' | 'cancelado' | 'atraso' | 'mensagem' | 'lembrete' | 'inicio' | 'concluido' | 'encaixe_solicitado' | 'encaixe_ofertado' | 'encaixe_recusado' | 'encaixe_expirado' | 'encaixe_dispensa_profissional'
 export interface Reserva {
  id: string; siteId: string; profissionalId: string; clienteId: string
  inicio: number; fim: number; estado: Estado; revisao: number
- encaixe?: { solicitadoEm:number; limite:number; ofertaAte?:number }; lembretes: number[]; clienteAceitaWhatsApp: boolean; profissionalAceitaWhatsApp: boolean
+ encaixe?: { solicitadoEm:number; limite:number; ofertaAte?:number; chamada?:{ recusas:string[]; precoCentavos:number; servicoNome:string } }; lembretes: number[]; clienteAceitaWhatsApp: boolean; profissionalAceitaWhatsApp: boolean
 }
 export interface Aviso {
  chave: string; siteId: string; reservaId: string; revisao: number

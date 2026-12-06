@@ -10,7 +10,7 @@ export interface RegistroReserva {
  servicoId: string
 }
 export interface RegistroEvento {
- reservaId:string; revisao:number; evento:Evento; papel:Papel; em:number; texto?:string; minutos?:number
+ reservaId:string; revisao:number; evento:Evento; papel:Papel; em:number; profissionalId?:string; texto?:string; minutos?:number
 }
 export interface AvisoPersistido extends Aviso {
  situacao:'pendente'|'enviando'|'bloqueado'|'aceito'|'falha'|'incerto'|'cancelado'

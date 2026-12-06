@@ -16,7 +16,7 @@ try{
  await pool.query('INSERT INTO portfolios(id) VALUES($1)',[id])
  let agora=Date.UTC(2026,11,7,13)
  const inicio=agora+30*60000
- const c={servicos:[{id:'corte',duracao:30}],profissionais:[{id:'p1',aceitaWhatsApp:true}],abertura:'09:00',fechamento:'19:00',dias:[1,2,3,4,5,6],intervalo:15,lembretes:[15]}
+ const c={servicos:[{id:'corte',duracao:30,nome:'Corte QA',precoCentavos:5000}],profissionais:[{id:'p1',aceitaWhatsApp:true},{id:'p2',aceitaWhatsApp:true}],abertura:'09:00',fechamento:'19:00',dias:[1,2,3,4,5,6],intervalo:15,lembretes:[15]}
  const p={servicoId:'corte',profissionalId:'p1',nome:'Cliente ficticio',telefone:'51900000000',aceitaWhatsApp:true,espera:60}
  const a=new ServicoAgenda(new AgendaPostgres(pool),()=>agora),b=new ServicoAgenda(new AgendaPostgres(pool2),()=>agora)
  const disputas=await Promise.allSettled([a.solicitar(id,c,{...p,inicio}),b.solicitar(id,c,{...p,inicio})])
@@ -39,5 +39,11 @@ try{
  const salvo=await new AgendaPostgres(pool2).ler(id)
  assert.equal(salvo.reservas.filter(x=>x.reserva.estado==='confirmado').length,1)
  assert.equal(salvo.eventos.filter(e=>e.reservaId===y.reserva.id&&e.evento==='encaixe_ofertado').length,1)
+ const chamada=await a.solicitarEncaixe(id,c,{...p,profissionalId:'*',telefone:'51900000009'})
+ const ofertas=await Promise.allSettled([a.agir(id,chamada.reserva.id,{papel:'profissional',profissionalId:'p1'},{tipo:'oferecer_encaixe'},1,c),b.agir(id,chamada.reserva.id,{papel:'profissional',profissionalId:'p2'},{tipo:'oferecer_encaixe'},1,c)])
+ assert.equal(ofertas.filter(x=>x.status==='fulfilled').length,1)
+ const vencedor=ofertas.find(x=>x.status==='fulfilled').value.reserva
+ assert.equal(vencedor.estado,'encaixe_ofertado')
+ assert.equal((await new AgendaPostgres(pool2).ler(id)).eventos.filter(e=>e.reservaId===chamada.reserva.id&&e.evento==='encaixe_ofertado').length,1)
  console.log('PASS PostgreSQL: concorrencia real, fila, expiracao, aceite unico e persistencia')
 }finally{await pool.end();await pool2.end()}

@@ -40,6 +40,7 @@ try{
   await p.goto(origem+'/p/'+endereco)
   const f=p.frameLocator('iframe.prototype-frame').getByRole('region',{name:'Agenda integrada'})
   await f.getByRole('button',{name:'Quero atendimento agora'}).click()
+  await f.getByLabel('Profissional').selectOption(profissionalId)
   await f.getByLabel('Nome',{exact:true}).fill(nome)
   await f.getByLabel('Celular').fill(telefone)
   await f.getByRole('button',{name:'Entrar na fila de espera'}).click()

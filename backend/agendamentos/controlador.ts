@@ -40,7 +40,7 @@ export async function registrarAgenda(app:FastifyInstance,d:DependenciasAgenda){
   ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','profissionalId','inicios'],properties:{servicoId:id,profissionalId:id,inicios:{type:'array',minItems:1,maxItems:300,items:instante}}}}
  },async(q,r)=>{try{const s=await resolver(q.params.endereco);return await d.servico.horarios(s.id,s.config,q.body.servicoId,q.body.profissionalId,q.body.inicios)}catch(e){return erro(r,e)}})
  app.post<{Params:{endereco:string};Body:PedidoEncaixe}>(rota+'/encaixes',{
-  ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','profissionalId','nome','telefone','aceitaWhatsApp','espera'],properties:{servicoId:id,profissionalId:id,nome:str(1,80),telefone:str(10,25),aceitaWhatsApp:{type:'boolean'},espera:{enum:[30,60,120]}}}}
+  ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','nome','telefone','aceitaWhatsApp','espera'],properties:{servicoId:id,profissionalId:id,nome:str(1,80),telefone:str(10,25),aceitaWhatsApp:{type:'boolean'},espera:{enum:[30,60,120]}}}}
  },async(q,r)=>{try{const s=await resolver(q.params.endereco);return r.code(201).send(await d.servico.solicitarEncaixe(s.id,s.config,q.body))}catch(e){return erro(r,e)}})
  app.post<{Params:{endereco:string};Body:PedidoReserva}>(rota+'/reservas',{
   ...semCache,schema:{params,body:{type:'object',additionalProperties:false,required:['servicoId','profissionalId','inicio','nome','telefone','aceitaWhatsApp'],properties:{servicoId:id,profissionalId:id,inicio:instante,nome:str(1,80),telefone:str(10,25),aceitaWhatsApp:{type:'boolean'}}}}

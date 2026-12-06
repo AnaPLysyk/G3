@@ -5,11 +5,11 @@ import { avisos, lembretes, terminal, criarReserva, aplicarComando, lembreteAind
 import type { RepositorioAgenda, EstadoAgenda, RegistroReserva } from './repositorio.js'
 
 export interface ConfigAgendaReal {
- servicos: {id:string;duracao:number}[]
+ servicos: {id:string;duracao:number;nome?:string;precoCentavos?:number}[]
  profissionais: {id:string;aceitaWhatsApp:boolean}[]
  abertura:string; fechamento:string; dias:number[]; intervalo:number; lembretes:number[]
 }
-export interface PedidoEncaixe { servicoId:string; profissionalId:string; nome:string; telefone:string; aceitaWhatsApp:boolean; espera:number }
+export interface PedidoEncaixe { servicoId:string; profissionalId?:string; nome:string; telefone:string; aceitaWhatsApp:boolean; espera:number }
 export interface PedidoReserva {
  servicoId:string; profissionalId:string; inicio:number; nome:string; telefone:string; aceitaWhatsApp:boolean
 }
@@ -50,15 +50,39 @@ export function expirarEncaixes(a:EstadoAgenda,agora:number){
   }
  }
 }
-function vagaEncaixe(a:EstadoAgenda,c:ConfigAgendaReal,reg:RegistroReserva,agora:number,preferido?:number){
+function vagaEncaixe(a:EstadoAgenda,c:ConfigAgendaReal,reg:RegistroReserva,agora:number,preferido?:number,profissionalId=reg.reserva.profissionalId){
  const r=reg.reserva,e=r.encaixe
  if(!e||agora>=e.limite)return
  const primeiro=Math.floor(agora/60000)*60000+60000
  const candidatos=preferido===undefined?Array.from({length:Math.max(0,Math.floor((e.limite-primeiro)/60000)+1)},(_,i)=>primeiro+i*60000):[preferido]
  for(const inicio of candidatos){
   if(inicio>e.limite||new Date(inicio-3*3600000).toISOString().slice(0,10)!==new Date(agora-3*3600000).toISOString().slice(0,10))continue
-  try{const fim=fimValido(c,reg.servicoId,r.profissionalId,inicio,agora);if(semConflito({...r,inicio,fim},a.reservas.map(x=>x.reserva)))return {inicio,fim}}catch{}
+  try{const fim=fimValido(c,reg.servicoId,profissionalId,inicio,agora);if(semConflito({...r,profissionalId,inicio,fim},a.reservas.map(x=>x.reserva)))return {inicio,fim}}catch{}
  }
+}
+export const QUALQUER_PROFISSIONAL='*'
+export function candidatosChamada(a:EstadoAgenda,c:ConfigAgendaReal,reg:RegistroReserva,agora:number){
+ const r=reg.reserva,chamada=r.encaixe?.chamada
+ if(r.estado!=='aguardando_encaixe'||r.profissionalId!==QUALQUER_PROFISSIONAL||!chamada||agora>=r.encaixe!.limite)return []
+ const candidatos=c.profissionais.filter(p=>p.id!==QUALQUER_PROFISSIONAL&&!chamada.recusas.includes(p.id)).flatMap(p=>{
+  const ativos=a.reservas.map(x=>x.reserva).filter(x=>x.profissionalId===p.id&&!terminal(x)&&x.estado!=='aguardando_encaixe')
+  // Atendimento em andamento que ultrapassou a previsão não tem disponibilidade confiável.
+  if(ativos.some(x=>x.estado==='em_atendimento'&&x.fim<=agora))return []
+  const vaga=vagaEncaixe(a,c,reg,agora,undefined,p.id)
+  if(!vaga)return []
+  const ocupado=ativos.some(x=>x.estado==='em_atendimento'||x.inicio<=agora&&x.fim>agora)
+  return [{profissionalId:p.id,...vaga,ocupado}]
+ })
+ const livres=candidatos.filter(p=>!p.ocupado)
+ return agora<r.encaixe!.solicitadoEm+30000&&livres.length?livres:candidatos
+}
+export function chamadasProfissional(a:EstadoAgenda,c:ConfigAgendaReal,profissionalId:string,agora:number){
+ return a.reservas.flatMap(reg=>{
+  const vaga=candidatosChamada(a,c,reg,agora).find(x=>x.profissionalId===profissionalId)
+  if(!vaga)return []
+  const r=reg.reserva
+  return [{id:r.id,revisao:r.revisao,inicio:vaga.inicio,fim:vaga.fim,limite:r.encaixe!.limite,solicitadoEm:r.encaixe!.solicitadoEm,servicoNome:r.encaixe!.chamada!.servicoNome,precoCentavos:r.encaixe!.chamada!.precoCentavos}]
+ }).sort((a,b)=>a.solicitadoEm-b.solicitadoEm)
 }
 function oferecerEncaixe(a:EstadoAgenda,reg:RegistroReserva,vaga:{inicio:number;fim:number},agora:number,papel:'profissional'|'gestor'){
  const r=reg.reserva;r.inicio=vaga.inicio;r.fim=vaga.fim;r.estado='encaixe_ofertado';r.revisao++;r.encaixe!.ofertaAte=Math.min(r.encaixe!.limite,vaga.inicio,agora+5*60000);eventoEncaixe(a,r,'encaixe_ofertado',papel,agora)
@@ -76,14 +100,14 @@ export function atualizarEncaixes(a:EstadoAgenda,c:ConfigAgendaReal,agora:number
 export class ServicoAgenda {
  constructor(private repo:RepositorioAgenda,private agora=()=>Date.now()){}
  async solicitarEncaixe(siteId:string,c:ConfigAgendaReal,p:PedidoEncaixe){
-  const agora=this.agora(),nome=p.nome.trim(),telefone=normalizarCelular(p.telefone),s=c.servicos.find(x=>x.id===p.servicoId),prof=c.profissionais.find(x=>x.id===p.profissionalId),h=partes(agora)
-  if(!nome||nome.length>80||!telefone||!s||!prof||![30,60,120].includes(p.espera)||typeof p.aceitaWhatsApp!=='boolean')throw new Error('DADOS_INVALIDOS')
+  const agora=this.agora(),nome=p.nome.trim(),telefone=normalizarCelular(p.telefone),s=c.servicos.find(x=>x.id===p.servicoId),escolha=p.profissionalId??QUALQUER_PROFISSIONAL,aberta=escolha===QUALQUER_PROFISSIONAL,prof=c.profissionais.find(x=>x.id===escolha),h=partes(agora)
+  if(!nome||nome.length>80||!telefone||!s||(!prof&&!aberta)||aberta&&(!c.profissionais.length||!Number.isSafeInteger(s.precoCentavos)||s.precoCentavos!<0)||![30,60,120].includes(p.espera)||typeof p.aceitaWhatsApp!=='boolean')throw new Error('DADOS_INVALIDOS')
   if(!c.dias.includes(h.dia)||h.min>=horaMin(c.fechamento)||h.min+s.duracao>horaMin(c.fechamento))throw new Error('HORARIO_INVALIDO')
   const limite=Math.min(agora+p.espera*60000,Math.floor((agora-3*3600000)/86400000)*86400000+3*3600000+horaMin(c.fechamento)*60000)
   return this.repo.alterar(siteId,a=>{
    atualizarEncaixes(a,c,agora)
-   if(a.reservas.some(x=>x.telefone===telefone&&x.reserva.profissionalId===p.profissionalId&&['aguardando_encaixe','encaixe_ofertado'].includes(x.reserva.estado)))throw new Error('RESERVA_INVALIDA_OU_CONFLITO')
-   const id=randomUUID(),r:Reserva={id,siteId,profissionalId:p.profissionalId,clienteId:randomUUID(),inicio:agora,fim:agora+s.duracao*60000,estado:'aguardando_encaixe',revisao:1,encaixe:{solicitadoEm:agora,limite},lembretes:c.lembretes,clienteAceitaWhatsApp:p.aceitaWhatsApp,profissionalAceitaWhatsApp:prof.aceitaWhatsApp}
+   if(a.reservas.some(x=>x.telefone===telefone&&(aberta||x.reserva.profissionalId===QUALQUER_PROFISSIONAL||x.reserva.profissionalId===escolha)&&['aguardando_encaixe','encaixe_ofertado'].includes(x.reserva.estado)))throw new Error('RESERVA_INVALIDA_OU_CONFLITO')
+   const id=randomUUID(),r:Reserva={id,siteId,profissionalId:escolha,clienteId:randomUUID(),inicio:agora,fim:agora+s.duracao*60000,estado:'aguardando_encaixe',revisao:1,encaixe:{solicitadoEm:agora,limite,...(aberta?{chamada:{recusas:[],precoCentavos:s.precoCentavos!,servicoNome:s.nome??s.id}}:{})},lembretes:c.lembretes,clienteAceitaWhatsApp:p.aceitaWhatsApp,profissionalAceitaWhatsApp:prof?.aceitaWhatsApp??false}
    const {token,acesso}=emitirAcesso(siteId,id,agora,limite+86400000)
    a.reservas.push({reserva:r,acesso,nome,telefone,servicoId:p.servicoId});eventoEncaixe(a,r,'encaixe_solicitado','cliente',agora)
    return {reserva:r,token}
@@ -111,13 +135,30 @@ export class ServicoAgenda {
  async agir(siteId:string,id:string,ator:Ator,acao:Acao,revisao:number,c:ConfigAgendaReal){
   const agora=this.agora()
   return this.repo.alterar(siteId,a=>{
-   const reg=buscar(a,id);autorizar(reg,ator,agora);atualizarEncaixes(a,c,agora)
+   const reg=buscar(a,id)
    const r=reg.reserva
+   if(r.profissionalId===QUALQUER_PROFISSIONAL&&ator.papel==='profissional'){
+    atualizarEncaixes(a,c,agora)
+    if(r.revisao!==revisao)throw new Error('REVISAO_CONFLITANTE')
+    const vaga=candidatosChamada(a,c,reg,agora).find(v=>v.profissionalId===ator.profissionalId)
+    if(!vaga)throw new Error('NAO_ENCONTRADO')
+    if(acao.tipo==='oferecer_encaixe'){
+     r.profissionalId=ator.profissionalId
+     r.profissionalAceitaWhatsApp=c.profissionais.find(p=>p.id===ator.profissionalId)!.aceitaWhatsApp
+     oferecerEncaixe(a,reg,vaga,agora,'profissional')
+     a.eventos[a.eventos.length-1].profissionalId=ator.profissionalId
+    }else if(acao.tipo==='recusar_encaixe'){
+     r.encaixe!.chamada!.recusas.push(ator.profissionalId);r.revisao++
+     a.eventos.push({reservaId:id,revisao:r.revisao,evento:'encaixe_dispensa_profissional',papel:'profissional',profissionalId:ator.profissionalId,em:agora})
+    }else throw new Error('TRANSICAO_INVALIDA')
+    return {reserva:r,eventos:a.eventos.filter(e=>e.reservaId===id)}
+   }
+   autorizar(reg,ator,agora);atualizarEncaixes(a,c,agora)
    if(acao.tipo==='oferecer_encaixe'||acao.tipo==='aceitar_encaixe'||acao.tipo==='recusar_encaixe'){
     if(r.revisao!==revisao)throw new Error('REVISAO_CONFLITANTE')
     if(!r.encaixe||terminal(r))throw new Error('TRANSICAO_INVALIDA')
     if(acao.tipo==='oferecer_encaixe'){
-     if(ator.papel==='cliente'||r.estado!=='aguardando_encaixe')throw new Error('TRANSICAO_INVALIDA')
+     if(ator.papel==='cliente'||r.estado!=='aguardando_encaixe'||r.profissionalId===QUALQUER_PROFISSIONAL)throw new Error('TRANSICAO_INVALIDA')
      const vaga=vagaEncaixe(a,c,reg,agora);if(!vaga)throw new Error('HORARIO_OCUPADO')
      oferecerEncaixe(a,reg,vaga,agora,ator.papel)
     }else if(acao.tipo==='aceitar_encaixe'){
