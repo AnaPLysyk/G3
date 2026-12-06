@@ -2483,6 +2483,7 @@ components:
                 - zoom
                 - esquerda
                 - direita
+                - perspectiva
             efeitoAoPassar:
               type: string
               enum:
@@ -3026,6 +3027,7 @@ components:
                                 - zoom
                                 - esquerda
                                 - direita
+                                - perspectiva
                             efeitoAoPassar:
                               type: string
                               enum:
@@ -3834,6 +3836,7 @@ components:
                     - zoom
                     - esquerda
                     - direita
+                    - perspectiva
                   description: Como seções e elementos aparecem ao rolar a página.
                 efeitoAoPassar:
                   type: string

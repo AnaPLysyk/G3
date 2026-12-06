@@ -11,6 +11,7 @@ const entradas = [
   { valor:'zoom', nome:'Zoom', simbolo:'⊕' },
   { valor:'esquerda', nome:'Da esquerda', simbolo:'→' },
   { valor:'direita', nome:'Da direita', simbolo:'←' },
+  { valor:'perspectiva', nome:'Perspectiva 3D', simbolo:'◇' },
 ] as const
 const curvas = [
   { valor:'natural', nome:'Natural', curva:'M2 27 C8 27 8 3 30 3' },

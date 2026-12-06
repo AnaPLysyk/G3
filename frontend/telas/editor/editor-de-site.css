@@ -1642,3 +1642,9 @@
 .video-pontos,.video-ponto-edicao{display:grid;gap:6px;min-width:0}.video-ponto-edicao{border-top:1px solid var(--ds-borda,#8885);padding-block:8px}.video-ponto-edicao>label:not(.campo){display:grid;grid-template-columns:1fr auto;font-size:.75rem;gap:3px}.video-ponto-edicao input[type=range]{grid-column:1/-1;width:100%}
 
 .video-importar__recorte{display:grid;gap:7px;min-width:0;padding-block:6px;border-top:1px solid var(--ds-borda,#8885)}.video-importar__recorte video{width:100%;max-height:180px;background:#242425;object-fit:contain}.video-importar__recorte progress{width:100%;accent-color:#005862}
+
+@keyframes amostra-perspectiva{from{opacity:.3;transform:perspective(220px) rotateY(-30deg) translateZ(-30px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+.site-editor .movimento-amostra[data-entrada=perspectiva] i{transform:perspective(220px) rotateY(-25deg) scale(.8)}
+.site-editor button:is(:hover,:focus-visible) .movimento-amostra[data-entrada=perspectiva] :is(b,.movimento-objeto){animation:amostra-perspectiva .8s ease both}
+}

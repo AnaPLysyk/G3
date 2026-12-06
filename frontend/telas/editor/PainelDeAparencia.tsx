@@ -69,6 +69,7 @@ const ENTRADAS = [
   { valor: 'zoom', rotulo: 'Zoom', icone: '⊕' },
   { valor: 'esquerda', rotulo: 'Da esquerda', icone: '→' },
   { valor: 'direita', rotulo: 'Da direita', icone: '←' },
+  { valor: 'perspectiva', rotulo: 'Perspectiva 3D', icone: '◇' },
 ] as const
 
 const EFEITOS = [

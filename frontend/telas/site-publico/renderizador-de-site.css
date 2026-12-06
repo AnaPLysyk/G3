@@ -4200,3 +4200,29 @@ html[data-tema='claro'] .orbitas-do-prumo .trilha{stroke:rgb(36,58,93);stroke-op
 
 @media(min-width:900px){.site-renderer__secao:has(>.site-secao-fundo--filme)>.site-renderer__componentes>.site-componente--titulo{max-width:52%;line-height:.99}}
 @media(max-width:700px){.site-renderer__secao:has(>.site-secao-fundo--filme){min-height:min(var(--secao-altura-minima-celular,540px),82svh)}}
+
+/* Entrada tridimensional optativa; intensidade, gatilho e duração continuam no inspetor.
+   Perspectiva CSS, sem impor WebGL nem alterar a geometria da página. */
+.site-entrada--perspectiva {
+  --site-giro:1;
+  --site-entrada-transform:perspective(1100px) translate3d(calc(var(--site-giro)*var(--site-anim-intensidade,50)*.46px),calc(var(--site-anim-intensidade,50)*.38px),calc(var(--site-anim-intensidade,50)*-1.5px)) rotateY(calc(var(--site-giro)*var(--site-anim-intensidade,50)*.17deg)) scale(calc(1 - var(--site-anim-intensidade,50)*.0012));
+  transform-origin:center center;
+}
+.site-entrada--perspectiva:nth-child(even){--site-giro:-1}
+@supports (animation-timeline:view()) and (animation-range:entry 0% entry 100%) {
+ @keyframes site-perspectiva-entrada {
+   from {opacity:0;transform:var(--site-entrada-transform)}
+   to {opacity:1;transform:perspective(1100px) translate3d(0,0,0) rotateY(0deg) scale(1)}
+ }
+ @keyframes site-fundo-cinematografico-saida {from{transform:scale(1)}to{transform:translate3d(0,6%,0) scale(1.17)}}
+ @media(prefers-reduced-motion:no-preference){
+  .site-renderer--anima:not(.site-renderer--sem-movimento) .site-entrada--perspectiva[data-gatilho=rolagem]{
+   animation:site-perspectiva-entrada linear both;animation-timeline:view();animation-range:entry 0% entry 90%;transition:none;
+  }
+  .site-renderer--anima:not(.site-renderer--sem-movimento) .site-entrada--perspectiva[data-gatilho=rolagem]:focus-within{animation:none;opacity:1;transform:none}
+  .site-renderer--paralaxe.site-renderer--anima .site-renderer__secao--hero[data-gatilho=rolagem]>.site-secao-fundo:not(.site-secao-fundo--filme){
+   animation:site-fundo-cinematografico-saida linear both;animation-timeline:view();animation-range:exit 0% exit 100%;transform-origin:center center;
+  }
+ }
+}
+@media(max-width:700px){.site-entrada--perspectiva{--site-entrada-transform:perspective(900px) translate3d(0,calc(var(--site-anim-intensidade,50)*.25px),calc(var(--site-anim-intensidade,50)*-1px)) rotateX(calc(var(--site-anim-intensidade,50)*.07deg))}}
