@@ -360,9 +360,9 @@ test('cardápio responde à largura do próprio componente sem quebrar preços e
     await cardapio.evaluate((el,w)=>{(el as HTMLElement).style.setProperty('width',w+'px','important');(el as HTMLElement).style.setProperty('max-width','none','important')},largura)
     await expect.poll(()=>cardapio.locator('.cardapio__grade').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(largura>850?2:1)
     const geometrias=await cardapio.locator('article[data-produto]').evaluateAll(els=>els.map(el=>{
-      const b=el.getBoundingClientRect(),preco=el.querySelector('.cardapio__preco')!,botao=el.querySelector('.cardapio__adicionar')!,p=preco.getBoundingClientRect(),a=botao.getBoundingClientRect()
-      return {preco:p.left>=b.left-1&&p.right<=b.right+1&&preco.scrollWidth<=preco.clientWidth+1,botao:a.left>=b.left-1&&a.right<=b.right+1&&botao.scrollWidth<=botao.clientWidth+1,quebra:getComputedStyle(botao).whiteSpace,altura:a.height}
+      const b=el.getBoundingClientRect(),preco=el.querySelector('.cardapio__preco')!,botao=el.querySelector('.cardapio__adicionar, .cardapio__indisponivel')!,p=preco.getBoundingClientRect(),a=botao.getBoundingClientRect()
+      return {preco:p.left>=b.left-1&&p.right<=b.right+1&&preco.scrollWidth<=preco.clientWidth+1,botao:a.left>=b.left-1&&a.right<=b.right+1&&botao.scrollWidth<=botao.clientWidth+1,quebra:getComputedStyle(botao).whiteSpace,altura:a.height,disponivel:botao.classList.contains('cardapio__adicionar')}
     }))
-    for(const g of geometrias){expect(g.preco).toBe(true);expect(g.botao).toBe(true);expect(g.quebra).toBe('nowrap');expect(g.altura).toBeGreaterThanOrEqual(43)}
+    for(const g of geometrias){expect(g.preco).toBe(true);expect(g.botao).toBe(true);if(g.disponivel){expect(g.quebra).toBe('nowrap');expect(g.altura).toBeGreaterThanOrEqual(43)}}
   }
 })

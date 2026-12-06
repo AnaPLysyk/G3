@@ -341,7 +341,7 @@ test('textos especiais do modelo de acai podem ser selecionados e editados no ca
  await canvas.locator('.cardapio__pedido h2').click()
  const editorCardapio=page.getByLabel('Produtos do elemento selecionado')
  await expect(editorCardapio).toBeVisible()
- await editorCardapio.getByText('Textos do pedido',{exact:true}).click()
+ await editorCardapio.getByText('Textos do pedido e finalização',{exact:true}).click()
  await editorCardapio.getByLabel('Título do pedido').fill('Monte seu pedido.')
  await editorCardapio.getByLabel('Etapa 2').fill('Adicionar extras')
  await editorCardapio.getByLabel('Mensagem antes de escolher um produto').fill('Escolha um item para continuar.')
